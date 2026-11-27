@@ -194,7 +194,7 @@ public class SVGImageLoader implements ImageLoader {
 		boolean gzip = path != null && path.toLowerCase(java.util.Locale.ROOT).endsWith(".svgz");
 
 		// SAXSVGDocumentFactory is not thread-safe.
-		SAXSVGDocumentFactory factory = new SAXSVGDocumentFactory(XMLResourceDescriptor.getXMLParserClassName());
+		SAXSVGDocumentFactory factory = new SvgDocumentFactory(XMLResourceDescriptor.getXMLParserClassName());
 		final String uriStr = toBatikDocURI(uri);
 
 		SVGOMDocument doc;
@@ -222,9 +222,13 @@ public class SVGImageLoader implements ImageLoader {
 
 		}
 
-		if (path != null) {
-			final int slash = path.lastIndexOf('/');
-			final String fileName = slash == -1 ? path : path.substring(slash + 1);
+		final String rawPath = uri.getRawPath();
+		if (path != null && rawPath != null) {
+			// The file name as the URI writes it, escaped: decoded, a name with a space or a '#' ("#332 a.svg") was not
+			// a URI, and Batik threw at the first <image> resolving against it, losing the whole SVG (2026-11-28, 122
+			// local SVG files)
+			final int slash = rawPath.lastIndexOf('/');
+			final String fileName = slash == -1 ? rawPath : rawPath.substring(slash + 1);
 			doc.getDocumentElement().setAttributeNS("http://www.w3.org/XML/1998/namespace", "base", fileName);
 		}
 		// Do not set xml:base when path is null (opaque URIs such as data:).

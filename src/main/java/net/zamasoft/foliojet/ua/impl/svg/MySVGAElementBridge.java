@@ -30,7 +30,15 @@ public class MySVGAElementBridge extends SVGAElementBridge {
 		SVGOMAElement a = (SVGOMAElement) e;
 		Shape s = node.getOutline();
 		s = node.getGlobalTransform().createTransformedShape(s);
-		mctx.addLink(s, URI.create(a.getHref().getBaseVal()));
+		// Read as HTML's links are (a space or a non-ASCII letter is escaped); one that still is not a URI loses only
+		// the link. URI.create threw at href="tes hi" and the whole SVG was lost (2026-11-28, a Graphviz gallery graph)
+		final URI uri;
+		try {
+			uri = net.zamasoft.zstream.resolver.util.URIHelper.create("UTF-8", a.getHref().getBaseVal());
+		} catch (final java.net.URISyntaxException ex) {
+			return;
+		}
+		mctx.addLink(s, uri);
 	}
 
 }

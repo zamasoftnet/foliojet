@@ -6,7 +6,6 @@ import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.apache.batik.anim.dom.SAXSVGDocumentFactory;
 import org.apache.batik.bridge.BridgeContext;
 import org.apache.batik.bridge.GVTBuilder;
 import org.apache.batik.bridge.UserAgentAdapter;
@@ -32,9 +31,12 @@ public class SvgCompatTest extends TestCase {
 
 	private Document doc;
 
+	/** The root of the graphics tree the last {@link #build} made. */
+	private GraphicsNode root;
+
 	/** The shapes Batik draws, in document order. */
 	private List<ShapeNode> build(final String svg) throws Exception {
-		this.doc = new SAXSVGDocumentFactory(XMLResourceDescriptor.getXMLParserClassName())
+		this.doc = new SvgDocumentFactory(XMLResourceDescriptor.getXMLParserClassName())
 				.createDocument("file:///test.svg", new StringReader(svg));
 		SvgCompat.apply(this.doc);
 		final BridgeContext ctx = new BridgeContext(new UserAgentAdapter() {
@@ -44,7 +46,8 @@ public class SvgCompatTest extends TestCase {
 			}
 		});
 		final List<ShapeNode> shapes = new ArrayList<ShapeNode>();
-		collect(new GVTBuilder().build(ctx, this.doc), shapes);
+		this.root = new GVTBuilder().build(ctx, this.doc);
+		collect(this.root, shapes);
 		return shapes;
 	}
 
@@ -115,6 +118,37 @@ public class SvgCompatTest extends TestCase {
 		assertEquals(Color.BLUE, fill(s.get(1)));
 		assertNull(stroke(s.get(1)));
 		assertEquals(new Color(255, 0, 0, 136), fill(s.get(2)));
+	}
+
+	/**
+	 * References to elements the document does not have, or not of the kind the property takes, as Chrome draws them
+	 * (2026-11-28): a paint is its fallback or none, a clip path, mask or filter as if not given, a use nothing. Batik
+	 * failed the whole SVG.
+	 */
+	public void testDanglingReferences() throws Exception {
+		final List<ShapeNode> s = build(HEAD + "<defs><rect id='r' width='4' height='4'/>"
+				+ "<linearGradient id='g'><stop offset='0' stop-color='red'/></linearGradient></defs>"
+				+ "<rect width='10' height='10' fill='url(#a)' stroke='url(#b)'/>"
+				+ "<rect width='10' height='10' fill='url(#a) green'/>"
+				+ "<rect width='10' height='10' fill='url(#r) red'/>"
+				+ "<rect width='10' height='10' fill='blue' clip-path='url(#c)' mask='url(#m)' filter='url(#f)'/>"
+				+ "<rect width='10' height='10' style='fill:url(&quot;#a&quot;) blue !important;mask:url(#m)'/>"
+				+ "<use href='#u'/><use href='#r'/></svg>");
+		assertEquals(6, s.size());
+		assertNull(fill(s.get(0)));
+		assertNull(stroke(s.get(0)));
+		assertEquals(new Color(0, 128, 0), fill(s.get(1)));
+		assertEquals(Color.RED, fill(s.get(2)));
+		assertEquals(Color.BLUE, fill(s.get(3)));
+		assertNull(s.get(3).getClip());
+		assertNull(s.get(3).getMask());
+		assertNull(s.get(3).getFilter());
+		assertEquals(Color.BLUE, fill(s.get(4)));
+		assertNull(s.get(4).getMask());
+		// a reference that is there stays as written; a clip path that is a rect is none
+		final String kept = "url(#g) red";
+		assertSame(kept, SvgCompat.danglingReference(this.doc, "fill", kept));
+		assertNull(SvgCompat.danglingReference(this.doc, "clip-path", "url(#r)"));
 	}
 
 	/** SVG 2's href without xlink: Batik failed the whole SVG at the use and the gradient. */
@@ -215,5 +249,59 @@ public class SvgCompatTest extends TestCase {
 		assertEquals(fill, a.getAttribute("fill"));
 		assertEquals(opacity, a.getAttribute("fill-opacity"));
 		assertEquals(style, a.getAttribute("style"));
+	}
+
+	/**
+	 * SVG 1.2's flowRoot in an SVG 1.1 document (Inkscape writes them) is not drawn, nor what is in it; the rest of the
+	 * drawing is (2026-11-28, SvgDocumentFactory: Batik's SVG 1.1 DOM threw while parsing).
+	 */
+	public void testFlowRootInSvg11() throws Exception {
+		final String flow = "<rect width='10' height='10'/>"
+				+ "<flowRoot><flowRegion><rect width='50' height='50'/></flowRegion><flowPara>words</flowPara></flowRoot>"
+				+ "<rect x='20' width='10' height='10'/><futureElement><rect width='70' height='70'/></futureElement></svg>";
+		assertEquals(2, build(HEAD + flow).size());
+		assertEquals(2, build(HEAD.replace("<svg ", "<svg version='1.1' ") + flow).size());
+	}
+
+	/**
+	 * Batik's user agent style sheet still applies with SvgDocumentFactory's DOM (2026-11-28): an inner svg clips what
+	 * goes past its viewport (svg{overflow:hidden}). Batik looked the sheet up next to the subclass and lost it.
+	 */
+	public void testUserAgentStyleSheetApplies() throws Exception {
+		build(HEAD + "<svg width='10' height='10'><rect width='50' height='50'/></svg></svg>");
+		final List<GraphicsNode> clipped = new ArrayList<GraphicsNode>();
+		final java.util.ArrayDeque<GraphicsNode> nodes = new java.util.ArrayDeque<GraphicsNode>();
+		nodes.push(this.root);
+		while (!nodes.isEmpty()) {
+			final GraphicsNode n = nodes.pop();
+			if (n.getClip() != null) {
+				clipped.add(n);
+			}
+			if (n instanceof CompositeGraphicsNode c) {
+				for (final Object child : c.getChildren()) {
+					nodes.push((GraphicsNode) child);
+				}
+			}
+		}
+		assertFalse(clipped.isEmpty());
+	}
+
+	/** A version Batik does not know is drawn as SVG 1.1 (Batik threw at it), and goes from the root. */
+	public void testUnknownVersion() throws Exception {
+		assertEquals(1, build(HEAD.replace("<svg ", "<svg version='2.0' ") + "<rect width='10' height='10'/></svg>").size());
+		// taken off: Batik's default for the root, which its bridges read too
+		assertEquals("1.0", this.doc.getDocumentElement().getAttribute("version"));
+		assertFalse(((org.apache.batik.anim.dom.SVGOMDocument) this.doc).isSVG12());
+		// SVG 1.2's bridges would take the flowRoot read as a generic element
+		assertEquals(1, build(HEAD.replace("<svg ", "<svg version='2.0' ") + "<rect width='10' height='10'/>"
+				+ "<flowRoot><flowRegion><rect width='50' height='50'/></flowRegion><flowPara>w</flowPara></flowRoot></svg>")
+				.size());
+	}
+
+	/** Version 1.2 keeps Batik's SVG 1.2 DOM. */
+	public void testVersion12KeepsItsDom() throws Exception {
+		assertEquals(1, build(HEAD.replace("<svg ", "<svg version='1.2' ") + "<rect width='10' height='10'/></svg>").size());
+		assertEquals("1.2", this.doc.getDocumentElement().getAttribute("version"));
+		assertTrue(((org.apache.batik.anim.dom.SVGOMDocument) this.doc).isSVG12());
 	}
 }

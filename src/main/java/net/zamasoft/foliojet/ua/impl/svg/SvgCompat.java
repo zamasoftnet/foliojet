@@ -36,6 +36,11 @@ import org.w3c.dom.Node;
  * <li>CSS Writing Modes 3's {@code writing-mode} values ({@code vertical-rl} and so on) become SVG 1.1's
  * ({@code tb-rl}), and {@code text-orientation} becomes {@code glyph-orientation-vertical}: Batik dropped a whole
  * {@code <style>} for {@code vertical-rl} (2026-11-26).</li>
+ * <li>A {@code version} on the root other than 1.0, 1.1 and 1.2 is taken off, so that it is drawn as SVG 1.1
+ * (2026-11-28, see {@link SvgDocumentFactory}).</li>
+ * <li>A reference within the document to an element it does not have (or not of the kind the property takes) is
+ * drawn as Chrome draws it, see {@link #danglingReference}: in an attribute and a {@code style} attribute, not in a
+ * {@code <style>} element; a {@code <use>} of such an element goes (2026-11-28).</li>
  * </ul>
  * Approximations: the opacity is inherited where the colour is, so a descendant that sets its own colour by attribute
  * or {@code style} gets the opacity it had before back (one set by a style sheet rule does not); {@code color} has no
@@ -47,6 +52,84 @@ public final class SvgCompat {
 
 	private static final String[] COLOR_PROPERTIES = { "fill", "stroke", "stop-color", "flood-color",
 			"lighting-color", "color" };
+
+	private static final String SVG_NS = "http://www.w3.org/2000/svg";
+
+	private static final java.util.Set<String> PAINT_SERVERS = java.util.Set.of("linearGradient", "radialGradient",
+			"pattern");
+
+	/** The properties that refer to an element, and the kinds of element each takes. */
+	private static final Map<String, java.util.Set<String>> REFERENCES = Map.of("fill", PAINT_SERVERS, "stroke",
+			PAINT_SERVERS, "clip-path", java.util.Set.of("clipPath"), "mask", java.util.Set.of("mask"), "filter",
+			java.util.Set.of("filter"), "marker-start", java.util.Set.of("marker"), "marker-mid",
+			java.util.Set.of("marker"), "marker-end", java.util.Set.of("marker"), "marker", java.util.Set.of("marker"));
+
+	/** {@code url(#id)} and what follows it (a paint's fallback). */
+	private static final Pattern LOCAL_URL = Pattern.compile("\\s*url\\(\\s*(['\"]?)#([^'\")\\s]+)\\1\\s*\\)\\s*(.*)",
+			Pattern.DOTALL);
+
+	/**
+	 * A reference to an element the document does not have, or not of the kind the property takes, as Chrome draws it
+	 * (2026-11-28: 30 of the local SVG files, among them the icons of a WordPress plugin exported with their patterns
+	 * left out; Batik failed the whole SVG): a paint is its fallback, or none; a clip path, mask, filter or marker is
+	 * as if not given (null: the declaration goes). The value as written, the same instance, otherwise. Only a
+	 * reference within the document ({@code url(#id)}) is looked at.
+	 */
+	static String danglingReference(final Document doc, final String property, final String value) {
+		final java.util.Set<String> kinds = REFERENCES.get(property);
+		if (kinds == null || value == null) {
+			return value;
+		}
+		final Matcher m = LOCAL_URL.matcher(value);
+		if (!m.matches()) {
+			return value;
+		}
+		final Element target = doc.getElementById(m.group(2));
+		if (target != null && SVG_NS.equals(target.getNamespaceURI()) && kinds.contains(localName(target))) {
+			return value;
+		}
+		if (kinds != PAINT_SERVERS) {
+			return null;
+		}
+		final String fallback = m.group(3).trim();
+		return fallback.isEmpty() ? "none" : fallback;
+	}
+
+	/** Declarations ({@code a:b;c:d}) with {@link #danglingReference} applied; the same instance when nothing changes. */
+	static String rewriteReferences(final Document doc, final String text) {
+		final List<String> decls = split(text);
+		final StringBuilder out = new StringBuilder(text.length());
+		boolean changed = false;
+		for (final String decl : decls) {
+			final int colon = decl.indexOf(':');
+			String result = decl;
+			if (colon > 0) {
+				final String property = decl.substring(0, colon).trim().toLowerCase(Locale.ROOT);
+				String value = decl.substring(colon + 1);
+				final Matcher important = IMPORTANT.matcher(value);
+				final boolean isImportant = important.matches();
+				if (isImportant) {
+					value = important.group(1);
+				}
+				final String fixed = danglingReference(doc, property, value);
+				if (fixed == null) {
+					result = null;
+				} else if (fixed != value) {
+					result = property + ":" + fixed + (isImportant ? " !important" : "");
+				}
+			}
+			if (result != decl) {
+				changed = true;
+			}
+			if (result != null) {
+				if (out.length() > 0) {
+					out.append(';');
+				}
+				out.append(result);
+			}
+		}
+		return changed ? out.toString() : text;
+	}
 
 	/** The inherited opacities fill and stroke would have without this rewrite, and with it. */
 	private record Inherited(double fill, double effectiveFill, double stroke, double effectiveStroke) {
@@ -60,6 +143,12 @@ public final class SvgCompat {
 		final Element root = doc.getDocumentElement();
 		if (root == null) {
 			return;
+		}
+		// A version Batik does not know (SVG 2's "2.0") would have it build the tree with its SVG 1.2 bridges, over the
+		// SVG 1.1 DOM SvgDocumentFactory reads such a document with (2026-11-28)
+		final String version = root.getAttributeNS(null, "version");
+		if (!version.isEmpty() && !version.equals("1.0") && !version.equals("1.1") && !version.equals("1.2")) {
+			root.removeAttributeNS(null, "version");
 		}
 		// iterative: deep SVG (generated maps) must not exhaust the stack
 		final ArrayDeque<Element> elements = new ArrayDeque<Element>();
@@ -84,7 +173,32 @@ public final class SvgCompat {
 		if (href != null && !href.getValue().isEmpty() && !href.getValue().equals(e.getAttributeNS(XLINK_NS, "href"))) {
 			e.setAttributeNS(XLINK_NS, "xlink:href", href.getValue());
 		}
+		// A <use> of an element the document does not have draws nothing, as in Chrome; Batik failed the whole SVG
+		if ("use".equals(localName(e)) && SVG_NS.equals(e.getNamespaceURI()) && e.getParentNode() != null) {
+			final String ref = e.getAttributeNS(XLINK_NS, "href");
+			if (ref.startsWith("#") && e.getOwnerDocument().getElementById(ref.substring(1)) == null) {
+				e.getParentNode().removeChild(e);
+				return from;
+			}
+		}
+		for (final String property : REFERENCES.keySet()) {
+			final Attr attr = plainAttr(e, property);
+			if (attr != null) {
+				final String value = danglingReference(e.getOwnerDocument(), property, attr.getValue());
+				if (value == null) {
+					e.removeAttributeNode(attr);
+				} else if (value != attr.getValue()) {
+					attr.setValue(value);
+				}
+			}
+		}
 		final Attr style = plainAttr(e, "style");
+		if (style != null) {
+			final String value = rewriteReferences(e.getOwnerDocument(), style.getValue());
+			if (value != style.getValue()) {
+				style.setValue(value);
+			}
+		}
 		final Map<String, String> styleDecls = style == null ? Map.of() : declarations(style.getValue());
 		// the opacities as written (an attribute, or the style attribute that overrides it), before any rewrite
 		final double fillWritten = opacity(e, styleDecls, "fill-opacity"),

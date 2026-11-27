@@ -359,6 +359,13 @@ Text displayed in browsers that do not support SVG.
 
 You can handle SVG images like other images. You can use the img element, or set them as backgrounds with the <span class="cssprop">background-image</span> property.
 
+Elements SVG 1.1 does not define (such as SVG 1.2's flowRoot) and references to elements the SVG does not
+contain (url(#…) in fill and stroke, clip-path, mask, filter and marker, and the use element) are left out,
+as in common browsers, and the rest is drawn<span class="since">4.0.0</span>.
+A paint reference with a fallback colour (url(#a) red) is painted with that colour.
+An inline SVG cannot refer to an element in another inline SVG of the same document (such as an icon's
+symbol); put the element in the SVG that refers to it.
+
 ##### <a id="style-image-inline-svg">Inline SVG</a>
 
 You can write SVG directly in a document without placing it in a separate file.

@@ -4,7 +4,6 @@ import java.awt.geom.AffineTransform;
 import java.io.IOException;
 import java.net.URI;
 
-import org.apache.batik.anim.dom.SAXSVGDocumentFactory;
 import org.apache.batik.anim.dom.SVGOMDocument;
 import org.apache.batik.util.ParsedURL;
 import org.apache.batik.util.XMLResourceDescriptor;
@@ -14,6 +13,7 @@ import org.xml.sax.helpers.AttributesImpl;
 
 import net.zamasoft.foliojet.css.util.LengthUtils;
 import net.zamasoft.foliojet.ua.impl.svg.SVGImageLoader;
+import net.zamasoft.foliojet.ua.impl.svg.SvgDocumentFactory;
 import net.zamasoft.foliojet.ua.ImageMap;
 import net.zamasoft.foliojet.ua.UserAgent;
 import net.zamasoft.foliojet.xml.util.XMLParsers;
@@ -21,7 +21,7 @@ import net.zamasoft.pdfg2d.gc.image.Image;
 import net.zamasoft.pdfg2d.gc.image.util.TransformedImage;
 import net.zamasoft.foliojet.css.token.Unit;
 
-public class SVGInlineObject extends SAXSVGDocumentFactory
+public class SVGInlineObject extends SvgDocumentFactory
 		implements net.zamasoft.foliojet.css.StyleAwareInlineObject {
 	protected SVGImageLoader loader = null;
 

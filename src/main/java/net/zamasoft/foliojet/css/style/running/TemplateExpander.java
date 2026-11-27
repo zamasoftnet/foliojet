@@ -173,7 +173,7 @@ public final class TemplateExpander {
 			final var svg = snapshot.svgSource();
 			if (svg != null) {
 				try (final var scope = this.ua.getUAContext().isolateImageMaps()) {
-					final var factory = new org.apache.batik.anim.dom.SAXSVGDocumentFactory(
+					final var factory = new net.zamasoft.foliojet.ua.impl.svg.SvgDocumentFactory(
 							org.apache.batik.util.XMLResourceDescriptor.getXMLParserClassName());
 					final var document = factory.createDocument(svg.baseURI(), new java.io.StringReader(svg.document()));
 					Image image = new net.zamasoft.foliojet.ua.impl.svg.SVGImageLoader()

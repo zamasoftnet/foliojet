@@ -359,6 +359,13 @@ SVGをサポートしないブラウザで表示されるテキスト。
 
 SVG画像は他の画像と同様に扱うことができます。 img要素を利用することができ、<span class="cssprop">background-image</span>プロパティにより背景に設定することもできます。
 
+SVG 1.1に無い要素(SVG 1.2のflowRootなど)と、そのSVGの中に無い要素への参照
+(fill・strokeのurl(#…)、clip-path・mask・filter・marker、use要素)は、一般的なブラウザと同じく、
+その部分を描かずに残りを描きます<span class="since">4.0.0</span>。
+塗りの参照に代わりの色(url(#a) red)があれば、その色で塗ります。
+インラインSVGから、同じ文書の別のインラインSVGの中の要素(アイコンのsymbolなど)は参照できません。
+参照するSVGの中に置いてください。
+
 ##### <a id="style-image-inline-svg">インラインSVG</a>
 
 SVGを別ファイルに分けずに、文章中に直接記述することができます。

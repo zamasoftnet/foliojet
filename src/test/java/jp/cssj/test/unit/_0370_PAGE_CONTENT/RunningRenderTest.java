@@ -249,6 +249,22 @@ public final class RunningRenderTest extends TestCase {
 		assertNoReplayWarnings(replay);
 	}
 
+	/**
+	 * A running inline SVG with SVG 1.2's flowRoot is read again for the margin box (2026-11-28,
+	 * SvgDocumentFactory: Batik's SVG 1.1 DOM threw at the flowRoot).
+	 */
+	public void testInlineSvgWithFlowRootReplays() throws Exception {
+		final String body = "<div id='h'><svg xmlns='http://www.w3.org/2000/svg' width='16' height='8' version='1.1'>"
+				+ "<rect width='16' height='8' fill='red'/><flowRoot><flowRegion><rect width='8' height='8'/>"
+				+ "</flowRegion><flowPara>w</flowPara></flowRoot></svg></div><p>BODY</p>";
+		final var replay = convert(document("#h{position:running(h)}@page{@top-center{content:element(h)}}", body),
+				new TestUA(), false, true, Map.of());
+		final String frame = "AbsoluteRectFrame[w=12.00 h=6.00]";
+		assertTrue(replay.pages().toString(), replay.pages().stream().flatMap(String::lines)
+				.anyMatch(line -> line.contains("artifact ") && line.contains(frame)));
+		assertNoReplayWarnings(replay);
+	}
+
 	public void testVerticalRunningPreferredWidthInHorizontalMargin() throws Exception {
 		final var ua = new RunningSideEffectTest.AuditUA(false, agent -> {
 			try {
