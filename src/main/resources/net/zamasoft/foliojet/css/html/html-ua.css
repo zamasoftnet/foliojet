@@ -126,6 +126,11 @@ ins, u {
 	text-decoration: underline;
 }
 
+/* HTML Rendering §15.3.4 (2026-11-28: Chrome draws it, the CSS Zen Garden's abbreviations had none) */
+abbr[title], acronym[title] {
+	text-decoration: dotted underline;
+}
+
 s, strike {
 	text-decoration: line-through;
 }

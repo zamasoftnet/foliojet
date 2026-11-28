@@ -177,6 +177,9 @@ public class CSSStyleSheetBuilder {
 		// Unquoted attribute values that ph-css lexes as keywords ([data-active=false]) drop the rule; before the
 		// preludes, so that selector() conditions see them quoted too.
 		css = AttributeValueQuoter.quote(css);
+		// @media/@supports/@container/@layer nested in style rules: ph-css reads them empty and loses the rest of the
+		// rule (see NestedAtRuleHoister); before the preludes, so that the lifted ones are rewritten too
+		css = net.zamasoft.foliojet.css.parser.NestedAtRuleHoister.hoist(css);
 		// selector()/font-tech()/font-format() conditions of @supports and the dotted names of @layer: ph-css cannot
 		// read them and drops the whole enclosing @media/@layer block (see AtRulePreludeRewriter).
 		css = AtRulePreludeRewriter.rewrite(css, this::isSelectorSupported);
@@ -888,7 +891,8 @@ public class CSSStyleSheetBuilder {
 	 * is evaluated per branch (the same behavior as preprocessors such as Sass; a documented
 	 * simplification). Declarations after nesting (CSSNestedDeclarations) are registered in source order
 	 * as additional rules with the same selector, preserving cascade order. Conditional rules
-	 * nested inside rules (@media, etc.) are outside the supported subset and are ignored.
+	 * nested inside rules (@media, etc.) are lifted out of them before parsing
+	 * ({@link net.zamasoft.foliojet.css.parser.NestedAtRuleHoister}, 2026-11-28), so none arrive here.
 	 * </p>
 	 */
 	private void styleRule(final CSSStyleRule styleRule, final URI uri, final int layer,
@@ -944,7 +948,7 @@ public class CSSStyleSheetBuilder {
 					this.collectSVGStyleRule(selfTexts, nestedDecls.getAllDeclarations());
 				}
 			}
-			// @media/@supports, etc. inside rules are outside the supported subset (ignored).
+			// @media/@supports, etc. inside rules were lifted before parsing (NestedAtRuleHoister).
 		}
 	}
 
@@ -1165,6 +1169,16 @@ public class CSSStyleSheetBuilder {
 
 	private static final CSSWriterSettings MEDIA_WRITER_SETTINGS = new CSSWriterSettings();
 
+	/** The user preference media features and the values they have: Chrome's defaults, the light scheme of paper. */
+	private static final java.util.Map<String, String> USER_PREFERENCES = java.util.Map.of( //
+			"prefers-reduced-motion", "no-preference", //
+			"prefers-reduced-transparency", "no-preference", //
+			"prefers-contrast", "no-preference", //
+			"prefers-reduced-data", "no-preference", //
+			"forced-colors", "none", //
+			"inverted-colors", "none", //
+			"prefers-color-scheme", "light");
+
 	/**
 	 * Evaluates media feature expressions (such as `(min-width: 400px)`). Page dimensions
 	 * are statically determined by `output.page-width`/`output.page-height` less `output.page-margins`
@@ -1205,6 +1219,26 @@ public class CSSStyleSheetBuilder {
 				return !overflow.equals("none");
 			}
 			return overflow.equals(expression.getValue().getAsCSSString(MEDIA_WRITER_SETTINGS, 0).trim()
+					.toLowerCase(java.util.Locale.ROOT));
+		}
+		if (feature.equals("scripting")) {
+			// No script runs (Media Queries 5): (scripting: none) holds, (scripting) alone and the other values do
+			// not. Sites show under it what their script would build (2026-11-28: the Kotlin docs, JetBrains
+			// Writerside, keep the article display:none until a script or an 8 s animation reveals it; Chrome with
+			// scripts off printed it, COPPER printed an empty page)
+			return expression.getValue() != null && "none".equals(expression.getValue()
+					.getAsCSSString(MEDIA_WRITER_SETTINGS, 0).trim().toLowerCase(java.util.Locale.ROOT));
+		}
+		final String preference = USER_PREFERENCES.get(feature);
+		if (preference != null) {
+			// The user preference features (Media Queries 5) answer Chrome's defaults (2026-11-28: WIRED hides its
+			// navigation drawer under (prefers-reduced-motion: no-preference) and (... reduce); matching neither, the
+			// drawer covered the article on every page). Alone, a feature holds unless its value is none or
+			// no-preference; light is the paper's colour scheme.
+			if (expression.getValue() == null) {
+				return !preference.equals("none") && !preference.equals("no-preference");
+			}
+			return preference.equals(expression.getValue().getAsCSSString(MEDIA_WRITER_SETTINGS, 0).trim()
 					.toLowerCase(java.util.Locale.ROOT));
 		}
 		if (expression.getValue() == null) {

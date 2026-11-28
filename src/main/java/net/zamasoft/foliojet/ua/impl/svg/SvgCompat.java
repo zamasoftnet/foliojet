@@ -36,6 +36,8 @@ import org.w3c.dom.Node;
  * <li>CSS Writing Modes 3's {@code writing-mode} values ({@code vertical-rl} and so on) become SVG 1.1's
  * ({@code tb-rl}), and {@code text-orientation} becomes {@code glyph-orientation-vertical}: Batik dropped a whole
  * {@code <style>} for {@code vertical-rl} (2026-11-26).</li>
+ * <li>A {@code display} value Batik refuses ({@code inline-block}, {@code flex}...) becomes {@code inline}
+ * ({@link #svg11Display}, 2026-11-28).</li>
  * <li>A {@code version} on the root other than 1.0, 1.1 and 1.2 is taken off, so that it is drawn as SVG 1.1
  * (2026-11-28, see {@link SvgDocumentFactory}).</li>
  * <li>A reference within the document to an element it does not have (or not of the kind the property takes) is
@@ -252,6 +254,13 @@ public final class SvgCompat {
 				}
 			}
 		}
+		final Attr displayAttr = plainAttr(e, "display");
+		if (displayAttr != null) {
+			final String display = svg11Display(displayAttr.getValue());
+			if (display != null) {
+				displayAttr.setValue(display);
+			}
+		}
 		final Attr writingMode = plainAttr(e, "writing-mode");
 		if (writingMode != null) {
 			final String mode = svg11WritingMode(writingMode.getValue());
@@ -310,6 +319,23 @@ public final class SvgCompat {
 		case "vertical-lr", "sideways-lr" -> "tb";
 		default -> null;
 		};
+	}
+
+	/** The display values Batik's CSS 2 validation reads (the list of SVGAuthorCss's guard). */
+	private static final java.util.Set<String> BATIK_DISPLAY_VALUES = java.util.Set.of("none", "inline", "block",
+			"list-item", "run-in", "compact", "marker", "table", "inline-table", "table-row-group", "table-header-group",
+			"table-footer-group", "table-row", "table-column-group", "table-column", "table-cell", "table-caption",
+			"inherit");
+
+	/**
+	 * {@code inline} for a display value Batik refuses ({@code inline-block}, {@code flex}, {@code grid}...), null to
+	 * leave it (2026-11-28: an icon's {@code style="fill:...;display:inline-block"} on a BBC Good Food page; Batik
+	 * dropped the whole style attribute, a {@code <style>} the whole sheet). In SVG only none and the others differ,
+	 * and inline is one of the others.
+	 */
+	static String svg11Display(final String value) {
+		final String v = value.trim().toLowerCase(Locale.ROOT);
+		return v.isEmpty() || BATIK_DISPLAY_VALUES.contains(v) ? null : "inline";
 	}
 
 	/**
@@ -639,7 +665,8 @@ public final class SvgCompat {
 			}
 			final String property = d.substring(0, colon).trim().toLowerCase(Locale.ROOT);
 			final boolean writing = property.equals("writing-mode") || property.equals("text-orientation");
-			if (!writing && opacityProperty(property) == null && !property.equals("lighting-color")
+			final boolean display = property.equals("display");
+			if (!writing && !display && opacityProperty(property) == null && !property.equals("lighting-color")
 					&& !property.equals("color")) {
 				continue;
 			}
@@ -648,6 +675,14 @@ public final class SvgCompat {
 			final boolean isImportant = important.matches();
 			if (isImportant) {
 				value = important.group(1);
+			}
+			if (display) {
+				final String converted = svg11Display(value);
+				if (converted != null) {
+					rewritten[i] = "display:" + converted + (isImportant ? " !important" : "");
+					changed = true;
+				}
+				continue;
 			}
 			if (writing) {
 				final String suffix = isImportant ? " !important" : "";

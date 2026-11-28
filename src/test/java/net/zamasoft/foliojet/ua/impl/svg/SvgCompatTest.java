@@ -151,6 +151,22 @@ public class SvgCompatTest extends TestCase {
 		assertNull(SvgCompat.danglingReference(this.doc, "clip-path", "url(#r)"));
 	}
 
+	/**
+	 * A display value Batik refuses (2026-11-28): Batik dropped the whole style attribute, or the whole sheet. It
+	 * becomes inline; none stays.
+	 */
+	public void testDisplayValues() throws Exception {
+		final List<ShapeNode> s = build(HEAD + "<style>.a{display:flex;fill:blue}</style>"
+				+ "<rect class='a' width='10' height='10'/>"
+				+ "<rect width='10' height='10' style='fill:red;display:inline-block'/>"
+				+ "<rect width='10' height='10' display='grid' fill='green'/>"
+				+ "<rect width='10' height='10' style='display:none;fill:red'/></svg>");
+		assertEquals(3, s.size());
+		assertEquals(Color.BLUE, fill(s.get(0)));
+		assertEquals(Color.RED, fill(s.get(1)));
+		assertEquals(new Color(0, 128, 0), fill(s.get(2)));
+	}
+
 	/** SVG 2's href without xlink: Batik failed the whole SVG at the use and the gradient. */
 	public void testHrefWithoutXlink() throws Exception {
 		final List<ShapeNode> s = build(HEAD + "<defs><linearGradient id='g0'><stop offset='0' stop-color='blue'/>"
