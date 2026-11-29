@@ -31,6 +31,9 @@ import java.util.function.Predicate;
  * {@code CSSStyleSheetBuilder} evaluates. Docusaurus writes its breakpoints this way ({@code (width <= 996px)}).
  * Features other than width, height and aspect-ratio become {@code (-foliojet-unknown: 0)}, which does not match, as
  * before.</li>
+ * <li>{@code @media} {@code not} before a condition with no media type (Media Queries 4,
+ * {@code not (forced-colors: active)}, 2026-11-29): ph-css drops the rule, and inside a {@code @layer} block every rule
+ * after it. It becomes {@code not all and (...)} ({@link #notWithoutType}).</li>
  * <li>{@code @page} selectors' {@code :nth(An+B [of name])} (CSS GCPM 3, 2026-10-28): ph-css drops the whole
  * stylesheet. Each becomes the pseudo-class {@code :-foliojet-nth-...} ({@link #rewritePage}), which
  * {@code CSSStyleSheetBuilder} reads back ({@link #decodePageNth}).</li>
@@ -115,7 +118,7 @@ public final class AtRulePreludeRewriter {
 				i += 6;
 				final int end = preludeEnd(css, i);
 				final String prelude = css.substring(i, end);
-				final String rewritten = rewriteMedia(prelude);
+				final String rewritten = notWithoutType(rewriteMedia(prelude));
 				changed |= !rewritten.equals(prelude);
 				out.append(rewritten);
 				i = end;
@@ -393,6 +396,43 @@ public final class AtRulePreludeRewriter {
 			}
 		}
 		return out.toString().trim();
+	}
+
+	/** {@code not}, spaces and an opening parenthesis at the start of one media query. */
+	private static final java.util.regex.Pattern NOT_WITHOUT_TYPE = java.util.regex.Pattern
+			.compile("^(\\s*not)(\\s+)(?=\\()", java.util.regex.Pattern.CASE_INSENSITIVE);
+
+	/**
+	 * A media query that negates a condition with no media type (Media Queries 4: {@code not (forced-colors: active)})
+	 * becomes {@code not all and (...)}, the Level 3 form with the same meaning (2026-11-29). ph-css reads {@code not}
+	 * only before a media type: it dropped the rule, and inside a {@code @layer} block every rule after it. arXiv's
+	 * stylesheet has {@code @media not (forced-colors: active)} early in its {@code @layer components}, and the list
+	 * bullets took a line of their own. Each query of a comma-separated list is rewritten by itself.
+	 */
+	static String notWithoutType(final String prelude) {
+		final int not = prelude.toLowerCase(Locale.ROOT).indexOf("not");
+		if (not == -1) {
+			return prelude;
+		}
+		final StringBuilder out = new StringBuilder(prelude.length() + 16);
+		int depth = 0;
+		int start = 0;
+		for (int i = 0; i <= prelude.length(); ++i) {
+			final char c = i < prelude.length() ? prelude.charAt(i) : ',';
+			if (c == '(') {
+				++depth;
+			} else if (c == ')') {
+				depth = Math.max(0, depth - 1);
+			} else if (c == ',' && (depth == 0 || i == prelude.length())) {
+				final String query = prelude.substring(start, i);
+				out.append(NOT_WITHOUT_TYPE.matcher(query).replaceFirst("$1 all and$2"));
+				if (i < prelude.length()) {
+					out.append(',');
+				}
+				start = i + 1;
+			}
+		}
+		return out.toString();
 	}
 
 	/** Rewrites the range features of one {@code @media} prelude (every parenthesized group, nested ones too). */
