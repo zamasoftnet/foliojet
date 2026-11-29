@@ -913,6 +913,11 @@ public class BlockBuilder implements Builder, LayoutContext {
 			this.poLastMargin = this.neLastMargin = 0;
 			this.advanceStreamedFlexGap(parentFlow);
 		}
+		// Whether this box is the first thing in a parent whose top is still open: its margin then collapses through
+		// the parent's top (and nothing has come in since the parent was opened: no line, no clearance, no box)
+		final boolean throughParent = parentFlow.topOpen && this.poLastMargin == parentFlow.openPositiveMargin
+				&& this.neLastMargin == parentFlow.openNegativeMargin && this.pageAxis == parentFlow.pageAxis;
+		final double collapsedBefore = this.poLastMargin + this.neLastMargin;
 		if (marginStart >= 0) {
 			if (marginStart > this.poLastMargin) {
 				this.pageAxis -= this.poLastMargin;
@@ -928,7 +933,25 @@ public class BlockBuilder implements Builder, LayoutContext {
 				this.pageAxis -= marginStart;
 			}
 		}
-		if (bordered || flexItem || sealsMargins(flowBox)) {
+		if (throughParent) {
+			// The margin grew past what the parent took. In CSS 2.1 §8.3.1 and Chrome the parent goes down with it; here
+			// the parent keeps its place and holds the margin inside, which comes to the same for a parent of an auto size.
+			// A parent of a set size ends that much later (endFlowBlock): it ended early and the next box ran over its
+			// content (2026-11-28, usa.gov's breadcrumb under the heading). Moving the parent itself in its container made
+			// the page breaker cycle (seed 44749), so it is not moved.
+			final double delta = this.poLastMargin + this.neLastMargin - collapsedBefore;
+			if (delta != 0) {
+				for (int i = this.flowStack.size() - 1; i >= 0; --i) {
+					final Flow open = this.flowStack.get(i);
+					open.collapsedThrough += delta;
+					if (!open.throughParent) {
+						break;
+					}
+				}
+			}
+		}
+		final boolean seals = bordered || flexItem || sealsMargins(flowBox);
+		if (seals) {
 			this.poLastMargin = this.neLastMargin = 0;
 		}
 
@@ -941,6 +964,10 @@ public class BlockBuilder implements Builder, LayoutContext {
 		}
 		final Flow flow = new Flow(flowBox, this.lineAxis, this.pageAxis, frameHead);
 		flow.flexItem = flexItem;
+		flow.topOpen = !seals;
+		flow.openPositiveMargin = this.poLastMargin;
+		flow.openNegativeMargin = this.neLastMargin;
+		flow.throughParent = throughParent;
 		this.flowStack.add(flow);
 		if (retainsFlowContent(flowBox)) {
 			if (this.retainedFlows == null) this.retainedFlows = new java.util.HashMap<>();
@@ -1221,6 +1248,10 @@ public class BlockBuilder implements Builder, LayoutContext {
 					bordered = true;
 				}
 			}
+			if (flowBox.isSpecifiedPageSize() && flow.collapsedThrough != 0) {
+				// the margin that collapsed through its top: in Chrome the box itself starts that much later
+				this.pageAxis = flow.pageAxis + width + flow.collapsedThrough;
+			}
 			frameEnd = frame.getFramePageEnd(parentParams.flow);
 		} else {
 			// Horizontal writing
@@ -1233,6 +1264,10 @@ public class BlockBuilder implements Builder, LayoutContext {
 				if (params.size.getHeightType() == LengthType.ABSOLUTE && height > 0) {
 					bordered = true;
 				}
+			}
+			if (flowBox.isSpecifiedPageSize() && flow.collapsedThrough != 0) {
+				// the margin that collapsed through its top: in Chrome the box itself starts that much later
+				this.pageAxis = flow.pageAxis + height + flow.collapsedThrough;
 			}
 			frameEnd = frame.getFrameBottom();
 		}

@@ -126,6 +126,12 @@ ins, u {
 	text-decoration: underline;
 }
 
+/* An empty field's placeholder, in the grey Chrome prints it in (2026-11-28; HTMLStyle.setPlaceholder,
+   StyleEventMachine) */
+::placeholder {
+	color: #757575;
+}
+
 /* HTML Rendering §15.3.4 (2026-11-28: Chrome draws it, the CSS Zen Garden's abbreviations had none) */
 abbr[title], acronym[title] {
 	text-decoration: dotted underline;

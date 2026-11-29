@@ -151,6 +151,48 @@ public class HTMLStyle {
 		return b.toString();
 	}
 
+	/** The input types that show a placeholder (HTML Standard), and an empty type. */
+	private static final java.util.Set<String> PLACEHOLDER_TYPES = java.util.Set.of("", "text", "search", "url", "tel",
+			"email", "password", "number");
+
+	/**
+	 * The placeholder an input shows (2026-11-28): an empty field of a type that has one, its line breaks taken out.
+	 * Only the value attribute is looked at, the value the field has in a static document.
+	 *
+	 * @return the placeholder, null when the field shows none
+	 */
+	public static String placeholder(final CSSElement field) {
+		if (field.atts == null || HTMLCodes.code(field) != HTMLCodes.INPUT) {
+			return null;
+		}
+		final String value = stripNewlines(field.atts.getValue("value"));
+		if (value != null && !value.isEmpty()) {
+			return null;
+		}
+		final String type = field.atts.getValue("type");
+		if (!PLACEHOLDER_TYPES.contains(type == null ? "" : type.trim().toLowerCase(java.util.Locale.ROOT))) {
+			return null;
+		}
+		final String placeholder = stripNewlines(field.atts.getValue("placeholder"));
+		return placeholder == null || placeholder.isEmpty() ? null : placeholder;
+	}
+
+	/**
+	 * A field showing its placeholder (placeholder) prints it as its ::after content, as Chrome does (2026-11-28), in
+	 * the colour html-ua.css and an author's {@code ::placeholder} give it (StyleEventMachine). The placeholders were
+	 * not printed.
+	 *
+	 * @return whether the placeholder was set as the content
+	 */
+	private static boolean setPlaceholder(final CSSStyle style, final CSSElement field) {
+		final String placeholder = placeholder(field);
+		if (placeholder == null) {
+			return false;
+		}
+		style.set(Content.INFO, new ValueListValue(new Value[] { new StringValue(placeholder + "​") }));
+		return true;
+	}
+
 	public static void applyAfterStyle(CSSStyle style) {
 		// :after
 		assert style.getCSSElement() == CSSElement.AFTER;
@@ -163,6 +205,9 @@ public class HTMLStyle {
 			switch (type) {
 			case HTMLStyleUtils.INPUT_PASSWORD: {
 				String value = stripNewlines(parentCe.atts.getValue("value"));
+				if (setPlaceholder(style, parentCe)) {
+					break;
+				}
 				if (value != null) {
 					char[] chars = new char[value.length()];
 					for (int i = 0; i < chars.length; ++i) {
@@ -189,6 +234,9 @@ public class HTMLStyle {
 				// and shows them, as Chrome does (white-space: pre in html-ua.css, 2026-10-09)
 				String value = type == HTMLStyleUtils.INPUT_TEXT ? stripNewlines(parentCe.atts.getValue("value"))
 						: parentCe.atts.getValue("value");
+				if (type == HTMLStyleUtils.INPUT_TEXT && setPlaceholder(style, parentCe)) {
+					break;
+				}
 				if (value != null) {
 					style.set(Content.INFO, new ValueListValue(new Value[] { new StringValue(value+"\u200B") }));
 				} else {

@@ -97,6 +97,61 @@ public final class SvgCompat {
 		return fallback.isEmpty() ? "none" : fallback;
 	}
 
+	private static final java.util.Set<String> FILTER_KEYWORDS = java.util.Set.of("SourceGraphic", "SourceAlpha",
+			"BackgroundImage", "BackgroundAlpha", "FillPaint", "StrokePaint");
+
+	/**
+	 * A filter primitive's {@code in} or {@code in2} naming no result defined before it is the previous primitive's
+	 * result, or SourceGraphic for the first, as Filter Effects 1 says and Chrome draws it (2026-11-28: three local SVG
+	 * files, among them Inkscape's icons; Batik failed the whole SVG). The previous primitive gets a result name when it
+	 * has none.
+	 */
+	private static void fixFilterInputs(final Element filter) {
+		final java.util.Set<String> results = new java.util.HashSet<String>();
+		Element previous = null;
+		int index = 0;
+		for (Node child = filter.getFirstChild(); child != null; child = child.getNextSibling()) {
+			if (!(child instanceof Element primitive) || !SVG_NS.equals(primitive.getNamespaceURI())
+					|| !localName(primitive).startsWith("fe")) {
+				continue;
+			}
+			fixFilterInput(primitive, "in", results, previous, index);
+			fixFilterInput(primitive, "in2", results, previous, index);
+			if ("feMerge".equals(localName(primitive))) {
+				for (Node node = primitive.getFirstChild(); node != null; node = node.getNextSibling()) {
+					if (node instanceof Element mergeNode && "feMergeNode".equals(localName(mergeNode))) {
+						fixFilterInput(mergeNode, "in", results, previous, index);
+					}
+				}
+			}
+			final String result = primitive.getAttributeNS(null, "result");
+			if (!result.isEmpty()) {
+				results.add(result);
+			}
+			previous = primitive;
+			++index;
+		}
+	}
+
+	private static void fixFilterInput(final Element primitive, final String attr, final java.util.Set<String> results,
+			final Element previous, final int index) {
+		final String in = primitive.getAttributeNS(null, attr).trim();
+		if (in.isEmpty() || FILTER_KEYWORDS.contains(in) || results.contains(in)) {
+			return;
+		}
+		if (previous == null) {
+			primitive.setAttributeNS(null, attr, "SourceGraphic");
+			return;
+		}
+		String result = previous.getAttributeNS(null, "result");
+		if (result.isEmpty()) {
+			result = "-copper-previous-" + (index - 1);
+			previous.setAttributeNS(null, "result", result);
+			results.add(result);
+		}
+		primitive.setAttributeNS(null, attr, result);
+	}
+
 	/** Declarations ({@code a:b;c:d}) with {@link #danglingReference} applied; the same instance when nothing changes. */
 	static String rewriteReferences(final Document doc, final String text) {
 		final List<String> decls = split(text);
@@ -175,13 +230,19 @@ public final class SvgCompat {
 		if (href != null && !href.getValue().isEmpty() && !href.getValue().equals(e.getAttributeNS(XLINK_NS, "href"))) {
 			e.setAttributeNS(XLINK_NS, "xlink:href", href.getValue());
 		}
-		// A <use> of an element the document does not have draws nothing, as in Chrome; Batik failed the whole SVG
-		if ("use".equals(localName(e)) && SVG_NS.equals(e.getNamespaceURI()) && e.getParentNode() != null) {
+		// A <use> or <textPath> of an element the document does not have draws nothing, as in Chrome; Batik failed the
+		// whole SVG
+		final String name = localName(e);
+		if (("use".equals(name) || "textPath".equals(name)) && SVG_NS.equals(e.getNamespaceURI())
+				&& e.getParentNode() != null) {
 			final String ref = e.getAttributeNS(XLINK_NS, "href");
 			if (ref.startsWith("#") && e.getOwnerDocument().getElementById(ref.substring(1)) == null) {
 				e.getParentNode().removeChild(e);
 				return from;
 			}
+		}
+		if ("filter".equals(name) && SVG_NS.equals(e.getNamespaceURI())) {
+			fixFilterInputs(e);
 		}
 		for (final String property : REFERENCES.keySet()) {
 			final Attr attr = plainAttr(e, property);

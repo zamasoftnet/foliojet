@@ -810,6 +810,10 @@ final class BoxStyleMapper {
 		// Previously only BlockParams held them, so they were silently ignored on <img>.
 		params.clipPath = net.zamasoft.foliojet.css.impl.property.box.ClipPath
 				.toShape(net.zamasoft.foliojet.css.impl.property.box.ClipPath.get(style));
+		if (params.clipPath == null) {
+			// CSS 2.1's clip on an absolutely positioned box (2026-11-28)
+			params.clipPath = net.zamasoft.foliojet.css.impl.property.box.Clip.toShape(style);
+		}
 		// aspect-ratio (2026-08-29). With auto, prefer the intrinsic ratio (AbstractReplacedBox).
 		final net.zamasoft.foliojet.css.value.AspectRatioValue aspectRatio = net.zamasoft.foliojet.css.impl.property.box.AspectRatio
 				.get(style);
@@ -937,6 +941,10 @@ final class BoxStyleMapper {
 		params.paintClip = MaskImage.isClip(style);
 		params.clipPath = net.zamasoft.foliojet.css.impl.property.box.ClipPath
 				.toShape(net.zamasoft.foliojet.css.impl.property.box.ClipPath.get(style));
+		if (params.clipPath == null) {
+			// CSS 2.1's clip on an absolutely positioned box (2026-11-28)
+			params.clipPath = net.zamasoft.foliojet.css.impl.property.box.Clip.toShape(style);
+		}
 		params.frame = this.createRectFrame(style, inBody, pageSequence);
 
 		byte columnCount = (byte) Math.min(Byte.MAX_VALUE, ColumnCount.get(style));

@@ -112,6 +112,12 @@ public class CSSElement implements StructureElement {
 	public static final CSSElement FOOTNOTE_MARKER = new CSSElement("footnote-marker");
 
 	/**
+	 * The {@code ::placeholder} pseudo-element of an input (2026-11-28). Resolved like MARKER for a field that shows its
+	 * placeholder; its declarations style the field's ::after, which shows the placeholder (StyleEventMachine).
+	 */
+	public static final CSSElement PLACEHOLDER = new CSSElement("placeholder");
+
+	/**
 	 * An anonymous element.
 	 */
 	public static final CSSElement ANON = new CSSElement((String)null);

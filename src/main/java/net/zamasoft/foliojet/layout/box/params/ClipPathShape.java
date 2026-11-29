@@ -91,6 +91,32 @@ public abstract class ClipPathShape {
 	}
 
 	/** Rounded-rectangle path with radii at all four corners (x=y). */
+	/**
+	 * CSS 2.1's {@code clip: rect(top, right, bottom, left)} (2026-11-28): the offsets of the clip's edges from the
+	 * border box's top and left edges; a null side ({@code auto}) is the border box's own edge. A visually-hidden text
+	 * written with {@code clip: rect(0 0 0 0)} alone (no size, no overflow) printed in full.
+	 */
+	public static final class Rect extends ClipPathShape {
+		private final Length top, right, bottom, left;
+
+		public Rect(final Length top, final Length right, final Length bottom, final Length left) {
+			super(ReferenceBox.BORDER_BOX);
+			this.top = top;
+			this.right = right;
+			this.bottom = bottom;
+			this.left = left;
+		}
+
+		@Override
+		public Shape resolve(final double x, final double y, final double w, final double h) {
+			final double t = this.top == null ? 0 : LayoutUtils.computeLength(this.top, h);
+			final double r = this.right == null ? w : LayoutUtils.computeLength(this.right, w);
+			final double b = this.bottom == null ? h : LayoutUtils.computeLength(this.bottom, h);
+			final double l = this.left == null ? 0 : LayoutUtils.computeLength(this.left, w);
+			return new Rectangle2D.Double(x + l, y + t, Math.max(0, r - l), Math.max(0, b - t));
+		}
+	}
+
 	static Shape roundedRectPath(final double x, final double y, final double w, final double h, final double[] rr) {
 		final Path2D.Double p = new Path2D.Double();
 		final double k = 0.5522847498; // Coefficient for cubic Bezier approximation of an arc

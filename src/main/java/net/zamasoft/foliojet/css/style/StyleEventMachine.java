@@ -1728,6 +1728,20 @@ final class StyleEventMachine {
 				if (afterDeclaration != null) {
 					afterDeclaration.applyProperties(afterStyle);
 				}
+				if (HTMLStyle.placeholder(ce) != null) {
+					// The field's ::placeholder styles the ::after that shows it (2026-11-28), resolved like ::marker;
+					// its content and display stay the field's
+					this.styleContext.endElement();
+					this.styleContext.startElement(CSSElement.PLACEHOLDER);
+					final Declaration placeholder = this.styleContext.merge(null);
+					if (placeholder != null) {
+						final Value content = afterStyle.get(Content.INFO);
+						final Value display = afterStyle.get(Display.INFO);
+						placeholder.applyProperties(afterStyle);
+						afterStyle.set(Content.INFO, content, CSSStyle.MODE_IMPORTANT);
+						afterStyle.set(Display.INFO, display, CSSStyle.MODE_IMPORTANT);
+					}
+				}
 				if (br && Display.get(afterStyle) == DisplayValue.INLINE) {
 					PageBreakMode pageBreakBefore = this.mapper.toPageBreak(PageBreakBefore.get(afterStyle), this.context.isRightSide());
 					PageBreakMode pageBreakAfter = this.mapper.toPageBreak(PageBreakAfter.get(afterStyle), this.context.isRightSide());

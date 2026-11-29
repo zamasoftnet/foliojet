@@ -244,7 +244,7 @@
 0120-float/float-max-size-v.html	2	9d36214412a5d2f333fef6a65cc81ee214c3f180501fb01b0e7b6c0a178c3f3d
 0120-float/float-order.html	1	a17a18d05b8088ca2ef1d144e8e80449013be1e1fa0d0e05bd53a2be968c997c
 0120-float/floats-only-block-first-child-move.html	1	06c8ea0de213cb88a533e59518dbc109e831986bd231b6510ce773c11fcbb344
-0120-float/floats-only-block-first-child-move.html	2	3a82ede895103ecfb5cbb895074ed515a4cbe1d7a4b26a5e58533a5a3b80b823
+0120-float/floats-only-block-first-child-move.html	2	a843753f70404d05a0ef0da741fd0bc3f0548ec0dafd31af928909acbc14f5fd
 0120-float/height-percent.html	1	5adca9eeeb0b6b4f9ea48195412fc3e24e4f59940dcf4f480b2e9316eda70514
 0120-float/inline-float-break.html	1	f2c01e0d33cebac2eee9c637a66331352a85eca2132f32b9835942d0ac1a4087
 0120-float/inline-float-break.html	2	61eca6449aea748bf4d6270b159ed6f84ce35d4f04ca3f61cdfff92c8fe46b17
@@ -1589,7 +1589,7 @@ fuzz-repro/top-float-exclusion-after-limit-shrinks.html	2	f89199a92e3a9f7a181d9f
 fuzz-repro/vertical-table-first-cell-reading-order.html	1	04408158d1a33941418b2c5e92a78469cdb1dee507966247c3b2931b1c24dac9
 fuzz-repro/vertical-table-first-cell-reading-order.html	2	6e8c85b29141f0fbeb0a3fbe1d7ccdc2edd1814be3f36a558f32a7185658226f
 fuzz-repro/vertical-table-first-cell-reading-order.html	3	09ca719c8637b87881b36e1856d137fd75c2e484f14cf80feb7b5313a025422c
-fuzz-repro/vertical-table-first-cell-reading-order.html	4	2aa23d3503e32339ac0a403e7663cb892c634433903ffc7b712f2a0e5ecfff5b
+fuzz-repro/vertical-table-first-cell-reading-order.html	4	e814902cb9f7dd1cc1d3d5a93e57b5587ab416f3e2e5a10000f6980d5f1f8bc7
 fuzz-repro/vertical-table-first-cell-reading-order.html	5	9b132a639249675943df3e6982f9a106c43bb17e8f99e7371d3b1fceb0b8d6bd
 imageTest/0040-overflow/absolute-in-hidden.html	1	ab7be2bc3a74fa1e7f50b444c6121df60c9da08e29b08d20c9de7c4e33865a1b
 imageTest/0080-border-collapse/auto-pagebreak-headerfooter.html	1	8fbf5915d3418f7e3fd64feca9fe9c0779b15678a344e51fa4f44baf7c4794ba

@@ -152,6 +152,36 @@ public class SvgCompatTest extends TestCase {
 	}
 
 	/**
+	 * Filter inputs naming results that are not there, and a textPath of a path that is not there, as Chrome draws them
+	 * (2026-11-28): the previous primitive's result (SourceGraphic for the first), and nothing. Batik failed the whole
+	 * SVG.
+	 */
+	public void testDanglingFilterInputsAndTextPath() throws Exception {
+		final List<ShapeNode> s = build(HEAD + "<defs><filter id='f1'><feFlood flood-color='blue'/>"
+				+ "<feComposite in='SourceGraphic' in2='nosuch' operator='over'/></filter>"
+				+ "<filter id='f2'><feOffset dx='10' in='nosuch'/></filter>"
+				+ "<filter id='f3'><feFlood flood-color='red' result='r'/><feMerge><feMergeNode in='r'/>"
+				+ "<feMergeNode in='gone'/></feMerge></filter></defs>"
+				+ "<rect width='10' height='10' filter='url(#f1)'/><rect width='10' height='10' filter='url(#f2)'/>"
+				+ "<rect width='10' height='10' filter='url(#f3)'/>"
+				+ "<text x='0' y='20'><textPath href='#nopath'>T</textPath></text></svg>");
+		assertEquals(3, s.size());
+		final String svg = "http://www.w3.org/2000/svg";
+		final org.w3c.dom.Element flood = (org.w3c.dom.Element) this.doc.getElementsByTagNameNS(svg, "feFlood").item(0);
+		final org.w3c.dom.Element composite = (org.w3c.dom.Element) this.doc.getElementsByTagNameNS(svg, "feComposite")
+				.item(0);
+		assertFalse(flood.getAttribute("result").isEmpty());
+		assertEquals(flood.getAttribute("result"), composite.getAttribute("in2"));
+		assertEquals("SourceGraphic", composite.getAttribute("in"));
+		final org.w3c.dom.Element offset = (org.w3c.dom.Element) this.doc.getElementsByTagNameNS(svg, "feOffset").item(0);
+		assertEquals("SourceGraphic", offset.getAttribute("in"));
+		final org.w3c.dom.NodeList nodes = this.doc.getElementsByTagNameNS(svg, "feMergeNode");
+		assertEquals("r", ((org.w3c.dom.Element) nodes.item(0)).getAttribute("in"));
+		assertEquals("r", ((org.w3c.dom.Element) nodes.item(1)).getAttribute("in"));
+		assertEquals(0, this.doc.getElementsByTagNameNS(svg, "textPath").getLength());
+	}
+
+	/**
 	 * A display value Batik refuses (2026-11-28): Batik dropped the whole style attribute, or the whole sheet. It
 	 * becomes inline; none stays.
 	 */

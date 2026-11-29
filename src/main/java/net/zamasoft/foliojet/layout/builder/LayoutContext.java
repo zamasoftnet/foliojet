@@ -92,6 +92,24 @@ public interface LayoutContext extends LayoutStack {
 		 */
 		public boolean flexTextPlaced;
 
+		/**
+		 * Whether nothing separates this box's top from its first child's (no border, padding or independent
+		 * formatting context; 2026-11-28): the child's top margin can collapse through it (CSS 2.1 §8.3.1).
+		 */
+		public boolean topOpen;
+
+		/** The pending margins left when this flow was opened, to tell that nothing came into it since. */
+		public double openPositiveMargin, openNegativeMargin;
+
+		/** Whether this box's top margin collapsed through its parent's open top when it was opened. */
+		public boolean throughParent;
+
+		/**
+		 * How much the margins of its first children added as they collapsed through this box's open top: Chrome moves
+		 * the box down by it; here the box holds it inside, and a box of a set size ends that much later.
+		 */
+		public double collapsedThrough;
+
 		public Flow(AbstractContainerBox container, double lineAxis, double pageAxis) {
 			this(container, lineAxis, pageAxis, 0);
 		}
@@ -116,6 +134,11 @@ public interface LayoutContext extends LayoutStack {
 			shifted.flexItem = this.flexItem;
 			shifted.flexItemPlaced = this.flexItemPlaced;
 			shifted.flexTextPlaced = this.flexTextPlaced;
+			shifted.topOpen = this.topOpen;
+			shifted.openPositiveMargin = this.openPositiveMargin;
+			shifted.openNegativeMargin = this.openNegativeMargin;
+			shifted.throughParent = this.throughParent;
+			shifted.collapsedThrough = this.collapsedThrough;
 			return shifted;
 		}
 	}

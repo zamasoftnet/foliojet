@@ -176,6 +176,9 @@ public class CSSStyleSheetBuilder {
 		css = DeclarationParser.closeUnterminatedComment(css);
 		// Unquoted attribute values that ph-css lexes as keywords ([data-active=false]) drop the rule; before the
 		// preludes, so that selector() conditions see them quoted too.
+		// ::placeholder and :placeholder-shown as the selectors of an empty field showing its placeholder (they matched
+		// nothing; see PlaceholderSelectorRewriter); before the quoter, which reads what it writes
+		css = net.zamasoft.foliojet.css.parser.PlaceholderSelectorRewriter.rewrite(css);
 		css = AttributeValueQuoter.quote(css);
 		// @media/@supports/@container/@layer nested in style rules: ph-css reads them empty and loses the rest of the
 		// rule (see NestedAtRuleHoister); before the preludes, so that the lifted ones are rewritten too
