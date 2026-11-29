@@ -51,6 +51,27 @@ public class NestedAtRuleHoisterTest extends TestCase {
 		assertSame(extra, NestedAtRuleHoister.hoist(extra));
 	}
 
+	/**
+	 * An at-rule ph-css loses inside a layer is lifted out and the layer split round it (2026-11-29): a {@code @container}
+	 * keeps its rules in the layer, reopened by name; other at-rules go out as they are.
+	 */
+	public void testSplitsALayerRoundForeignAtRules() {
+		assertHoisted("@layer p{.a{x:1}} @container (width>1px){@layer p{.b{y:2}}} @layer p{.c{z:3}}",
+				"@layer p { .a { x: 1 } @container (width > 1px) { .b { y: 2 } } .c { z: 3 } }");
+		assertHoisted("@layer p{.a{x:1}} @position-try --t{top:0} @page{margin:1cm} @layer p{.c{z:3}}",
+				"@layer p { .a { x: 1 } @position-try --t { top: 0 } @page { margin: 1cm } .c { z: 3 } }");
+		// an anonymous layer keeps being one layer: it is given a name
+		assertHoisted("@layer " + NestedAtRuleHoister.ANONYMOUS + "1{.a{x:1}} @scope (.s){.b{y:2}} @layer "
+				+ NestedAtRuleHoister.ANONYMOUS + "1{.c{z:3}}", "@layer { .a { x: 1 } @scope (.s) { .b { y: 2 } } .c { z: 3 } }");
+		// what ph-css reads in a layer stays
+		final String kept = "@layer p { @media print { .a { x: 1 } } @supports (a: b) { .b { y: 2 } } @font-face { f: g }"
+				+ " @keyframes k { from { x: 1 } } @layer q { .c { z: 3 } } }";
+		assertSame(kept, NestedAtRuleHoister.hoist(kept));
+		// a layer in a layer: from the inside out
+		assertHoisted("@layer a{@layer b{.x{x:1}}} @container (width>1px){@layer a{@layer b{.y{y:2}}}}",
+				"@layer a { @layer b { .x { x: 1 } @container (width > 1px) { .y { y: 2 } } } }");
+	}
+
 	public void testRunningTwiceChangesNothingMore() {
 		final String once = NestedAtRuleHoister.hoist("a { x: 1; @media q { y: 2; b { @supports (z: 1) { z: 3 } } } }");
 		assertSame(once, NestedAtRuleHoister.hoist(once));

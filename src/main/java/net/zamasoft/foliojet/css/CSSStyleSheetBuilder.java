@@ -1257,6 +1257,9 @@ public class CSSStyleSheetBuilder {
 			value = this.mediaFontRelativeLength(valueText);
 		}
 		if (value == null) {
+			value = this.mediaCalcLength(expression.getValue());
+		}
+		if (value == null) {
 			return false;
 		}
 		double length = value.getLength();
@@ -1372,6 +1375,28 @@ public class CSSStyleSheetBuilder {
 		}
 		return AbsoluteLengthValue.create(this.ua,
 				ratio * this.ua.getFontSize(net.zamasoft.foliojet.ua.AbsoluteFontSize.MEDIUM));
+	}
+
+	/**
+	 * A calc(), min(), max() or clamp() of lengths in a media query (2026-11-29), its em and rem at the initial font
+	 * size as {@link #mediaFontRelativeLength}. Such a query never held: Primer (GitHub) lays its pages out narrow under
+	 * {@code (width <= calc(48rem - .02px))}, and the repository page printed its side pane before the files.
+	 */
+	private AbsoluteLengthValue mediaCalcLength(final com.helger.css.decl.CSSExpression expression) {
+		final java.util.List<net.zamasoft.foliojet.css.token.CssToken> tokens = net.zamasoft.foliojet.css.token.Tokens
+				.fromExpression(expression);
+		if (tokens.size() != 1) {
+			return null;
+		}
+		final net.zamasoft.foliojet.css.value.Value value = net.zamasoft.foliojet.css.util.CalcValueUtils
+				.toCalc(this.ua, tokens.get(0));
+		if (value instanceof AbsoluteLengthValue length) {
+			return length;
+		}
+		if (value instanceof net.zamasoft.foliojet.css.value.CalcFontRelativeValue relative) {
+			return AbsoluteLengthValue.create(this.ua, relative.approximateAbsolute(this.ua));
+		}
+		return null;
 	}
 
 	private Double pageWidth, pageHeight;

@@ -21,12 +21,31 @@ import java.util.Set;
  * </p>
  *
  * <p>
+ * Inside a {@code @layer} block ph-css reads style rules and {@code @media}, {@code @supports}, {@code @layer},
+ * {@code @font-face}, {@code @property} and {@code @keyframes}, and loses everything after any other at-rule in it
+ * (2026-11-29): Primer React (GitHub) wraps its 333KB stylesheet in {@code @layer primer-react}, and its
+ * {@code @container} and {@code @position-try} rules dropped the breadcrumbs, the tabs and the topic labels after
+ * them. Such a rule is lifted out and the layer split round it: {@code @layer L { A @container Q { B } C }} becomes
+ * {@code @layer L { A } @container Q { @layer L { B } } @layer L { C }}, the layer reopened by its name, so that the
+ * rules stay in it and in order. Other at-rules ({@code @page}, {@code @counter-style}, {@code @scope},
+ * {@code @starting-style}, {@code @position-try}) go out as they are, between the parts. An anonymous layer that is
+ * split is given a name ({@link #ANONYMOUS}), or each part would be a layer of its own.
+ * </p>
+ *
+ * <p>
  * Strings, comments, escapes and parentheses are skipped when the blocks are found. A stylesheet whose braces do not
  * balance, or with nothing to lift, is returned as it is, the same instance.
  * </p>
  */
 public final class NestedAtRuleHoister {
 	private static final Set<String> LIFTED = Set.of("media", "supports", "container", "layer");
+
+	/** The at-rules ph-css reads inside a {@code @layer} block; any other is lifted out of the layer. */
+	private static final Set<String> KEPT_IN_LAYER = Set.of("media", "supports", "layer", "font-face", "property",
+			"keyframes", "-webkit-keyframes", "-moz-keyframes", "-o-keyframes");
+
+	/** The name given to an anonymous layer that is split, before its number. */
+	static final String ANONYMOUS = "-copper-anonymous-layer-";
 
 	private NestedAtRuleHoister() {
 		// utility
@@ -62,6 +81,18 @@ public final class NestedAtRuleHoister {
 			final String k = this.keyword();
 			return k != null && LIFTED.contains(k);
 		}
+
+		/** An at-rule block ph-css loses inside a {@code @layer} block. */
+		boolean isForeignInLayer() {
+			final String k = this.keyword();
+			return k != null && !KEPT_IN_LAYER.contains(k);
+		}
+	}
+
+	/** Whether the stylesheet changed, and how many anonymous layers were named. */
+	private static final class State {
+		boolean changed;
+		int anonymous;
 	}
 
 	/** Where the parse stopped, the content read, and whether a block ended with a closing brace. */
@@ -80,9 +111,9 @@ public final class NestedAtRuleHoister {
 			// a closing brace with no block, or the input ended inside one: leave the sheet to ph-css as written
 			return css;
 		}
-		final boolean[] changed = { false };
+		final State changed = new State();
 		final List<Object> items = flatten(top.items(), changed);
-		if (!changed[0]) {
+		if (!changed.changed) {
 			return css;
 		}
 		final StringBuilder out = new StringBuilder(css.length() + 64);
@@ -161,7 +192,7 @@ public final class NestedAtRuleHoister {
 	}
 
 	/** The items with every block's nested conditional group rules lifted. */
-	private static List<Object> flatten(final List<Object> items, final boolean[] changed) {
+	private static List<Object> flatten(final List<Object> items, final State changed) {
 		final List<Object> out = new ArrayList<>(items.size());
 		for (final Object item : items) {
 			if (item instanceof Block b) {
@@ -174,8 +205,11 @@ public final class NestedAtRuleHoister {
 	}
 
 	/** What a block becomes in its parent's items. */
-	private static List<Object> transform(final Block block, final boolean[] changed) {
+	private static List<Object> transform(final Block block, final State changed) {
 		final List<Object> items = flatten(block.items, changed);
+		if ("layer".equals(block.keyword())) {
+			return splitLayer(block, items, changed);
+		}
 		if (!block.isStyleRule()) {
 			return List.of(new Block(block.prelude, items));
 		}
@@ -186,7 +220,7 @@ public final class NestedAtRuleHoister {
 		if (!any) {
 			return List.of(new Block(block.prelude, items));
 		}
-		changed[0] = true;
+		changed.changed = true;
 		final List<Object> result = new ArrayList<>();
 		List<Object> current = new ArrayList<>();
 		for (final Object item : items) {
@@ -204,6 +238,44 @@ public final class NestedAtRuleHoister {
 		}
 		if (hasContent(current)) {
 			result.add(new Block(block.prelude, current));
+		}
+		return result;
+	}
+
+	/** A {@code @layer} block split round the at-rules ph-css loses in it (see the class comment). */
+	private static List<Object> splitLayer(final Block block, final List<Object> items, final State changed) {
+		boolean any = false;
+		for (final Object item : items) {
+			any |= item instanceof Block b && b.isForeignInLayer();
+		}
+		if (!any) {
+			return List.of(new Block(block.prelude, items));
+		}
+		changed.changed = true;
+		String prelude = block.prelude;
+		if (prelude.trim().length() == "@layer".length()) {
+			prelude = prelude.trim() + " " + ANONYMOUS + ++changed.anonymous + " ";
+		}
+		final List<Object> result = new ArrayList<>();
+		List<Object> current = new ArrayList<>();
+		for (final Object item : items) {
+			if (item instanceof Block b && b.isForeignInLayer()) {
+				if (hasContent(current)) {
+					result.add(new Block(prelude, current));
+				}
+				current = new ArrayList<>();
+				if ("container".equals(b.keyword())) {
+					// the query's rules stay in the layer
+					result.add(new Block(b.prelude, List.of(new Block(prelude, b.items))));
+				} else {
+					result.add(b);
+				}
+			} else {
+				current.add(item);
+			}
+		}
+		if (hasContent(current)) {
+			result.add(new Block(prelude, current));
 		}
 		return result;
 	}
