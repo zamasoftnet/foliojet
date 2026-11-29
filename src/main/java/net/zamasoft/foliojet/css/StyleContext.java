@@ -13,6 +13,7 @@ import net.zamasoft.foliojet.css.selector.AttributeCondition;
 import net.zamasoft.foliojet.css.selector.CombinatorSelector;
 import net.zamasoft.foliojet.css.selector.Condition;
 import net.zamasoft.foliojet.css.selector.ElementSelector;
+import net.zamasoft.foliojet.css.selector.HasAnchorCondition;
 import net.zamasoft.foliojet.css.selector.NthCondition;
 import net.zamasoft.foliojet.css.selector.PseudoElementSelector;
 import net.zamasoft.foliojet.css.selector.Selector;
@@ -422,6 +423,10 @@ public class StyleContext {
 		final boolean onElements = !facts.isAcrossPasses();
 		for (Condition hasCondition : hasConditions) {
 			for (Selector relativeSelector : ((SelectorListCondition) hasCondition).getSelectors()) {
+				if (startsWithSubject(relativeSelector)) {
+					recordRelativeSubjects(hasCondition, relativeSelector, path, facts, onElements);
+					continue;
+				}
 				for (int sIndex = path.size() - 2; sIndex >= 0; --sIndex) {
 					CSSElement subject = path.get(sIndex);
 					if (onElements && subject.elementKey < 0) {
@@ -442,6 +447,48 @@ public class StyleContext {
 				}
 			}
 		}
+	}
+
+	/**
+	 * Records the subjects of a relative selector that starts with a combinator ({@code :has(> x)}, {@code :has(+ x)},
+	 * {@code :has(~ x)}) for the current element (2026-11-30). Its leftmost compound, the subject
+	 * ({@link HasAnchorCondition}), never matches, so matching walks every element the combinators lead to from the
+	 * current one and offers each to it: those are the subjects. The matcher drops a branch only when the subjects it
+	 * would reach are a part of those of a branch tried already.
+	 */
+	private static void recordRelativeSubjects(final Condition hasCondition, final Selector relativeSelector,
+			final List<CSSElement> path, final SelectorFacts facts, final boolean onElements) {
+		facts.beginHasSubjects();
+		final List<CSSElement> subjects;
+		try {
+			matchesFromPath(relativeSelector, path, facts);
+		} finally {
+			subjects = facts.endHasSubjects();
+		}
+		for (final CSSElement subject : subjects) {
+			if (onElements && subject.elementKey < 0) {
+				// A pseudo or synthetic element (some are shared constants)
+				continue;
+			}
+			if (hasMatch(subject, hasCondition, facts)) {
+				continue;
+			}
+			if (onElements) {
+				subject.setHasMatch(hasCondition);
+			} else {
+				facts.setHasMatch(subject.elementKey, hasCondition);
+			}
+		}
+	}
+
+	/** Whether the leftmost compound of a selector is the subject of a relative {@code :has()} argument. */
+	private static boolean startsWithSubject(final Selector selector) {
+		Selector s = selector;
+		while (s instanceof CombinatorSelector c) {
+			s = c.getAncestorSelector();
+		}
+		return s.getSimpleSelector() instanceof ElementSelector e
+				&& e.getConditions().contains(HasAnchorCondition.INSTANCE);
 	}
 
 	/**
@@ -549,6 +596,7 @@ public class StyleContext {
 		for (Condition condition : ((ElementSelector) selector).getConditions()) {
 			switch (condition.getConditionType()) {
 			case HAS_CONDITION:
+			case HAS_ANCHOR_CONDITION:
 				return true;
 			case NOT_CONDITION:
 			case IS_CONDITION:
@@ -827,6 +875,13 @@ public class StyleContext {
 		// by recordHasFacts, called from StyleContext.merge.
 		case HAS_CONDITION:
 			return hasMatch(ce, condition, facts);
+
+		// The subject of a relative :has() argument: offer the element to recordRelativeSubjects, never match.
+		case HAS_ANCHOR_CONDITION:
+			if (facts != null) {
+				facts.offerHasSubject(ce);
+			}
+			return false;
 
 		// Prefix, suffix, and substring attribute value conditions
 		case PREFIX_ATTRIBUTE_CONDITION:

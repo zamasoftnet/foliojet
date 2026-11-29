@@ -1,11 +1,14 @@
 package net.zamasoft.foliojet.ua;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
 
+import net.zamasoft.foliojet.css.CSSElement;
 import net.zamasoft.foliojet.css.selector.Condition;
 
 /**
@@ -93,6 +96,28 @@ public final class SelectorFacts {
 
 	/** :has(). elementKey → set of HAS_CONDITION (SelectorListCondition) values true for that element. */
 	private Map<Long, Set<Condition>> hasMatches;
+
+	/** The subjects offered while a relative :has() argument is matched (null otherwise, 2026-11-30). */
+	private List<CSSElement> hasSubjects;
+
+	/** Starts collecting the subjects of a relative {@code :has()} argument. */
+	public void beginHasSubjects() {
+		this.hasSubjects = new ArrayList<CSSElement>();
+	}
+
+	/** An element the subject of a relative {@code :has()} argument was offered. */
+	public void offerHasSubject(final CSSElement subject) {
+		if (this.hasSubjects != null) {
+			this.hasSubjects.add(subject);
+		}
+	}
+
+	/** Ends collecting and returns the subjects offered since {@link #beginHasSubjects()}. */
+	public List<CSSElement> endHasSubjects() {
+		final List<CSSElement> subjects = this.hasSubjects;
+		this.hasSubjects = null;
+		return subjects;
+	}
 
 	/**
 	 * Sequence number counted from the end among children of the same parent (1-based).

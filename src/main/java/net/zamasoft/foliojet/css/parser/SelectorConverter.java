@@ -23,6 +23,7 @@ import net.zamasoft.foliojet.css.selector.CombinatorSelector;
 import net.zamasoft.foliojet.css.selector.Condition;
 import net.zamasoft.foliojet.css.selector.Condition.ConditionType;
 import net.zamasoft.foliojet.css.selector.ElementSelector;
+import net.zamasoft.foliojet.css.selector.HasAnchorCondition;
 import net.zamasoft.foliojet.css.selector.NthCondition;
 import net.zamasoft.foliojet.css.selector.PseudoElementSelector;
 import net.zamasoft.foliojet.css.selector.Selector;
@@ -153,12 +154,33 @@ public final class SelectorConverter {
 	}
 
 	static Selector convert(CSSSelector selector) throws CSSException {
+		return convert(selector, false);
+	}
+
+	/**
+	 * @param relative whether the selector is an argument of {@code :has()}, a relative selector: one that starts with a
+	 *                 combinator ({@code > x}, {@code + x}, {@code ~ x}) gets {@link HasAnchorCondition} as its leftmost
+	 *                 compound, the subject (2026-11-30). Elsewhere a leading combinator is an error.
+	 */
+	static Selector convert(CSSSelector selector, boolean relative) throws CSSException {
 		Selector chain = null;
 		SelectorType pendingCombinator = SelectorType.DESCENDANT_SELECTOR;
 		String localName = null;
 		List<Condition> conditions = new ArrayList<Condition>();
 		String pseudoElement = null;
 		boolean inCompound = false;
+		List<ICSSSelectorMember> members = selector.getAllMembers();
+		if (relative && !members.isEmpty() && members.get(0) instanceof ECSSSelectorCombinator) {
+			conditions.add(HasAnchorCondition.INSTANCE);
+			inCompound = true;
+			// ph-css 8.2.1 gives the rest after the leading combinator as one CSSSelector member (observed 2026-11-30)
+			if (members.size() == 2 && members.get(1) instanceof CSSSelector rest) {
+				final List<ICSSSelectorMember> flat = new ArrayList<ICSSSelectorMember>();
+				flat.add(members.get(0));
+				flat.addAll(unwrapHasArgument(rest).getAllMembers());
+				members = flat;
+			}
+		}
 		// ph-css 8.2.1 correctly parses :has(...) as CSSSelectorMemberPseudoHas,
 		// but immediately follows it with as many duplicate raw CSSSelector instances
 		// as there are arguments (CSSSelector itself implements ICSSSelectorMember
@@ -170,7 +192,7 @@ public final class SelectorConverter {
 		// members, one per argument.
 		int skipDuplicateHasSelectors = 0;
 
-		for (ICSSSelectorMember member : selector.getAllMembers()) {
+		for (ICSSSelectorMember member : members) {
 			if (skipDuplicateHasSelectors > 0 && member instanceof CSSSelector) {
 				--skipDuplicateHasSelectors;
 				continue;
@@ -282,7 +304,7 @@ public final class SelectorConverter {
 				List<CSSSelector> hasArgs = ((CSSSelectorMemberPseudoHas) member).getAllSelectors();
 				List<Selector> relativeSelectors = new ArrayList<Selector>(hasArgs.size());
 				for (CSSSelector hasArg : hasArgs) {
-					relativeSelectors.add(convert(unwrapHasArgument(hasArg)));
+					relativeSelectors.add(convert(unwrapHasArgument(hasArg), true));
 				}
 				conditions.add(new SelectorListCondition(ConditionType.HAS_CONDITION, relativeSelectors));
 				// Skip the duplicate raw CSSSelector members immediately following it (see the comment above)

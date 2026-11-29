@@ -24,7 +24,13 @@ public interface Condition {
 		 * only for the elements after the descendant that makes it true; in SelectorFacts across passes
 		 * with processing.pass-count>=2 (see the development plan, "2パス制御モード").
 		 */
-		HAS_CONDITION
+		HAS_CONDITION,
+		/**
+		 * The subject at the left end of a relative selector of {@code :has()} that starts with a combinator
+		 * ({@code > x}, {@code + x}, {@code ~ x}; {@link HasAnchorCondition}). It never matches: matching it reports the
+		 * element it was offered, a subject that the rest of the selector holds for (2026-11-30).
+		 */
+		HAS_ANCHOR_CONDITION
 	}
 
 	public ConditionType getConditionType();

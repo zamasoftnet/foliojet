@@ -397,7 +397,16 @@ public class TextBlockBox extends AbstractBox implements IPageBreakableBox, IFlo
 	 * box from rescue and everything past the page was lost.
 	 * </p>
 	 *
-	 * @return the bottom edge of the sole line if no progress is possible; {@code NONE} otherwise
+	 * <p>
+	 * A first line that holds an inline block counts as unbreakable even with lines after it (2026-11-30, real-site
+	 * test §22: a WordPress theme lays the whole article out as an {@code inline-block} followed by an
+	 * {@code inline-block} footer). Kept whole, its part past the page was lost: 9 of 12 pages of the article. That
+	 * line is block content set in a line, not oversized glyphs, so rescue cuts it as it cuts the same box alone; the
+	 * lines after it follow in the rescued fragments. Lines of glyphs alone keep the rule above.
+	 * </p>
+	 *
+	 * @return the bottom edge of the sole line (or of a first line holding an inline block) if no progress is
+	 *         possible; {@code NONE} otherwise
 	 */
 	public final double getUnbreakableLinePageEnd() {
 		if (this.lines.isEmpty()) {
@@ -410,10 +419,34 @@ public class TextBlockBox extends AbstractBox implements IPageBreakableBox, IFlo
 		final double[] lineStarts = new double[lineCount];
 		final double[] lineEnds = new double[lineCount];
 		this.measureLines(lineStarts, lineEnds);
-		if (!LineCutter.singleEffectiveLine(lineStarts, lineEnds)) {
+		if (!LineCutter.singleEffectiveLine(lineStarts, lineEnds) && !holdsInlineBlock(((Line) this.lines.get(0)).box)) {
 			return LayoutUtils.NONE;
 		}
 		return lineEnds[0];
+	}
+
+	/**
+	 * Whether a line holds an inline block or an inline table, directly or inside inline boxes. Ruby and warichu units
+	 * and list markers are inline blocks that stand for characters, and do not count.
+	 */
+	private static boolean holdsInlineBlock(final AbstractLineBox line) {
+		final Deque<net.zamasoft.foliojet.layout.box.AbstractTextBox> boxes = new java.util.ArrayDeque<>();
+		boxes.push(line);
+		while (!boxes.isEmpty()) {
+			for (final Object content : boxes.pop().getLogicalContents()) {
+				if (!(content instanceof net.zamasoft.foliojet.layout.box.AbstractTextBox.Inline inline)) {
+					continue;
+				}
+				if (inline.box instanceof InlineBox inner) {
+					boxes.push(inner);
+				} else if (inline.box instanceof InlineBlockBox block && !(block instanceof RubyUnitBox)
+						&& !(block instanceof WarichuUnitBox) && !(block instanceof InsideMarkerBox)
+						&& !(block instanceof OutsideMarkerBox)) {
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	/**

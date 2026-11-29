@@ -182,6 +182,21 @@ public class VisualRescueSplitTest extends TestCase {
 	}
 
 	/**
+	 * A tall inline block with a line after it (2026-11-30, real-site test §22: a WordPress theme sets the whole
+	 * article as an inline block followed by an inline-block footer). The second line once kept the block from rescue:
+	 * the block stayed whole on the first page and its part past the page was lost, with the next line on page 2.
+	 */
+	public void testTallInlineBlockWithALineAfterIsSliced() throws Exception {
+		final List<String> pages = render("0480-rescue-split/tall-inline-block-then-line.html", RescuePolicy.ENABLED);
+		assertEquals("インラインブロック500pt+次の行 / ページ200pt = 3断片", 3, pages.size());
+		assertNoBlankPage(pages);
+		assertFalse("1ページ目は切り分けの先頭: " + pages.get(0), pages.get(0).contains("artifact"));
+		assertTrue("2ページ目は続きの断片: " + pages.get(1), pages.get(1).contains("artifact"));
+		assertTrue("次の行は最後の断片に: " + pages.get(2), pages.get(2).contains("次の行"));
+		assertTrue("後続の段落は最後の断片の後: " + pages.get(2), pages.get(2).contains("後続"));
+	}
+
+	/**
 	 * <b>Do not rescue paragraphs with multiple lines</b>. Line splitting actually advances
 	 * (leaving the first line and sending the rest to the next fragment), so this is not a point
 	 * where progress stops. Geometrically cutting the entire paragraph here causes a clear regression:
