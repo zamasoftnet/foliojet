@@ -345,8 +345,12 @@ public class BackgroundShorthand extends AbstractShorthandPropertyInfo {
 			return isPositionKeyword(ident.lower());
 		}
 		if (token instanceof CssToken.Func) {
-			// calc(), etc.
-			return ValueUtils.toPercentage(token) != null || ValueUtils.toLength(ua, token) != null;
+			// calc(), etc. (2026-11-29: read with the calc evaluator. ValueUtils reads no function, so a calc() after an
+			// offset, "12px calc(50% + 2px)", began a second position and the whole background was dropped: Sapporo
+			// City's menu arrows)
+			final net.zamasoft.foliojet.css.value.Value calc = net.zamasoft.foliojet.css.util.CalcValueUtils.toCalc(ua,
+					token);
+			return calc != null && net.zamasoft.foliojet.css.util.CalcValueUtils.isLengthPercentage(calc);
 		}
 		return token instanceof CssToken.Percent || token instanceof CssToken.Dim || token instanceof CssToken.Num;
 	}

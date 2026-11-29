@@ -29,20 +29,21 @@ public final class GapValueUtils {
 	}
 
 	/**
-	 * Reads a gap value ({@code <length>} or {@code calc()}). Negative values and
+	 * Reads a gap value ({@code <length-percentage>} or {@code calc()}). Negative values and
 	 * unitless numbers are invalid (as specified). Returns {@code null} if unreadable.
+	 *
+	 * <p>
+	 * A percentage, alone or in {@code calc()} (2026-11-29), is of the container's content box: flex and grid
+	 * resolve the column gap's against its inline size ({@link #absolute}, {@link #ratio}); the row gap's and a
+	 * multi-column gap's percentage count as 0, as against an indefinite size. It was invalid, and the declaration
+	 * dropped: Sapporo City's {@code gap: 0 calc(60 / 1100 * 100%)} put its flex items side by side with no gap.
 	 */
 	public static Value toGap(UserAgent ua, CssToken token) {
 		final Value calc = CalcValueUtils.toCalc(ua, token);
 		if (calc != null) {
-			// A <length> context: only a calc() result that computes to an absolute length is a gap.
-			// A unitless number (calc(1 + 2)), an angle (calc(1deg)) and a result with a percentage
-			// part (calc(10% + 5px); a plain percentage is not accepted either) are invalid: once
-			// stored, they failed the cast to a length where the gap was read.
-			final boolean length = calc instanceof net.zamasoft.foliojet.css.value.AbsoluteLengthValue
-					|| calc instanceof net.zamasoft.foliojet.css.value.CalcFontRelativeValue fontRelative
-							&& fontRelative.getRatio() == 0;
-			if (!length) {
+			// A unitless number (calc(1 + 2)) and an angle (calc(1deg)) are invalid: once stored, they failed the
+			// cast to a length where the gap was read.
+			if (!CalcValueUtils.isLengthPercentage(calc)) {
 				return null;
 			}
 			if (calc instanceof net.zamasoft.foliojet.css.value.QuantityValue quantity && quantity.isNegative()) {
@@ -50,10 +51,36 @@ public final class GapValueUtils {
 			}
 			return calc;
 		}
+		if (token instanceof net.zamasoft.foliojet.css.token.CssToken.Percent percent) {
+			final net.zamasoft.foliojet.css.value.PercentageValue value = ValueUtils.toPercentage(percent);
+			return value == null || value.isNegative() ? null : value;
+		}
 		final Value value = ValueUtils.toLength(ua, token);
 		if (value instanceof net.zamasoft.foliojet.css.value.QuantityValue quantity && quantity.isNegative()) {
 			return null;
 		}
 		return value;
+	}
+
+	/** The absolute part of a computed gap (0 for a percentage). */
+	public static double absolute(final Value value) {
+		if (value instanceof net.zamasoft.foliojet.css.value.AbsoluteLengthValue length) {
+			return length.getLength();
+		}
+		if (value instanceof net.zamasoft.foliojet.css.value.CalcLengthValue calc) {
+			return calc.getAbsolute();
+		}
+		return 0;
+	}
+
+	/** The percentage part of a computed gap, as a ratio (0.1 for 10%). */
+	public static double ratio(final Value value) {
+		if (value instanceof net.zamasoft.foliojet.css.value.PercentageValue percentage) {
+			return percentage.getRatio();
+		}
+		if (value instanceof net.zamasoft.foliojet.css.value.CalcLengthValue calc) {
+			return calc.getRatio();
+		}
+		return 0;
 	}
 }

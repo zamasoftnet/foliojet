@@ -181,7 +181,9 @@ class MyParsedURLDefaultProtocolHandler extends AbstractParsedURLProtocolHandler
 						// percent-encoded data by encoding it again).
 						uri = new URI(uri.getScheme() + ":" + uri.getRawSchemeSpecificPart() + href);
 					} else {
-						uri = uri.resolve(href);
+						// href encoded as the base is (2026-11-29): URI.resolve(String) refuses a space and a character
+						// outside ASCII, and an <image> naming such a file path failed the whole SVG
+						uri = uri.resolve(URIHelper.create("UTF-8", href));
 					}
 				}
 			}

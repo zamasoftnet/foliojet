@@ -182,6 +182,81 @@ public class SvgCompatTest extends TestCase {
 	}
 
 	/**
+	 * A filter primitive without the in2 Batik requires (2026-11-29): the previous primitive's result, SourceGraphic for
+	 * the first, as for in.
+	 */
+	public void testAbsentIn2() throws Exception {
+		build(HEAD + "<defs><filter id='f1'><feBlend mode='multiply'/></filter>"
+				+ "<filter id='f2'><feFlood flood-color='red'/><feComposite operator='in'/><feDisplacementMap scale='2'/>"
+				+ "</filter></defs><rect width='10' height='10' filter='url(#f1)'/>"
+				+ "<rect width='10' height='10' filter='url(#f2)'/></svg>");
+		final String svg = "http://www.w3.org/2000/svg";
+		final org.w3c.dom.Element blend = (org.w3c.dom.Element) this.doc.getElementsByTagNameNS(svg, "feBlend").item(0);
+		assertEquals("SourceGraphic", blend.getAttribute("in2"));
+		final org.w3c.dom.Element flood = (org.w3c.dom.Element) this.doc.getElementsByTagNameNS(svg, "feFlood").item(0);
+		final org.w3c.dom.Element composite = (org.w3c.dom.Element) this.doc.getElementsByTagNameNS(svg, "feComposite")
+				.item(0);
+		assertEquals(flood.getAttribute("result"), composite.getAttribute("in2"));
+		final org.w3c.dom.Element map = (org.w3c.dom.Element) this.doc.getElementsByTagNameNS(svg, "feDisplacementMap")
+				.item(0);
+		assertEquals(composite.getAttribute("result"), map.getAttribute("in2"));
+		// in stays absent: its default is Batik's own
+		assertEquals("", composite.getAttribute("in"));
+	}
+
+	/** A textPath of a basic shape (SVG 2, 2026-11-29): a path of the shape's outline next to it. */
+	public void testTextPathOfABasicShape() throws Exception {
+		build(HEAD + "<circle id='c' cx='50' cy='50' r='20' transform='translate(1 2)'/>"
+				+ "<text><textPath href='#c'>ROUND</textPath></text><rect id='r' x='1em' width='5' height='5'/>"
+				+ "<text><textPath href='#r'>NONE</textPath></text></svg>");
+		final org.w3c.dom.Element path = this.doc.getElementById("c-copper-path");
+		assertNotNull(path);
+		assertEquals("M70 50A20 20 0 0 1 30 50A20 20 0 0 1 70 50Z", path.getAttribute("d"));
+		assertEquals("translate(1 2)", path.getAttribute("transform"));
+		final org.w3c.dom.NodeList textPaths = this.doc.getElementsByTagNameNS("http://www.w3.org/2000/svg", "textPath");
+		// the rect's x is not a plain number: that textPath draws nothing
+		assertEquals(1, textPaths.getLength());
+		assertEquals("#c-copper-path",
+				((org.w3c.dom.Element) textPaths.item(0)).getAttributeNS("http://www.w3.org/1999/xlink", "href"));
+	}
+
+	/** Path data with an error (2026-11-29): drawn up to the last complete segment. */
+	public void testPathDataUpToItsError() throws Exception {
+		final List<ShapeNode> s = build(HEAD + "<path d='M0 0L10 10C1 2 3 4z'/></svg>");
+		assertEquals(1, s.size());
+		assertEquals("M0 0L10 10", this.doc.getElementsByTagNameNS("http://www.w3.org/2000/svg", "path").item(0)
+				.getAttributes().getNamedItem("d").getNodeValue());
+		for (final String same : new String[] { "M0,0 L10,10,20,20", "M0 0 a1 1 0 0110 10z", "m.5.5-1-1e2Z m1 1",
+				"M 1 2 h3 v-4 c1,2 3,4 5,6 s1 2 3 4 q1 2 3 4 t1 2 z", "" }) {
+			assertSame(same, PathData.validPrefix(same));
+		}
+		assertEquals("", PathData.validPrefix("10 10"));
+		assertEquals("M1 2", PathData.validPrefix("M1 2 3"));
+		assertEquals("M0 0Z", PathData.validPrefix("M0 0Z 5"));
+		assertEquals("M0 0", PathData.validPrefix("M0 0 L1 x"));
+	}
+
+	/**
+	 * orient="auto-start-reverse" (SVG 2, 2026-11-29): auto, and a copy turned half round its reference point for the
+	 * marker-start that names it.
+	 */
+	public void testAutoStartReverse() throws Exception {
+		build(HEAD + "<marker id='m' orient='auto-start-reverse' refX='1' refY='2'><path d='M0 0L4 2L0 4z'/></marker>"
+				+ "<path d='M10 10L70 70' marker-start='url(#m)' marker-end='url(#m)'/>"
+				+ "<path d='M10 70L70 10' style='marker-start:url(#m)'/></svg>");
+		assertEquals("auto", this.doc.getElementById("m").getAttribute("orient"));
+		final org.w3c.dom.Element reversed = this.doc.getElementById("m-copper-reverse");
+		assertNotNull(reversed);
+		assertEquals("auto", reversed.getAttribute("orient"));
+		assertEquals("rotate(180 1 2)", ((org.w3c.dom.Element) reversed.getFirstChild()).getAttribute("transform"));
+		final org.w3c.dom.NodeList paths = this.doc.getElementsByTagNameNS("http://www.w3.org/2000/svg", "path");
+		final org.w3c.dom.Element line = (org.w3c.dom.Element) paths.item(2);
+		assertEquals("url(#m-copper-reverse)", line.getAttribute("marker-start"));
+		assertEquals("url(#m)", line.getAttribute("marker-end"));
+		assertTrue(((org.w3c.dom.Element) paths.item(3)).getAttribute("style").contains("url(#m-copper-reverse)"));
+	}
+
+	/**
 	 * A display value Batik refuses (2026-11-28): Batik dropped the whole style attribute, or the whole sheet. It
 	 * becomes inline; none stays.
 	 */

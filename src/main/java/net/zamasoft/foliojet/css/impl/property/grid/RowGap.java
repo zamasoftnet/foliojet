@@ -30,7 +30,12 @@ public class RowGap extends AbstractPrimitivePropertyInfo {
 		if (value == KeywordValue.NORMAL) {
 			return 0;
 		}
-		return ((AbsoluteLengthValue) value).getLength();
+		return net.zamasoft.foliojet.css.util.GapValueUtils.absolute(value);
+	}
+
+	/** The percentage part, as a ratio of the container's block size (2026-11-29). */
+	public static double getRatio(CSSStyle style) {
+		return net.zamasoft.foliojet.css.util.GapValueUtils.ratio(style.get(INFO));
 	}
 
 	/** Whether the computed value is {@code normal}. Retain it separately from the used value 0. */

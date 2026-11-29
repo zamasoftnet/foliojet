@@ -35,7 +35,8 @@ public class ColumnGap extends AbstractPrimitivePropertyInfo {
 		if (value == net.zamasoft.foliojet.css.value.KeywordValue.NORMAL) {
 			return net.zamasoft.foliojet.css.impl.property.font.FontSize.get(style);
 		}
-		return ((AbsoluteLengthValue) value).getLength();
+		// A percentage counts as 0 in multi-column layout (GapValueUtils.toGap)
+		return net.zamasoft.foliojet.css.util.GapValueUtils.absolute(value);
 	}
 
 	/** Used value for Grid ({@code normal}=0). */
@@ -44,7 +45,12 @@ public class ColumnGap extends AbstractPrimitivePropertyInfo {
 		if (value == net.zamasoft.foliojet.css.value.KeywordValue.NORMAL) {
 			return 0;
 		}
-		return ((AbsoluteLengthValue) value).getLength();
+		return net.zamasoft.foliojet.css.util.GapValueUtils.absolute(value);
+	}
+
+	/** The percentage part for Grid and Flex, as a ratio of the container's inline size (2026-11-29). */
+	public static double getRatio(CSSStyle style) {
+		return net.zamasoft.foliojet.css.util.GapValueUtils.ratio(style.get(INFO));
 	}
 
 	/** Whether the computed value is {@code normal}. Retain it separately from the Grid used value 0. */

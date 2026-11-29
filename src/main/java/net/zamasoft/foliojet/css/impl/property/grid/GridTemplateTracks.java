@@ -539,7 +539,8 @@ public class GridTemplateTracks extends AbstractPrimitivePropertyInfo {
 		if (length != null) {
 			return length;
 		}
-		final Value calc = CalcValueUtils.toCalc(ua, token);
+		// exact: a min()/max() of a length and a percentage is compared in layout (toRawMath, Extremum)
+		final Value calc = CalcValueUtils.toCalcExact(ua, token);
 		return calc instanceof LengthValue || calc instanceof CalcLengthValue || calc instanceof PercentageValue
 				|| calc instanceof CalcFontRelativeValue ? calc : null;
 	}

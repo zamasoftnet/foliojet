@@ -24,6 +24,9 @@ public class FlexParams extends BlockParams {
 	/** Gap between items (column-gap; main-axis direction in a row container). */
 	public double columnGap;
 
+	/** The column gap's percentage, a ratio of the container's inner line size (2026-11-29). */
+	public double columnGapRatio;
+
 	/** Main-axis content distribution (justify-content; F3b). */
 	public FlexContentAlignment justifyContent = FlexContentAlignment.NORMAL;
 

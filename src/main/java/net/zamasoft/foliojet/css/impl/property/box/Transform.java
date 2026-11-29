@@ -368,6 +368,18 @@ public class Transform extends AbstractPrimitivePropertyInfo {
 
 	static double toLength(UserAgent ua, CssToken token) throws PropertyException {
 		AbsoluteLengthValue length = ValueUtils.toAbsoluteLength(ua, token);
+		if (length == null && ValueUtils.toLength(ua,
+				token) instanceof net.zamasoft.foliojet.css.value.RelativeLengthValue relative) {
+			// A font-relative length (translateY(.0625em)) at the default font size, as in calc() (getLengthOrRatio)
+			// (2026-11-29). It made the whole transform invalid: GitHub's breadcrumb separators lost their tilt.
+			final int i = net.zamasoft.foliojet.css.value.CalcFontRelativeValue.indexOf(relative.getUnit());
+			if (i >= 0) {
+				final double[] font = net.zamasoft.foliojet.css.value.CalcFontRelativeValue.newComponents();
+				font[i] = relative.getValue();
+				return ((net.zamasoft.foliojet.css.value.CalcFontRelativeValue) net.zamasoft.foliojet.css.value.CalcFontRelativeValue
+						.create(0, 0, font)).approximateAbsolute(ua);
+			}
+		}
 		if (length == null) {
 			if (token instanceof CssToken.Num num) {
 				length = AbsoluteLengthValue.create(ua, num.value(), Unit.PX);

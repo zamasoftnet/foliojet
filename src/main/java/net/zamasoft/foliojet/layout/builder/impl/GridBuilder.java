@@ -132,6 +132,9 @@ public final class GridBuilder
 
 	private double columnGap, rowGap;
 
+	/** The column gap's percentage (see {@link #usedColumnGap}). */
+	private double columnGapRatio;
+
 	/**
 	 * Column tracks inherited from the parent for subgrid (set by {@link #resolveSubgrid}
 	 * at bind time; null means use the normal template).
@@ -189,7 +192,16 @@ public final class GridBuilder
 				? List.of(net.zamasoft.foliojet.css.value.GridTrackListValue.Auto.INSTANCE)
 				: params.templateColumns;
 		this.columnGap = params.columnGap;
+		this.columnGapRatio = params.columnGapRatio;
 		this.rowGap = params.rowGap;
+	}
+
+	/**
+	 * The column gap with its percentage of the grid's inner line size (2026-11-29, GapValueUtils.toGap). Intrinsic
+	 * sizes take {@link #columnGap} alone: a percentage gap contributes 0 to them.
+	 */
+	private double usedColumnGap() {
+		return this.columnGap + this.columnGapRatio * Math.max(0, this.gridBox.getLineSize());
 	}
 
 	public boolean hasOpenElementItem() {
@@ -383,7 +395,7 @@ public final class GridBuilder
 			this.explicitColumns = 0;
 			this.addImplicitColumn(cols, lines);
 		} else {
-			autoFit = expandTracks(params.templateColumns, params.columnLineNames, available, this.columnGap, cols,
+			autoFit = expandTracks(params.templateColumns, params.columnLineNames, available, this.usedColumnGap(), cols,
 					lines);
 			this.explicitColumns = cols.size();
 		}
@@ -730,6 +742,7 @@ public final class GridBuilder
 			this.subgridColumns = cols;
 			this.subgridColumnLines = lines;
 			this.columnGap = parent.columnGap();
+			this.columnGapRatio = 0;
 			this.tracks = List.copyOf(cols);
 			columnsResolved = true;
 		}
@@ -1408,9 +1421,9 @@ public final class GridBuilder
 		final BoxAlignment justifyContent = BoxAlignment.resolve(BoxAlignment.AUTO, params.justifyContent);
 		final double[] widths = BasicGridTrackSizing.resolve(this.sizingTracks(this.gridBox.getLineSize()),
 				this.columnContributions(plan, Math.max(0, this.gridBox.getLineSize())),
-				this.gridBox.getLineSize(), this.columnGap, justifyContent == BoxAlignment.STRETCH);
-		final FixedGridLayout layout = new FixedGridLayout(widths, this.columnGap, this.rowGap);
-		double trackLineExtent = this.columnGap * (this.tracks.size() - 1);
+				this.gridBox.getLineSize(), this.usedColumnGap(), justifyContent == BoxAlignment.STRETCH);
+		final FixedGridLayout layout = new FixedGridLayout(widths, this.usedColumnGap(), this.rowGap);
+		double trackLineExtent = this.usedColumnGap() * (this.tracks.size() - 1);
 		for (final double w : widths) {
 			trackLineExtent += w;
 		}
@@ -1429,7 +1442,7 @@ public final class GridBuilder
 		for (int i = 0; i < count; ++i) {
 			final GridItemContent item = this.items.get(i);
 			final GridPlacementResolver.GridArea area = plan.areas().get(i);
-			double areaWidth = this.columnGap * (area.columnSpan() - 1);
+			double areaWidth = this.usedColumnGap() * (area.columnSpan() - 1);
 			for (int c = area.column(); c < area.column() + area.columnSpan(); ++c) {
 				areaWidth += widths[c];
 			}
@@ -1509,7 +1522,7 @@ public final class GridBuilder
 						this.rowLines.subList(area.row(), area.row() + area.rowSpan() + 1), sink);
 				item.itemBox.setSubgridTracks(new GridItemBox.SubgridTracks(
 						java.util.Arrays.copyOfRange(widths, area.column(), area.column() + area.columnSpan()),
-						this.columnGap,
+						this.usedColumnGap(),
 						this.columnLines.subList(area.column(), area.column() + area.columnSpan() + 1),
 						this.rowGap, this.rowLines.subList(area.row(), area.row() + area.rowSpan() + 1), link));
 				item.bind(target, itemWidths[i]);

@@ -98,6 +98,27 @@ public class BackgroundPosition extends AbstractCompositePrimitivePropertyInfo {
 		if (tokens.isInherit()) {
 			return new Entry[] { new Entry(infoX, KeywordValue.INHERIT), new Entry(infoY, KeywordValue.INHERIT) };
 		}
+		{
+			// One position per layer of a multiple background (2026-11-29): each is read, and the first one serves
+			// every image, as the axis properties do (parseAxisValues; the rendering model has one position). The
+			// comma ended the reading and the declaration was dropped: Sapporo City's
+			// "left calc(50% + 172px) bottom, left bottom 4px" put its icons at the top left.
+			final java.util.List<TokenStream> layers = tokens.splitComma();
+			if (layers.isEmpty()) {
+				throw new PropertyException();
+			}
+			if (layers.size() > 1) {
+				Entry[] first = null;
+				for (final TokenStream layer : layers) {
+					final Entry[] entries = this.parseValues(layer, ua, uri);
+					if (first == null) {
+						first = entries;
+					}
+				}
+				return first;
+			}
+			tokens = layers.get(0);
+		}
 
 		// Read up to four components (keywords or <length-percentage>).
 		final String[] kw = new String[4];

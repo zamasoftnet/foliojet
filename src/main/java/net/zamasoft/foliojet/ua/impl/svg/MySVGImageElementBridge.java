@@ -30,6 +30,25 @@ class MySVGImageElementBridge extends SVGImageElementBridge {
 		return new MySVGImageElementBridge(this.ua);
 	}
 
+	/**
+	 * An image that cannot be built is left out, and the rest of the SVG drawn (2026-11-29), as a load failure is in
+	 * {@link #createImageGraphicsNode}: Batik checks the URL and the resource's origin before that, and failed the whole
+	 * SVG for one image (a cover of a local site referencing {@code printdata://} images, refused by Batik's rule of the
+	 * document's own location; the browser does not load an SVG image's external images at all).
+	 */
+	@Override
+	protected GraphicsNode buildImageGraphicsNode(BridgeContext ctx, Element e) {
+		try {
+			return super.buildImageGraphicsNode(ctx, e);
+		} catch (final RuntimeException ex) {
+			// BridgeException among them
+			LOG.log(Level.FINE, "画像を組めません", ex);
+			final ShapeNode sn = new ShapeNode();
+			sn.setShape(new java.awt.geom.Rectangle2D.Double());
+			return sn;
+		}
+	}
+
 	protected GraphicsNode createImageGraphicsNode(BridgeContext ctx, Element e, ParsedURL purl) {
 		Rectangle2D bounds = getImageBounds(ctx, e);
 		if ((bounds.getWidth() == 0) || (bounds.getHeight() == 0)) {

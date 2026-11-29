@@ -70,6 +70,27 @@ class MyUserAgent extends SVGUserAgent {
 			this.ua.message(MessageCodes.WARN_BLOCKED_RESOURCE, resourceURL.toString());
 			return new NoLoadExternalResourceSecurity();
 		}
-		return super.getExternalResourceSecurity(resourceURL, docURL);
+		try {
+			return super.getExternalResourceSecurity(resourceURL, docURL);
+		} catch (final RuntimeException e) {
+			// Batik's rule makes URIs of the decoded paths and fails on a space (2026-11-29)
+			return sameOrigin(resourceURL, docURL);
+		}
+	}
+
+	/**
+	 * Batik's rule (the document's own location) where Batik cannot build it (2026-11-29): its
+	 * {@code DefaultExternalResourceSecurity} makes URIs of the decoded paths, and an {@code <image>} naming a file with
+	 * a space or a character outside ASCII failed the whole SVG. A resource of the document's scheme, host and port may
+	 * load (the engine's resolver applies the access control); another may not.
+	 */
+	static ExternalResourceSecurity sameOrigin(final ParsedURL resourceURL, final ParsedURL docURL) {
+		if (resourceURL != null && docURL != null
+				&& java.util.Objects.equals(resourceURL.getProtocol(), docURL.getProtocol())
+				&& java.util.Objects.equals(resourceURL.getHost(), docURL.getHost())
+				&& resourceURL.getPort() == docURL.getPort()) {
+			return new org.apache.batik.bridge.RelaxedExternalResourceSecurity(resourceURL, docURL);
+		}
+		return new NoLoadExternalResourceSecurity();
 	}
 }

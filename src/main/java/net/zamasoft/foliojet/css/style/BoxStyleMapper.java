@@ -453,6 +453,7 @@ final class BoxStyleMapper {
 		params.rowGap = net.zamasoft.foliojet.css.impl.property.grid.RowGap.get(style);
 		params.rowGapNormal = net.zamasoft.foliojet.css.impl.property.grid.RowGap.isNormal(style);
 		params.columnGap = net.zamasoft.foliojet.css.impl.property.column.ColumnGap.getForGrid(style);
+		params.columnGapRatio = net.zamasoft.foliojet.css.impl.property.column.ColumnGap.getRatio(style);
 		params.columnGapNormal = net.zamasoft.foliojet.css.impl.property.column.ColumnGap.isNormal(style);
 		// G5a: four container alignment values (resolve used values at bind time for replay determinism)
 		params.justifyItems = toBoxAlignment(net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty
@@ -483,6 +484,7 @@ final class BoxStyleMapper {
 		// F2c: share row-gap/column-gap with Grid (including the gap shorthand)
 		params.rowGap = net.zamasoft.foliojet.css.impl.property.grid.RowGap.get(style);
 		params.columnGap = net.zamasoft.foliojet.css.impl.property.column.ColumnGap.getForGrid(style);
+		params.columnGapRatio = net.zamasoft.foliojet.css.impl.property.column.ColumnGap.getRatio(style);
 		// F3a: alignment (properties shared with Grid; Flex defaults: align-items=stretch,
 		// content properties=normal)
 		params.justifyContent = toFlexJustify(

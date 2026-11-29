@@ -649,12 +649,17 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 
 		double mainGap() {
 			final FlexParams params = FlexBuilder.this.flexBox.getFlexParams();
-			return this.mainIsLine ? params.columnGap : params.rowGap;
+			return this.mainIsLine ? this.columnGap(params) : params.rowGap;
 		}
 
 		double crossGap() {
 			final FlexParams params = FlexBuilder.this.flexBox.getFlexParams();
-			return this.mainIsLine ? params.rowGap : params.columnGap;
+			return this.mainIsLine ? params.rowGap : this.columnGap(params);
+		}
+
+		/** The column gap with its percentage of the inner line size (2026-11-29, GapValueUtils.toGap). */
+		private double columnGap(final FlexParams params) {
+			return params.columnGap + params.columnGapRatio * Math.max(0, this.marginBase);
 		}
 
 		/** Main-axis dimension (auto = NaN; resolve % against {@code mainBase}). */

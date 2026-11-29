@@ -31,6 +31,12 @@ public class CalcValueUtilsTest extends TestCase {
 					if ("getPixelsPerInch".equals(method.getName())) {
 						return 96.0;
 					}
+					if ("getFontSize".equals(method.getName())) {
+						return 12.0;
+					}
+					if ("getNormalLineHeight".equals(method.getName())) {
+						return 1.2;
+					}
 					if ("toString".equals(method.getName())) {
 						return "CalcValueUtilsTest.UserAgent";
 					}
@@ -199,13 +205,36 @@ public class CalcValueUtilsTest extends TestCase {
 		assertEquals(20.0, ((AbsoluteLengthValue) value).getLength(Unit.PX), DELTA);
 	}
 
-	public void testMinMaxIncomparableMixedUnitsFails() {
-		// Mixed px and % need a reference value for static comparison, so are currently unsupported (invalid value).
-		CssToken token = parseCalcToken("width: min(10px, 50%)");
-		Value value = CalcValueUtils.toCalc(userAgent(), token);
-		assertNull(value);
-		assertNull(CalcValueUtils.toCalc(userAgent(), parseCalcToken("width: clamp(5mm, 10%, 20mm)")));
-		assertNull(CalcValueUtils.toCalc(userAgent(), parseCalcToken("width: max(1em, 50%)")));
+	/**
+	 * Mixed lengths and percentages have no order until the reference length is known; the argument smaller (larger)
+	 * at the page area's width is picked (2026-11-29, CalcValueUtils.pickAtPageWidth). They were invalid. The page
+	 * area here is the default A4 one, 523.28pt wide.
+	 */
+	public void testMinMaxOfLengthAndPercentagePicksAtPageWidth() {
+		final Value min = CalcValueUtils.toCalc(userAgent(), parseCalcToken("width: min(10px, 50%)"));
+		assertTrue(String.valueOf(min), min instanceof AbsoluteLengthValue);
+		assertEquals(7.5, ((AbsoluteLengthValue) min).getLength(), 1e-9);
+		// min(10%, 20mm) = 10% (52.3pt < 56.7pt), then max(5mm, 10%) = 10%
+		final Value clamp = CalcValueUtils.toCalc(userAgent(), parseCalcToken("width: clamp(5mm, 10%, 20mm)"));
+		assertTrue(String.valueOf(clamp), CalcValueUtils.isLengthPercentage(clamp));
+		assertEquals(0.1, BoxValueUtilsAccess.ratio(clamp), 1e-9);
+		final Value max = CalcValueUtils.toCalc(userAgent(), parseCalcToken("width: max(1em, 50%)"));
+		assertEquals(0.5, BoxValueUtilsAccess.ratio(max), 1e-9);
+		// numbers and lengths still have no order
+		assertNull(CalcValueUtils.toCalc(userAgent(), parseCalcToken("width: min(10px, 2)")));
+	}
+
+	/** The percentage part of a length-percentage value. */
+	private static final class BoxValueUtilsAccess {
+		static double ratio(final Value v) {
+			if (v instanceof net.zamasoft.foliojet.css.value.PercentageValue p) {
+				return p.getRatio();
+			}
+			if (v instanceof net.zamasoft.foliojet.css.value.CalcLengthValue c) {
+				return c.getRatio();
+			}
+			return 0;
+		}
 	}
 
 	/**

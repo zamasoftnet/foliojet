@@ -115,12 +115,12 @@ public final class SvgCompat {
 					|| !localName(primitive).startsWith("fe")) {
 				continue;
 			}
-			fixFilterInput(primitive, "in", results, previous, index);
-			fixFilterInput(primitive, "in2", results, previous, index);
+			fixFilterInput(primitive, "in", results, previous, index, false);
+			fixFilterInput(primitive, "in2", results, previous, index, NEEDS_IN2.contains(localName(primitive)));
 			if ("feMerge".equals(localName(primitive))) {
 				for (Node node = primitive.getFirstChild(); node != null; node = node.getNextSibling()) {
 					if (node instanceof Element mergeNode && "feMergeNode".equals(localName(mergeNode))) {
-						fixFilterInput(mergeNode, "in", results, previous, index);
+						fixFilterInput(mergeNode, "in", results, previous, index, false);
 					}
 				}
 			}
@@ -133,10 +133,19 @@ public final class SvgCompat {
 		}
 	}
 
+	/**
+	 * The primitives whose second input Batik requires. Filter Effects 1 gives an absent {@code in2} the same default as
+	 * {@code in}, and Chrome draws it so (2026-11-29: a browser icon of Playwright's dashboard, an Inkscape icon; Batik
+	 * failed the whole SVG).
+	 */
+	private static final java.util.Set<String> NEEDS_IN2 = java.util.Set.of("feBlend", "feComposite",
+			"feDisplacementMap");
+
+	/** @param required whether an absent input takes the default too ({@link #NEEDS_IN2}) */
 	private static void fixFilterInput(final Element primitive, final String attr, final java.util.Set<String> results,
-			final Element previous, final int index) {
+			final Element previous, final int index, final boolean required) {
 		final String in = primitive.getAttributeNS(null, attr).trim();
-		if (in.isEmpty() || FILTER_KEYWORDS.contains(in) || results.contains(in)) {
+		if ((in.isEmpty() && !required) || FILTER_KEYWORDS.contains(in) || results.contains(in)) {
 			return;
 		}
 		if (previous == null) {
@@ -150,6 +159,154 @@ public final class SvgCompat {
 			results.add(result);
 		}
 		primitive.setAttributeNS(null, attr, result);
+	}
+
+	/**
+	 * A textPath of a basic shape ({@code <circle>}, SVG 2) is given a path of the same outline, as Chrome draws it
+	 * (2026-11-29: an OpenCV figure writes its labels round circles; Batik takes only a path and failed the whole SVG).
+	 * The path goes in a {@code <defs>} next to the shape, with its transform.
+	 *
+	 * @return false when the target is neither a path nor a shape with plain numbers: the textPath draws nothing
+	 */
+	private static boolean textPathTarget(final Element textPath, final Element target) {
+		if (!SVG_NS.equals(target.getNamespaceURI())) {
+			return false;
+		}
+		if ("path".equals(localName(target))) {
+			return true;
+		}
+		final String d = shapeOutline(target);
+		if (d == null || target.getAttributeNS(null, "id").isEmpty() || target.getParentNode() == null) {
+			return false;
+		}
+		final Document doc = target.getOwnerDocument();
+		final String id = target.getAttributeNS(null, "id") + "-copper-path";
+		if (doc.getElementById(id) == null) {
+			final Element path = doc.createElementNS(SVG_NS, "path");
+			path.setAttributeNS(null, "id", id);
+			path.setAttributeNS(null, "d", d);
+			final String transform = target.getAttributeNS(null, "transform");
+			if (!transform.isEmpty()) {
+				path.setAttributeNS(null, "transform", transform);
+			}
+			final Element defs = doc.createElementNS(SVG_NS, "defs");
+			defs.appendChild(path);
+			target.getParentNode().insertBefore(defs, target.getNextSibling());
+		}
+		textPath.setAttributeNS(XLINK_NS, "xlink:href", "#" + id);
+		return true;
+	}
+
+	/** The outline SVG 2 gives a basic shape as a path, or null when its geometry is not plain numbers. */
+	static String shapeOutline(final Element shape) {
+		try {
+			switch (localName(shape)) {
+			case "circle": {
+				final double cx = num(shape, "cx", 0), cy = num(shape, "cy", 0), r = num(shape, "r", -1);
+				return r <= 0 ? null : ellipse(cx, cy, r, r);
+			}
+			case "ellipse": {
+				final double rx = num(shape, "rx", -1), ry = num(shape, "ry", -1);
+				return rx <= 0 || ry <= 0 ? null : ellipse(num(shape, "cx", 0), num(shape, "cy", 0), rx, ry);
+			}
+			case "rect": {
+				final double x = num(shape, "x", 0), y = num(shape, "y", 0), w = num(shape, "width", -1),
+						h = num(shape, "height", -1);
+				return w <= 0 || h <= 0 ? null
+						: "M" + number(x) + " " + number(y) + "H" + number(x + w) + "V" + number(y + h) + "H" + number(x)
+								+ "Z";
+			}
+			case "line":
+				return "M" + number(num(shape, "x1", 0)) + " " + number(num(shape, "y1", 0)) + "L"
+						+ number(num(shape, "x2", 0)) + " " + number(num(shape, "y2", 0));
+			case "polyline":
+			case "polygon": {
+				final String[] p = shape.getAttributeNS(null, "points").trim().split("[\\s,]+");
+				if (p.length < 4) {
+					return null;
+				}
+				final StringBuilder d = new StringBuilder("M");
+				for (int i = 0; i + 1 < p.length; i += 2) {
+					d.append(i == 0 ? "" : "L").append(number(Double.parseDouble(p[i]))).append(' ')
+							.append(number(Double.parseDouble(p[i + 1])));
+				}
+				return "polygon".equals(localName(shape)) ? d.append('Z').toString() : d.toString();
+			}
+			default:
+				return null;
+			}
+		} catch (final NumberFormatException ex) {
+			return null;
+		}
+	}
+
+	/** Two half arcs from the right end, clockwise on the page (the positive angle in SVG). */
+	private static String ellipse(final double cx, final double cy, final double rx, final double ry) {
+		final String r = number(rx) + " " + number(ry) + " 0 0 1 ";
+		return "M" + number(cx + rx) + " " + number(cy) + "A" + r + number(cx - rx) + " " + number(cy) + "A" + r
+				+ number(cx + rx) + " " + number(cy) + "Z";
+	}
+
+	/** An attribute as a plain number (px allowed); NumberFormatException for units or percentages. */
+	private static double num(final Element e, final String attr, final double absent) {
+		String v = e.getAttributeNS(null, attr).trim();
+		if (v.isEmpty()) {
+			return absent;
+		}
+		if (v.endsWith("px")) {
+			v = v.substring(0, v.length() - 2).trim();
+		}
+		return Double.parseDouble(v);
+	}
+
+	/**
+	 * A marker with SVG 2's {@code orient="auto-start-reverse"}, which Batik refuses with the whole SVG (2026-11-29, a
+	 * figure of llama.cpp's documentation): {@code auto}, and for a {@code marker-start} that names it, in an attribute
+	 * or a style attribute, a copy turned half round its reference point. The {@code marker} shorthand and the style
+	 * sheets keep the marker as it is ({@code auto} at the start too).
+	 */
+	private static void reverseStartMarker(final Element marker) {
+		marker.setAttributeNS(null, "orient", "auto");
+		final String id = marker.getAttributeNS(null, "id");
+		if (id.isEmpty() || marker.getParentNode() == null) {
+			return;
+		}
+		final Document doc = marker.getOwnerDocument();
+		final String reversedId = id + "-copper-reverse";
+		final Pattern start = Pattern.compile("(marker-start\\s*:\\s*)url\\(\\s*(['\"]?)#" + Pattern.quote(id)
+				+ "\\2\\s*\\)");
+		boolean used = false;
+		final org.w3c.dom.NodeList all = doc.getElementsByTagNameNS("*", "*");
+		for (int i = 0; i < all.getLength(); ++i) {
+			final Element user = (Element) all.item(i);
+			final Attr attr = plainAttr(user, "marker-start");
+			if (attr != null && start.matcher("marker-start:" + attr.getValue()).matches()) {
+				attr.setValue("url(#" + reversedId + ")");
+				used = true;
+			}
+			final Attr style = plainAttr(user, "style");
+			if (style != null) {
+				final Matcher m = start.matcher(style.getValue());
+				if (m.find()) {
+					style.setValue(m.replaceAll("$1url(#" + reversedId + ")"));
+					used = true;
+				}
+			}
+		}
+		if (!used || doc.getElementById(reversedId) != null) {
+			return;
+		}
+		final Element reversed = (Element) marker.cloneNode(false);
+		reversed.setAttributeNS(null, "id", reversedId);
+		final Element turn = doc.createElementNS(SVG_NS, "g");
+		final String refX = marker.getAttributeNS(null, "refX").trim(), refY = marker.getAttributeNS(null, "refY").trim();
+		turn.setAttributeNS(null, "transform",
+				"rotate(180 " + (refX.isEmpty() ? "0" : refX) + " " + (refY.isEmpty() ? "0" : refY) + ")");
+		for (Node child = marker.getFirstChild(); child != null; child = child.getNextSibling()) {
+			turn.appendChild(child.cloneNode(true));
+		}
+		reversed.appendChild(turn);
+		marker.getParentNode().insertBefore(reversed, marker.getNextSibling());
 	}
 
 	/** Declarations ({@code a:b;c:d}) with {@link #danglingReference} applied; the same instance when nothing changes. */
@@ -236,10 +393,26 @@ public final class SvgCompat {
 		if (("use".equals(name) || "textPath".equals(name)) && SVG_NS.equals(e.getNamespaceURI())
 				&& e.getParentNode() != null) {
 			final String ref = e.getAttributeNS(XLINK_NS, "href");
-			if (ref.startsWith("#") && e.getOwnerDocument().getElementById(ref.substring(1)) == null) {
-				e.getParentNode().removeChild(e);
-				return from;
+			if (ref.startsWith("#")) {
+				final Element target = e.getOwnerDocument().getElementById(ref.substring(1));
+				if (target == null || ("textPath".equals(name) && !textPathTarget(e, target))) {
+					e.getParentNode().removeChild(e);
+					return from;
+				}
 			}
+		}
+		if ("path".equals(name) && SVG_NS.equals(e.getNamespaceURI())) {
+			final Attr d = plainAttr(e, "d");
+			if (d != null) {
+				final String valid = PathData.validPrefix(d.getValue());
+				if (valid != d.getValue()) {
+					d.setValue(valid);
+				}
+			}
+		}
+		if ("marker".equals(name) && SVG_NS.equals(e.getNamespaceURI())
+				&& "auto-start-reverse".equals(e.getAttributeNS(null, "orient").trim())) {
+			reverseStartMarker(e);
 		}
 		if ("filter".equals(name) && SVG_NS.equals(e.getNamespaceURI())) {
 			fixFilterInputs(e);

@@ -248,6 +248,21 @@ public class RealSiteCssGapsTest extends TestCase {
 				.get(BackgroundPosition.INFO_X.getName()));
 	}
 
+	/**
+	 * A background-position of several layers, in the three- and four-value forms (2026-11-29): each layer is read and
+	 * the first serves every image; the comma ended the reading and the declaration was dropped (Sapporo City).
+	 */
+	public void testBackgroundPositionOfLayers() {
+		// (the two axes share one name, so the map keeps only the last: the first layer's y, the bottom)
+		assertSame(PercentageValue.FULL, parseOk("background-position: left calc(50% + 172px) bottom, left bottom 4px")
+				.get(BackgroundPosition.INFO_Y.getName()));
+		assertNotNull(parseOk("background-position: 0 0, right 10px bottom 20px"));
+		// a calc() after an offset in the shorthand is the same position, not a second one
+		assertNotNull(parseOk("background: transparent url(x.png) no-repeat 12px calc(50% + 2px)"));
+		// a layer that is not a position fails the declaration, as before
+		assertNull(parse(new Probe(), "background-position: 0 0, foo"));
+	}
+
 	public void testMaskProperties() {
 		final Map<String, Value> mask = parseOk("-webkit-mask: url(icon.svg) no-repeat center / contain");
 		assertNotNull(mask.get(MaskImage.INFO.getName()));

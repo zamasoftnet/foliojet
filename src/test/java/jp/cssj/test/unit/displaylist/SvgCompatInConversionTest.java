@@ -81,4 +81,35 @@ public class SvgCompatInConversionTest extends TestCase {
 		assertEquals(all, 2, all.split("AbsoluteRectFrame\\[w=60\\.00 h=60\\.00\\]", -1).length - 1);
 		assertFalse(all, all.contains("w=40.00 h=40.00"));
 	}
+
+	/**
+	 * SVGs that Batik failed whole for one part (2026-11-29): an {@code <image>} naming a file path with a space and
+	 * one of a scheme Batik's origin rule refuses, a filter primitive without its {@code in2}, a textPath of a circle,
+	 * path data with an error, and a marker of {@code orient="auto-start-reverse"}. Each draws the rest.
+	 */
+	public void testPartsBatikRefusedConvert() throws Exception {
+		final File dir = new File("local/svg-compat-in-conversion-parts-in");
+		dir.mkdirs();
+		final String head = "<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' width='80'"
+				+ " height='80'><rect width='80' height='80' fill='blue'/>";
+		final String[] parts = { "<image width='20' height='20' xlink:href='no such dir/a b.png'/>",
+				"<image width='20' height='20' xlink:href='printdata://images/x.jpg'/>",
+				"<filter id='f'><feFlood flood-color='red'/><feComposite operator='in'/></filter>"
+						+ "<rect width='10' height='10' filter='url(#f)'/>",
+				"<circle id='c' cx='40' cy='40' r='30' fill='none'/><text><textPath xlink:href='#c'>T</textPath></text>",
+				"<path d='M0 0L10 10C1 2 3 4z' stroke='black'/>",
+				"<marker id='m' orient='auto-start-reverse' markerWidth='4' markerHeight='4'><path d='M0 0L4 2L0 4z'/>"
+						+ "</marker><path d='M10 10L70 70' stroke='black' marker-start='url(#m)' marker-end='url(#m)'/>" };
+		final StringBuilder body = new StringBuilder("<!DOCTYPE html><html><body style='margin:0'><p>BEFORE</p>");
+		for (final String part : parts) {
+			body.append("<div>").append(head).append(part).append("</svg></div>");
+		}
+		body.append("<p>AFTER</p></body></html>");
+		final File input = new File(dir, "input.html");
+		Files.writeString(input.toPath(), body.toString(), StandardCharsets.UTF_8);
+		final String all = String.join("\n", DisplayListPages.of(input.getPath(), "svg-compat-in-conversion-parts"));
+		// 80px = 60pt for each SVG drawn; a failed SVG is a 40pt box
+		assertEquals(all, parts.length, all.split("AbsoluteRectFrame\\[w=60\\.00 h=60\\.00\\]", -1).length - 1);
+		assertFalse(all, all.contains("w=40.00 h=40.00"));
+	}
 }

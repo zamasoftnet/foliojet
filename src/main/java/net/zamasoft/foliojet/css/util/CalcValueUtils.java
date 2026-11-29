@@ -74,6 +74,23 @@ public final class CalcValueUtils {
 		return result != null ? result.toValue(ua) : null;
 	}
 
+	/** Set while {@link #toCalcExact} evaluates: no pick at the page area's width. */
+	private static final ThreadLocal<Boolean> EXACT = new ThreadLocal<>();
+
+	/**
+	 * {@link #toCalc} without the pick at the page area's width ({@link #pickAtPageWidth}): min()/max() of lengths with
+	 * a percentage stay null, for a caller that compares them in layout, as grid tracks do
+	 * ({@code GridTrackListValue.Extremum}, 2026-10-09; the pick made their columns the page area's choice, 2026-11-29).
+	 */
+	public static Value toCalcExact(UserAgent ua, CssToken token) {
+		EXACT.set(Boolean.TRUE);
+		try {
+			return toCalc(ua, token);
+		} finally {
+			EXACT.remove();
+		}
+	}
+
 	/**
 	 * Whether a {@link #toCalc} result is a {@code <length-percentage>}: an absolute length, a percentage, a mix
 	 * of both, or one of these with font-relative parts. A number ({@code calc(1 + 2)}) and an angle
@@ -546,7 +563,7 @@ public final class CalcValueUtils {
 			if (next == null) {
 				return null;
 			}
-			result = pick(result, next, isMin);
+			result = pick(ua, result, next, isMin);
 			if (result == null) {
 				return null;
 			}
@@ -566,11 +583,11 @@ public final class CalcValueUtils {
 			return null;
 		}
 		// As specified: clamp(MIN, VAL, MAX) = max(MIN, min(VAL, MAX))
-		Quantity innerMin = pick(val, max, true);
+		Quantity innerMin = pick(ua, val, max, true);
 		if (innerMin == null) {
 			return null;
 		}
-		return pick(min, innerMin, false);
+		return pick(ua, min, innerMin, false);
 	}
 
 	private static Quantity evaluateSingleArg(UserAgent ua, TokenStream group, int depth) {
@@ -586,10 +603,11 @@ public final class CalcValueUtils {
 	 * Returns the smaller (isMin=true) or larger (isMin=false) of a and b only if comparable.
 	 * Returns null otherwise.
 	 */
-	private static Quantity pick(Quantity a, Quantity b, boolean isMin) {
+	private static Quantity pick(UserAgent ua, Quantity a, Quantity b, boolean isMin) {
 		Integer cmp = compare(a, b);
 		if (cmp == null) {
-			return pickLater(a, b, isMin);
+			final Quantity later = pickLater(a, b, isMin);
+			return later != null ? later : pickAtPageWidth(ua, a, b, isMin);
 		}
 		if (isMin) {
 			return cmp <= 0 ? a : b;
@@ -609,6 +627,34 @@ public final class CalcValueUtils {
 		}
 		return Quantity.length(0, 0, CalcFontRelativeValue.newComponents(), Term.extremum(isMin,
 				Term.linear(a.absolute, a.font, a.term), Term.linear(b.absolute, b.font, b.term)));
+	}
+
+	/**
+	 * min()/max() of lengths with a percentage ({@code min(30rem, 100%)}, {@code max(50%, 300px)}), whose order is
+	 * known only when the reference length is, in layout: picks the argument that is the smaller (larger) one at the
+	 * page area's width, the width the media queries measure (2026-11-29). The layout has no length that chooses
+	 * between two terms, and the whole declaration was dropped: arXiv's {@code max-width: min(30rem, 100%)} left a
+	 * box as wide as its content. The pick is right for a box in a column of the page area's width, and for the
+	 * usual {@code min(fixed, 100%)} caps in any narrower container too, where the content cannot pass 100% anyway.
+	 * Font-relative parts count at the default font size. Null for numbers, angles and nested choices left to the
+	 * computed value.
+	 */
+	private static Quantity pickAtPageWidth(UserAgent ua, Quantity a, Quantity b, boolean isMin) {
+		if (ua == null || EXACT.get() != null || a.kind != Quantity.Kind.LENGTH || b.kind != Quantity.Kind.LENGTH || a.term != null
+				|| b.term != null) {
+			return null;
+		}
+		final double width = ConfiguredPage.contentArea(ua)[0];
+		final double va = atWidth(ua, a, width);
+		final double vb = atWidth(ua, b, width);
+		return isMin ? (va <= vb ? a : b) : (va >= vb ? a : b);
+	}
+
+	private static double atWidth(UserAgent ua, Quantity q, double width) {
+		final double absolute = q.hasFont()
+				? ((CalcFontRelativeValue) CalcFontRelativeValue.create(q.absolute, 0, q.font)).approximateAbsolute(ua)
+				: q.absolute;
+		return absolute + q.ratio * width;
 	}
 
 	/**

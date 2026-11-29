@@ -64,6 +64,9 @@ public class GridParams extends BlockParams {
 	/** Column gap (absolute length; normal for columnGap is 0 in Grid). */
 	public double columnGap = 0;
 
+	/** The column gap's percentage, a ratio of the grid's inner line size (2026-11-29). */
+	public double columnGapRatio = 0;
+
 	/** Whether {@code column-gap} is {@code normal} or unspecified (2026-09-03). */
 	public boolean columnGapNormal = true;
 
