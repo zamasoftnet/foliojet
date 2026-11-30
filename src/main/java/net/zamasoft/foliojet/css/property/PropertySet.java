@@ -147,7 +147,7 @@ public abstract class PropertySet {
 	private static final Set<String> IGNORED_PROPERTIES = Set.of(
 			// Input devices and interaction
 			"cursor", "pointer-events", "user-select", "touch-action", "caret-color",
-			"resize", "appearance", "tap-highlight-color", "user-drag", "user-modify",
+			"resize", "tap-highlight-color", "user-drag", "user-modify",
 			"overscroll-behavior", "overscroll-behavior-x", "overscroll-behavior-y",
 			"scroll-behavior", "scrollbar-color", "scrollbar-width", "scroll-snap-type",
 			"scroll-snap-align", "scroll-margin", "scroll-padding",

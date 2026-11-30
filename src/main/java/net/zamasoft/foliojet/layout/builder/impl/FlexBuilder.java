@@ -352,6 +352,10 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 				final double page = this.definiteInnerPage();
 				if (page > 0) {
 					itemBox.setPageBase(page);
+					final double stretched = this.stretchedReplacedPage(spec, authored, page);
+					if (stretched > 0) {
+						itemBox.setStretchedPage(stretched);
+					}
 				}
 			}
 		}
@@ -384,6 +388,32 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 		}
 		return !params.flexWrap.isWrap()
 				&& BoxAlignment.resolve(spec.alignSelf(), params.alignItems) == BoxAlignment.STRETCH;
+	}
+
+	/**
+	 * The border-box page-axis size of a replaced element stretched in a single-line row of definite page-axis size
+	 * {@code page} ({@code FlexItemBox.stretchedPage}, 2026-12-01): the container's inner size less the element's
+	 * margins along it, when the element's own page-axis size is auto and neither margin is auto (CSS Flexbox §9.4 11);
+	 * NaN otherwise, and for percentage margins.
+	 */
+	private double stretchedReplacedPage(final FlexItemSpec spec, final NeutralTransfer authored, final double page) {
+		final FlexParams params = this.flexBox.getFlexParams();
+		if (!params.flexDirection.isRow() || params.flexWrap.isWrap()
+				|| BoxAlignment.resolve(spec.alignSelf(), params.alignItems) != BoxAlignment.STRETCH) {
+			return Double.NaN;
+		}
+		final WritingMode flow = this.flow();
+		if (authored.size().getPageType(flow) != LengthType.AUTO) {
+			return Double.NaN;
+		}
+		final Insets margin = authored.margin();
+		final boolean vertical = flow.isVertical();
+		final LengthType startType = vertical ? margin.getLeftType() : margin.getTopType();
+		final LengthType endType = vertical ? margin.getRightType() : margin.getBottomType();
+		if (startType != LengthType.ABSOLUTE || endType != LengthType.ABSOLUTE) {
+			return Double.NaN;
+		}
+		return page - (vertical ? margin.getLeft() + margin.getRight() : margin.getTop() + margin.getBottom());
 	}
 
 	/**
@@ -420,17 +450,23 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 	 * height: 80%, came out 67.88pt (Chrome 60.35). An SVG with only a viewBox has no natural size, though the image
 	 * reports the viewBox as its size: frontiers-art's logo, height: 100%, took its viewBox of 2811 as the suggestion and
 	 * was drawn 2108pt wide. A specified aspect-ratio of a border-box element is of its border box, as in
-	 * {@code AbstractReplacedBox}; a natural ratio is of the content box.
+	 * {@code AbstractReplacedBox}; a natural ratio is of the content box. A stretched element's definite size along the
+	 * other axis ({@code FlexItemBox.stretchedPage}, the border box; NaN without) counts as its absolute size there
+	 * (2026-12-01).
 	 */
 	static double replacedContentSuggestion(final net.zamasoft.foliojet.layout.box.params.ReplacedParams p,
-			final boolean vertical) {
+			final boolean vertical, final double stretched) {
 		final double nw = p.image.getWidth(), nh = p.image.getHeight();
 		final boolean natural = nw > 0 && nh > 0;
 		final boolean specifiedRatio = p.aspectRatio > 0 && !(p.aspectRatioAuto && natural);
 		final double ratio = specifiedRatio ? p.aspectRatio : natural ? nw / nh : 0;
-		final LengthType crossType = vertical ? p.size.getWidthType() : p.size.getHeightType();
+		LengthType crossType = vertical ? p.size.getWidthType() : p.size.getHeightType();
 		if (crossType != LengthType.ABSOLUTE && crossType != LengthType.AUTO) {
 			return Double.NaN;
+		}
+		final boolean stretchedCross = crossType == LengthType.AUTO && stretched > 0;
+		if (stretchedCross) {
+			crossType = LengthType.ABSOLUTE;
 		}
 		if (percentage(vertical ? p.minSize.getWidthType() : p.minSize.getHeightType())
 				|| percentage(vertical ? p.maxSize.getWidthType() : p.maxSize.getHeightType())) {
@@ -444,7 +480,9 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 		final double crossMin = absoluteCross(p.minSize, vertical), crossMax = absoluteCross(p.maxSize, vertical);
 		double main;
 		if (crossType == LengthType.ABSOLUTE && ratio > 0) {
-			double cross = vertical ? p.size.getWidth() : p.size.getHeight();
+			// The stretched size is of the border box; the cross size here is on the scale of the box-sizing
+			double cross = stretchedCross ? (borderBox ? stretched : Math.max(0, stretched - crossBox))
+					: vertical ? p.size.getWidth() : p.size.getHeight();
 			if (!Double.isNaN(crossMax)) {
 				cross = Math.min(cross, crossMax);
 			}
@@ -1009,7 +1047,8 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 				// The automatic minimum of a replaced item takes its content size suggestion, not its min-content
 				// contribution (2026-10-10, CSS Flexbox §4.5): an image of width 200pt and height 20pt stayed 200pt in a
 				// 100pt row, where Chrome lets it shrink down to what the height asks through the ratio (40pt)
-				final double suggestion = replacedContentSuggestion(image, this.flow().isVertical());
+				final double suggestion = replacedContentSuggestion(image, this.flow().isVertical(),
+						item.itemBox.getStretchedPage());
 				if (!Double.isNaN(suggestion)) {
 					minContent = suggestion;
 				}

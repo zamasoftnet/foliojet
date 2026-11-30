@@ -128,6 +128,18 @@ public class StyleApplier {
 		if (uaDeclaration[0] != null) {
 			uaDeclaration[0].applyImportantProperties(style);
 		}
+		// appearance: none on a checkbox or a radio button (2026-12-01): an ordinary box of its own CSS instead of the
+		// internally drawn mark, with its ::before and ::after, as in Chrome. daisyUI's tabs are radio buttons whose
+		// ::after shows the label; they came out as three radio marks without the labels.
+		if (net.zamasoft.foliojet.css.impl.property.box.Appearance
+				.get(style) == net.zamasoft.foliojet.css.value.AppearanceValue.NONE) {
+			if (style.get(net.zamasoft.foliojet.css.impl.property.internal.CSSJInternalImage.INFO)
+					instanceof net.zamasoft.foliojet.css.value.internal.CSSJImageValue value
+					&& (value.getImage() instanceof net.zamasoft.foliojet.css.impl.part.CheckBoxImage
+							|| value.getImage() instanceof net.zamasoft.foliojet.css.impl.part.RadioButtonImage)) {
+				net.zamasoft.foliojet.css.impl.property.internal.CSSJInternalImage.clearImage(style);
+			}
+		}
 
 		short display = Display.get(style);
 		if (display == DisplayValue.TABLE_CELL && Width.getLength(style).getType() == LengthType.ABSOLUTE) {

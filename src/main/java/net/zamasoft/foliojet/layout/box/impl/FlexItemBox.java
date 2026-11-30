@@ -54,6 +54,16 @@ public class FlexItemBox extends FlowBlockBox {
 	private double pageBase = net.zamasoft.foliojet.layout.util.LayoutUtils.NONE;
 
 	/**
+	 * The border-box size along the page axis of the replaced element in this neutral wrapper when the wrapper is
+	 * stretched in a single-line row of a definite page-axis size and the element's own page-axis size is auto: the
+	 * container's inner page-axis size less the element's margins, NaN otherwise (2026-12-01). The stretched size is
+	 * definite before the line-axis size is (CSS Flexbox §9.8 1), which the element's ratio then gives (§9.2 3B), as in
+	 * Chrome. The element kept its natural size: Bulma's logo, an svg of width and height auto with width="640" and
+	 * height="160" in an inline-flex box of 160 x 40px, came out four times as large over the navigation.
+	 */
+	private double stretchedPage = Double.NaN;
+
+	/**
 	 * Whether the item's page-axis size is definite for the percentages of its content (2026-11-26, CSS Flexbox §9.8):
 	 * the flex container's page-axis size is an absolute length, and the item is stretched along it in a single-line
 	 * row, or flexed along it in a column. Otherwise a percentage height in the item is cyclic and counts as auto: an
@@ -222,6 +232,16 @@ public class FlexItemBox extends FlowBlockBox {
 	/** See {@link #pageBase}. */
 	public double getPageBase() {
 		return this.pageBase;
+	}
+
+	/** See {@link #stretchedPage}. */
+	public void setStretchedPage(final double stretchedPage) {
+		this.stretchedPage = stretchedPage;
+	}
+
+	/** See {@link #stretchedPage}. */
+	public double getStretchedPage() {
+		return this.stretchedPage;
 	}
 
 	/**

@@ -247,6 +247,8 @@ public final class ElementPropertySet extends PropertySet {
 		reg(ZIndex.INFO);
 		reg(Visibility.INFO);
 		reg(ContentVisibility.INFO);
+		reg(net.zamasoft.foliojet.css.impl.property.box.Appearance.INFO);
+		reg(net.zamasoft.foliojet.css.impl.property.box.ForcedColorAdjust.INFO);
 		reg(Overflow.INFO_X);
 		reg(Overflow.INFO_Y);
 		// Logical axes (css-overflow-3, 2026-08-30)
@@ -512,6 +514,8 @@ public final class ElementPropertySet extends PropertySet {
 		reg(TextShadow.INFO);
 
 		alias("-webkit-transform", Transform.INFO);
+		alias("-webkit-appearance", net.zamasoft.foliojet.css.impl.property.box.Appearance.INFO);
+		alias("-moz-appearance", net.zamasoft.foliojet.css.impl.property.box.Appearance.INFO);
 		alias("-webkit-filter", net.zamasoft.foliojet.css.impl.property.box.Filter.INFO);
 		alias("-webkit-transform-origin", TransformOrigin.INFO_X);
 		alias("-moz-transform", Transform.INFO);

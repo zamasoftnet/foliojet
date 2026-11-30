@@ -138,8 +138,27 @@ public abstract class AbstractReplacedBox extends AbstractBox {
 	}
 
 	public final void calculateSize(final double refWidth, final double refHeight, final double refMaxWidth, final double refMaxHeight) {
+		this.calculateSize(refWidth, refHeight, refMaxWidth, refMaxHeight, LayoutUtils.NONE, LayoutUtils.NONE);
+	}
+
+	/**
+	 * Sizes the element as {@link #calculateSize(double, double, double, double)} does, with a size decided outside for
+	 * an axis whose own size is auto: a flex item stretched to a definite cross size (2026-12-01, {@code
+	 * FlexItemBox.stretchedPage}), which then sizes the other axis through the ratio as a specified size would.
+	 *
+	 * @param definiteWidth the width on the scale of the element's box-sizing, NONE for none
+	 * @param definiteHeight the height on the scale of the element's box-sizing, NONE for none
+	 */
+	public final void calculateSize(final double refWidth, final double refHeight, final double refMaxWidth,
+			final double refMaxHeight, final double definiteWidth, final double definiteHeight) {
 		double width = LayoutUtils.computeDimensionWidth(this.params.size, refWidth);
 		double height = LayoutUtils.computeDimensionHeight(this.params.size, refHeight);
+		if (LayoutUtils.isNone(width)) {
+			width = definiteWidth;
+		}
+		if (LayoutUtils.isNone(height)) {
+			height = definiteHeight;
+		}
 
 		if (this.params.image instanceof ReplacedBoxImage) {
 			((ReplacedBoxImage) this.params.image).setReplacedBox(this, width, height);

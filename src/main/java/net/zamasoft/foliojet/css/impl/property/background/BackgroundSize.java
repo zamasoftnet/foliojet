@@ -75,6 +75,30 @@ public class BackgroundSize extends AbstractCompositePrimitivePropertyInfo {
 		return get(style, image, INFO_WIDTH, INFO_HEIGHT);
 	}
 
+	/**
+	 * The size of a layer without intrinsic dimensions nor ratio, a gradient (2026-12-01, {@code Background.PaintLayer}):
+	 * auto stays auto, which the renderer resolves to the positioning area's along its axis; contain and cover are
+	 * {@link #getFit} with an auto size.
+	 */
+	public static Dimension getWithoutIntrinsic(final CSSStyle style) {
+		final Value widthValue = style.get(INFO_WIDTH);
+		if (widthValue == KeywordValue.CONTAIN || widthValue == KeywordValue.COVER) {
+			return Dimension.AUTO_DIMENSION;
+		}
+		final Value heightValue = style.get(INFO_HEIGHT);
+		return Dimension.create(lengthOf(widthValue), lengthOf(heightValue), typeOf(widthValue), typeOf(heightValue));
+	}
+
+	private static LengthType typeOf(final Value value) {
+		return value instanceof AbsoluteLengthValue ? LengthType.ABSOLUTE
+				: value instanceof PercentageValue ? LengthType.RELATIVE : LengthType.AUTO;
+	}
+
+	private static double lengthOf(final Value value) {
+		return value instanceof AbsoluteLengthValue length ? length.getLength()
+				: value instanceof PercentageValue percentage ? percentage.getRatio() : 0;
+	}
+
 	protected static Dimension get(CSSStyle style, Image image, PrimitivePropertyInfo infoWidth,
 			PrimitivePropertyInfo infoHeight) {
 		Value widthValue = style.get(infoWidth);

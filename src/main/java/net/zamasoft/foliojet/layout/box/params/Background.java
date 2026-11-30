@@ -33,8 +33,30 @@ public class Background {
 	public interface Layer {
 	}
 
-	/** Gradient layer. Fills the entire painting area. */
-	public record PaintLayer(PaintValue paint) implements Layer {
+	/**
+	 * Gradient layer. With the default size, position and repetition (and any whose image is as large as the positioning
+	 * area and not moved) it fills the entire painting area; otherwise it is an image of the size its
+	 * {@code background-size} gives, auto being the positioning area's (a gradient has no intrinsic size), placed and
+	 * repeated as an image layer (2026-12-01, {@link PaintImage}). The size was ignored: a link underlined with
+	 * {@code linear-gradient(currentColor, currentColor) no-repeat 0 100% / 100% 1px} was painted all over in its text
+	 * color, and stripes, grids and dots of a small size came out as one large stripe.
+	 */
+	public record PaintLayer(PaintValue paint, byte repeat, Offset position, Dimension size) implements Layer {
+		public PaintLayer(final PaintValue paint) {
+			this(paint, BackgroundImage.REPEAT, Offset.ZERO_OFFSET, Dimension.AUTO_DIMENSION);
+		}
+
+		/** Whether the layer fills the painting area as a whole: its image is the positioning area, not moved. */
+		boolean fillsArea() {
+			final boolean areaSize = areaLength(this.size.getWidthType(), this.size.getWidth())
+					&& areaLength(this.size.getHeightType(), this.size.getHeight());
+			return areaSize && (this.position.getXType() == LengthType.RELATIVE || this.position.getX() == 0)
+					&& (this.position.getYType() == LengthType.RELATIVE || this.position.getY() == 0);
+		}
+
+		private static boolean areaLength(final LengthType type, final double value) {
+			return type == LengthType.AUTO || type == LengthType.RELATIVE && value == 1;
+		}
 	}
 
 	/**
@@ -264,8 +286,11 @@ public class Background {
 							gc.setBlendMode(layerBlend);
 						}
 						try {
-							if (layer instanceof PaintLayer paint) {
+							if (layer instanceof PaintLayer paint && paint.fillsArea()) {
 								paint.paint().fill(gc, shape, shape.getBounds2D());
+							} else if (layer instanceof PaintLayer paint) {
+								drawPaintLayer(gc, paint, shape, x, y, width, height, pbLeft, pbTop, pbRight, pbBottom,
+										ppLeft, ppTop, ppRight, ppBottom, this.getBackgroundOrigin(i));
 							} else if (layer instanceof BackgroundImage image) {
 								drawImageLayer(gc, image, shape, x, y, width, height, pbLeft, pbTop, pbRight,
 										pbBottom, ppLeft, ppTop, ppRight, ppBottom, this.getBackgroundOrigin(i));
@@ -278,6 +303,58 @@ public class Background {
 					}
 				}
 			}
+		}
+	}
+
+	/**
+	 * Draws a gradient layer that does not fill the painting area ({@link PaintLayer#fillsArea}) as an image layer of
+	 * its size: auto (contain and cover too, {@code BackgroundSize.getWithoutIntrinsic}) is the positioning area's along
+	 * its axis, a gradient having no intrinsic size nor ratio (css-backgrounds-3 §3.9).
+	 */
+	private static void drawPaintLayer(GC gc, PaintLayer paint, Shape shape, double x, double y, double width,
+			double height, double pbLeft, double pbTop, double pbRight, double pbBottom, double ppLeft, double ppTop,
+			double ppRight, double ppBottom, byte backgroundOrigin) throws GraphicsException {
+		final double originWidth, originHeight;
+		switch (backgroundOrigin) {
+		case BORDER_BOX:
+			originWidth = width;
+			originHeight = height;
+			break;
+		case PADDING_BOX:
+			originWidth = width - pbLeft - pbRight;
+			originHeight = height - pbTop - pbBottom;
+			break;
+		case CONTENT_BOX:
+			originWidth = width - pbLeft - pbRight - ppLeft - ppRight;
+			originHeight = height - pbTop - pbBottom - ppTop - ppBottom;
+			break;
+		default:
+			throw new IllegalStateException(Byte.toString(backgroundOrigin));
+		}
+		final Dimension size = paint.size();
+		final double imageWidth = areaOr(size.getWidthType(), size.getWidth(), originWidth);
+		final double imageHeight = areaOr(size.getHeightType(), size.getHeight(), originHeight);
+		if (!(imageWidth > 0 && imageHeight > 0)) {
+			return;
+		}
+		drawImageLayer(gc,
+				BackgroundImage.create(new PaintImage(paint.paint(), imageWidth, imageHeight), paint.repeat(),
+						BackgroundImage.ATTACHMENT_SCROLL, paint.position(),
+						Dimension.create(imageWidth, imageHeight, LengthType.ABSOLUTE, LengthType.ABSOLUTE),
+						BackgroundFit.NONE),
+				shape, x, y, width, height, pbLeft, pbTop, pbRight, pbBottom, ppLeft, ppTop, ppRight, ppBottom,
+				backgroundOrigin);
+	}
+
+	/** A background-size component: an absolute length, a ratio of the positioning area, or (auto) the area's. */
+	private static double areaOr(final LengthType type, final double value, final double area) {
+		switch (type) {
+		case ABSOLUTE:
+			return value;
+		case RELATIVE:
+			return value * area;
+		default:
+			return area;
 		}
 	}
 

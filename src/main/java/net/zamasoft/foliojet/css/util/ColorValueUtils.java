@@ -1024,6 +1024,23 @@ public final class ColorValueUtils {
 		map.put("window", WINDOW);
 		map.put("windowframe", WINDOWFRAME);
 		map.put("windowtext", WINDOWTEXT);
+		// The system colors CSS Color 4 adds, as Chrome on Windows computes them outside forced colors (2026-12-01). They
+		// were invalid: BBC's logos are masks over background-color: CanvasText, which was dropped, and the masks showed
+		// nothing. The CSS 2 ones above keep the AWT system's values.
+		map.put("canvas", fromRGBOctets(255, 255, 255));
+		map.put("canvastext", fromRGBOctets(0, 0, 0));
+		map.put("linktext", fromRGBOctets(0, 102, 204));
+		map.put("visitedtext", fromRGBOctets(0, 102, 204));
+		map.put("activetext", fromRGBOctets(0, 102, 204));
+		map.put("buttonborder", fromRGBOctets(0, 0, 0));
+		map.put("field", fromRGBOctets(255, 255, 255));
+		map.put("fieldtext", fromRGBOctets(0, 0, 0));
+		map.put("selecteditem", fromRGBOctets(25, 103, 210));
+		map.put("selecteditemtext", fromRGBOctets(255, 255, 255));
+		map.put("mark", fromRGBOctets(255, 255, 0));
+		map.put("marktext", fromRGBOctets(0, 0, 0));
+		map.put("accentcolor", fromRGBOctets(0, 117, 255));
+		map.put("accentcolortext", fromRGBOctets(255, 255, 255));
 
 		map.put("transparent", TRANSPARENT);
 
@@ -1734,8 +1751,9 @@ public final class ColorValueUtils {
 	}
 
 	/**
-	 * color-mix (CSS Color 5, in srgb/oklab/oklch; heavily used by Tailwind v4 opacity
-	 * utilities). Interpolation uses premultiplied alpha as specified.
+	 * color-mix (CSS Color 5, in srgb, srgb-linear, oklab, oklch, lab, lch and the xyz spaces, see
+	 * {@link #toMixSpace}; heavily used by Tailwind v4 opacity utilities). Interpolation uses premultiplied alpha as
+	 * specified.
 	 */
 	private static ColorValue toColorMix(final UserAgent ua, final TokenStream args) {
 		try {
@@ -1744,6 +1762,11 @@ public final class ColorValueUtils {
 			}
 			final String space = args.ident();
 			if (space == null) {
+				return null;
+			}
+			// A hue interpolation method (in oklch longer hue): the hues are mixed in the rectangular form anyway
+			if ((args.eat("shorter") || args.eat("longer") || args.eat("increasing") || args.eat("decreasing"))
+					&& !args.eat("hue")) {
 				return null;
 			}
 			final ColorValue color1 = toMixArgColor(ua, nextComponent(args));
@@ -1773,21 +1796,10 @@ public final class ColorValueUtils {
 			if (alpha <= 0) {
 				return fromRGBAComponents(0, 0, 0, 0);
 			}
-			final double[] c1;
-			final double[] c2;
-			switch (space.toLowerCase(java.util.Locale.ROOT)) {
-			case "srgb":
-				c1 = new double[] { color1.getRed(), color1.getGreen(), color1.getBlue() };
-				c2 = new double[] { color2.getRed(), color2.getGreen(), color2.getBlue() };
-				break;
-			case "oklab":
-			case "oklch":
-				// Approximate the shortest hue arc in oklch with linear oklab interpolation for simplicity
-				// (identical for achromatic/nearby hues; documented approximation).
-				c1 = srgbToOKLab(color1.getRed(), color1.getGreen(), color1.getBlue());
-				c2 = srgbToOKLab(color2.getRed(), color2.getGreen(), color2.getBlue());
-				break;
-			default:
+			final String mixSpace = space.toLowerCase(java.util.Locale.ROOT);
+			final double[] c1 = toMixSpace(mixSpace, color1);
+			final double[] c2 = toMixSpace(mixSpace, color2);
+			if (c1 == null || c2 == null) {
 				return null;
 			}
 			final double[] mixed = new double[3];
@@ -1795,12 +1807,95 @@ public final class ColorValueUtils {
 				// Premultiplied-alpha interpolation (CSS Color 4 §interpolation)
 				mixed[i] = (c1[i] * a1 * w1 + c2[i] * a2 * w2) / alpha;
 			}
-			final double[] rgb = space.equalsIgnoreCase("srgb") ? mixed
-					: oklabToSRGB(mixed[0], mixed[1], mixed[2]);
+			final double[] rgb = fromMixSpace(mixSpace, mixed);
 			return fromMaybeAlpha((float) rgb[0], (float) rgb[1], (float) rgb[2], alpha);
 		} catch (final IllegalArgumentException e) {
 			return null;
 		}
+	}
+
+	/**
+	 * The components of a color in a color-mix interpolation space, null for a space not handled (2026-12-01: lab, lch,
+	 * srgb-linear and the xyz spaces besides srgb, oklab and oklch). The polar spaces (oklch, lch) are mixed in their
+	 * rectangular form, which is the same for achromatic and nearby hues (a documented approximation). Tailwind v4 and
+	 * daisyUI test {@code @supports (color: color-mix(in lab, red, red))} before their color-mix() rules: without lab the
+	 * test failed, and daisyUI's soft badges took their fallback, the text in the background's color.
+	 */
+	private static double[] toMixSpace(final String space, final ColorValue color) {
+		final double r = color.getRed(), g = color.getGreen(), b = color.getBlue();
+		switch (space) {
+		case "srgb":
+			return new double[] { r, g, b };
+		case "srgb-linear":
+			return new double[] { gammaDecode(r), gammaDecode(g), gammaDecode(b) };
+		case "oklab":
+		case "oklch":
+			return srgbToOKLab(r, g, b);
+		case "xyz":
+		case "xyz-d65":
+			return srgbToXYZD65(r, g, b);
+		case "xyz-d50": {
+			final double[] xyz = srgbToXYZD65(r, g, b);
+			return d65ToD50(xyz[0], xyz[1], xyz[2]);
+		}
+		case "lab":
+		case "lch": {
+			final double[] xyz = srgbToXYZD65(r, g, b);
+			return xyzD50ToLab(d65ToD50(xyz[0], xyz[1], xyz[2]));
+		}
+		default:
+			return null;
+		}
+	}
+
+	/** sRGB components from the components of {@link #toMixSpace}. */
+	private static double[] fromMixSpace(final String space, final double[] c) {
+		switch (space) {
+		case "srgb":
+			return c;
+		case "srgb-linear":
+			return linearSRGBToSRGB(c[0], c[1], c[2]);
+		case "oklab":
+		case "oklch":
+			return oklabToSRGB(c[0], c[1], c[2]);
+		case "xyz":
+		case "xyz-d65":
+			return xyzD65ToSRGB(c[0], c[1], c[2]);
+		case "xyz-d50": {
+			final double[] xyz65 = d50ToD65(c[0], c[1], c[2]);
+			return xyzD65ToSRGB(xyz65[0], xyz65[1], xyz65[2]);
+		}
+		default:
+			return labToSRGB(c[0], c[1], c[2]);
+		}
+	}
+
+	/** sRGB (gamma-encoded, 0..1) to XYZ(D65). */
+	private static double[] srgbToXYZD65(final double red, final double green, final double blue) {
+		final double r = gammaDecode(red), g = gammaDecode(green), b = gammaDecode(blue);
+		return new double[] { 0.41239079926595934 * r + 0.357584339383878 * g + 0.1804807884018343 * b,
+				0.21263900587151027 * r + 0.715168678767756 * g + 0.07219231536073371 * b,
+				0.01933081871559182 * r + 0.11919477979462598 * g + 0.9505321522496607 * b };
+	}
+
+	/** Bradford chromatic adaptation (D65→D50), the inverse of {@link #d50ToD65}. */
+	private static double[] d65ToD50(final double x65, final double y65, final double z65) {
+		return new double[] { 1.0479297925449969 * x65 + 0.022946870601609652 * y65 - 0.05019226628920524 * z65,
+				0.02962780877005599 * x65 + 0.9904344267538799 * y65 - 0.017073799063418826 * z65,
+				-0.009243040646204504 * x65 + 0.015055191490298152 * y65 + 0.7518742814281371 * z65 };
+	}
+
+	/** XYZ(D50) to CIE Lab, the inverse of {@link #labToSRGB}'s first steps. */
+	private static double[] xyzD50ToLab(final double[] xyz) {
+		final double epsilon = 216.0 / 24389.0;
+		final double kappa = 24389.0 / 27.0;
+		final double[] white = { 0.3457 / 0.3585, 1, (1 - 0.3457 - 0.3585) / 0.3585 };
+		final double[] f = new double[3];
+		for (int i = 0; i < 3; ++i) {
+			final double t = xyz[i] / white[i];
+			f[i] = t > epsilon ? Math.cbrt(t) : (kappa * t + 16) / 116;
+		}
+		return new double[] { 116 * f[1] - 16, 500 * (f[0] - f[1]), 200 * (f[1] - f[2]) };
 	}
 
 	/** Returns the immediately following % token as 0..1, or null if absent. */

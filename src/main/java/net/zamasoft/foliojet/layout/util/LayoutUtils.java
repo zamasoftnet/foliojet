@@ -794,10 +794,22 @@ public final class LayoutUtils {
 		// leaves its own margins out, and for content-box its border and padding come off the wrapper's inner size
 		final net.zamasoft.foliojet.layout.box.impl.FlexItemBox wrapper = containerBox
 				instanceof net.zamasoft.foliojet.layout.box.impl.FlexItemBox item && item.isNeutralLineFill() ? item : null;
+		double definiteWidth = LayoutUtils.NONE, definiteHeight = LayoutUtils.NONE;
 		if (wrapper != null) {
 			wrapper.setReplacedChild(replacedBox);
 			final net.zamasoft.foliojet.layout.part.AbsoluteRectFrame frame = replacedBox.getFrame();
 			frame.margin.top = frame.margin.right = frame.margin.bottom = frame.margin.left = 0;
+			final double stretched = wrapper.getStretchedPage();
+			if (stretched > 0) {
+				// Stretched in a single-line row of a definite page-axis size (2026-12-01, FlexItemBox.stretchedPage):
+				// the size along the page axis is decided before the line's, which the ratio then gives
+				final boolean borderBox = replacedBox.getReplacedParams().boxSizing == BoxSizingMode.BORDER_BOX;
+				if (params.flow.isVertical()) {
+					definiteWidth = borderBox ? stretched : Math.max(0, stretched - frame.getBorderWidth());
+				} else {
+					definiteHeight = borderBox ? stretched : Math.max(0, stretched - frame.getBorderHeight());
+				}
+			}
 			if (!LayoutUtils.isNone(wrapper.getPageBase())) {
 				// Percentages along the page axis are of the flex container (FlexItemBox.pageBase)
 				if (params.flow.isVertical()) {
@@ -825,7 +837,7 @@ public final class LayoutUtils {
 				}
 			}
 		}
-		replacedBox.calculateSize(refWidth, refHeight, refMaxWidth, refMaxHeight);
+		replacedBox.calculateSize(refWidth, refHeight, refMaxWidth, refMaxHeight, definiteWidth, definiteHeight);
 		if (wrapper != null && !builder.isTwoPass()
 				&& (wrapper.isReplacedMainFill() || wrapper.isReplacedCrossFill())) {
 			// In a row the flex algorithm sized the wrapper, its constraints included: the element fills it along the

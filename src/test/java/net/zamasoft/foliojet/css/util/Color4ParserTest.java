@@ -91,6 +91,32 @@ public class Color4ParserTest extends TestCase {
 		assertEquals(0, faded.getGreen(), 0.02);
 	}
 
+	/**
+	 * The interpolation spaces lab, lch, srgb-linear and xyz and a hue interpolation method (2026-12-01): Tailwind v4 and
+	 * daisyUI test {@code @supports (color: color-mix(in lab, red, red))}, which failed, and daisyUI's soft badges took
+	 * the fallback, their text in the badge's own color. The grays are Chrome's.
+	 */
+	public void testColorMixSpaces() {
+		// lab(50 0 0): rgb(119, 119, 119)
+		assertRGB("color-mix(in lab, white, black)", 0.4667, 0.4667, 0.4667, 0.005);
+		assertRGB("color-mix(in lch, white, black)", 0.4667, 0.4667, 0.4667, 0.005);
+		// linear 0.5: rgb(188, 188, 188)
+		assertRGB("color-mix(in srgb-linear, white, black)", 0.7354, 0.7354, 0.7354, 0.005);
+		assertRGB("color-mix(in xyz, white, black)", 0.7354, 0.7354, 0.7354, 0.005);
+		assertRGB("color-mix(in xyz-d50, white, black)", 0.7354, 0.7354, 0.7354, 0.005);
+		assertRGB("color-mix(in lab, red, red)", 1, 0, 0, 0.005);
+		assertNotNull(color("color-mix(in oklch longer hue, red, blue)"));
+		assertNull(color("color-mix(in oklch longer, red, blue)"));
+	}
+
+	/** The system colors of CSS Color 4, as Chrome on Windows computes them (2026-12-01; BBC's masked logos). */
+	public void testSystemColors() {
+		assertRGB("CanvasText", 0, 0, 0, 0.001);
+		assertRGB("Canvas", 1, 1, 1, 0.001);
+		assertRGB("LinkText", 0, 0.4, 0.8, 0.001);
+		assertRGB("Mark", 1, 1, 0, 0.001);
+	}
+
 	public void testLightDark() {
 		assertRGB("light-dark(green, red)", 0, 0.502, 0, 0.005);
 	}

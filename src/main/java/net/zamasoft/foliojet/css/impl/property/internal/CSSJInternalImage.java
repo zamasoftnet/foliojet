@@ -57,6 +57,15 @@ public class CSSJInternalImage extends AbstractPrimitivePropertyInfo {
 		style.recompute(net.zamasoft.foliojet.css.impl.property.box.Display.INFO);
 	}
 
+	/**
+	 * Takes the image away: the element is no longer replaced (2026-12-01, a checkbox or a radio button of
+	 * {@code appearance: none}, {@code StyleApplier}). display is computed again, as for {@link #setImage}.
+	 */
+	public static void clearImage(final CSSStyle style) {
+		style.set(INFO, KeywordValue.NONE);
+		style.recompute(net.zamasoft.foliojet.css.impl.property.box.Display.INFO);
+	}
+
 	public CSSJInternalImage() {
 		super("-cssj-internal-image");
 	}

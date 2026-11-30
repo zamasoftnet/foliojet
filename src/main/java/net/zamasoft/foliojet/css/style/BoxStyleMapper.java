@@ -1162,7 +1162,9 @@ final class BoxStyleMapper {
 		for (int layerIndex = 0; layerIndex < values.length; ++layerIndex) {
 			final net.zamasoft.foliojet.css.value.Value value = values[layerIndex];
 			if (value instanceof PaintValue paint) {
-				layers.add(new Background.PaintLayer(paint));
+				// Placed by background-size, -position and -repeat as an image of no intrinsic size (2026-12-01)
+				layers.add(new Background.PaintLayer(paint, BackgroundRepeat.get(style), BackgroundPosition.get(style),
+						net.zamasoft.foliojet.css.impl.property.background.BackgroundSize.getWithoutIntrinsic(style)));
 				sourceLayerIndexes.add(layerIndex);
 			} else if (value instanceof net.zamasoft.foliojet.css.value.URIValue uri) {
 				final Image image = BackgroundImage.load(style, uri);

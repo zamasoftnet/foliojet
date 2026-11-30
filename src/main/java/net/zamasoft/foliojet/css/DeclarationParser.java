@@ -167,11 +167,15 @@ final class DeclarationParser {
 		CSSDeclarationList declarations = cacheable ? INLINE_CACHE.get(css) : null;
 		if (declarations == null) {
 			try {
-				// Custom properties named with a digit first and calculations as arguments of math functions, as in
-				// stylesheets (CustomPropertyNameRewriter, MathFunctionArgumentRewriter)
+				// Custom properties named with a digit first, calculations as arguments of math functions and values
+				// holding * or another delimiter outside parentheses, as in stylesheets (CustomPropertyNameRewriter,
+				// MathFunctionArgumentRewriter, DelimiterValueRewriter)
 				declarations = CSSReaderDeclarationList.readFromString(
-						net.zamasoft.foliojet.css.parser.MathFunctionArgumentRewriter.rewrite(net.zamasoft.foliojet.css.parser.CustomPropertyNameRewriter
-								.rewrite(closeUnterminatedComment(css))), settings());
+						net.zamasoft.foliojet.css.parser.DelimiterValueRewriter
+								.rewrite(net.zamasoft.foliojet.css.parser.MathFunctionArgumentRewriter
+										.rewrite(net.zamasoft.foliojet.css.parser.CustomPropertyNameRewriter
+												.rewrite(closeUnterminatedComment(css)))),
+						settings());
 			} catch (TokenMgrException e) {
 				// The lexer's error for text it cannot split into tokens. It is unchecked, and the reader of
 				// declaration lists lets it pass (the reader of style sheets answers null for it), so it

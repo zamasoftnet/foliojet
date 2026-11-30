@@ -184,8 +184,9 @@ public final class GradientStops {
 			for (int i = 0; i < n; ++i) {
 				direct[i] = offset[i] / period;
 			}
-			normalize(direct);
-			return new Period(direct, this.colors.clone(), period);
+			final Resolved stops = premultiplied(direct, this.colors.clone());
+			normalize(stops.fractions());
+			return new Period(stops.fractions(), stops.colors(), period);
 		}
 		// Wrap each stop to its position in a period starting at the line's start. At the same position,
 		// place wrapped stops before unwrapped stops: the wrapped side represents the color
@@ -218,8 +219,9 @@ public final class GradientStops {
 		for (int i = 0; i < fractions.length; ++i) {
 			fractions[i] = outPos.get(i);
 		}
-		normalize(fractions);
-		return new Period(fractions, outColors.toArray(new Color[outColors.size()]), period);
+		final Resolved stops = premultiplied(fractions, outColors.toArray(new Color[outColors.size()]));
+		normalize(stops.fractions());
+		return new Period(stops.fractions(), stops.colors(), period);
 	}
 
 	/** Determines stop positions (including css-images-3 §3.4.3 fixup, before repetition expansion). */
@@ -303,8 +305,68 @@ public final class GradientStops {
 		for (int i = 0; i < fractions.length; ++i) {
 			fractions[i] = outPos.get(i);
 		}
-		normalize(fractions);
+		final Resolved premultiplied = premultiplied(fractions, outColors.toArray(new Color[outColors.size()]));
+		normalize(premultiplied.fractions());
+		return premultiplied;
+	}
+
+	/** The pieces a segment between two translucent stops of different alpha is drawn in ({@link #premultiplied}). */
+	private static final int PREMULTIPLIED_PIECES = 8;
+
+	/**
+	 * The stops for a painter that interpolates the color and the alpha apart (PDF shadings, AWT), so that it draws what
+	 * interpolation in premultiplied alpha gives (css-images-3 §3.4.2, 2026-12-01). Next to a fully transparent stop
+	 * the color is the other stop's, which is exact: {@code linear-gradient(transparent, red)} went through dark red,
+	 * the transparent black's color, and a fade to white over a page went grey (Chrome: a lighter red, and white). A
+	 * transparent stop between two colors becomes two at its position, one of each. Between two translucent stops of
+	 * different alpha the segment is cut into {@link #PREMULTIPLIED_PIECES} pieces of colors {@link #mix} gives.
+	 * Positions may repeat; {@link #normalize} parts them.
+	 */
+	private static Resolved premultiplied(final double[] pos, final Color[] colors) {
+		final int n = colors.length;
+		boolean translucent = false;
+		for (final Color c : colors) {
+			translucent |= c.getAlpha() < 1;
+		}
+		if (!translucent || n < 2) {
+			return new Resolved(pos, colors);
+		}
+		final List<Double> outPos = new ArrayList<Double>(n * 2);
+		final List<Color> outColors = new ArrayList<Color>(n * 2);
+		for (int i = 0; i + 1 < n; ++i) {
+			final Color c0 = colors[i], c1 = colors[i + 1];
+			final float a0 = c0.getAlpha(), a1 = c1.getAlpha();
+			final Color s0 = a0 <= 0 && a1 > 0 ? transparent(c1) : c0;
+			final Color s1 = a1 <= 0 && a0 > 0 ? transparent(c0) : c1;
+			if (outColors.isEmpty() || !sameColor(outColors.get(outColors.size() - 1), s0)) {
+				outPos.add(pos[i]);
+				outColors.add(s0);
+			}
+			if (a0 != a1 && a0 > 0 && a1 > 0 && pos[i + 1] > pos[i]) {
+				for (int k = 1; k < PREMULTIPLIED_PIECES; ++k) {
+					final double f = (double) k / PREMULTIPLIED_PIECES;
+					outPos.add(pos[i] + (pos[i + 1] - pos[i]) * f);
+					outColors.add(mix(c0, c1, f));
+				}
+			}
+			outPos.add(pos[i + 1]);
+			outColors.add(s1);
+		}
+		final double[] fractions = new double[outPos.size()];
+		for (int i = 0; i < fractions.length; ++i) {
+			fractions[i] = outPos.get(i);
+		}
 		return new Resolved(fractions, outColors.toArray(new Color[outColors.size()]));
+	}
+
+	/** The color of {@code c} at alpha 0. */
+	private static Color transparent(final Color c) {
+		return RGBAColor.create(c.getRed(), c.getGreen(), c.getBlue(), 0);
+	}
+
+	private static boolean sameColor(final Color a, final Color b) {
+		return a.getRed() == b.getRed() && a.getGreen() == b.getGreen() && a.getBlue() == b.getBlue()
+				&& a.getAlpha() == b.getAlpha();
 	}
 
 	/** The interpolated color at position {@code t} (positions must be nondecreasing). */

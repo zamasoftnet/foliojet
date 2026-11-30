@@ -185,6 +185,9 @@ public class CSSStyleSheetBuilder {
 		// Sums and products as arguments of min()/max()/clamp(): ph-css reads them only inside calc() and drops the
 		// declaration (see MathFunctionArgumentRewriter; style attributes go through it too)
 		css = net.zamasoft.foliojet.css.parser.MathFunctionArgumentRewriter.rewrite(css);
+		// A value holding * or another delimiter outside parentheses: ph-css loses the rest of the block and the end of
+		// the enclosing @layer with it (see DelimiterValueRewriter; style attributes go through it too)
+		css = net.zamasoft.foliojet.css.parser.DelimiterValueRewriter.rewrite(css);
 		css = AttributeValueQuoter.quote(css);
 		// @media/@supports/@container/@layer nested in style rules: ph-css reads them empty and loses the rest of the
 		// rule (see NestedAtRuleHoister); before the preludes, so that the lifted ones are rewritten too
