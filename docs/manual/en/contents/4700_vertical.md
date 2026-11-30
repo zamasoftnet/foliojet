@@ -265,7 +265,7 @@ is not supported; the inherited value is used.
 <div class="note">
 
 Only reordering within a line is performed.
-Arabic **glyph joining** (positional glyph shaping) is not supported.
+Arabic letters are **joined** within a word (initial, medial, final and isolated forms)<span class="since">4.0.0</span>. The font's own forms (the OpenType <tt>init</tt>, <tt>medi</tt>, <tt>fina</tt> and <tt>isol</tt> features) are used, and the Unicode presentation forms (U+FB50 to U+FEFF, the lam-alef ligatures included) when the font has none. A letter with neither keeps its form. The joining ends at an element boundary. Mark positioning and kashida (stretching letters) are not supported.
 
 </div>
 

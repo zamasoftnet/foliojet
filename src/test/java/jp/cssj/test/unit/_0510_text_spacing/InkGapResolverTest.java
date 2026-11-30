@@ -57,14 +57,15 @@ public class InkGapResolverTest extends TestCase {
 	}
 
 	public void testSyntheticWeightTableAndOptOut() {
-		final int[] divisors = {28, 24, 20, 16, 12};
-		for (int i = 0; i < divisors.length; ++i) {
+		// 500 has no synthetic bold, 600 to 900 widen the ink by half the stroke (2026-11-30, FontUtils.syntheticBoldWidth)
+		final double[] halfStrokes = {0, 5.0 / 24, 5.0 / 20, 5.0 / 16, 5.0 / 12};
+		for (int i = 0; i < halfStrokes.length; ++i) {
 			final var s = new FontStyleImpl(FontFamilyList.SERIF, 10, FontStyle.Style.NORMAL,
 					FontStyle.Weight.values()[i + 4], FontStyle.Direction.LTR,
 					FontPolicyList.FONT_POLICY_CORE_CID_KEYED_VALUE);
 			final var m = metrics(s, s.getDirection(), gid -> new GlyphBounds(100, -700, 800, 100), 880, 0, 0);
-			assertEquals(1 - 5.0 / divisors[i], inkStart(m, 1, 10, s), 1e-9);
-			assertEquals(8 + 5.0 / divisors[i], inkEnd(m, 1, 10, s), 1e-9);
+			assertEquals(1 - halfStrokes[i], inkStart(m, 1, 10, s), 1e-9);
+			assertEquals(8 + halfStrokes[i], inkEnd(m, 1, 10, s), 1e-9);
 			final var off = new FontStyleImpl(s.getFamily(), 10, s.getStyle(), s.getWeight(), s.getDirection(),
 					s.getPolicy(), FontFeatureSet.EMPTY, false, false, net.zamasoft.pdfg2d.gc.font.FontStyle.TextOrientation.MIXED, net.zamasoft.pdfg2d.font.FontSource.NORMAL_WIDTH_CLASS, null);
 			assertEquals(1.0, inkStart(m, 1, 10, off), 1e-9);

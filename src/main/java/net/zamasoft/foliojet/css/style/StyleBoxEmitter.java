@@ -222,41 +222,87 @@ public final class StyleBoxEmitter {
 	}
 
 	/**
-	 * Returns whether this is a <b>full-area absolutely positioned wrapper</b> directly
-	 * under the root (2026-08-17; see the caller's comment for the reasoning).
+	 * Returns whether this is a <b>full-area absolutely positioned wrapper</b> under the root (2026-08-17; see the
+	 * caller's comment for the reasoning).
 	 *
 	 * <p>
-	 * Deliberately narrow conditions: (1) the parent is html/body (deeper full-area positioning
-	 * may intentionally overlay content, e.g. modal backgrounds); (2) dimensions are
-	 * {@code width:100%} and {@code height:100%}, or all four insets are zero.
-	 * Both match only standard patterns intended to fill the viewport.
+	 * Deliberately narrow conditions: (1) the box fills the area: {@code height:100%} or more, or {@code top:0} and
+	 * {@code bottom:0}, and {@code width:100%} or more, or a width set by its left and right insets (a full-height
+	 * sidebar of a set width is not one); (2) the parent is html/body, or the ancestors up to html/body are wrappers
+	 * that fill the area themselves,
+	 * at most {@link #MAX_WRAPPER_DEPTH} of them: position static or relative, {@code height} of 100% or more, no
+	 * transform (2026-11-30). Deeper full-area positioning in a box of its content's height is left alone: it overlays
+	 * content on purpose (the gradient over a hero image, modal backgrounds). Both bookdown and GitBook books
+	 * ({@code .book{position:relative;height:100%} .book-body{position:absolute;top:0;right:0;bottom:0;left:0}}) and
+	 * every ExDoc manual ({@code .body-wrapper{display:flex;height:100%} .content{position:absolute;width:100%;
+	 * height:100%}}) set the whole text so, one wrapper below the body: it came out on one page, cut at its end (Chrome
+	 * 6 and 79 pages). Its insets are dropped where it is turned to normal flow ({@link #toNormalFlow}): bookdown's
+	 * {@code left:300px} (the place of its table of contents, hidden in print) would have shifted the text off the page.
 	 * </p>
 	 */
 	private static boolean isFullViewportWrapper(final CSSStyle style) {
-		final CSSStyle parentStyle = style.getParentStyle();
-		if (parentStyle == null) {
+		final boolean fullHeight = isFullRatio(Height.get(style))
+				|| isZeroLength(Inset.get(style, net.zamasoft.foliojet.css.impl.property.box.Side.TOP))
+						&& isZeroLength(Inset.get(style, net.zamasoft.foliojet.css.impl.property.box.Side.BOTTOM));
+		final Value width = Width.get(style);
+		final boolean fullWidth = isFullRatio(width) || width == net.zamasoft.foliojet.css.value.KeywordValue.AUTO
+				&& isLength(Inset.get(style, net.zamasoft.foliojet.css.impl.property.box.Side.LEFT))
+				&& isLength(Inset.get(style, net.zamasoft.foliojet.css.impl.property.box.Side.RIGHT));
+		if (!fullHeight || !fullWidth) {
 			return false;
 		}
-		final Object pe = parentStyle.getCSSElement();
-		if (!(pe instanceof CSSElement pce)) {
+		int wrappers = 0;
+		for (CSSStyle parentStyle = style.getParentStyle(); parentStyle != null; parentStyle = parentStyle
+				.getParentStyle()) {
+			if (!(parentStyle.getCSSElement() instanceof CSSElement pce)) {
+				return false;
+			}
+			final String pName = pce.lName();
+			if ("body".equalsIgnoreCase(pName) || "html".equalsIgnoreCase(pName)) {
+				return true;
+			}
+			if (++wrappers > MAX_WRAPPER_DEPTH || !isFullAreaWrapper(parentStyle)) {
+				return false;
+			}
+		}
+		return false;
+	}
+
+	/** How many wrappers may stand between a full-area absolute box and html/body ({@link #isFullViewportWrapper}). */
+	private static final int MAX_WRAPPER_DEPTH = 3;
+
+	/** An ancestor that fills the area itself: static or relative, at least 100% high, not transformed. */
+	private static boolean isFullAreaWrapper(final CSSStyle style) {
+		final byte position = CSSPosition.get(style);
+		if (position != PositionValue.STATIC && position != PositionValue.RELATIVE) {
 			return false;
 		}
-		final String pName = pce.lName();
-		if (!"body".equalsIgnoreCase(pName) && !"html".equalsIgnoreCase(pName)) {
+		if (!isFullRatio(Height.get(style))) {
 			return false;
 		}
-		if (isFullRatio(Width.get(style)) && isFullRatio(Height.get(style))) {
-			return true;
-		}
-		return isZeroLength(Inset.get(style, net.zamasoft.foliojet.css.impl.property.box.Side.TOP))
-				&& isZeroLength(Inset.get(style, net.zamasoft.foliojet.css.impl.property.box.Side.RIGHT))
-				&& isZeroLength(Inset.get(style, net.zamasoft.foliojet.css.impl.property.box.Side.BOTTOM))
-				&& isZeroLength(Inset.get(style, net.zamasoft.foliojet.css.impl.property.box.Side.LEFT));
+		final java.awt.geom.AffineTransform transform = net.zamasoft.foliojet.css.impl.property.box.Transform.get(style);
+		return transform == null || transform.isIdentity();
 	}
 
 	private static boolean isFullRatio(final Value value) {
 		return value instanceof net.zamasoft.foliojet.css.value.PercentageValue percentage
 				&& percentage.getRatio() >= 1.0;
+	}
+
+	private static boolean isLength(final Value value) {
+		return value instanceof net.zamasoft.foliojet.css.value.AbsoluteLengthValue
+				|| value instanceof net.zamasoft.foliojet.css.value.PercentageValue;
+	}
+
+	/**
+	 * Turns a full-area absolute wrapper to normal flow ({@link #isFullViewportWrapper}): its insets are dropped, so
+	 * they do not shift it as a relative offset. It stays the containing block of the absolute boxes in it.
+	 */
+	private static void toNormalFlow(final CSSStyle style) {
+		for (final Inset inset : new Inset[] { Inset.TOP, Inset.RIGHT, Inset.BOTTOM, Inset.LEFT, Inset.BLOCK_START,
+				Inset.BLOCK_END, Inset.INLINE_START, Inset.INLINE_END }) {
+			style.set(inset, net.zamasoft.foliojet.css.value.KeywordValue.AUTO, CSSStyle.MODE_IMPORTANT);
+		}
 	}
 
 	private static boolean isZeroLength(final Value value) {
@@ -413,6 +459,7 @@ public final class StyleBoxEmitter {
 				// Validated the decision with zero differences across 592 imageTest documents and
 				// observations of the real-world corpus (user approval, 2026-08-17).
 				position = PositionValue.STATIC;
+				toNormalFlow(style);
 			}
 			if (position == PositionValue.STATIC || position == PositionValue.RELATIVE
 					|| position == PositionValue.STICKY) {

@@ -793,15 +793,10 @@ final class DirectPagedSVGGC extends DirectSVGGC {
 			writeColor(w, "stroke", (Color) this.getStrokePaint(), this.getStrokeAlpha());
 			w.attr("stroke-width", this.getLineWidth());
 		}
-		if (mode == TextMode.FILL && style.getWeight().w >= 500 && source.getWeight().w < 500) {
-			final double enlargement = switch (style.getWeight()) {
-			case W_500 -> style.getSize() / 28.0;
-			case W_600 -> style.getSize() / 24.0;
-			case W_700 -> style.getSize() / 20.0;
-			case W_800 -> style.getSize() / 16.0;
-			case W_900 -> style.getSize() / 12.0;
-			default -> 0;
-			};
+		if (mode == TextMode.FILL) {
+			// the synthetic bold of the PDF (FontUtils.syntheticBoldWidth)
+			final double enlargement = net.zamasoft.pdfg2d.gc.font.util.FontUtils.syntheticBoldWidth(style, source,
+					style.getSize());
 			if (enlargement > 0) {
 				writeColor(w, "stroke", (Color) this.getFillPaint(), this.getFillAlpha());
 				w.attr("stroke-width", enlargement);

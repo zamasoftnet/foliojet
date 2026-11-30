@@ -57,18 +57,8 @@ public final class JapaneseSpacingResolver {
 		final double edge = vertical
 				? font.getVerticalOrigin(gid) + (end ? bounds.maxY() : bounds.minY())
 				: font.getPlacementAdjustment(gid, style.getFeatures()) + (end ? bounds.maxX() : bounds.minX());
-		double expansion = 0;
-		if (style.getWeight().w >= 500 && source.getWeight().w < 500 && style.getSynthesisWeight()) {
-			// Same stroke width as FontUtils.drawText. Ink expands by half that width on each side.
-			expansion = fontSize / switch (style.getWeight()) {
-				case W_500 -> 28.0;
-				case W_600 -> 24.0;
-				case W_700 -> 20.0;
-				case W_800 -> 16.0;
-				case W_900 -> 12.0;
-				default -> throw new IllegalStateException();
-			} / 2.0;
-		}
+		// The synthetic bold's stroke (FontUtils.syntheticBoldWidth): ink expands by half its width on each side
+		double expansion = net.zamasoft.pdfg2d.gc.font.util.FontUtils.syntheticBoldWidth(style, source, fontSize) / 2.0;
 		if (style.getStyle() != FontStyle.Style.NORMAL && !source.isItalic() && style.getSynthesisStyle()) {
 			// Synthetic italic expands sides by shear geometry. Horizontally x'=x−0.25y (y downward), so the top (y<0)
 			// pushes the trailing edge right and the bottom (y>0) pushes the leading edge left. Vertically y'=y+0.25x,

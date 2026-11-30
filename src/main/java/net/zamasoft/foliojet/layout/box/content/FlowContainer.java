@@ -848,7 +848,9 @@ public class FlowContainer implements Container {
 						// shorter than the line, which ran out of the cell; sweep mirror check, seed 45251398)
 						if (blockBox.getBlockParams().pageBreakInside == PageBreakMode.AVOID
 								|| net.zamasoft.foliojet.layout.fragment.PaginationContract.isChainAtomicBoundary(flow,
-										blockBox.getBlockParams().flow)) {
+										blockBox.getBlockParams().flow)
+								|| net.zamasoft.foliojet.layout.fragment.PaginationContract
+										.clipsDefinitePageExtent(blockBox.getBlockParams())) {
 							pageAxis = bottom;
 							break;
 						}
@@ -928,8 +930,10 @@ public class FlowContainer implements Container {
 					// Balancing does not cut inside a block of the other axis or progression, as the actual cut does not
 					// (getCutPoint): its boundaries run along the other axis (2026-11-21, sweep seed 147257079).
 					if (blockBox.getBlockParams().pageBreakInside != PageBreakMode.AVOID && !(keepLines
-							&& net.zamasoft.foliojet.layout.fragment.PaginationContract.isChainAtomicBoundary(flow,
-									blockBox.getBlockParams().flow))) {
+							&& (net.zamasoft.foliojet.layout.fragment.PaginationContract.isChainAtomicBoundary(flow,
+									blockBox.getBlockParams().flow)
+									|| net.zamasoft.foliojet.layout.fragment.PaginationContract
+											.clipsDefinitePageExtent(blockBox.getBlockParams())))) {
 						final double frameStart = blockBox.getFrame().getFramePageStart(flow);
 						final double inner = keepLines && blockBox.getContainer() instanceof FlowContainer innerFlows
 								? innerFlows.cutPointBelow(pageAxis - f.pageAxis - frameStart, true)

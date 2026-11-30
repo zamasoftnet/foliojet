@@ -118,14 +118,40 @@ public class FontWeightValue implements Value, Serializable {
 		};
 	}
 
+	/**
+	 * The weight of <code>bolder</code> over this inherited weight, by the table of CSS Fonts 4 (Chrome too): 100 to 300
+	 * give 400, 400 and 500 give 700, 600 and more give 900. It was the next step up (400 gave 500), which only looked
+	 * bold while 500 was synthesized bold; the UA sheet makes b, strong and the headings <code>bolder</code>
+	 * (2026-11-30).
+	 *
+	 * @return the computed weight
+	 */
 	public FontWeightValue bolder() {
 		assert (this.fontWeight != BOLDER && this.fontWeight != LIGHTER);
-		return TABLE[Math.min(8, this.fontWeight / 100)];
+		if (this.fontWeight < 350) {
+			return W400_VALUE;
+		}
+		if (this.fontWeight < 550) {
+			return W700_VALUE;
+		}
+		return W900_VALUE;
 	}
 
+	/**
+	 * The weight of <code>lighter</code> under this inherited weight, by the table of CSS Fonts 4: up to 500 give 100,
+	 * 600 and 700 give 400, 800 and 900 give 700.
+	 *
+	 * @return the computed weight
+	 */
 	public FontWeightValue lighter() {
 		assert (this.fontWeight != BOLDER && this.fontWeight != LIGHTER);
-		return TABLE[Math.max(0, this.fontWeight / 100 - 2)];
+		if (this.fontWeight < 550) {
+			return W100_VALUE;
+		}
+		if (this.fontWeight < 750) {
+			return W400_VALUE;
+		}
+		return W700_VALUE;
 	}
 
 	public String toString() {

@@ -68,7 +68,8 @@ public final class UnbreakableContent {
 	static boolean isKeptWhole(final IBox box, final WritingMode flow, final double wholeLimit) {
 		if (box.getType() == BoxType.BLOCK) {
 			final BlockParams params = ((AbstractContainerBox) box).getBlockParams();
-			if (PaginationContract.isChainAtomicBoundary(flow, params.flow)) {
+			if (PaginationContract.isChainAtomicBoundary(flow, params.flow)
+					|| PaginationContract.clipsDefinitePageExtent(params)) {
 				return true;
 			}
 			if (params.pageBreakInside != PageBreakMode.AVOID) {

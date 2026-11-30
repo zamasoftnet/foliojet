@@ -88,9 +88,9 @@ CSS3以降のモジュール(段組・縦書き・Gridレイアウト・論理�
 | <span class="notice">font-variant-ligatures</span><span class="since">4.0.0</span> | 一部 | 値はすべて受理し、対応するOpenType機能(liga・clig・dlig・hlig・calt)をフォントへ渡します。標準合字(liga)と文脈合字(clig)は既定で有効、任意合字(dlig)と歴史的合字(hlig)は指定したときだけ有効になります(<tt>none</tt>・<tt>no-common-ligatures</tt>で標準合字を止められます)<span class="since">4.0.0</span>。3字以上の合字も組みます。必須の合字(rlig)は常に使います。<tt>calt</tt>(文脈依存の字形置換)には対応していません。 |
 | <span class="notice">font-variant-alternates</span><span class="since">4.0.0</span> | 一部 | <tt>historical-forms</tt>はOpenType機能(hist)として適用します。<tt>stylistic()</tt>などの関数形式は<tt>@font-feature-values</tt>で定義した名前を解決し、対応するOpenType機能(<tt>salt</tt>・<tt>ss01</tt>〜<tt>ss20</tt>・<tt>cv01</tt>〜<tt>cv99</tt>・<tt>swsh</tt>・<tt>ornm</tt>・<tt>nalt</tt>)へ落とします<span class="since">4.0.0</span>。定義されていない名前は、その関数だけを無視します。 |
 | <span class="notice">font-palette</span><span class="since">4.0.0</span> | 一部 | 値は受理しますが、カラーフォントのパレット切り替えには対応していません。 |
-| font-weight | する | 1〜1000の数値<span class="since">4.0.0</span>も使えます。100刻みでない値は、フォントの選び方(CSS Fonts 4 §5.2の順)が変わらない100刻みの太さとして扱います。 |
+| font-weight | する | 1〜1000の数値<span class="since">4.0.0</span>も使えます。100刻みでない値は、フォントの選び方(CSS Fonts 4 §5.2の順)が変わらない100刻みの太さとして扱います。<tt>bolder</tt>・<tt>lighter</tt>はCSS Fonts 4の表のとおりです(400の<tt>bolder</tt>は700、700の<tt>lighter</tt>は400。<tt>b</tt>・<tt>strong</tt>・見出しは<tt>bolder</tt>)<span class="since">4.0.0</span>。 |
 | font-stretch<span class="since">4.0.0</span> | する | <span class="cssprop">font-width</span>も同じ意味です。キーワード(condensed等)と割合を幅級に丸め、同じファミリにitalic/weightが同じ面が複数あるとき幅級の近い面を選びます。@font-faceの<span class="cssprop">font-stretch</span>ディスクリプタで面の幅級を宣言できます。字形の伸縮は行わないため、幅の違う面が無い場合は見た目は変わりません。 |
-| font-synthesis<span class="since">4.0.0</span> | する | <span class="cssprop">font-synthesis-weight</span> / <span class="cssprop">font-synthesis-style</span>も指定できます。noneで疑似ボールド(輪郭の太らせ)・疑似イタリック(機械的な傾き)を抑止します。small-caps/positionの値は受理しますが対応する合成機構はありません。 |
+| font-synthesis<span class="since">4.0.0</span> | する | <span class="cssprop">font-synthesis-weight</span> / <span class="cssprop">font-synthesis-style</span>も指定できます。noneで疑似ボールド(輪郭の太らせ)・疑似イタリック(機械的な傾き)を抑止します。疑似ボールドは、太さ600以上を指定し、その太さの字体が無いときに付けます(500は普通の字体のまま。CSS Fonts 4のフォントの選び方どおり)<span class="since">4.0.0</span>。small-caps/positionの値は受理しますが対応する合成機構はありません。 |
 | font | する | |
 | height | する | |
 | left | する | |
@@ -114,7 +114,7 @@ CSS3以降のモジュール(段組・縦書き・Gridレイアウト・論理�
 | outline-style | する<span class="since">4.0.0</span> | <tt>auto</tt>は<tt>solid</tt>として描画します。 |
 | outline-width | する<span class="since">4.0.0</span> | |
 | outline | する<span class="since">4.0.0</span> | <span class="cssprop">outline-offset</span>(負の値も可)にも対応します。アウトラインはレイアウトに影響せず、境界の直後に描かれます(要素の内容より上には重なりません)。 |
-| overflow | する | <tt>scroll</tt>と<tt>auto</tt>は印刷ではブラウザの見た目どおり、指定寸法からはみ出す描画をクリップします(スクロールで到達できる範囲は印刷されません)<span class="since">4.0.0</span>。<tt>visible</tt>以外の箱は、<tt>hidden</tt>と同じく中のフロートを含む高さになります<span class="since">4.0.0</span>。<tt>clip</tt>は<tt>hidden</tt>と同じです。2値の指定(<tt>overflow: hidden auto</tt>等)にも対応します<span class="since">4.0.0</span>。 |
+| overflow | する | <tt>scroll</tt>と<tt>auto</tt>は印刷ではブラウザの見た目どおり、指定寸法からはみ出す描画をクリップします(スクロールで到達できる範囲は印刷されません)<span class="since">4.0.0</span>。<tt>visible</tt>以外の箱は、<tt>hidden</tt>と同じく中のフロートを含む高さになります<span class="since">4.0.0</span>。<tt>clip</tt>は<tt>hidden</tt>と同じです。2値の指定(<tt>overflow: hidden auto</tt>等)にも対応します<span class="since">4.0.0</span>。<tt>visible</tt>以外で、高さか<tt>max-height</tt>を絶対値(<tt>vh</tt>を含む)で決めた箱は、ページで分割しません。ページに収まらなければ次のページへ送り、ページより高ければ切り分けて描きます。隠れた中身でページは増えません<span class="since">4.0.0</span>。 |
 | overflow-x | する | 印刷では軸別に「クリップする/しない」を混在できないため(CSS Overflow 3の計算規則どおり)、両軸が<tt>visible</tt>のときだけはみ出しが描かれ、それ以外は両軸ともクリップされます<span class="since">4.0.0</span>。 |
 | overflow-y | する | <tt>overflow-x</tt>と同じです<span class="since">4.0.0</span>。 |
 | padding-top | する | |
@@ -131,7 +131,7 @@ CSS3以降のモジュール(段組・縦書き・Gridレイアウト・論理�
 | <span class="negative">pitch-range</span> | しない | 音声スタイルのため、印刷には無関係です。 |
 | <span class="negative">pitch</span> | しない | 音声スタイルのため、印刷には無関係です。 |
 | <span class="negative">play-during</span> | しない | 音声スタイルのため、印刷には無関係です。 |
-| position | する | |
+| position | する | 絶対配置の箱はページで分割しません。ただし全体を覆う絶対配置(<tt>width:100%; height:100%</tt>、または<tt>top:0; bottom:0</tt>で幅を左右の位置で決めたもの)の箱は、htmlかbodyの直下か、高さ100%の包みの中にあれば、通常のフローとして組んでページをまたがせます(位置の指定は無視します)<span class="since">4.0.0</span>。 |
 | quotes | する | |
 | <span class="negative">richness</span> | しない | 音声スタイルのため、印刷には無関係です。 |
 | right | する | |

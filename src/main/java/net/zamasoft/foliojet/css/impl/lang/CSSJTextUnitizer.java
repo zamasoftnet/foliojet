@@ -4,6 +4,7 @@ import net.zamasoft.foliojet.layout.box.params.AbstractTextParams;
 import net.zamasoft.foliojet.layout.builder.InlineQuad;
 import net.zamasoft.foliojet.layout.builder.InlineQuad.InlineStartQuad;
 import net.zamasoft.foliojet.layout.text.InlineParamsStack;
+import net.zamasoft.pdfg2d.gc.text.ArabicJoining;
 import net.zamasoft.pdfg2d.gc.text.TextControl;
 import net.zamasoft.pdfg2d.gc.text.TextShaper;
 import net.zamasoft.pdfg2d.gc.text.GlyphHandler;
@@ -58,14 +59,32 @@ public class CSSJTextUnitizer extends TextAtomizer implements Cloneable {
 			copy.setGlyphHandler(measurement);
 			final var font = this.runMetrics instanceof FontMetricsImpl metrics ? metrics.getFont()
 					: this.runMetrics.getFontSource().createFont();
+			// The contextual forms of Arabic letters as the shaper gives them (ArabicJoining), within the pending cluster:
+			// a lam-alef is a ligature of the joined forms only
+			final char[] pending = this.pendingChars;
+			final int count = pending.length - this.pendingStart;
+			final byte[] forms = ArabicJoining.hasJoining(pending, this.pendingStart, count) ? new byte[count] : null;
+			if (forms != null) {
+				ArabicJoining.forms(pending, this.pendingStart, count, forms);
+			}
+			final ArabicJoining.FeatureCache formFeatures = new ArabicJoining.FeatureCache();
+			final var base = this.runStyle.getFeatures();
 			int gid = -1;
-			for (int i = this.pendingStart; i < this.pendingChars.length;) {
-				int cp = Character.codePointAt(this.pendingChars, i);
+			int previous = -1;
+			byte previousForm = ArabicJoining.NONE;
+			for (int i = this.pendingStart; i < pending.length;) {
+				int cp = Character.codePointAt(pending, i);
+				final byte form = forms == null ? ArabicJoining.NONE : forms[i - this.pendingStart];
 				i += Character.charCount(cp);
 				if (cp == '\u00A0') cp = ' ';
-				final int ligature = font.getLigature(gid, cp, this.runStyle.getFeatures());
+				int ligature = font.getLigature(gid, cp, formFeatures.get(base, form));
+				if (ligature == -1 && gid != -1 && form != ArabicJoining.NONE) {
+					ligature = ArabicJoining.lamAlef(font, previous, previousForm, cp, form, base);
+				}
 				assert gid == -1 || ligature != -1 : "pending text spans shaping clusters";
-				gid = ligature == -1 ? font.toGID(cp, this.runStyle.getFeatures()) : ligature;
+				gid = ligature == -1 ? ArabicJoining.glyph(font, cp, form, base, formFeatures) : ligature;
+				previous = cp;
+				previousForm = form;
 			}
 			copy.glyph(this.pendingCharOffset, this.pendingChars, this.pendingStart,
 					(byte) (this.pendingChars.length - this.pendingStart), gid);

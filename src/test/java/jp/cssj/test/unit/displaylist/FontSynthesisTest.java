@@ -114,6 +114,59 @@ public class FontSynthesisTest extends TestCase {
 		}
 	}
 
+	/**
+	 * A weight of 500 without a face of its own takes the regular face as it is, and 600 gets a synthetic bold
+	 * (2026-11-30, FontUtils.syntheticBoldWidth, as CSS Fonts 4 and Chrome). 500 was synthesized too, a little thinner,
+	 * so pages setting 500 for a medium face they do not have printed in bold.
+	 */
+	public void testWeight500IsNotSynthesizedBold() throws Exception {
+		final ByteArrayOutputStream out = new ByteArrayOutputStream();
+		final DirectSession session = (DirectSession) new DirectDriver().getSession(URI.create("copper:direct:"),
+				null);
+		try {
+			session.setResults(new SingleResult(new StreamFragmentedOutput(out)));
+			session.setMessageHandler(CTIMessageHelper.createStreamMessageHandler(System.err));
+			session.setSourceResolver(CompositeSourceResolver.createGenericCompositeSourceResolver());
+			session.property("input.include", "**");
+			CTISessionHelper.transcodeFile(session, new File("files/unittest/1080-FONT/font-synthesis-500.html"),
+					"text/html", null);
+		} finally {
+			session.close();
+		}
+		try (PDDocument doc = Loader.loadPDF(out.toByteArray())) {
+			assertEquals(2, doc.getNumberOfPages());
+			assertFalse("太さ500が疑似ボールドになっています", scan(doc.getPage(0)).strokeBold());
+			assertTrue("太さ600が疑似ボールドになっていません(前提: 実太字なし)", scan(doc.getPage(1)).strokeBold());
+		}
+	}
+
+	/**
+	 * bolder and lighter follow the table of CSS Fonts 4: the UA sheet's b and headings are bolder, 400 gives 700 and
+	 * stays bold now that 500 is not synthesized (it gave 500, 2026-11-30).
+	 */
+	public void testBolderAndLighterFollowCssFonts4() throws Exception {
+		final ByteArrayOutputStream out = new ByteArrayOutputStream();
+		final DirectSession session = (DirectSession) new DirectDriver().getSession(URI.create("copper:direct:"),
+				null);
+		try {
+			session.setResults(new SingleResult(new StreamFragmentedOutput(out)));
+			session.setMessageHandler(CTIMessageHelper.createStreamMessageHandler(System.err));
+			session.setSourceResolver(CompositeSourceResolver.createGenericCompositeSourceResolver());
+			session.property("input.include", "**");
+			CTISessionHelper.transcodeFile(session, new File("files/unittest/1080-FONT/font-bolder-lighter.html"),
+					"text/html", null);
+		} finally {
+			session.close();
+		}
+		try (PDDocument doc = Loader.loadPDF(out.toByteArray())) {
+			assertEquals(4, doc.getNumberOfPages());
+			assertTrue("bが太字になっていません(前提: 実太字なし)", scan(doc.getPage(0)).strokeBold());
+			assertTrue("見出しが太字になっていません", scan(doc.getPage(1)).strokeBold());
+			assertFalse("700のlighterが太字のままです", scan(doc.getPage(2)).strokeBold());
+			assertTrue("900のlighterが太字になっていません", scan(doc.getPage(3)).strokeBold());
+		}
+	}
+
 	/** SVG weight 900 gets synthetic bold through both img and background-image paths. */
 	public void testSvgFontWeight900IsBoldForImageAndBackground() throws Exception {
 		final ByteArrayOutputStream out = new ByteArrayOutputStream();

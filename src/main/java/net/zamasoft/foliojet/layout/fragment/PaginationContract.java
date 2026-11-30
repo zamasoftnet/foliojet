@@ -52,6 +52,32 @@ public final class PaginationContract {
 	}
 
 	/**
+	 * Whether a block clips its overflow and has a definite page-axis size or maximum, an absolute length (100vh is one)
+	 * (2026-11-30): it is kept whole, as a flex or grid container is, moved to the next page if it does not fit, and
+	 * sliced through the visual rescue if it is taller than a page. Its content past that size is not seen, but it took
+	 * the page cursor along and broke pages: a box of {@code max-height: 100vh; overflow: hidden} around a child of
+	 * {@code height: 1000000vh} printed 6464 pages of a book's page (Chrome 2), and a 300pt box of 40 clipped lines 4
+	 * pages (Chrome 2: it fragments the box by its own height). Decided from the params alone, so the recording and the
+	 * replay agree. Not for html and body (a document setting {@code height: 100%; overflow-x: hidden} on them would
+	 * become one page), nor for a multicol.
+	 *
+	 * @param params the block's params
+	 */
+	public static boolean clipsDefinitePageExtent(final net.zamasoft.foliojet.layout.box.params.BlockParams params) {
+		if (params.overflow == net.zamasoft.foliojet.layout.box.params.OverflowMode.VISIBLE
+				|| params.columns != net.zamasoft.foliojet.layout.box.params.Columns.NONE_COLUMNS) {
+			return false;
+		}
+		final WritingMode flow = params.flow;
+		if (params.size.getPageType(flow) != net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE
+				&& params.maxSize.getPageType(flow) != net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE) {
+			return false;
+		}
+		final var element = params.element;
+		return element == null || !"html".equals(element.lName()) && !"body".equals(element.lName());
+	}
+
+	/**
 	 * Variant that examines the box itself (Grid G0, 2026-07-31).
 	 * Boxes marked with {@link net.zamasoft.foliojet.layout.box.PageAtomicBox}
 	 * (always unsplittable, such as Grid) form atomic boundaries regardless of writing direction.
@@ -77,7 +103,7 @@ public final class PaginationContract {
 			// allow direct calls to split(), and never admit the box into the chain.
 			return true;
 		}
-		return isChainAtomicBoundary(outer, box.getBlockParams().flow);
+		return isChainAtomicBoundary(outer, box.getBlockParams().flow) || clipsDefinitePageExtent(box.getBlockParams());
 	}
 
 	/**
@@ -123,6 +149,9 @@ public final class PaginationContract {
 			final net.zamasoft.foliojet.layout.box.AbstractContainerBox box, final boolean fragmentStart) {
 		if (box instanceof net.zamasoft.foliojet.layout.box.PageAtomicBox atomic && atomic.isPageAtomicNow()
 				&& !isRowSplitEligible(box)) {
+			return false;
+		}
+		if (clipsDefinitePageExtent(box.getBlockParams())) {
 			return false;
 		}
 		return splitsInPageAxis(outer, box.getBlockParams().flow, fragmentStart);
