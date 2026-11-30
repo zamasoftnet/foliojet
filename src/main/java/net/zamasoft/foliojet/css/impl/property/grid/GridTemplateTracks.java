@@ -489,10 +489,119 @@ public class GridTemplateTracks extends AbstractPrimitivePropertyInfo {
 
 	/**
 	 * Reads {@code min()}/{@code max()}/{@code clamp()} whose arguments are lengths, percentages or {@code calc()}
-	 * (or such functions again) into a {@link RawMath} (2026-10-09); null for anything else.
-	 * {@code clamp(A, B, C)} is {@code max(A, min(B, C))}.
+	 * (or such functions again) into a {@link RawMath} (2026-10-09), and a {@code calc()} with one of them as a term
+	 * ({@link #distributeCalc}); null for anything else. {@code clamp(A, B, C)} is {@code max(A, min(B, C))}.
 	 */
 	private static RawMath toRawMath(final UserAgent ua, final CssToken token, final int depth) {
+		if (token instanceof CssToken.Func func && func.is("calc") && depth <= MAX_MATH_DEPTH) {
+			return distributeCalc(ua, func, depth);
+		}
+		return toRawMath(ua, token, depth, arg -> arg instanceof CssToken.Percent percent
+				? PercentageValue.create(percent.value()) : toTrackLength(ua, arg), false, null);
+	}
+
+	/**
+	 * A {@code calc()} holding one {@code min()}/{@code max()}/{@code clamp()} of lengths with a percentage as a
+	 * linear term ({@code calc(min(35%, 300px) - 32px)}, a recipe site's two columns, 2026-11-30): the choice is
+	 * distributed over the expression, {@code min(A, B) - 32px = min(A - 32px, B - 32px)}, with min and max swapped
+	 * where the term is subtracted or multiplied by a negative number. Such a calc() has no order before layout, so
+	 * {@link #toTrackLength} cannot read it, and the whole declaration was dropped: the columns stacked. Null for a
+	 * calc() with no choice, with more than one, or with one that is not linear (a divisor, a product of two terms).
+	 */
+	private static RawMath distributeCalc(final UserAgent ua, final CssToken.Func calc, final int depth) {
+		final List<CssToken> rpn = calc.args();
+		int at = -1;
+		for (int i = 0; i < rpn.size(); ++i) {
+			if (rpn.get(i) instanceof CssToken.Func f && (f.is("min") || f.is("max") || f.is("clamp"))) {
+				if (at != -1) {
+					return null;
+				}
+				at = i;
+			}
+		}
+		final Integer sign = at == -1 ? null : signOf(rpn, at);
+		if (sign == null) {
+			return null;
+		}
+		final int choice = at;
+		return toRawMath(ua, rpn.get(choice), depth + 1, arg -> {
+			final List<CssToken> substituted = new ArrayList<>(rpn);
+			substituted.set(choice, arg);
+			return toTrackLength(ua, new CssToken.Func(calc.name(), substituted));
+		}, sign < 0, calc);
+	}
+
+	/**
+	 * The sign (1 or -1) with which the term at {@code at} enters the calc() expression {@code rpn} (reverse Polish), or
+	 * null when the expression is not linear in it: it is a divisor, multiplied by a term that is not a number, or
+	 * multiplied by 0.
+	 */
+	private static Integer signOf(final List<CssToken> rpn, final int at) {
+		// each entry: {hasTerm (1/0), sign, number or NaN}
+		final java.util.ArrayDeque<double[]> stack = new java.util.ArrayDeque<>();
+		for (int i = 0; i < rpn.size(); ++i) {
+			final CssToken token = rpn.get(i);
+			if (!(token instanceof CssToken.Op op)) {
+				stack.push(i == at ? new double[] { 1, 1, Double.NaN }
+						: new double[] { 0, 0, token instanceof CssToken.Num num ? num.value() : Double.NaN });
+				continue;
+			}
+			if (stack.size() < 2) {
+				return null;
+			}
+			final double[] b = stack.pop();
+			final double[] a = stack.pop();
+			final double[] r;
+			switch (op) {
+			case PLUS, MINUS -> {
+				if (a[0] == 1 && b[0] == 1) {
+					return null;
+				}
+				final boolean minus = op == CssToken.Op.MINUS;
+				r = a[0] == 1 ? new double[] { 1, a[1], Double.NaN }
+						: b[0] == 1 ? new double[] { 1, minus ? -b[1] : b[1], Double.NaN }
+						: new double[] { 0, 0, minus ? a[2] - b[2] : a[2] + b[2] };
+			}
+			case TIMES -> {
+				final double[] term = a[0] == 1 ? a : b[0] == 1 ? b : null;
+				final double[] factor = term == a ? b : a;
+				if (term == null) {
+					r = new double[] { 0, 0, a[2] * b[2] };
+				} else if (Double.isNaN(factor[2]) || factor[2] == 0) {
+					return null;
+				} else {
+					r = new double[] { 1, term[1] * Math.signum(factor[2]), Double.NaN };
+				}
+			}
+			case SLASH -> {
+				if (b[0] == 1) {
+					return null;
+				}
+				if (a[0] == 1) {
+					if (Double.isNaN(b[2]) || b[2] == 0) {
+						return null;
+					}
+					r = new double[] { 1, a[1] * Math.signum(b[2]), Double.NaN };
+				} else {
+					r = new double[] { 0, 0, a[2] / b[2] };
+				}
+			}
+			default -> {
+				return null;
+			}
+			}
+			stack.push(r);
+		}
+		return stack.size() == 1 && stack.peek()[0] == 1 ? (int) stack.peek()[1] : null;
+	}
+
+	/**
+	 * {@link #toRawMath(UserAgent, CssToken, int)} with the leaves read by {@code leaf} and min and max swapped when
+	 * {@code flip}; {@code calc} is the calc() the choice is distributed over ({@link #distributeCalc}), whose nested
+	 * choices are read the same way, or null.
+	 */
+	private static RawMath toRawMath(final UserAgent ua, final CssToken token, final int depth,
+			final java.util.function.Function<CssToken, Value> leaf, final boolean flip, final CssToken.Func calc) {
 		if (!(token instanceof CssToken.Func func) || depth > MAX_MATH_DEPTH) {
 			return null;
 		}
@@ -510,18 +619,19 @@ public class GridTemplateTracks extends AbstractPrimitivePropertyInfo {
 			if (arg == null || group.hasNext()) {
 				return null;
 			}
-			final Value value = arg instanceof CssToken.Percent percent ? PercentageValue.create(percent.value())
-					: toTrackLength(ua, arg);
-			final Object math = value != null ? value : toRawMath(ua, arg, depth + 1);
+			final Value value = leaf.apply(arg);
+			final Object math = value != null ? value
+					: calc == null ? toRawMath(ua, arg, depth + 1) : toRawMath(ua, arg, depth + 1, leaf, flip, calc);
 			if (math == null) {
 				return null;
 			}
 			args.add(math);
 		}
 		if (clamp) {
-			return new RawMath(true, List.of(args.get(0), new RawMath(false, List.of(args.get(1), args.get(2)))));
+			return new RawMath(!flip,
+					List.of(args.get(0), new RawMath(flip, List.of(args.get(1), args.get(2)))));
 		}
-		return new RawMath(func.is("max"), args);
+		return new RawMath(func.is("max") != flip, args);
 	}
 
 	/**

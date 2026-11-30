@@ -148,6 +148,21 @@ public class GridEdgeCasesTest extends TestCase {
 	}
 
 	/**
+	 * A track calc() with one min()/max()/clamp() of a percentage and a length as a term (a recipe site's
+	 * {@code calc(min(35%, 300px) - 32px) 1fr}, 2026-11-30: the declaration was dropped and the columns stacked).
+	 * Subtracted, the choice turns over: {@code 200pt - max(20%, 50pt)} is the smaller of 200pt - 72pt and
+	 * 200pt - 50pt. Container 360pt, gap 12pt.
+	 */
+	public void testCalcOfMathFunctionTracks() throws Exception {
+		final String[][] grids = {
+				{ "calc(min(35%, 300px) - 32px) 1fr", "0 114" },
+				{ "calc(200pt - max(20%, 50pt)) 1fr", "0 140" },
+				{ "calc(2 * min(20%, 100pt)) 1fr", "0 156" },
+				{ "calc(300pt - clamp(60pt, 30%, 90pt)) 1fr", "0 222" } };
+		assertItemColumns("calc-math", "", grids);
+	}
+
+	/**
 	 * A custom property declared with a CSS-wide keyword: {@code initial} makes {@code var()} take its fallback,
 	 * {@code inherit} and {@code unset} take the parent's value (stripe-docs: {@code --col-repeat: initial} for
 	 * {@code repeat(var(--col-repeat, auto-fill), ...)}). The repeat count shows the value, as in Chrome.
