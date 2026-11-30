@@ -77,6 +77,24 @@ public final class XHTML {
 	/** Attribute for class selectors. */
 	public static final AttributeNode CLASS_ATTR = new AttributeNode("class");
 
+	/**
+	 * ASCII whitespace of the HTML Standard (space, tab, line feed, form feed, carriage return), which separates the
+	 * tokens of <code>class</code>, of an attribute matched with <code>~=</code> and the URL and descriptor of a
+	 * <code>srcset</code> candidate (2026-12-01). Only the space separated them, so a class attribute written over
+	 * several lines (Stripe's templates) matched no class rule.
+	 */
+	public static final String ASCII_WHITESPACE = " \t\n\f\r";
+
+	/** The index of the first {@link #ASCII_WHITESPACE} in {@code s}, or -1. */
+	public static int indexOfAsciiWhitespace(final String s) {
+		for (int i = 0; i < s.length(); ++i) {
+			if (ASCII_WHITESPACE.indexOf(s.charAt(i)) != -1) {
+				return i;
+			}
+		}
+		return -1;
+	}
+
 	/** Attribute for inline styles. */
 	public static final AttributeNode STYLE_ATTR = new AttributeNode("style");
 

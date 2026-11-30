@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<style>
+@page { size: 300pt 100pt; margin: 10pt }
+/* Four spaces can give up 4ch - 10pt (down to a quarter of 10pt each). Up to the soft hyphen the line overflows by
+   3.5ch - 10pt, within that, and by 4.5ch - 10pt with the hyphen, beyond it, whatever the advance of the font */
+p { margin: 0; font: 10pt monospace; width: calc(8.5ch + 10pt) }
+</style></head><body>
+<p>a a a a bbbb&shy;cccc</p>
+</body></html>

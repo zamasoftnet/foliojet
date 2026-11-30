@@ -32,6 +32,8 @@ public class SrcsetPictureTest extends TestCase {
 		assertEquals("wide.png", HTMLStyle.pickFromSrcset("small.png 320w, wide.png 1280w"));
 		assertEquals("only.png", HTMLStyle.pickFromSrcset("only.png"));
 		assertEquals("a.png", HTMLStyle.pickFromSrcset("a.png"));
+		// The URL and the descriptor on two lines (2026-12-01)
+		assertEquals("b.png", HTMLStyle.pickFromSrcset("a.png\n  1x,\n  b.png\n  2x"));
 		assertNull(HTMLStyle.pickFromSrcset(null));
 		assertNull(HTMLStyle.pickFromSrcset(""));
 	}

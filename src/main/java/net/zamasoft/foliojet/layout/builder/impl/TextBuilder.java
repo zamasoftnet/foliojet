@@ -2255,7 +2255,14 @@ public class TextBuilder {
 				if (LayoutUtils.compare(lineAxis, maxLineAxis) > 0) {
 					// JLREQ 3.8.3: if the current candidate fits after compression in priority order,
 					// keep the whole buffer on this line. Otherwise, leave it unchanged and use the existing candidate.
-					if (this.tryJlreqLineShrink(lineAxis - maxLineAxis)) {
+					// A buffer ending at a soft hyphen breaks there with the hyphen drawn, so the compression makes room
+					// for it too (2026-12-01): the hyphen ran past the line end by its width, cut off by the page
+					// area's clip in arXiv's paragraphs ("di / mensional").
+					double overflow = lineAxis - maxLineAxis;
+					if (this.textBuffer.get(this.textBuffer.size() - 1) instanceof SoftHyphen softHyphen) {
+						overflow += softHyphen.getText().getAdvance();
+					}
+					if (this.tryJlreqLineShrink(overflow)) {
 						this.opportunity = this.captureOpportunity();
 					}
 					// Wrapping within a text block.

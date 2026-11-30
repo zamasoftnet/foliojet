@@ -167,6 +167,50 @@ public class FontSynthesisTest extends TestCase {
 		}
 	}
 
+	/**
+	 * A variable font declared with a range of weights (<code>font-weight: 200 1000</code>) draws 700 with its own
+	 * instance, not with the first weight synthesized bold (2026-12-01, Vercel's Geist).
+	 */
+	public void testWeightRangeOfAVariableFontHasItsOwnBold() throws Exception {
+		final ByteArrayOutputStream out = new ByteArrayOutputStream();
+		final DirectSession session = (DirectSession) new DirectDriver().getSession(URI.create("copper:direct:"),
+				null);
+		try {
+			session.setResults(new SingleResult(new StreamFragmentedOutput(out)));
+			session.setMessageHandler(CTIMessageHelper.createStreamMessageHandler(System.err));
+			session.setSourceResolver(CompositeSourceResolver.createGenericCompositeSourceResolver());
+			session.property("input.include", "**");
+			CTISessionHelper.transcodeFile(session, new File("files/unittest/1080-FONT/font-weight-range.html"),
+					"text/html", null);
+		} finally {
+			session.close();
+		}
+		try (PDDocument doc = Loader.loadPDF(out.toByteArray())) {
+			assertEquals(2, doc.getNumberOfPages());
+			assertFalse("700 が擬似太字です(範囲の先頭の 200 で組んでいます)", scan(doc.getPage(1)).strokeBold());
+			assertFalse("400 と 700 が同じ書体です", fontNames(doc.getPage(0)).equals(fontNames(doc.getPage(1))));
+		}
+	}
+
+	/** The fonts a page's text is set in (the operands of Tf): pages share one resource dictionary. */
+	private static java.util.Set<String> fontNames(final PDPage page) throws Exception {
+		final java.util.Set<String> names = new java.util.TreeSet<>();
+		final PDFStreamParser parser = new PDFStreamParser(page);
+		final java.util.List<Object> operands = new java.util.ArrayList<>();
+		for (Object token = parser.parseNextToken(); token != null; token = parser.parseNextToken()) {
+			if (token instanceof Operator op) {
+				if ("Tf".equals(op.getName()) && !operands.isEmpty()
+						&& operands.get(0) instanceof org.apache.pdfbox.cos.COSName name) {
+					names.add(name.getName());
+				}
+				operands.clear();
+			} else {
+				operands.add(token);
+			}
+		}
+		return names;
+	}
+
 	/** SVG weight 900 gets synthetic bold through both img and background-image paths. */
 	public void testSvgFontWeight900IsBoldForImageAndBackground() throws Exception {
 		final ByteArrayOutputStream out = new ByteArrayOutputStream();

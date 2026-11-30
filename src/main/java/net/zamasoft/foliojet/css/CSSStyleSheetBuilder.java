@@ -1601,6 +1601,7 @@ public class CSSStyleSheetBuilder {
 		final FontFace face = new FontFace();
 		face.fontFamily = CSSFontFamily.get(style);
 		face.fontWeight = FontWeight.get(style);
+		face.fontWeightMax = FontWeight.getMax(style);
 		face.fontStyle = CSSFontStyle.get(style);
 		face.widthClass = net.zamasoft.foliojet.css.impl.property.font.FontStretch.getWidthClass(style);
 		face.unicodeRange = CSSUnicodeRange.get(style);

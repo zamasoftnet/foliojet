@@ -467,11 +467,12 @@ public class CSSProcessor implements XMLHandler {
 		String styleClasses[];
 		if (styleClass == null) {
 			styleClasses = null;
-		} else if (styleClass.indexOf(' ') == -1) {
+		} else if (XHTML.indexOfAsciiWhitespace(styleClass) == -1) {
 			styleClasses = new String[] { styleClass };
 		} else {
+			// Any ASCII whitespace separates the classes, a line feed too (2026-12-01)
 			List<String> list = new ArrayList<String>();
-			for (StringTokenizer i = new StringTokenizer(styleClass, " "); i.hasMoreTokens();) {
+			for (StringTokenizer i = new StringTokenizer(styleClass, XHTML.ASCII_WHITESPACE); i.hasMoreTokens();) {
 				list.add(i.nextToken());
 			}
 			styleClasses = (String[]) list.toArray(new String[list.size()]);

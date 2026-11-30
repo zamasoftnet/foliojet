@@ -285,6 +285,27 @@ public class FlexItemBox extends FlowBlockBox {
 		}
 	}
 
+	/**
+	 * Takes back the frame and inner page-axis size this item had before the split of its line cut it, for an item that
+	 * ended above the cut line (2026-12-01, {@code FlexBox.split}): the split took the kept side down to the cut line,
+	 * without its end edge. Its remainder holds nothing and gives up the end edge it took over, so nothing of the item
+	 * is drawn on the next page.
+	 */
+	void keepWhole(final net.zamasoft.foliojet.layout.part.AbsoluteRectFrame frameBefore, final double innerBefore,
+			final FlexItemBox remainder) {
+		final net.zamasoft.foliojet.layout.box.params.WritingMode flow = this.getBlockParams().flow;
+		this.frame = frameBefore;
+		if (flow.isVertical()) {
+			this.width = innerBefore;
+		} else {
+			this.height = innerBefore;
+		}
+		if (!Double.isNaN(this.cutPageAxis)) {
+			this.cutPageAxis = innerBefore;
+		}
+		remainder.frame = remainder.frame.cutPageEnd(flow);
+	}
+
 	/** Sets the finalized inner line-axis size (content-box; called just before bind; height in vertical writing). */
 	public void setFlexMainSize(final double mainSize, final boolean vertical) {
 		if (vertical) {

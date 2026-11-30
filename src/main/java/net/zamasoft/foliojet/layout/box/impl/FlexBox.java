@@ -493,12 +493,25 @@ public class FlexBox extends FlowBlockBox implements PageAtomicBox, net.zamasoft
 		final byte forcedFlags = (byte) (xflags | IPageBreakableBox.FLAGS_SPLIT);
 		final FlexItemBox[] remainders = new FlexItemBox[boundaryItems.length];
 		for (int k = 0; k < boundaryItems.length; ++k) {
+			// An item of a definite page-axis size that ends above the cut line, what it paints too, and that the probe
+			// did not split stays whole on this page (2026-12-01): the forced split took it down to the cut line, and
+			// dev.to's 24px avatar beside a comment that went on to the next page came out as tall as the rest of the
+			// page. Chrome does not break it. An item of an auto size may be stretched to the line, which goes on.
+			final boolean whole = boundaryItems[k].isSpecifiedPageSize() && !(probed[k] instanceof SplitResult.Split)
+					&& !below[k]
+					&& LayoutUtils.compare(offsets[k] + preExtents[k], remaining) <= 0
+					&& LayoutUtils.compare(offsets[k] + prePainted[k], remaining) <= 0;
+			final net.zamasoft.foliojet.layout.part.AbsoluteRectFrame frameBefore = boundaryItems[k].getFrame();
+			final double innerBefore = boundaryItems[k].getInnerPageExtent(flow);
 			final SplitResult r = probed[k] instanceof SplitResult.Split ? probed[k]
 					: boundaryItems[k].split(Math.max(0, remaining - offsets[k]), mode, itemFlags(forcedFlags, offsets[k]));
 			if (!(r instanceof SplitResult.Split(final IPageBreakableBox remainder))
 					|| !(remainder instanceof FlexItemBox typedRemainder)) {
 				throw new net.zamasoft.foliojet.layout.fragment.ContinuationInvariantViolationException(
 						"FlexItemBox.split with FLAGS_SPLIT must return Split(FlexItemBox) but was " + r);
+			}
+			if (whole && !typedRemainder.getContainer().paintsAnything()) {
+				boundaryItems[k].keepWhole(frameBefore, innerBefore, typedRemainder);
 			}
 			remainders[k] = typedRemainder;
 		}

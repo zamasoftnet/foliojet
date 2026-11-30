@@ -782,7 +782,8 @@ public class StyleContext {
 			if (values == null) {
 				return false;
 			}
-			for (StringTokenizer i = new StringTokenizer(values, " "); i.hasMoreTokens();) {
+			// Any ASCII whitespace separates the values (2026-12-01)
+			for (StringTokenizer i = new StringTokenizer(values, XHTML.ASCII_WHITESPACE); i.hasMoreTokens();) {
 				if (i.nextToken().equalsIgnoreCase(value)) {
 					return true;
 				}

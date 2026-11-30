@@ -2,7 +2,6 @@ package net.zamasoft.foliojet.css.property;
 
 import net.zamasoft.foliojet.css.impl.property.font.CSSFontFamily;
 import net.zamasoft.foliojet.css.impl.property.font.CSSFontStyle;
-import net.zamasoft.foliojet.css.impl.property.font.FontWeight;
 import net.zamasoft.foliojet.css.impl.property.font.CSSUnicodeRange;
 import net.zamasoft.foliojet.css.impl.property.font.Src;
 
@@ -20,8 +19,9 @@ public final class FontFacePropertySet extends PropertySet {
 				"font-feature-settings", "font-named-instance" }) {
 			put(new net.zamasoft.foliojet.css.property.IgnoredPropertyInfo(name));
 		}
-		// The font-stretch descriptor defines the face's width class (2026-08-29, FontFace.widthClass)
-		put(CSSFontFamily.INFO, Src.INFO, FontWeight.INFO, CSSFontStyle.INFO, CSSUnicodeRange.INFO,
+		// The font-stretch descriptor defines the face's width class (2026-08-29, FontFace.widthClass). The font-weight
+		// descriptor takes a range of two weights (2026-12-01, FontFace.fontWeightMax)
+		put(CSSFontFamily.INFO, Src.INFO, FontWeightDescriptor.INSTANCE, CSSFontStyle.INFO, CSSUnicodeRange.INFO,
 				net.zamasoft.foliojet.css.impl.property.font.FontStretch.INFO,
 				net.zamasoft.foliojet.css.impl.property.font.FontVariationSettings.INFO);
 	}

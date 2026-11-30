@@ -375,7 +375,8 @@ public class HTMLStyle {
 			if (cand.isEmpty()) {
 				continue;
 			}
-			final int sp = cand.indexOf(' ');
+			// The URL and the descriptor may be on two lines (2026-12-01)
+			final int sp = net.zamasoft.foliojet.xml.vocab.XHTML.indexOfAsciiWhitespace(cand);
 			final String url;
 			double score = 1;
 			if (sp < 0) {

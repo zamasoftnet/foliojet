@@ -20,8 +20,21 @@ import net.zamasoft.foliojet.css.token.TokenStream;
 public class FontWeight extends AbstractPrimitivePropertyInfo {
 	public static final PrimitivePropertyInfo INFO = new FontWeight();
 
+	/** A range of the <code>font-weight</code> descriptor ({@code FontWeightDescriptor}), {@code min} below {@code max}. */
+	public record RangeValue(FontWeightValue min, FontWeightValue max) implements Value, java.io.Serializable {
+	}
+
 	public static Weight get(CSSStyle style) {
-		return ((FontWeightValue) style.get(INFO)).getWeight();
+		final Value value = style.get(INFO);
+		if (value instanceof RangeValue range) {
+			return range.min().getWeight();
+		}
+		return ((FontWeightValue) value).getWeight();
+	}
+
+	/** The upper end of a range of the <code>@font-face</code> descriptor, or {@code null} for one weight. */
+	public static Weight getMax(CSSStyle style) {
+		return style.get(INFO) instanceof RangeValue range ? range.max().getWeight() : null;
 	}
 
 	protected FontWeight() {
@@ -37,6 +50,10 @@ public class FontWeight extends AbstractPrimitivePropertyInfo {
 	}
 
 	public Value getComputedValue(Value value, CSSStyle style) {
+		if (value instanceof RangeValue) {
+			// The descriptor's range (only in @font-face)
+			return value;
+		}
 		FontWeightValue fontWeight = (FontWeightValue) value;
 		if (fontWeight == FontWeightValue.BOLDER_VALUE) {
 			CSSStyle parentStyle = style.getParentStyle();
