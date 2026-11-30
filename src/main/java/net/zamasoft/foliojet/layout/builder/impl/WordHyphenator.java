@@ -360,6 +360,15 @@ public class WordHyphenator implements FilterGlyphHandler, Cloneable {
 		// documents (official Python documentation) triggered it. A sweep of 20 million documents
 		// never did, because the generator does not produce `word + opening parenthesis`.
 		// Regression: files/unittest/0450-hyphens/word-then-paren.html.
+		if (runPending && !this.outRunOpen) {
+			// **A run started upstream with no glyph after it in this word is opened now** (2026-11-30). The glyphs
+			// that follow can come unbuffered: an element with hyphens: none right after a "-" in a hyphens: auto
+			// paragraph (Python's documentation: (b'\x00'-b'\x7f')). They went to the run before, drawn in its font
+			// with the other font's glyph ids; a Type 1 font wrote the CIDs as bytes, and an unescaped ")" among them
+			// broke the page's content stream. Regression: files/unittest/0450-hyphens/run-after-hyphen-minus.html.
+			this.out.startTextRun(runCharOffset, fs, fm);
+			this.outRunOpen = true;
+		}
 		this.events.clear();
 		this.word.setLength(0);
 	}

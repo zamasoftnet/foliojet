@@ -36,9 +36,9 @@ public class XHTMLPreprocessFilter extends DefaultXMLHandlerFilter {
 	 * once the content has started.
 	 *
 	 * <p>
-	 * The content starts at the body element, at an element of another namespace, and, for a document without a
-	 * body, at the first element or text that is not part of the head (see {@link #metadataDepth}) or at the end of
-	 * the document. XHTML and XML input need not have a body ({@code <html><head/><div>...</div></html>}, or
+	 * The content starts at the body element, at an element of another namespace outside the head, and, for a
+	 * document without a body, at the first element or text that is not part of the head (see
+	 * {@link #metadataDepth}) or at the end of the document. XHTML and XML input need not have a body ({@code <html><head/><div>...</div></html>}, or
 	 * {@code <doc><p>...</p></doc>} with every element taken as XHTML): such a document used to be kept here
 	 * whole and was never passed on, so the result was an empty page.
 	 * </p>
@@ -378,6 +378,15 @@ public class XHTMLPreprocessFilter extends DefaultXMLHandlerFilter {
 			}
 		} else {
 			if (this.events != null) {
+				if (this.metadataDepth > 0) {
+					// **An element of another namespace inside the head stays in the head** (2026-11-30): the svg of an
+					// icon template there (Starlight's documentation) started the content, and the style sheets after
+					// it went out after the root element, too late for one pass: Astro's documentation came out
+					// unstyled. It is never drawn (the head is not displayed).
+					++this.metadataDepth;
+					this.events.add(SAXEventRecorder.startElement(uri, lName, qName, atts));
+					return;
+				}
 				this.startBody();
 			}
 			super.startElement(uri, lName, qName, atts);
