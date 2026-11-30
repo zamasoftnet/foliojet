@@ -1222,8 +1222,9 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 	 * <li>auto margins take no part: negative free space leaves them 0 and justify-content decides.</li>
 	 * <li>a main axis along the page axis (column, column-reverse): what does not fit goes on to the next pages,
 	 * where Chrome puts the first items of column-reverse above the box. Print keeps the content.</li>
-	 * <li>{@code direction: rtl}: the line axis is not mirrored for it anywhere yet, so the rule above would start
-	 * the line at the wrong side.</li>
+	 * <li>{@code direction: rtl} in vertical writing: its line axis is not mirrored, so the rule above would start
+	 * the line at the wrong side. Horizontal rtl is laid out from the inline start and mirrored
+	 * ({@link #lineAxisRtl}), so the rule holds there.</li>
 	 * </ul>
 	 *
 	 * @param lineAxis whether the main axis runs along the line axis (the row caller)
@@ -1236,7 +1237,9 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 		final FlexParams params = this.flexBox.getFlexParams();
 		final FlexContentAlignment justify = params.justifyContent;
 		if (free < 0) {
-			final boolean farEnd = lineAxis && params.direction != net.zamasoft.foliojet.layout.box.params.AbstractTextParams.DIRECTION_RTL
+			final boolean farEnd = lineAxis
+					&& (params.direction != net.zamasoft.foliojet.layout.box.params.AbstractTextParams.DIRECTION_RTL
+							|| this.lineAxisRtl())
 					&& (justify == FlexContentAlignment.END
 							|| params.flexDirection.isReverse() && justify == FlexContentAlignment.SPACE_BETWEEN);
 			return new MainDistribution(farEnd ? free : 0, mainGap, 0);
@@ -1341,7 +1344,7 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 					lineCursor += dist.autoShare();
 				}
 				// The natural position includes the item margin, so offset accumulates preceding items.
-				final double physicalLine = LayoutUtils.inlineToPhysical(params, axis.mainBase, lineCursor,
+				final double physicalLine = this.lineToPhysical(params, axis.mainBase, lineCursor,
 						lineCursor + item.itemBox.getLineExtent(params.flow));
 				item.itemBox.setFlexLineOffset(physicalLine, params.flow.isVertical());
 				lineCursor += item.itemBox.getLineExtent(params.flow)
@@ -1531,7 +1534,7 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 						: align == BoxAlignment.CENTER ? freeCross / 2
 						: align == BoxAlignment.END ? freeCross : 0;
 				final double logicalLine = crossCursor + crossOffset;
-				final double physicalLine = LayoutUtils.inlineToPhysical(params, innerLine, logicalLine,
+				final double physicalLine = this.lineToPhysical(params, innerLine, logicalLine,
 						logicalLine + item.itemBox.getLineExtent(params.flow));
 				item.itemBox.setFlexLineOffset(physicalLine, params.flow.isVertical());
 				this.flexBox.getContainer().addFlow(item.itemBox, mainCursor);
@@ -1956,13 +1959,37 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 				: frame.border.getTop().width + frame.border.getBottom().width;
 	}
 
-	/** Returns whether a main-axis (line-axis) margin is auto (F3e; end = trailing; top/bottom in vertical writing). */
+	/**
+	 * Returns whether a main-axis (line-axis) margin is auto (F3e; end = trailing; top/bottom in vertical writing). The
+	 * start is the right one in horizontal rtl ({@link #lineAxisRtl}).
+	 */
 	private boolean mainMarginAuto(final FlexItemContent item, final boolean end) {
 		final Insets margin = item.itemBox.getBlockParams().frame.margin;
 		if (this.flow().isVertical()) {
 			return (end ? margin.getBottomType() : margin.getTopType()) == LengthType.AUTO;
 		}
-		return (end ? margin.getRightType() : margin.getLeftType()) == LengthType.AUTO;
+		return (end != this.lineAxisRtl() ? margin.getRightType() : margin.getLeftType()) == LengthType.AUTO;
+	}
+
+	/**
+	 * Whether the line axis runs from right to left: a horizontal container with {@code direction: rtl} (2026-11-30).
+	 * Its items are placed along the line axis from the inline start, as in ltr, and mirrored in
+	 * {@link #lineToPhysical}: the first item at the right, {@code justify-content: flex-start} and
+	 * {@code align-items: flex-start} of a column at the right, {@code row-reverse} from the left. Each item keeps its
+	 * physical margins, which the mirrored extent holds. Until then the items of an rtl row ran from the left (Chrome
+	 * from the right), which turned the stars of the rating widgets that reverse their order with {@code direction:
+	 * rtl} the wrong way round, and the navigations of right-to-left pages. Vertical writing keeps its line axis.
+	 */
+	private boolean lineAxisRtl() {
+		final FlexParams params = this.flexBox.getFlexParams();
+		return !params.flow.isVertical()
+				&& params.direction == net.zamasoft.foliojet.layout.box.params.AbstractTextParams.DIRECTION_RTL;
+	}
+
+	/** The physical start of the line-axis interval {@code [start, end]} measured from the inline start. */
+	private double lineToPhysical(final FlexParams params, final double lineExtent, final double start,
+			final double end) {
+		return this.lineAxisRtl() ? lineExtent - end : LayoutUtils.inlineToPhysical(params, lineExtent, start, end);
 	}
 
 	/** Whether a column item has an auto cross-axis margin (a line-axis one): it is not stretched (§9.4 step 11). */

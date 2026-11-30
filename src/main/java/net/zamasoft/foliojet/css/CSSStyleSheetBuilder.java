@@ -182,6 +182,9 @@ public class CSSStyleSheetBuilder {
 		// Custom properties named with a digit first (--100dvh): ph-css drops the rest of the block after one (see
 		// CustomPropertyNameRewriter; style attributes go through it too, DeclarationParser.parseInline)
 		css = net.zamasoft.foliojet.css.parser.CustomPropertyNameRewriter.rewrite(css);
+		// Sums and products as arguments of min()/max()/clamp(): ph-css reads them only inside calc() and drops the
+		// declaration (see MathFunctionArgumentRewriter; style attributes go through it too)
+		css = net.zamasoft.foliojet.css.parser.MathFunctionArgumentRewriter.rewrite(css);
 		css = AttributeValueQuoter.quote(css);
 		// @media/@supports/@container/@layer nested in style rules: ph-css reads them empty and loses the rest of the
 		// rule (see NestedAtRuleHoister); before the preludes, so that the lifted ones are rewritten too

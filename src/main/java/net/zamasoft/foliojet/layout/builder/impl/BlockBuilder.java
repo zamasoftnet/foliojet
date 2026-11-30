@@ -2121,7 +2121,9 @@ public class BlockBuilder implements Builder, LayoutContext {
 	/**
 	 * Where an item of a column flex laid out in normal flow goes across the column (2026-10-09): its
 	 * {@code align-self}, else the container's {@code align-items}. Null for stretch, or when {@code container} is not
-	 * such a column. Physical start/end of the line axis (left/right in horizontal writing).
+	 * such a column. Physical start/end of the line axis (left/right in horizontal writing): flex-start is the right
+	 * in horizontal {@code direction: rtl} (2026-11-30, as {@code FlexBuilder.lineAxisRtl} places the items of the
+	 * columns it lays out).
 	 */
 	public static net.zamasoft.foliojet.layout.box.params.Align streamedColumnAlign(final IBox container,
 			final net.zamasoft.foliojet.layout.box.params.FlexItemSpec spec) {
@@ -2131,10 +2133,16 @@ public class BlockBuilder implements Builder, LayoutContext {
 		final net.zamasoft.foliojet.layout.box.params.BoxAlignment align = net.zamasoft.foliojet.layout.box.params.BoxAlignment
 				.resolve(spec == null ? net.zamasoft.foliojet.layout.box.params.BoxAlignment.AUTO : spec.alignSelf(),
 						((net.zamasoft.foliojet.layout.box.impl.FlexBox) container).getFlexParams().alignItems);
+		final net.zamasoft.foliojet.layout.box.params.FlexParams params = ((net.zamasoft.foliojet.layout.box.impl.FlexBox) container)
+				.getFlexParams();
+		final boolean rtl = !params.flow.isVertical()
+				&& params.direction == net.zamasoft.foliojet.layout.box.params.AbstractTextParams.DIRECTION_RTL;
 		return switch (align) {
 		case CENTER -> net.zamasoft.foliojet.layout.box.params.Align.CENTER;
-		case END -> net.zamasoft.foliojet.layout.box.params.Align.END;
-		case START -> net.zamasoft.foliojet.layout.box.params.Align.START;
+		case END -> rtl ? net.zamasoft.foliojet.layout.box.params.Align.START
+				: net.zamasoft.foliojet.layout.box.params.Align.END;
+		case START -> rtl ? net.zamasoft.foliojet.layout.box.params.Align.END
+				: net.zamasoft.foliojet.layout.box.params.Align.START;
 		default -> null;
 		};
 	}
