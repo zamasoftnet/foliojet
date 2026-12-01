@@ -138,6 +138,12 @@ public class StyleApplier {
 					&& (value.getImage() instanceof net.zamasoft.foliojet.css.impl.part.CheckBoxImage
 							|| value.getImage() instanceof net.zamasoft.foliojet.css.impl.part.RadioButtonImage)) {
 				net.zamasoft.foliojet.css.impl.property.internal.CSSJInternalImage.clearImage(style);
+				// An inline-block, as Chrome's UA sheet makes every input: once no longer replaced, an inline one was
+				// a non-replaced inline box, its width and height ignored, and a custom checkbox drawn by its size,
+				// background and border vanished (19195)
+				if (Display.get(style) == DisplayValue.INLINE) {
+					style.set(Display.INFO, DisplayValue.INLINE_BLOCK_VALUE);
+				}
 			}
 		}
 

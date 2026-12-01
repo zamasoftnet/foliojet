@@ -30,4 +30,20 @@ public class AppearanceNoneTest extends TestCase {
 		assertFalse(all, all.contains("Text[\"PLAIN\""));
 		assertEquals(all, 1, all.split("AbsoluteRectFrame\\[w=12.00 h=12.00\\]", -1).length - 1);
 	}
+
+	/**
+	 * Without the mark it is an inline-block, as every input in Chrome's UA sheet: a custom checkbox drawn by its own
+	 * width, height and background keeps its size (19195 drew a zero-wide inline box and nothing showed).
+	 */
+	public void testSizeOfAnInlineOne() throws Exception {
+		final File dir = new File("local/appearance-none-size");
+		dir.mkdirs();
+		final File input = new File(dir, "input.html");
+		Files.writeString(input.toPath(), "<!DOCTYPE html><html><head><style>@page{size:300pt 300pt;margin:0}"
+				+ "body{margin:0} input{appearance:none;width:20pt;height:10pt;background:#00ff00;border:0;margin:0}"
+				+ "</style></head><body><p><input type='radio' checked><input type='checkbox'></p></body></html>",
+				StandardCharsets.UTF_8);
+		final String all = String.join("\n", DisplayListPages.of(input.getPath(), "appearance-none-sized"));
+		assertEquals(all, 2, all.split("AbsoluteRectFrame\\[w=20.00 h=10.00\\]", -1).length - 1);
+	}
 }
