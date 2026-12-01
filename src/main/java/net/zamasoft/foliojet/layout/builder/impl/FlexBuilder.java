@@ -1355,6 +1355,8 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 			final double[] mainSizeByOriginal) {
 		final FlexParams params = this.flexBox.getFlexParams();
 		this.flexBox.markFlexLayout();
+		// Whether an item higher than the line overflows above it (centered and end-aligned items, 2026-12-01)
+		final boolean unsafeCross = !params.flexWrap.isWrap() && this.definiteInnerPage() > 0;
 		// Bind in source order (F5a: preserve source order for Tagged PDF reading order and structure).
 		for (int i = 0; i < this.items.size(); ++i) {
 			final FlexItemContent item = this.items.get(i);
@@ -1403,6 +1405,11 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 		CrossDistribution dist = new CrossDistribution(0, lines.size() > 1 ? axis.crossGap() : 0);
 		if (params.flexWrap.isWrap()) {
 			dist = this.distributeCross(lineExtents, innerCross, axis.crossGap());
+		} else if (unsafeCross && lines.size() == 1) {
+			// §9.4 15: a single line of a definite cross size is the container's inner cross size, also when an item is
+			// higher (2026-12-01); the line took the highest item's size, so a centered item higher than the line did not
+			// overflow it and the others centered on that item (BBC's logo, see the alignment below)
+			lineExtents[0] = this.definiteInnerPage();
 		} else if (lines.size() == 1 && innerCross > lineExtents[0]) {
 			// §9.4: single line (nowrap) + definite cross size uses the container inner cross size as line height.
 			lineExtents[0] = innerCross;
@@ -1449,8 +1456,14 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 					}
 				} else {
 					final double freeCross = lineExtent - item.itemBox.getPageExtent(params.flow);
-					crossOffset = align == BoxAlignment.CENTER ? Math.max(0, freeCross / 2)
-							: align == BoxAlignment.END ? Math.max(0, freeCross) : 0;
+					// An item higher than the line overflows it on both sides when centered and above it when at the
+					// end (the default, unsafe, alignment of CSS Box Alignment §4.4, as in Chrome), in a single line of
+					// an absolute page-axis size (2026-12-01): BBC's logo, in a link of 132px centered in a band of
+					// 64px, overflowed only below and lay under the red band after it. Elsewhere the overflow stays
+					// below, as it did: the line's start would move above the box, which page breaking measures from
+					// (`safe` is read and discarded, so `safe center` overflows the same way)
+					final double free = unsafeCross ? freeCross : Math.max(0, freeCross);
+					crossOffset = align == BoxAlignment.CENTER ? free / 2 : align == BoxAlignment.END ? free : 0;
 				}
 				this.flexBox.getContainer().addFlow(item.itemBox, crossCursor + crossOffset);
 				flexLineOffsets[flexLineItems.size()] = crossOffset;

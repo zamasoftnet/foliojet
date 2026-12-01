@@ -88,7 +88,8 @@ public class CoreFontKerningTest extends TestCase {
 	public void testPairsAreKernedInOrderAndLaidOutWithTheSameWidth() throws Exception {
 		final List<Run> runs = runs("<p>To oT</p>");
 		assertEquals(runs.toString(), 2, runs.size());
-		assertEquals("To は KPX T o -80 で詰める", "(T) 80 (o)", runs.get(0).tj());
+		// the word space joins the word before it (WordSpaceGlyphTest)
+		assertEquals("To は KPX T o -80 で詰める", "(T) 80 (o )", runs.get(0).tj());
 		assertEquals("oT に組は無い", "(oT)", runs.get(1).tj());
 		// T 611 + o 500 - 80 = 1031 → 20.62 pt; space 250 → 5 pt.
 		assertEquals(20.62 + 5, runs.get(1).x() - runs.get(0).x(), 0.01);
@@ -97,7 +98,7 @@ public class CoreFontKerningTest extends TestCase {
 	public void testKernOffTurnsOffBothLayoutAndDrawing() throws Exception {
 		final List<Run> runs = runs("<p style=\"font-feature-settings:'kern' 0\">To oT</p>");
 		assertEquals(runs.toString(), 2, runs.size());
-		assertEquals("(To)", runs.get(0).tj());
+		assertEquals("(To )", runs.get(0).tj());
 		assertEquals(22.22 + 5, runs.get(1).x() - runs.get(0).x(), 0.01);
 	}
 }

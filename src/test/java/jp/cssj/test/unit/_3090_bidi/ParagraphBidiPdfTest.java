@@ -119,8 +119,8 @@ public class ParagraphBidiPdfTest extends TestCase {
 			assertOverride(lines);
 
 			final List<Integer> allPaint = markedContentMcids(pdf.getPage(0));
-			assertTrue("the first paragraph must have six visual glyph leaves", allPaint.size() >= 6);
-			assertTaggedLogicalOrder(pdf, new ArrayList<>(allPaint.subList(0, 6)));
+			assertTrue("the first paragraph must have seven visual glyph leaves", allPaint.size() >= 7);
+			assertTaggedLogicalOrder(pdf, new ArrayList<>(allPaint.subList(0, 7)));
 		}
 		// Check mirrored ToUnicode with an embedded subset. With stage1 core fonts and no ActualText,
 		// PDFBox cannot obtain Unicode for punctuation.
@@ -284,12 +284,14 @@ public class ParagraphBidiPdfTest extends TestCase {
 	}
 
 	private static void assertTaggedLogicalOrder(final PDDocument pdf, final List<Integer> paint) {
-		assertEquals("the fixture has six visual glyph leaves", 6, paint.size());
+		// A, B, C, the word space (2026-12-01, drawn after C), ג, ב, א
+		assertEquals("the fixture has seven visual glyph leaves", 7, paint.size());
 		for (int i = 1; i < paint.size(); ++i) {
 			assertTrue("paint-time MCIDs must stay ascending", paint.get(i - 1) < paint.get(i));
 		}
-		final List<Integer> expectedLogical = Arrays.asList(paint.get(5), paint.get(4), paint.get(3),
-				paint.get(0), paint.get(1), paint.get(2));
+		// the space is logically between ג and A, though the run of ABC draws it
+		final List<Integer> expectedLogical = Arrays.asList(paint.get(6), paint.get(5), paint.get(4),
+				paint.get(3), paint.get(0), paint.get(1), paint.get(2));
 		final COSDictionary root = pdf.getDocumentCatalog().getStructureTreeRoot().getCOSObject();
 		final List<Integer> kids = findParagraphKids(root.getDictionaryObject(COSName.K), new HashSet<>(paint));
 		assertNotNull("the #rtl paragraph structure element was not found", kids);

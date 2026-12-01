@@ -66,7 +66,8 @@ public class SvgKeepTextTest extends TestCase {
 	 */
 	public void testCoreFontsStayRealText() throws Exception {
 		final String svg = convert("keep");
-		assertTrue("欧文が本物の文字で残っていません", svg.contains(">Copper</text>"));
+		// the word space joins the word before it (WordSpaceGlyphTest)
+		assertTrue("欧文が本物の文字で残っていません", svg.contains(">Copper </text>"));
 	}
 
 	private static java.util.Set<String> matches(final String s, final String regex) {

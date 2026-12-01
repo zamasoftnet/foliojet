@@ -1074,7 +1074,7 @@ public abstract class AbstractTextBox extends AbstractBox {
 		/** Emits the body text exactly once to the logical line's scope. */
 		private void drawMainText(final GC gc, final double x, final double y) throws GraphicsException {
 			if (this.logicalLine == null) {
-				this.drawText(gc, x, y);
+				this.drawText(gc, x, y, false);
 				return;
 			}
 			if (this.lineScope != null) {
@@ -1278,43 +1278,233 @@ public abstract class AbstractTextBox extends AbstractBox {
 			this.drawText(gc, x, y, false);
 		}
 
+		/**
+		 * Draws the run with the word spaces next to it ({@link #spaceBefore}, {@link #spaceAfter}). Every pass writes
+		 * them the same way, the outline drawn before the fill and a shadow drawn as text too: extraction drops a glyph
+		 * drawn again at the same position only when the passes match (MuPDF), and with the spaces in the fill alone
+		 * the outline's words came out twice (2026-12-01).
+		 */
 		private void drawText(GC gc, double x, double y, final boolean mainText) {
-			double xx = x, yy = y;
+			final boolean spaces = !this.paintsNothing();
+			final Text before = spaces && this.spaceSlice(true) ? this.spaceBefore() : null;
+			Text after = spaces && this.spaceSlice(false) ? this.spaceAfter() : null;
+			final double beforeAdvance = before == null ? 0 : this.spaceBeforeAdvance(before);
+			// The space after the run joins its last text as one glyph more: a text object of its own for each space
+			// nearly doubled the content stream of a page of text. On a tagged reordered line it stays a leaf of its own
+			// at its logical position (spaceSlice).
+			final Text tail = after == null || mainText && this.structRef != null && this.bidiSlices != null ? null
+					: withSpace((Text) this.contents.get(this.off + this.len - 1), after);
+			if (tail != null) {
+				after = null;
+			}
 			if (this.params.writingModeVariant != WritingModeVariant.NORMAL) {
 				try (final var gcState = gc.begin()) {
 					gc.transform(SidewaysGeometry.runTransform(this.params.writingModeVariant, x, y,
 							this.ascent, this.descent, this.advance()));
 					double localX = 0;
+					if (before != null) {
+						this.drawTextLeaf(gc, before, -beforeAdvance, 0, this.len, mainText);
+					}
 					for (int i = 0; i < this.len; ++i) {
 						final Text text = (Text) this.contents.get(i + this.off);
 						if (text.getFontMetrics().getFontSource() == MissingCIDFontSource.INSTANCES_LTR) {
 							this.missingFont(text);
 						}
-						this.drawTextLeaf(gc, text, localX, 0, i, mainText);
+						this.drawTextLeaf(gc, i == this.len - 1 && tail != null ? tail : text, localX, 0, i, mainText);
 						localX += text.getAdvance();
+					}
+					if (after != null) {
+						this.drawTextLeaf(gc, after, localX, 0, this.len + 1, mainText);
 					}
 				}
 			} else if (this.params.flow.isVertical()) {
 				// Vertical writing
+				if (before != null) {
+					this.drawTextLeaf(gc, before, x + this.descent, y - beforeAdvance, this.len, mainText);
+				}
 				for (int i = 0; i < this.len; ++i) {
 					final Text text = (Text) this.contents.get(i + this.off);
 					if (text.getFontMetrics().getFontSource() == MissingCIDFontSource.INSTANCES_TB) {
 						this.missingFont(text);
 					}
-					this.drawTextLeaf(gc, text, x + this.descent, y, i, mainText);
+					this.drawTextLeaf(gc, i == this.len - 1 && tail != null ? tail : text, x + this.descent, y, i,
+							mainText);
 					y += text.getAdvance();
+				}
+				if (after != null) {
+					this.drawTextLeaf(gc, after, x + this.descent, y, this.len + 1, mainText);
 				}
 			} else {
 				// Horizontal writing
+				if (before != null) {
+					this.drawTextLeaf(gc, before, x - beforeAdvance, y + this.ascent, this.len, mainText);
+				}
 				for (int i = 0; i < this.len; ++i) {
 					final Text text = (Text) this.contents.get(i + this.off);
 					if (text.getFontMetrics().getFontSource() == MissingCIDFontSource.INSTANCES_LTR) {
 						this.missingFont(text);
 					}
-					this.drawTextLeaf(gc, text, x, y + this.ascent, i, mainText);
+					this.drawTextLeaf(gc, i == this.len - 1 && tail != null ? tail : text, x, y + this.ascent, i,
+							mainText);
 					x += text.getAdvance();
 				}
+				if (after != null) {
+					this.drawTextLeaf(gc, after, x, y + this.ascent, this.len + 1, mainText);
+				}
 			}
+		}
+
+		/**
+		 * Whether the text paints nothing ({@code color: transparent}, as with {@code background-clip: text}): it is
+		 * drawn without the word spaces, as it is. The text clip shows the same texts, and the PDF leaves out the
+		 * drawing of each text it clipped with (by identity, {@code PDFGC.clipShown}), which a copy with a space
+		 * escaped: the words came out twice in MuPDF (2026-12-01, the GitHub blog's gradient headings).
+		 */
+		private boolean paintsNothing() {
+			return this.params.color != null && this.params.color.getAlpha() <= 0
+					&& (this.params.textStrokeWidth == 0 || this.params.textStrokeColor == null
+							|| this.params.textStrokeColor.getAlpha() <= 0);
+		}
+
+		/**
+		 * Whether the word space before (or after) this run can be written: always, except on a reordered (bidi) line
+		 * where the space has no logical position of its own. There the tagged structure orders each glyph by the
+		 * logical position of its slice, and the space between runs of different directions is logically on the other
+		 * side of the run that draws it ({@code אבג ABC} in a right-to-left paragraph: drawn after C, logically before
+		 * A), so it takes the slice of the space itself, kept after the run's own slices.
+		 */
+		private boolean spaceSlice(final boolean before) {
+			return this.bidiSlices == null || this.bidiSlices[before ? this.len : this.len + 1] != null;
+		}
+
+		/** The character of a word space between runs. */
+		private static final char[] SPACE = { ' ' };
+
+		/**
+		 * Whether the item is a word space (U+0020) of the line: not one collapsed at the start or the end of the line
+		 * (no advance), which extraction would show at the line's end.
+		 */
+		private static boolean isWordSpace(final Object item) {
+			return item instanceof net.zamasoft.pdfg2d.gc.text.layout.control.WhiteSpace space
+					&& space.getControlChar() == ' ' && space.getAdvance() > 0;
+		}
+
+		/**
+		 * The word space after this run, as a space glyph of its last text's font, null when the run is not followed by
+		 * one (2026-12-01). The layout keeps a word space as an advance between runs, so the PDF had no space character
+		 * between words: extraction had to guess the word breaks from the gaps, and pypdf ran the words of English
+		 * together, MuPDF those of Devanagari and Thai. The glyph is written where the space begins and draws nothing;
+		 * the next run keeps its own position, so the page looks the same.
+		 */
+		private Text spaceAfter() {
+			final int i = this.off + this.len;
+			if (this.len == 0 || i >= this.contents.size() || !isWordSpace(this.contents.get(i))
+					|| !contentAfter(this.contents, i)) {
+				return null;
+			}
+			return spaceText((Text) this.contents.get(this.off + this.len - 1));
+		}
+
+		/**
+		 * Whether text or an inline box follows the item at {@code i} of the contents: a space with nothing after it
+		 * ends the line (spaces at the end of a line keep their advance) or an inline box, after which the run after
+		 * the box writes it ({@link #spaceBefore}).
+		 */
+		private static boolean contentAfter(final List<Object> contents, final int i) {
+			for (int j = i + 1; j < contents.size(); ++j) {
+				if (contents.get(j) instanceof Text || contents.get(j) instanceof Inline) {
+					return true;
+				}
+			}
+			return false;
+		}
+
+		/**
+		 * The word space before this run that no run before it writes, as for {@link #spaceAfter}; null otherwise:
+		 * one after an inline box or at the start of the contents ({@code <a>link</a> word}), or one at the end of the
+		 * inline box just before this run ({@code <b>bold </b>word}).
+		 */
+		private Text spaceBefore() {
+			final int i = this.off - 1;
+			if (this.len == 0 || i < 0) {
+				return null;
+			}
+			final Object before = this.contents.get(i);
+			final boolean space = isWordSpace(before) ? !(i > 0 && this.contents.get(i - 1) instanceof Text)
+					: before instanceof Inline inline && trailingWordSpace(inline) != null;
+			return space ? spaceText((Text) this.contents.get(this.off)) : null;
+		}
+
+		/**
+		 * How far before this run the word space that {@link #spaceBefore} writes begins: the space's advance, or for
+		 * one at the end of an inline box (which may end with padding) the glyph's own advance, so that it ends where
+		 * the run begins.
+		 */
+		private double spaceBeforeAdvance(final Text space) {
+			return this.contents.get(this.off - 1) instanceof Control control ? control.getAdvance() : space.getAdvance();
+		}
+
+		/**
+		 * The word space that ends the contents of the inline box (or of the last inline box nested at its end), null
+		 * when they end otherwise.
+		 */
+		static Object trailingWordSpace(Inline inline) {
+			for (int depth = 0; depth < 32; ++depth) {
+				if (!(inline.box instanceof AbstractTextBox box) || box.contents == null || box.contents.isEmpty()) {
+					return null;
+				}
+				final Object last = box.contents.get(box.contents.size() - 1);
+				if (isWordSpace(last)) {
+					return last;
+				}
+				if (!(last instanceof Inline nested)) {
+					return null;
+				}
+				inline = nested;
+			}
+			return null;
+		}
+
+		/**
+		 * A copy of the text with the space after it as one glyph more, null when the text is not a plain run of glyphs
+		 * (the space is then drawn on its own). The text's glyphs keep their positions.
+		 */
+		private static Text withSpace(final Text text, final Text space) {
+			if (text.getClass() != TextImpl.class) {
+				return null;
+			}
+			final TextImpl joined = new TextImpl(text.getCharOffset(), text.getFontStyle(), text.getFontMetrics());
+			joined.setLetterSpacing(text.getLetterSpacing());
+			joined.materializedHyphen = ((TextImpl) text).materializedHyphen;
+			final var adjustments = text.xAdvances();
+			for (int i = 0, c = 0; i < text.getGlyphCount(); ++i) {
+				final byte length = text.getClusterLengths()[i];
+				joined.appendGlyph(text.getChars(), c, length, text.getGlyphIds()[i]);
+				if (adjustments != null && adjustments.get(i) != 0) {
+					joined.addXAdvance(i, adjustments.get(i));
+				}
+				c += length;
+			}
+			joined.appendGlyph(SPACE, 0, (byte) 1, space.getGlyphIds()[0]);
+			return joined;
+		}
+
+		/** A space glyph of the font of {@code word}, null when the font has none (or draws boxes for every glyph). */
+		private static Text spaceText(final Text word) {
+			if (!(word.getFontMetrics() instanceof net.zamasoft.pdfg2d.font.FontMetricsImpl metrics)) {
+				return null;
+			}
+			final net.zamasoft.pdfg2d.font.Font font = metrics.getFont();
+			if (font == null || font.isMissingGlyphFont()) {
+				return null;
+			}
+			final int gid = font.toGID(' ');
+			if (gid <= 0) {
+				return null;
+			}
+			final TextImpl space = new TextImpl(0, word.getFontStyle(), word.getFontMetrics());
+			space.appendGlyph(SPACE, 0, (byte) 1, gid);
+			return space;
 		}
 
 		private void drawTextLeaf(final GC gc, final Text text, final double x, final double y,
@@ -1708,10 +1898,17 @@ public abstract class AbstractTextBox extends AbstractBox {
 		if (logicalLine == null) {
 			slices = null;
 		} else {
-			slices = new BidiSlice[len];
+			// two more for the word spaces before and after the run (TextSequenceDrawable.spaceSlice)
+			slices = new BidiSlice[len + 2];
 			for (int i = 0; i < len; ++i) {
 				slices[i] = this.getBidiSlice(drawingContents.get(off + i));
 			}
+			final Object before = off == 0 ? null
+					: drawingContents.get(off - 1) instanceof Inline inline ? TextSequenceDrawable.trailingWordSpace(inline)
+							: drawingContents.get(off - 1);
+			slices[len] = before == null ? null : this.getBidiSlice(before);
+			slices[len + 1] = off + len < drawingContents.size() ? this.getBidiSlice(drawingContents.get(off + len))
+					: null;
 		}
 		return new TextSequenceDrawable(pageBox, clip, transform, drawingContents, off, len, params, this.ascent,
 				this.descent, logicalLine, this.getLogicalLineVisualText(), slices);
