@@ -690,6 +690,11 @@ class MyHttpSourceResolver implements SourceResolver {
 		private boolean redirected = false;
 		private CompletableFuture<HttpResponse<InputStream>> responseFuture;
 		private HttpResponse<InputStream> response;
+		/**
+		 * Whether the body of the current response was taken, so that another stream is another request. A response
+		 * whose type or encoding was read still has its body (see {@link #getInputStream()}).
+		 */
+		private boolean bodyTaken;
 		private InputStream in;
 		private String mimeType;
 		private String contentEncoding;
@@ -745,7 +750,12 @@ class MyHttpSourceResolver implements SourceResolver {
 		}
 
 		public synchronized InputStream getInputStream() throws IOException {
-			if (this.response != null || this.in != null) {
+			// Only a response whose body was already taken is requested again (2026-12-03). This asked again
+			// whenever the response had arrived, so a source whose type or encoding was read before its body, the
+			// main document among them, was fetched twice, and the body came from another response than the type
+			// and the encoding: nikkei.com's second answer had no charset, and getReader() failed with a
+			// NullPointerException that aborted the conversion.
+			if (this.bodyTaken) {
 				this.close();
 				this.startConnection();
 			}
@@ -816,6 +826,7 @@ class MyHttpSourceResolver implements SourceResolver {
 			if (body == null) {
 				throw new FileNotFoundException();
 			}
+			this.bodyTaken = true;
 			if (requestTimeout > 0) {
 				body = new StallGuardInputStream(body, MyHttpSourceResolver.this.liveExecutor(), requestTimeout);
 			}
@@ -918,12 +929,19 @@ class MyHttpSourceResolver implements SourceResolver {
 			return true;
 		}
 
-		public Reader getReader() throws IOException {
+		public synchronized Reader getReader() throws IOException {
 			this.tryConnect();
 			if (this.encoding == null) {
 				throw new UnsupportedOperationException("Encoding not set");
 			}
-			return new InputStreamReader(this.getInputStream(), this.encoding);
+			// The stream first: a second reader of this source is another request, and the encoding is that
+			// response's
+			final InputStream stream = this.getInputStream();
+			if (this.encoding == null) {
+				stream.close();
+				throw new IOException("The response no longer names its encoding: " + this.getURI());
+			}
+			return new InputStreamReader(stream, this.encoding);
 		}
 
 		public File getFile() {
@@ -946,6 +964,7 @@ class MyHttpSourceResolver implements SourceResolver {
 			this.in = null;
 			this.response = null;
 			this.responseFuture = null;
+			this.bodyTaken = false;
 		}
 
 		private synchronized void tryConnect() throws IOException {

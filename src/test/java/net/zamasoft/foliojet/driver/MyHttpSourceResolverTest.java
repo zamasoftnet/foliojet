@@ -431,6 +431,68 @@ public class MyHttpSourceResolverTest extends TestCase {
 		}
 	}
 
+	/**
+	 * Reading the type and the encoding of a source and then its body is one request (2026-12-03). The body was
+	 * requested again whenever the response had already arrived, so every resource whose type was read first, the
+	 * main document among them, was fetched twice, and the body came from another response than the type and the
+	 * encoding did. A site whose second answer had no charset (nikkei.com) left the reader without an encoding: a
+	 * NullPointerException that aborted the conversion.
+	 */
+	public void testTheBodyComesFromTheResponseTheEncodingCameFrom() throws Exception {
+		java.util.concurrent.atomic.AtomicInteger hits = new java.util.concurrent.atomic.AtomicInteger();
+		HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+		server.createContext("/page.html", exchange -> {
+			try {
+				// Only the first answer names its charset, and each answer has its own body
+				final int n = hits.incrementAndGet();
+				byte[] body = ("answer " + n + " é").getBytes(StandardCharsets.UTF_8);
+				exchange.getResponseHeaders().set("Content-Type", n == 1 ? "text/html; charset=UTF-8" : "text/html");
+				exchange.sendResponseHeaders(200, body.length);
+				exchange.getResponseBody().write(body);
+			} finally {
+				exchange.close();
+			}
+		});
+		server.start();
+		MyHttpSourceResolver resolver = new MyHttpSourceResolver();
+		try {
+			URI uri = new URI("http", null, server.getAddress().getHostString(), server.getAddress().getPort(),
+					"/page.html", null, null);
+			resolver.setMainUri(uri);
+			Source source = resolver.resolve(uri);
+			try {
+				assertTrue(source.exists());
+				assertEquals("text/html; charset=UTF-8", source.getMimeType());
+				assertEquals("UTF-8", source.getEncoding());
+				assertTrue(source.isReader());
+				final StringBuilder text = new StringBuilder();
+				try (java.io.Reader reader = source.getReader()) {
+					for (int c; (c = reader.read()) != -1;) {
+						text.append((char) c);
+					}
+				}
+				assertEquals("the body of the response whose encoding was read", "answer 1 é", text.toString());
+				assertEquals("one request", 1, hits.get());
+				// A second reader of the same source is a new request, as before; its answer names no charset, which
+				// is a failure to read this one source
+				try {
+					source.getReader();
+					fail("the second answer has no charset");
+				} catch (IOException expected) {
+					assertEquals(2, hits.get());
+				}
+				assertEquals("answer 3 é",
+						new String(source.getInputStream().readAllBytes(), StandardCharsets.UTF_8));
+				assertEquals(3, hits.get());
+			} finally {
+				resolver.release(source);
+			}
+		} finally {
+			resolver.close();
+			server.stop(0);
+		}
+	}
+
 	/** Configure a resolver, fetch once, and return the body as a string. */
 	private String fetch(URI uri, java.util.function.Consumer<MyHttpSourceResolver> setup) throws Exception {
 		MyHttpSourceResolver resolver = new MyHttpSourceResolver();
