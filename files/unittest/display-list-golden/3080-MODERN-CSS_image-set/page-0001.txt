@@ -10,4 +10,4 @@ drawer z=0
   x=0.00 y=200.07 AbsoluteRectFrame[w=75.00 h=75.00]
   x=0.00 y=282.48 AbsoluteRectFrame[w=75.00 h=75.00]
   x=0.00 y=364.89 AbsoluteRectFrame[w=36.00 h=36.00]
-  x=0.00 y=408.29 Text["x" asc=8.60 desc=2.41]
+  x=0.00 y=409.31 Text["x" asc=7.59 desc=2.41]

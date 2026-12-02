@@ -23,7 +23,7 @@ public class MarginBreakTest extends AbstractTestCase {
 			System.out.println("y: " + y);
 			System.out.println("pageNumber: " + pageNumber);
 			assertEquals(38, x, 1);
-			assertEquals(360, y, 1);
+			assertEquals(361.19, y, 1);
 			assertEquals(1, pageNumber);
 			return true;
 		}
@@ -36,7 +36,7 @@ public class MarginBreakTest extends AbstractTestCase {
 			System.out.println("y: " + y);
 			System.out.println("pageNumber: " + pageNumber);
 			assertEquals(323, x, 1);
-			assertEquals(359, y, 1);
+			assertEquals(361.19, y, 1);
 			assertEquals(1, pageNumber);
 			return true;
 		}
@@ -49,7 +49,7 @@ public class MarginBreakTest extends AbstractTestCase {
 			System.out.println("y: " + y);
 			System.out.println("pageNumber: " + pageNumber);
 			assertEquals(90, x, 1);
-			assertEquals(25, y, 1);
+			assertEquals(26.31, y, 1);
 			assertEquals(2, pageNumber);
 			return true;
 		}

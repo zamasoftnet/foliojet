@@ -38,7 +38,7 @@ public class ImageTest extends AbstractTestCase {
 	public boolean check_c(IBox box, int pageNumber, double x, double y) {
 		if (box.getType() == BoxType.INLINE) {
 			System.out.println(y);
-			assertEquals(5, y, 1);
+			assertEquals(7.8, y, 1);
 			return true;
 		}
 		return false;

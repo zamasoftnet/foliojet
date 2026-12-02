@@ -23,7 +23,7 @@ public class SimpleTest extends AbstractTestCase {
 			System.out.println("y: " + y);
 			System.out.println("pageNumber: " + pageNumber);
 			assertEquals(0, x, 0);
-			assertEquals(69, y, 1);
+			assertEquals(70.41, y, 1);
 			assertEquals(2, pageNumber);
 			return true;
 		}

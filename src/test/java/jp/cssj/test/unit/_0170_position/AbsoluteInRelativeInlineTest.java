@@ -26,7 +26,7 @@ public class AbsoluteInRelativeInlineTest extends AbstractTestCase {
 			// automatic download of public Noto). This is absolute positioning inside a relatively
 			// positioned inline, so the reference position follows the line baseline, i.e. the font ascent.
 			// The old value, 5.0, came from the font installed in the environment.
-			assertEquals(4.393, y, 0.001);
+			assertEquals(5.505, y, 0.001);
 			assertEquals(38, box.getWidth(), 0);
 			return true;
 		}
@@ -41,7 +41,7 @@ public class AbsoluteInRelativeInlineTest extends AbstractTestCase {
 			// automatic download of public Noto). This is absolute positioning inside a relatively
 			// positioned inline, so the reference position follows the line baseline, i.e. the font ascent.
 			// The old value, 5.0, came from the font installed in the environment.
-			assertEquals(4.393, y, 0.001);
+			assertEquals(5.505, y, 0.001);
 			assertEquals(38, box.getWidth(), 0);
 			return true;
 		}

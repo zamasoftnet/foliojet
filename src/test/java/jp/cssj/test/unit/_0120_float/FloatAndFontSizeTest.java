@@ -20,7 +20,7 @@ public class FloatAndFontSizeTest extends AbstractTestCase {
 	public boolean check_a(IBox box, int pageNumber, double x, double y) {
 		System.err.println(x + "/" + y);
 		assertEquals(75, x, 0);
-		assertEquals(56.4, y, 0);
+		assertEquals(60.0, y, 0);
 		return true;
 	}
 }

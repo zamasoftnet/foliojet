@@ -20,7 +20,7 @@ public class FontSizeTest extends AbstractTestCase {
 	public boolean check_a(IBox box, int pageNumber, double x, double y) {
 		if (box.getType() == BoxType.INLINE) {
 			System.out.println(box.getHeight());
-			assertEquals(15.85, box.getHeight(), 0.05);
+			assertEquals(14.4, box.getHeight(), 0.05);
 			return true;
 		}
 		return false;

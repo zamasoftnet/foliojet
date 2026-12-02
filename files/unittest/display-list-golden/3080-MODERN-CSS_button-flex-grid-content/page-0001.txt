@@ -7,5 +7,5 @@ drawer z=0
   x=0.00 y=33.90 Text["B" asc=10.31 desc=4.09]
   x=0.00 y=67.80 Text["C" asc=11.85 desc=5.66]
   x=11.00 y=67.80 AbsoluteRectFrame[w=26.85 h=17.51]
-  x=17.00 y=71.05 Text["​" asc=8.60 desc=2.41]
+  x=17.00 y=72.06 Text["​" asc=7.59 desc=2.41]
   x=17.00 y=70.05 Text["text" asc=9.60 desc=3.41]

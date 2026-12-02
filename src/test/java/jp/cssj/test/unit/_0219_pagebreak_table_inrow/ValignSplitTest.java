@@ -48,7 +48,7 @@ public class ValignSplitTest extends AbstractTestCase {
 		if (box.getType() == BoxType.INLINE) {
 			System.out.println("drva: " + y);
 			assertEquals(2, pageNumber);
-			assertEquals(9.6, y, 1);
+			assertEquals(10.82, y, 1);
 			return true;
 		}
 		return false;
@@ -59,7 +59,7 @@ public class ValignSplitTest extends AbstractTestCase {
 		if (box.getType() == BoxType.INLINE) {
 			System.out.println("bl1: " + y);
 			assertEquals(1, pageNumber);
-			assertEquals(-0.6, y, 1);
+			assertEquals(0.82, y, 1);
 			return true;
 		}
 		return false;
@@ -81,7 +81,7 @@ public class ValignSplitTest extends AbstractTestCase {
 		if (box.getType() == BoxType.INLINE) {
 			System.out.println("bla: " + y);
 			assertEquals(2, pageNumber);
-			assertEquals(9.5, y, 1);
+			assertEquals(10.82, y, 1);
 			return true;
 		}
 		return false;
@@ -92,7 +92,7 @@ public class ValignSplitTest extends AbstractTestCase {
 		if (box.getType() == BoxType.INLINE) {
 			System.out.println("m1: " + y);
 			assertEquals(1, pageNumber);
-			assertEquals(15, y, 1);
+			assertEquals(16.03, y, 1);
 			return true;
 		}
 		return false;
@@ -103,7 +103,7 @@ public class ValignSplitTest extends AbstractTestCase {
 		if (box.getType() == BoxType.INLINE) {
 			System.out.println("ma: " + y);
 			assertEquals(2, pageNumber);
-			assertEquals(9.5, y, 1);
+			assertEquals(10.82, y, 1);
 			return true;
 		}
 		return false;
@@ -153,7 +153,7 @@ public class ValignSplitTest extends AbstractTestCase {
 		if (box.getType() == BoxType.INLINE) {
 			System.out.println("rsa: " + y);
 			assertEquals(4, pageNumber);
-			assertEquals(9.6, y, 1);
+			assertEquals(10.82, y, 1);
 			return true;
 		}
 		return false;
@@ -178,7 +178,7 @@ public class ValignSplitTest extends AbstractTestCase {
 		if (box.getType() == BoxType.INLINE) {
 			System.out.println("rbb: " + y);
 			assertEquals(4, pageNumber);
-			assertEquals(9.6, y, 1);
+			assertEquals(10.82, y, 1);
 			return true;
 		}
 		return false;
@@ -189,7 +189,7 @@ public class ValignSplitTest extends AbstractTestCase {
 		if (box.getType() == BoxType.INLINE) {
 			System.out.println("rca: " + y);
 			assertEquals(4, pageNumber);
-			assertEquals(9.6, y, 1);
+			assertEquals(10.82, y, 1);
 			return true;
 		}
 		return false;

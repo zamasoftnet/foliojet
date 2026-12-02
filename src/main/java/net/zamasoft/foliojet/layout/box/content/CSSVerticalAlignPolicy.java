@@ -88,7 +88,7 @@ public class CSSVerticalAlignPolicy implements VerticalAlignPolicy {
 			}
 			// Align the baseline with the bottom of the parent box font (no SPEC).
 			final FontListMetrics flm = parentBox.getTextParams().getFontListMetrics();
-			v = -flm.getMaxDescent();
+			v = -flm.getDescent();
 			break;
 		}
 
@@ -101,7 +101,7 @@ public class CSSVerticalAlignPolicy implements VerticalAlignPolicy {
 			}
 			// Align the top of the box font with the top of the parent box font.
 			final FontListMetrics flm = parentBox.getTextParams().getFontListMetrics();
-			v = flm.getMaxAscent() - ascent;
+			v = flm.getAscent() - ascent;
 			break;
 		}
 
@@ -113,7 +113,7 @@ public class CSSVerticalAlignPolicy implements VerticalAlignPolicy {
 			}
 			// Align the bottom of the box font with the bottom of the parent element font.
 			final FontListMetrics flm = parentBox.getTextParams().getFontListMetrics();
-			v = -flm.getMaxDescent() + descent;
+			v = -flm.getDescent() + descent;
 			break;
 		}
 

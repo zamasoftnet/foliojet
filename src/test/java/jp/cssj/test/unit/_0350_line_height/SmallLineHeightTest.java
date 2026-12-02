@@ -30,7 +30,7 @@ public class SmallLineHeightTest extends AbstractTestCase {
 	public boolean check_b(IBox box, int pageNumber, double x, double y) {
 		if (box.getType() == BoxType.INLINE) {
 			System.out.println(box.getHeight());
-			assertEquals(175, box.getHeight(), 1);
+			assertEquals(160, box.getHeight(), 1);
 			return true;
 		}
 		return false;

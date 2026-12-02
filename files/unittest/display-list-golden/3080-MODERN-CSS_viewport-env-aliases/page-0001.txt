@@ -31,7 +31,7 @@ drawer z=0
   x=100.00 y=184.99 Text["G2" asc=9.00 desc=3.00]
   x=200.00 y=184.99 Text["G3" asc=9.00 desc=3.00]
   x=300.00 y=184.99 Text["G4" asc=9.00 desc=3.00]
-  x=2.00 y=199.39 Text["CURRENTCOLOR" asc=8.60 desc=2.41]
-  x=2.00 y=199.39 TextDecorationDrawable
+  x=2.00 y=199.99 Text["CURRENTCOLOR" asc=8.00 desc=2.00]
+  x=2.00 y=199.99 TextDecorationDrawable
   x=0.00 y=212.99 Text["SHADOW" asc=9.00 desc=3.00]
   x=0.00 y=224.99 Text["MINAUTO" asc=9.00 desc=3.00]

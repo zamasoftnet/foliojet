@@ -40,6 +40,22 @@ public class MaskImageUrlTest extends TestCase {
 		assertTrue("外部リンク疑似要素のcurrentColorマスクが描かれていません: " + blue, blue > 12);
 	}
 
+	/**
+	 * A mask cuts out the descendants too (2026-12-02): the rating bar inside a row of masked dots fills the dots
+	 * under it, not a bar across the gaps (IKEA's rating stars were a dark block).
+	 */
+	public void testDescendantBackgroundIsCutOutByTheAncestorsMask() throws Exception {
+		final java.awt.image.BufferedImage image = render("mask-image-rating.html");
+		// Dots at x = 20, 40, 60, 80, 100 (y = 20); the bar covers x 10 to 70
+		assertTrue("評価の帯の下の点が赤くありません", isRed(image.getRGB(20, 20)));
+		assertTrue("評価の帯の下の点が赤くありません", isRed(image.getRGB(60, 20)));
+		assertFalse("点の間に評価の帯が出ています", isRed(image.getRGB(30, 20)));
+		assertFalse("点の間に評価の帯が出ています", isRed(image.getRGB(50, 20)));
+		final int gray = image.getRGB(80, 20);
+		assertTrue("帯の外の点が親の灰色ではありません: " + Integer.toHexString(gray),
+				((gray >> 16) & 0xFF) > 150 && ((gray >> 16) & 0xFF) < 230 && !isRed(gray));
+	}
+
 	private static java.awt.image.BufferedImage render(final String file) throws Exception {
 		final ByteArrayOutputStream out = new ByteArrayOutputStream();
 		final DirectSession session = (DirectSession) new DirectDriver().getSession(URI.create("copper:direct:"), null);

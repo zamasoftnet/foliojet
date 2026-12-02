@@ -302,18 +302,12 @@ public class TextBuilder {
 			// Vertical writing: glyph bounds extend half the size on each side of the center line.
 			ascent = descent = params.fontStyle.getSize() / 2.0;
 		} else {
-			// CSS 2.1 strut metrics come from the first available font. Do not use the maximum over
-			// the entire list (getMaxAscent): an incomplete list during parallel font-index warm-up can
-			// change the value (imageTest's msn.htm differed once in four runs).
+			// CSS 2.1 strut metrics come from the first available font, as the inline boxes' (2026-12-03,
+			// FontListMetrics). The maximum over the entire list also changed with an incomplete list during
+			// parallel font-index warm-up (imageTest's msn.htm differed once in four runs).
 			final net.zamasoft.pdfg2d.gc.font.FontListMetrics flm = params.getFontListMetrics();
-			final net.zamasoft.pdfg2d.gc.font.FontMetrics[] metrics = flm.metrics();
-			if (metrics != null && metrics.length > 0) {
-				ascent = metrics[0].getAscent();
-				descent = metrics[0].getDescent();
-			} else {
-				ascent = flm.getMaxAscent();
-				descent = flm.getMaxDescent();
-			}
+			ascent = flm.getAscent();
+			descent = flm.getDescent();
 		}
 		final double textHeight = ascent + descent;
 		if (!LayoutUtils.isNone(lineHeight) && lineHeight != textHeight) {
@@ -844,8 +838,8 @@ public class TextBuilder {
 			InlineParams params = inlineBox.getInlineParams();
 			InlinePos pos = box.getInlinePos();
 			FontListMetrics flm = params.getFontListMetrics();
-			double ascent = flm.getMaxAscent();
-			double descent = flm.getMaxDescent();
+			double ascent = flm.getAscent();
+			double descent = flm.getDescent();
 			inlineBox.addAscentDescent(ascent, descent);
 
 			AbstractTextParams textParams = textBox.getTextParams();

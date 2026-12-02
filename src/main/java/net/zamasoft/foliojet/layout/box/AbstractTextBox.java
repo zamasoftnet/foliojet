@@ -1715,7 +1715,7 @@ public abstract class AbstractTextBox extends AbstractBox {
 					final Decoration.Line underline = this.decoration.underline;
 					if (underline != null) {
 						final double t = thicknessOf(underline, autoThickness);
-						final double descent = flm.getMaxDescent();
+						final double descent = flm.getDescent();
 						double lineY;
 						if (underline.position() == AbstractTextParams.UNDERLINE_POSITION_UNDER) {
 							lineY = descent + t / 2 + (Double.isNaN(underline.offset()) ? 0 : underline.offset());
@@ -1729,7 +1729,7 @@ public abstract class AbstractTextBox extends AbstractBox {
 					final Decoration.Line overline = this.decoration.overline;
 					if (overline != null) {
 						final double t = thicknessOf(overline, autoThickness);
-						final double lineY = Math.max(-this.ascent + t, -flm.getMaxAscent());
+						final double lineY = Math.max(-this.ascent + t, -flm.getAscent());
 						drawDecorationLine(gc, overline, t, 0, lineY, lineAxis, lineY, false);
 					}
 					final Decoration.Line lineThrough = this.decoration.lineThrough;
@@ -1748,7 +1748,7 @@ public abstract class AbstractTextBox extends AbstractBox {
 						// text-underline-offset moves away from the text.
 						final double t = thicknessOf(underline, autoThickness);
 						final boolean right = underline.position() == AbstractTextParams.UNDERLINE_POSITION_RIGHT;
-						double lineX = right ? x + flm.getMaxAscent() : x - flm.getMaxDescent();
+						double lineX = right ? x + flm.getAscent() : x - flm.getDescent();
 						if (!Double.isNaN(underline.offset())) {
 							lineX += right ? underline.offset() : -underline.offset();
 						}
@@ -1757,7 +1757,7 @@ public abstract class AbstractTextBox extends AbstractBox {
 					final Decoration.Line overline = this.decoration.overline;
 					if (overline != null) {
 						// Overline
-						final double lineX = x + flm.getMaxAscent();
+						final double lineX = x + flm.getAscent();
 						drawDecorationLine(gc, overline, thicknessOf(overline, autoThickness), lineX, y, lineX,
 								y + lineAxis, true);
 					}
@@ -1775,7 +1775,7 @@ public abstract class AbstractTextBox extends AbstractBox {
 					if (underline != null) {
 						// Underline
 						final double t = thicknessOf(underline, autoThickness);
-						final double descent = flm.getMaxDescent();
+						final double descent = flm.getDescent();
 						double lineY;
 						if (underline.position() == AbstractTextParams.UNDERLINE_POSITION_UNDER) {
 							// under: Place the line's top edge at the bottom of the descent, and move it farther down
@@ -1795,7 +1795,7 @@ public abstract class AbstractTextBox extends AbstractBox {
 					if (overline != null) {
 						// Overline
 						final double t = thicknessOf(overline, autoThickness);
-						final double ascent = flm.getMaxAscent();
+						final double ascent = flm.getAscent();
 						double lineY = y - ascent;
 						// Clamp to one line thickness below the top of the line box.
 						lineY = Math.max(y - this.ascent + t, lineY);

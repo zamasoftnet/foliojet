@@ -287,8 +287,8 @@ public class RubyUnitBox extends InlineBlockBox {
 			baseDescent = maxDescent(baseTexts);
 		} else {
 			final FontListMetrics baseFlm = bp.fontManager.getFontListMetrics(baseFs);
-			baseAscent = baseFlm.getMaxAscent();
-			baseDescent = baseFlm.getMaxDescent();
+			baseAscent = baseFlm.getAscent();
+			baseDescent = baseFlm.getDescent();
 		}
 
 		final BlockParams params = new BlockParams();

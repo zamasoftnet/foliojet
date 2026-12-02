@@ -34,7 +34,7 @@ public class FloatHeightTest extends AbstractTestCase {
 			System.out.println("x: " + x);
 			System.out.println("y: " + y);
 			assertEquals(232, x, 1);
-			assertEquals(158, y, 1);
+			assertEquals(159.29, y, 1);
 			return true;
 		}
 		return false;

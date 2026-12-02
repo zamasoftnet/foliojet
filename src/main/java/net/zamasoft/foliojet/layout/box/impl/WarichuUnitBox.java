@@ -110,13 +110,13 @@ public final class WarichuUnitBox extends InlineBlockBox {
 		center(secondTexts, lineExtent - secondAdvance);
 
 		final FontListMetrics baseMetrics = container.fontManager.getFontListMetrics(baseFs);
-		final double baseAscent = baseMetrics.getMaxAscent();
-		final double baseDescent = baseMetrics.getMaxDescent();
+		final double baseAscent = baseMetrics.getAscent();
+		final double baseDescent = baseMetrics.getDescent();
 		final FontListMetrics smallMetrics = tp.fontManager.getFontListMetrics(smallFs);
-		final double firstAscent = firstTexts.length == 0 ? smallMetrics.getMaxAscent() : maxAscent(firstTexts);
-		final double firstDescent = firstTexts.length == 0 ? smallMetrics.getMaxDescent() : maxDescent(firstTexts);
-		final double secondAscent = secondTexts.length == 0 ? smallMetrics.getMaxAscent() : maxAscent(secondTexts);
-		final double secondDescent = secondTexts.length == 0 ? smallMetrics.getMaxDescent() : maxDescent(secondTexts);
+		final double firstAscent = firstTexts.length == 0 ? smallMetrics.getAscent() : maxAscent(firstTexts);
+		final double firstDescent = firstTexts.length == 0 ? smallMetrics.getDescent() : maxDescent(firstTexts);
+		final double secondAscent = secondTexts.length == 0 ? smallMetrics.getAscent() : maxAscent(secondTexts);
+		final double secondDescent = secondTexts.length == 0 ? smallMetrics.getDescent() : maxDescent(secondTexts);
 
 		final BlockParams params = new BlockParams();
 		params.element = null;

@@ -23,7 +23,7 @@ public class NestTest extends AbstractTestCase {
 			System.out.println("y: " + y);
 			System.out.println("pageNumber: " + pageNumber);
 			assertEquals(105, x, 0);
-			assertEquals(9, y, 1);
+			assertEquals(10.41, y, 1);
 			assertEquals(1, pageNumber);
 			return true;
 		}
@@ -36,7 +36,7 @@ public class NestTest extends AbstractTestCase {
 			System.out.println("y: " + y);
 			System.out.println("pageNumber: " + pageNumber);
 			assertEquals(105, x, 0);
-			assertEquals(19, y, 1);
+			assertEquals(20.41, y, 1);
 			assertEquals(2, pageNumber);
 			return true;
 		}

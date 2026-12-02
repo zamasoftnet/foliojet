@@ -42,7 +42,7 @@ public class NameTest extends AbstractTestCase {
 		if (box.getType() == BoxType.INLINE) {
 			System.err.println(x+"/"+y);
 			assertEquals(36,x, 1);
-			assertEquals(42.3,y, 1);
+			assertEquals(43.48,y, 1);
 			return true;
 		}
 		return false;
@@ -52,7 +52,7 @@ public class NameTest extends AbstractTestCase {
 		if (box.getType() == BoxType.INLINE) {
 			System.err.println(x+"/"+y);
 			assertEquals(75,x, 1);
-			assertEquals(42.3,y, 1);
+			assertEquals(43.48,y, 1);
 			return true;
 		}
 		return false;

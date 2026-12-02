@@ -179,7 +179,28 @@ public class SVGImageLoader implements ImageLoader {
 		if (color.getAlpha() < 1f) {
 			root.setAttribute("opacity", Float.toString(color.getAlpha()));
 		}
+		// A mask keeps only the alpha, so the painted fills and strokes take the tint, the default black fill too
+		// (2026-12-02: IKEA's stars have no fill and were drawn black). Fills and strokes of none or of a paint
+		// server (url(…)) and colors set in style sheets stay as they are.
+		if (!root.hasAttribute("fill")) {
+			root.setAttribute("fill", "currentColor");
+		}
+		tintPaints(root);
 		return getImage(doc.getURL(), doc, ua);
+	}
+
+	private static void tintPaints(final Element element) {
+		for (final String name : new String[] { "fill", "stroke" }) {
+			final String value = element.getAttribute(name).trim();
+			if (!value.isEmpty() && !value.equals("none") && !value.startsWith("url(")) {
+				element.setAttribute(name, "currentColor");
+			}
+		}
+		for (org.w3c.dom.Node child = element.getFirstChild(); child != null; child = child.getNextSibling()) {
+			if (child instanceof Element childElement) {
+				tintPaints(childElement);
+			}
+		}
 	}
 
 	public Document loadDocument(Source source) throws IOException {

@@ -628,8 +628,8 @@ public final class TwoPassDigestParityTest extends TestCase {
 				value(path + "." + name, get(params, name));
 			}
 			final var metrics = params.getFontListMetrics();
-			value(path + ".maxAscent", metrics.getMaxAscent());
-			value(path + ".maxDescent", metrics.getMaxDescent());
+			value(path + ".ascent", metrics.getAscent());
+			value(path + ".descent", metrics.getDescent());
 			value(path + ".maxXHeight", metrics.getMaxXHeight());
 		}
 

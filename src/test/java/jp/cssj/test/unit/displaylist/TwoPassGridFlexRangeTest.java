@@ -142,7 +142,9 @@ public final class TwoPassGridFlexRangeTest extends TestCase {
 				final String page = new String(range.get(range.size() - 1), StandardCharsets.UTF_8);
 				final double svgY = drawY(page, "AbsoluteRectFrame[w=28.50 h=15.00]");
 				// Recorded-side measurement (sans-serif 12px/normal): even an SVG-only line includes a 2.91 pt descent.
-				assertEquals(label + ": middle", 3.81,
+				// The top of the text's box: 3.81 while the box took the tallest ascent of the font list (2026-12-03,
+				// the glyphs did not move).
+				assertEquals(label + ": middle", 4.56,
 						drawY(page, "Text[\"34℃\"") - svgY, 0.02);
 				assertEquals(label + ": 後続行", 23.91,
 						drawY(page, "Text[\"熱中症指数\"") - svgY, 0.02);

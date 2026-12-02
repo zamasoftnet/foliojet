@@ -22,7 +22,7 @@ public class CSSJBreakCharactersTest extends AbstractTestCase {
 			System.err.println("x: " + x);
 			System.err.println("y: " + y);
 			assertEquals(6, x, 1);
-			assertEquals(21, y, 1);
+			assertEquals(22.84, y, 1);
 			return true;
 		}
 		return false;
@@ -33,7 +33,7 @@ public class CSSJBreakCharactersTest extends AbstractTestCase {
 			System.err.println("x: " + x);
 			System.err.println("y: " + y);
 			assertEquals(6, x, 1);
-			assertEquals(50, y, 1);
+			assertEquals(51.64, y, 1);
 			return true;
 		}
 		return false;
@@ -44,7 +44,7 @@ public class CSSJBreakCharactersTest extends AbstractTestCase {
 			System.err.println("x: " + x);
 			System.err.println("y: " + y);
 			assertEquals(6, x, 1);
-			assertEquals(64, y, 1);
+			assertEquals(66.04, y, 1);
 			return true;
 		}
 		return false;
@@ -55,7 +55,7 @@ public class CSSJBreakCharactersTest extends AbstractTestCase {
 			System.err.println("x: " + x);
 			System.err.println("y: " + y);
 			assertEquals(6, x, 1);
-			assertEquals(109, y, 1);
+			assertEquals(110.74, y, 1);
 			return true;
 		}
 		return false;

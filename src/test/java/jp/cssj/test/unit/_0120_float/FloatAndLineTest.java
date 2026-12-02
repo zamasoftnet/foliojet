@@ -19,7 +19,7 @@ public class FloatAndLineTest extends AbstractTestCase {
 	public boolean check_a(IBox box, int pageNumber, double x, double y) {
 		System.err.println(x + "/" + y);
 		assertEquals(0, x, 0);
-		assertEquals(133.2, y, 0);
+		assertEquals(135.0, y, 0);
 		return true;
 	}
 }

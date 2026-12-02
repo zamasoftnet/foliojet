@@ -41,6 +41,7 @@ import net.zamasoft.foliojet.css.value.PageBreakValue;
 import net.zamasoft.foliojet.css.value.PaintValue;
 import net.zamasoft.foliojet.css.value.PercentageValue;
 import net.zamasoft.foliojet.css.value.PositionValue;
+import net.zamasoft.foliojet.css.value.ColorValue;
 import net.zamasoft.foliojet.css.value.StringValue;
 import net.zamasoft.foliojet.css.value.URIValue;
 import net.zamasoft.foliojet.css.value.Value;
@@ -1151,7 +1152,8 @@ final class BoxStyleMapper {
 	 * @return
 	 */
 	static Background createBackground(CSSStyle style) {
-		final Image maskImage = MaskImage.getImage(style);
+		Image maskImage = MaskImage.getImage(style);
+		CSSStyle maskStyle = style;
 		PaintValue backgroundPaint = BackgroundColor.get(style);
 		// background-image layers (multilayer support added on 2026-08-29). First is frontmost.
 		// Stack gradients as paint (PaintLayer) and url() as images over the background color
@@ -1176,6 +1178,18 @@ final class BoxStyleMapper {
 				}
 			}
 		}
+		if (maskImage == null && layers.isEmpty() && backgroundPaint instanceof ColorValue color
+				&& color.getColor().getAlpha() > 0 && !(style.get(MaskImage.INFO) instanceof URIValue)) {
+			// Inside an element with a URL mask, a background color is cut out by that mask too (2026-12-02): the
+			// ancestor's mask tinted with this color, its size and repeat from the ancestor, laid from this box.
+			// Exact when this box starts where the ancestor's mask does, as a rating bar inside masked stars
+			// (IKEA); a box placed further in has the mask's tiles shifted by that much.
+			final CSSStyle ancestor = MaskImage.getMaskingAncestor(style);
+			if (ancestor != null) {
+				maskImage = MaskImage.getImage(ancestor, style);
+				maskStyle = ancestor;
+			}
+		}
 		net.zamasoft.foliojet.layout.box.params.BackgroundImage backgroundImage;
 		if (!layers.isEmpty()) {
 			final byte[] declaredOrigins = BackgroundOrigin.get(style);
@@ -1197,25 +1211,30 @@ final class BoxStyleMapper {
 			// (2026-08-29). Otherwise, continue filling the box without repetition,
 			// which fits icon cutout examples better than the specified defaults (intrinsic size,
 			// repeat); an approximation verified on MDN and elsewhere.
-			final boolean declared = !net.zamasoft.foliojet.css.impl.property.box.MaskSize.isDefault(style)
-					|| !net.zamasoft.foliojet.css.impl.property.box.MaskPosition.isDefault(style)
-					|| !net.zamasoft.foliojet.css.impl.property.box.MaskRepeat.isDefault(style);
+			final boolean declared = !net.zamasoft.foliojet.css.impl.property.box.MaskSize.isDefault(maskStyle)
+					|| !net.zamasoft.foliojet.css.impl.property.box.MaskPosition.isDefault(maskStyle)
+					|| !net.zamasoft.foliojet.css.impl.property.box.MaskRepeat.isDefault(maskStyle);
 			if (declared) {
 				backgroundImage = net.zamasoft.foliojet.layout.box.params.BackgroundImage.create(maskImage,
-						net.zamasoft.foliojet.css.impl.property.box.MaskRepeat.get(style),
+						net.zamasoft.foliojet.css.impl.property.box.MaskRepeat.get(maskStyle),
 						net.zamasoft.foliojet.layout.box.params.BackgroundImage.ATTACHMENT_SCROLL,
-						net.zamasoft.foliojet.css.impl.property.box.MaskPosition.get(style),
-						net.zamasoft.foliojet.css.impl.property.box.MaskSize.get(style, maskImage),
-						net.zamasoft.foliojet.css.impl.property.box.MaskSize.getFit(style, maskImage));
+						net.zamasoft.foliojet.css.impl.property.box.MaskPosition.get(maskStyle),
+						net.zamasoft.foliojet.css.impl.property.box.MaskSize.get(maskStyle, maskImage),
+						net.zamasoft.foliojet.css.impl.property.box.MaskSize.getFit(maskStyle, maskImage));
 			} else {
 				backgroundImage = net.zamasoft.foliojet.layout.box.params.BackgroundImage.create(maskImage,
 						net.zamasoft.foliojet.layout.box.params.BackgroundImage.REPEAT_NO,
 						net.zamasoft.foliojet.layout.box.params.BackgroundImage.ATTACHMENT_SCROLL,
-						BackgroundPosition.get(style), BackgroundSize.get(style, maskImage), BackgroundFit.COVER);
+						BackgroundPosition.get(maskStyle), BackgroundSize.get(maskStyle, maskImage),
+						BackgroundFit.COVER);
 			}
 			backgroundPaint = null;
 		} else {
 			backgroundImage = null;
+		}
+		if (maskImage != null && maskStyle != style) {
+			// The ancestor's mask-clip and mask-origin name the ancestor's boxes, not this one
+			return Background.create(null, backgroundImage, BackgroundClip.get(style));
 		}
 		if (maskImage != null) {
 			byte clip = BackgroundClip.get(style);

@@ -20,7 +20,7 @@ public class ImageMiddleTest extends AbstractTestCase {
 	public boolean check_a(IBox box, int pageNumber, double x, double y) {
 		if (box.getType() == BoxType.INLINE) {
 			System.out.println(y);
-			assertEquals(35, y, 1);
+			assertEquals(36.68, y, 1);
 			return true;
 		}
 		return false;
@@ -47,7 +47,7 @@ public class ImageMiddleTest extends AbstractTestCase {
 	public boolean check_d(IBox box, int pageNumber, double x, double y) {
 		if (box.getType() == BoxType.INLINE) {
 			System.out.println(y);
-			assertEquals(92, y, 1);
+			assertEquals(93.37, y, 1);
 			return true;
 		}
 		return false;

@@ -30,7 +30,8 @@ public class OrthogonalFloatInFloatTest extends TestCase {
 
 	public void testInnerFloatOnTopAndNextInFirstColumn() throws Exception {
 		final File list = new File(this.check("orthogonal-float-in-vertical-float"), "page-0001.txt");
-		assertEquals("T40 at the top", 0, find(list, "T40")[1], 0.1);
+		// The top of its box, 1.2 = the half-leading of 12pt/1.2 (0 while the box took the tallest font of the list).
+		assertEquals("T40 at the top", 1.2, find(list, "T40")[1], 0.1);
 		final double[] t99 = find(list, "T99");
 		assertEquals("T99 in the first column", 275.6, t99[0], 0.1);
 		assertTrue("T99 below the inner float: " + t99[1], t99[1] > 0 && t99[1] < 140);

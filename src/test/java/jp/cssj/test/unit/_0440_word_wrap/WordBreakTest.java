@@ -23,7 +23,7 @@ public class WordBreakTest extends AbstractTestCase {
 			System.err.println("y: " + y);
 			// Fixed the built-in CID-keyed font width table, restoring full widths for 　、。(2026-09-11).
 			assertEquals(838.75, x, 1);
-			assertEquals(19, y, 1);
+			assertEquals(20.93, y, 1);
 			return true;
 		}
 		return false;
@@ -34,7 +34,7 @@ public class WordBreakTest extends AbstractTestCase {
 			System.err.println("x: " + x);
 			System.err.println("y: " + y);
 			assertEquals(406, x, 1);
-			assertEquals(77, y, 1);
+			assertEquals(78.75, y, 1);
 			return true;
 		}
 		return false;
@@ -45,7 +45,7 @@ public class WordBreakTest extends AbstractTestCase {
 			System.err.println("x: " + x);
 			System.err.println("y: " + y);
 			assertEquals(86, x, 1);
-			assertEquals(211, y, 1);
+			assertEquals(213.37, y, 1);
 			return true;
 		}
 		return false;
@@ -56,7 +56,7 @@ public class WordBreakTest extends AbstractTestCase {
 			System.err.println("x: " + x);
 			System.err.println("y: " + y);
 			assertEquals(67, x, 1);
-			assertEquals(384, y, 1);
+			assertEquals(385.73, y, 1);
 			return true;
 		}
 		return false;

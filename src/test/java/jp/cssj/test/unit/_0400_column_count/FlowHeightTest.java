@@ -27,7 +27,7 @@ public class FlowHeightTest extends AbstractTestCase {
 			// yielding 382.99999999999994. This is floating-point rounding, not a dimension change,
 			// so do not require exact equality.
 			assertEquals(383, x, 0.001);
-			assertEquals(106, y, 1);
+			assertEquals(107.51, y, 1);
 			return true;
 		}
 		return false;

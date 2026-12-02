@@ -24,7 +24,7 @@ public class InlineBlockInAbsoluteTest extends AbstractTestCase {
 			System.err.println(y);
 			System.err.println(box.getWidth());
 			assertEquals(133, x, 1);
-			assertEquals(6, y, 1);
+			assertEquals(7.45, y, 1);
 			assertEquals(60, box.getWidth(), 1);
 			return true;
 		}

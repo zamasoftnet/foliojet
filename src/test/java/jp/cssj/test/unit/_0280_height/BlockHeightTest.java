@@ -21,7 +21,7 @@ public class BlockHeightTest extends AbstractTestCase {
 		if (box.getType() == BoxType.INLINE) {
 			assertEquals(3, pageNumber);
 			System.out.println(y);
-			assertEquals(4, y, 1);
+			assertEquals(5.2, y, 1);
 			return true;
 		}
 		return false;

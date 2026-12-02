@@ -65,10 +65,33 @@ public class MaskImage extends AbstractPrimitivePropertyInfo {
 	 * avoiding the previous defect where only a background-colored rectangle remained.</p>
 	 */
 	public static Image getImage(final CSSStyle style) {
-		final Value value = style.get(INFO);
+		return getImage(style, style);
+	}
+
+	/**
+	 * The nearest ancestor with a URL mask, or null (2026-12-02). A mask cuts out the element and its descendants
+	 * together; the approximation reaches a descendant's background color by tinting the ancestor's mask with it
+	 * ({@link #getImage(CSSStyle, CSSStyle)}), so a rating bar inside a row of masked stars fills stars, not a bar.
+	 */
+	public static CSSStyle getMaskingAncestor(final CSSStyle style) {
+		for (CSSStyle ancestor = style.getParentStyle(); ancestor != null; ancestor = ancestor.getParentStyle()) {
+			if (ancestor.get(INFO) instanceof URIValue) {
+				return ancestor;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * The URL mask of {@code maskStyle} as an SVG image tinted with the background color of {@code colorStyle}
+	 * (the same element, or a descendant of it).
+	 */
+	public static Image getImage(final CSSStyle maskStyle, final CSSStyle colorStyle) {
+		final Value value = maskStyle.get(INFO);
 		if (!(value instanceof URIValue uriValue)) {
 			return null;
 		}
+		final CSSStyle style = colorStyle;
 		final PaintValue backgroundPaint = BackgroundColor.get(style);
 		if (backgroundPaint == null) {
 			return null;

@@ -1,0 +1,28 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    @page { size: 200pt 60pt; margin: 10pt; }
+    html, body { margin: 0; padding: 0; }
+    /* A rating of IKEA's shape: a row of masked dots, a bar of the rating's width inside it */
+    .rating {
+      display: block;
+      width: 100pt;
+      height: 20pt;
+      background-color: rgb(200, 200, 200);
+      mask-image: url(mask-dot.svg);
+      mask-size: 20pt 20pt;
+      mask-repeat: repeat-x;
+    }
+    .rating::after {
+      content: "";
+      display: block;
+      width: 60%;
+      height: 100%;
+      background-color: rgb(220, 0, 0);
+    }
+  </style>
+</head>
+<body><span class="rating"></span></body>
+</html>

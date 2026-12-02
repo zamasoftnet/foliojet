@@ -21,7 +21,7 @@ public class FloatInHidden2Test extends AbstractTestCase {
 	public boolean check_a(IBox box, int pageNumber, double x, double y) {
 		if (box.getType() == BoxType.INLINE) {
 			System.err.println(y);
-			assertEquals(105.48, y, 0);
+			assertEquals(106.69333333333333, y, 0);
 			return true;
 		}
 		return false;

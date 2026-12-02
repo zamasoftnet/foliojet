@@ -30,7 +30,7 @@ public class TextTopBottomTest extends AbstractTestCase {
 	public boolean check_b(IBox box, int pageNumber, double x, double y) {
 		if (box.getType() == BoxType.INLINE) {
 			System.out.println("b " + y);
-			assertEquals(680.1, y, 1);
+			assertEquals(682.53, y, 1);
 			return true;
 		}
 		return false;
