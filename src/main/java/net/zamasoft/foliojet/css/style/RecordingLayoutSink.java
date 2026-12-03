@@ -139,8 +139,8 @@ final class RecordingLayoutSink {
 	}
 
 	/**
-	 * Layout source protocol log (M6b v3). E-6 increment 3b-2:
-	 * inject the text payload spill budget (processing.text-spill-budget).
+	 * Layout source protocol log (M6b v3). The text payload spill budget
+	 * (processing.text-spill-budget) is injected into it.
 	 */
 	private final LayoutSource layoutSource;
 	private FootnotePageProbe probe;
@@ -335,8 +335,7 @@ final class RecordingLayoutSink {
 	}
 
 	/**
-	 * Closes the layout source spill store (temporary file)
-	 * (E-6 increment 3b-2). Idempotent.
+	 * Closes the layout source spill store (temporary file). Idempotent.
 	 */
 	void close() {
 		// Separate stopping input (no further B construction) from cleanup. Do not skip cleanup
@@ -367,10 +366,10 @@ final class RecordingLayoutSink {
 	 * Records a box start in the log before passing it to doc (M6b v3).
 	 *
 	 * <p>
-	 * E-6 increment 3b-4 (2026-07-24): freeze with {@code BoxRecipe.freeze} at recording
+	 * Since 2026-07-24, freeze with {@code BoxRecipe.freeze} at recording
 	 * time so the log retains no live params/pos references (including the {@code CSSElement}
 	 * graph). All params/pos mutations are confined to StyleBuilder before recording
-	 * (codex design §1.1; independently cross-checked), so freezing at recording time is
+	 * (independently cross-checked), so freezing at recording time is
 	 * equivalent to the previous sharing at replay time. Freeze covers all known kinds
 	 * enumerated by {@link #boxKind} and throws for unknown boxes.
 	 * Unlike {@code ReplacedRecipe.freeze}, no failure variant ({@code StartLive}) is needed.
@@ -404,11 +403,11 @@ final class RecordingLayoutSink {
 	 * and lose content (prevents silent holes).
 	 *
 	 * <p>
-	 * E-6 increment 3b-3 (2026-07-24): freeze with {@code ReplacedRecipe.freeze} at recording
+	 * Since 2026-07-24, freeze with {@code ReplacedRecipe.freeze} at recording
 	 * time so the log retains no live box reference. Params/pos mutations are confined to
 	 * StyleBuilder before recording, so freezing at recording time is equivalent to the
-	 * previous sharing at replay time (codex design §1.5; independently cross-checked).
-	 * E-6 increment 3b-6: boxes referencing {@code ReplacedBoxImage} can now be frozen by
+	 * previous sharing at replay time (independently cross-checked).
+	 * Boxes referencing {@code ReplacedBoxImage} can now be frozen by
 	 * duplication (the live type {@code ReplacedLive} was removed). Freeze returns empty
 	 * only for unknown {@code AbstractReplacedBox} subclasses (structurally impossible for
 	 * the four existing implementations). In that case, fail closed by occupying the
@@ -547,7 +546,7 @@ final class RecordingLayoutSink {
 				}
 			}
 		}
-		// E-6 increment 3b-2: LayoutSource handles defensive copying and budget-based spill decisions
+		// LayoutSource handles defensive copying and budget-based spill decisions
 		final LayoutSource.Event boundary = this.preDispatch(DocumentBuilder.DispatchEvent.TEXT, null);
 		final long bytes = this.probe == null ? 0 : 2L * len;
 		if (this.pageWindow != null) this.pageWindow.add(bytes);

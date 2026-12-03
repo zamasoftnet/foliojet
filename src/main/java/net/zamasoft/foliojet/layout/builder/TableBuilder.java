@@ -52,7 +52,7 @@ public interface TableBuilder {
 
 	/**
 	 * Called just after the cell/caption container builder closes (recording completion point)
-	 * (E-6 increment 5a, 2026-07-24). The Retained implementation seals eligible cell bodies into
+	 * (2026-07-24). The Retained implementation seals eligible cell bodies into
 	 * "IntrinsicSizes numbers + LayoutSource range reference (+lease)" retention, releasing records.
 	 * Defaults to a no-op (excludes Incremental table cells: their retention window is short, per row;
 	 * reducing the peak before close is handled in a separate increment).

@@ -560,7 +560,7 @@ final class TotalFitSession {
 				// Read again each time because a page break between lines replaces TextBuilder. It may also close it
 				// without opening another (no automatic page break on a slide, a break the page refuses, or a resumption
 				// with nothing left of the split line): reopen it as live delivery does (BlockBuilder.startTextRun,
-				// glyph, endTextRun and control; TECH-20261024-005, 2026-10-24).
+				// glyph, endTextRun and control; 2026-10-24).
 				switch (this.events.get(i)) {
 				case Recorded.Run run -> {
 					openRun = run;

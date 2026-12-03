@@ -23,9 +23,8 @@ public class ColumnGap extends AbstractPrimitivePropertyInfo {
 
 	/**
 	 * Used value for multi-column layout ({@code normal}=1em, the existing behavior).
-	 * Grid G0 changed this to retain {@code normal} in the computed value:
-	 * multicol resolves it to 1em here, and Grid resolves it to 0 via {@link #getForGrid}
-	 * (consult-codex-2026-07-31-grid.txt §2).
+	 * Grid layout support changed this to retain {@code normal} in the computed value:
+	 * multicol resolves it to 1em here, and Grid resolves it to 0 via {@link #getForGrid}.
 	 */
 	public static double get(CSSStyle style) {
 		final Value value = style.get(INFO);

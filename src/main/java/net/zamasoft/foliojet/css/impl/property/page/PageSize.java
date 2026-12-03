@@ -15,8 +15,7 @@ import net.zamasoft.foliojet.css.value.Value;
 import net.zamasoft.foliojet.ua.UserAgent;
 
 /**
- * {@code @page { size }} (named pages N3/N4, 2026-07-31:
- * consult-codex-2026-07-31-named-pages.txt Q3). Subset:
+ * {@code @page { size }} (named pages, 2026-07-31). Subset:
  * {@code auto | <length>{1,2} | <page-size> [portrait|landscape] |
  * portrait | landscape}. Standard names: ISO A3-A5/B4-B5, JIS B4/B5,
  * and letter/legal/ledger. Relative lengths (em, etc.) are outside the subset (invalid declaration).

@@ -8,8 +8,7 @@ import net.zamasoft.foliojet.layout.box.params.WritingMode;
 /**
  * A template that freezes the contents of {@link FlexParams}
  * (directly extends {@code BlockParams} , used by {@code BoxKind#FLEX} ) and materializes an independent,
- * fresh {@code FlexParams} on each call (Flex F0c, 2026-08-02;
- * consult-codex-2026-08-02-flexbox.txt F0c; analogous to {@code GridParamsTemplate} ).
+ * fresh {@code FlexParams} on each call (2026-08-02; analogous to {@code GridParamsTemplate} ).
  *
  * <p>
  * direction/wrap are enums and can be retained unchanged.

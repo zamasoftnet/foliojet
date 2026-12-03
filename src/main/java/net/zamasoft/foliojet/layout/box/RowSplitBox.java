@@ -71,8 +71,8 @@ public interface RowSplitBox {
 	}
 
 	/**
-	 * Whether the cut line crosses an item of {@code break-inside: avoid} that fits in a fragmentainer (2026-10-15,
-	 * TECH-20261015-006 ②). The row then goes to the next page whole, as a table row with such a cell does
+	 * Whether the cut line crosses an item of {@code break-inside: avoid} that fits in a fragmentainer (2026-10-15).
+	 * The row then goes to the next page whole, as a table row with such a cell does
 	 * ({@code TableCutter.rowPreDecide}). Before, a grid or flex container split the item at the cut line: it calls the
 	 * item's split directly, past the avoid check that a block child gets from its parent's FlowContainer. The caller
 	 * leaves out a row at the page start (the avoid yields there) and a split after the parent relaxed its avoids

@@ -9,8 +9,8 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
- * An append-only spill store for length-prefixed byte records (E-6 increment 2, introduced on
- * 2026-07-24; wired into production for text payload spilling through {@link TextSpill} in increment 3b-2).
+ * An append-only spill store for length-prefixed byte records (introduced on
+ * 2026-07-24; wired into production for text payload spilling through {@link TextSpill}).
  *
  * <p>
  * The minimal component from the codex design consultation (design consultation §2.2–§2.4):
@@ -127,7 +127,7 @@ final class SpillStore implements AutoCloseable {
 	}
 
 	/**
-	 * Reads the payload of recordId directly (E-6 increment 3b-2: a single text-payload read,
+	 * Reads the payload of recordId directly (a single text-payload read,
 	 * accessing recordId directly without opening a sequential cursor).
 	 * Checks bounds and fails with {@link IOException} without returning a single byte of invalid data
 	 * (the crash-style consistency of §2.4). Returns a fresh array each time.

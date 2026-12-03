@@ -1,9 +1,8 @@
 package net.zamasoft.foliojet.css.value;
 
 /**
- * A {@code flex-direction} keyword value (Flex F1a, 2026-08-02:
- * consult-codex-2026-08-02-flexbox.txt). Names correspond to {@code FlexDirection}
- * in the layout layer (mapped by BoxStyleMapper).
+ * A {@code flex-direction} keyword value (2026-08-02). Names correspond to
+ * {@code FlexDirection} in the layout layer (mapped by BoxStyleMapper).
  *
  * @author MIYABE Tatsuhiko
  */

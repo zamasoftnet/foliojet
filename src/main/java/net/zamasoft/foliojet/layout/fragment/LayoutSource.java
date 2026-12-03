@@ -19,7 +19,7 @@ import net.zamasoft.foliojet.layout.segment.TextSpill;
  * </p>
  *
  * <p>
- * <b>Freeze BeginBox on append (E-6 increment 3b-4, 2026-07-24)</b>:
+ * <b>Freeze BeginBox on append (2026-07-24)</b>:
  * {@link Start} holds a recipe frozen by {@link BoxRecipe#freeze} at recording time, rather than live
  * params/pos references. All params/pos mutations stay within the StyleBuilder phase before recording
  * (codex design §1.1, independently cross-checked), so output behavior is unchanged. The log does not retain
@@ -35,7 +35,7 @@ import net.zamasoft.foliojet.layout.segment.TextSpill;
  * </p>
  *
  * <p>
- * <b>Text payload spill (E-6 increment 3b-2, 2026-07-24)</b>: The char[] contents of {@link Chars}
+ * <b>Text payload spill (2026-07-24)</b>: The char[] contents of {@link Chars}
  * are spilled to {@link TextSpill} (a temporary file) starting with new appends that exceed the configured
  * inline retention budget ({@code processing.text-spill
  * -budget}). The decision is deterministic, based only on the configured value and cumulative inline bytes,
@@ -109,39 +109,37 @@ public final class LayoutSource implements AutoCloseable {
 		TABLE_COLUMN,
 		/**
 		 * Absolutely positioned block (AbsoluteBlockBox). Promoted from Opaque recording to recipe recording
-		 * in E-6 increment 4e (2026-07-24). Appended to preserve existing ordinals
+		 * (2026-07-24). Appended to preserve existing ordinals
 		 * (keep the order aligned with {@code segment.BoxKind} ).
 		 */
 		ABSOLUTE,
 		/**
-		 * Grid container (GridBox; Grid G0c, 2026-07-31;
-		 * consult-codex-2026-07-31-grid.txt §3.7). Appended to preserve existing ordinals.
+		 * Grid container (GridBox; 2026-07-31). Appended to preserve existing ordinals.
 		 */
 		GRID,
 		/**
-		 * Table caption (FlowBlockBox + TableCaptionPos; caption recipes C1, 2026-08-01;
-		 * consult-codex-2026-08-01-caption-recipe.txt).
+		 * Table caption (FlowBlockBox + TableCaptionPos; caption recipes, 2026-08-01).
 		 * A context-dependent kind: replay requires a preceding TABLE Start established in the same range,
-		 * so it cannot be the range root (C1 excludes it from replay with the blanket containsCaption gate;
-		 * C2 is scheduled to replace this with context-complete validation).
+		 * so it cannot be the range root (the first step excluded it from replay with the blanket containsCaption
+		 * gate; a later step was to replace this with context-complete validation).
 		 */
 		CAPTION,
 		/**
-		 * Flex container (FlexBox; Flex F0c, 2026-08-02; consult-codex-2026-08-02-flexbox.txt).
+		 * Flex container (FlexBox; 2026-08-02).
 		 * Appended to preserve existing ordinals.
 		 */
 		FLEX;
 	}
 
 	/**
-	 * The start of a box (E-6 increment 3b-4, 2026-07-24: replaced retention of live params/pos references
+	 * The start of a box (2026-07-24: replaced retention of live params/pos references
 	 * with retention of a recipe frozen at recording time). {@link BoxRecipe#freeze} freezes it during
 	 * recording
 	 * ({@code StyleBuilder.startBox}), and replay materializes a fresh box through
 	 * {@code BoxRecipeBoxFactory.create(BoxRecipe)} . Live params/pos (including the {@code CSSElement} graph)
 	 * do not remain in the log. freeze is a total function covering all 14 kinds for which
-	 * {@code StyleBuilder.boxKind} returns non-null (ABSOLUTE added in E-6 increment 4e, TABLE in the table
-	 * set);
+	 * {@code StyleBuilder.boxKind} returns non-null (including the later additions ABSOLUTE and
+	 * TABLE);
 	 * unlike {@code ReplacedRecipe.freeze} , it has no failure variant. Generated content, marker numbers, etc.
 	 * follow as already resolved events, so replay does not repeat style side effects.
 	 */
@@ -149,11 +147,11 @@ public final class LayoutSource implements AutoCloseable {
 	}
 
 	/**
-	 * A replaced element (E-6 increment 3b-3, 2026-07-24: replaced live box retention with recipe retention).
+	 * A replaced element (2026-07-24: replaced live box retention with recipe retention).
 	 * {@code ReplacedRecipe.freeze} freezes it during recording ({@code StyleBuilder.addReplacedBox});
 	 * replay materializes a fresh box through {@code BoxRecipeBoxFactory.createReplaced} ,
 	 * so no live box references remain in the log.
-	 * E-6 increment 3b-6: Boxes referencing {@code ReplacedBoxImage} implementations (BarcodeImage, etc.)
+	 * Boxes referencing {@code ReplacedBoxImage} implementations (BarcodeImage, etc.)
 	 * also became freezable using independent copies from {@code duplicate()} , and the transitional variant
 	 * that retained a live box ({@code ReplacedLive}) was removed. Unknown subclasses that cannot be frozen
 	 * (none among the four existing implementations) are recorded fail-closed as an
@@ -166,7 +164,7 @@ public final class LayoutSource implements AutoCloseable {
 	 * Text. charOffset is the source character offset (-1 for generated content).
 	 * fixed preserves the doc protocol's fixed-text flag unchanged.
 	 * payload is an inline char[] or a reference to a spilled record
-	 * (E-6 increment 3b-2; {@link TextPayload} ).
+	 * ({@link TextPayload} ).
 	 */
 	public record Chars(int charOffset, TextPayload payload, boolean fixed) implements Event {
 		/** Convenience construction with an inline payload (for tests and small callers). */
@@ -176,7 +174,7 @@ public final class LayoutSource implements AutoCloseable {
 	}
 
 	/**
-	 * {@code leader()} (css-content-3, consult-codex-2026-07-31-leader.txt L1).
+	 * {@code leader()} (css-content-3).
 	 * The payload contains only the normalized pattern string. {@code StyledTextUnitizer.leader} performs
 	 * shaping and width allocation on each replay, so replays share no mutable state
 	 * (a new LeaderQuad is created for each run).
@@ -185,7 +183,7 @@ public final class LayoutSource implements AutoCloseable {
 	}
 
 	/**
-	 * The text contents of {@link Chars} (E-6 increment 3b-2). Even Spilled retains the UTF-16 length
+	 * The text contents of {@link Chars}. Even Spilled retains the UTF-16 length
 	 * ({@link #utf16Length()}) as heap metadata, allowing range calculations without decoding
 	 * (a guarantee of unchanged behavior).
 	 */
@@ -255,7 +253,7 @@ public final class LayoutSource implements AutoCloseable {
 	 * (start/end symmetry in {@code compact} /{@code endOf}).
 	 *
 	 * <p>
-	 * <b>Not slated for removal (clarified in E-6 increment 3b-6)</b>: Unlike the live variant
+	 * <b>Not slated for removal</b>: Unlike the live variant
 	 * ({@code ReplacedLive}), Opaque is permanently required as the fail-closed foundation of replay
 	 * eligibility
 	 * ({@code containsOpaque}). Honestly marking what cannot be converted and falling back for the entire range
@@ -297,7 +295,7 @@ public final class LayoutSource implements AutoCloseable {
 	private long nextId = 0;
 
 	/**
-	 * The default inline retention budget for text payloads, in bytes (E-6 increment 3b-2).
+	 * The default inline retention budget for text payloads, in bytes.
 	 * Equals the default of {@code UAProps.PROCESSING_TEXT_SPILL_BUDGET} .
 	 * It is well above corpus measurements (most documents have a SOURCE_EVENT_HIGH_WATER of a few thousand
 	 * events), so normal documents do not spill.
@@ -319,9 +317,9 @@ public final class LayoutSource implements AutoCloseable {
 	private TextSpill textSpill = null;
 
 	/**
-	 * E-6 increment 2 (2026-07-24): Shadow observation hook for appended events
+	 * Shadow observation hook for appended events (2026-07-24)
 	 * (test only, set through LayoutSourceTestHooks). Always null in production; when null, behavior is
-	 * identical to that before the increment. Volatile because some configurations run layout on another
+	 * identical to that without the hook. Volatile because some configurations run layout on another
 	 * thread (large stack).
 	 */
 	static volatile java.util.function.Consumer<Event> appendObserver;
@@ -351,7 +349,7 @@ public final class LayoutSource implements AutoCloseable {
 
 	/**
 	 * Creates an instance with the specified inline text payload retention budget, in bytes
-	 * (E-6 increment 3b-2; in production, StyleBuilder passes {@code processing.text-spill-budget} ).
+	 * (in production, StyleBuilder passes {@code processing.text-spill-budget} ).
 	 */
 	public LayoutSource(final long textSpillBudgetBytes) {
 		this.textSpillBudgetBytes = textSpillBudgetBytes;
@@ -364,15 +362,15 @@ public final class LayoutSource implements AutoCloseable {
 		final long id = this.nextId++;
 		this.entries.add(new Entry(id, event));
 		this.indexEvent(id, event); // RangeSummary(2026-08-01)
-		// E-6 increment 3b-2: Inline text payload budget accounting (symmetric for append/compact)
+		// Inline text payload budget accounting (symmetric for append/compact)
 		if (event instanceof Chars chars && chars.payload() instanceof TextPayload.Inline inline) {
 			this.liveInlineTextBytes += (long) inline.utf16Length() * 2;
 			ContinuationStats.recordLiveTextPayloadBytes(this.liveInlineTextBytes);
 		}
-		// E-6 increment 1 (2026-07-24): Observe retention high-water marks only (behavior unchanged)
+		// Observe retention high-water marks only (2026-07-24; behavior unchanged)
 		ContinuationStats.recordSourceEventRetention(this.entries.size());
 		this.reportRetention();
-		// E-6 increment 2 (2026-07-24): Shadow observation only (behavior unchanged)
+		// Shadow observation only (2026-07-24; behavior unchanged)
 		final java.util.function.Consumer<Event> observer = appendObserver;
 		if (observer != null) {
 			observer.accept(event);
@@ -381,7 +379,7 @@ public final class LayoutSource implements AutoCloseable {
 	}
 
 	/**
-	 * Appends a text event and returns its EventId (E-6 increment 3b-2).
+	 * Appends a text event and returns its EventId.
 	 * If inline retention ({@code liveInlineTextBytes}) plus this append fits the budget, retains an array copy
 	 * inline; appends exceeding the budget go to {@link TextSpill} . The rule is to spill new Chars after the
 	 * budget is exceeded, avoiding the complexity of retroactively spilling old sealed inline chunks.
@@ -418,7 +416,7 @@ public final class LayoutSource implements AutoCloseable {
 	}
 
 	/**
-	 * Closes the text payload spill store and deletes the temporary file (idempotent; E-6 increment 3b-2).
+	 * Closes the text payload spill store and deletes the temporary file (idempotent).
 	 * Always called at the end of the LayoutSource lifetime through the conversion termination path
 	 * (StyleBuilder.finish, and the formatter's finally → CSSProcessor.dispose, also reached on exceptions).
 	 * No new replay is possible after close. Only when previously acquired text ReplaySlices remain does
@@ -717,7 +715,7 @@ public final class LayoutSource implements AutoCloseable {
 	 * (callers need not combine the watermark and leases).
 	 *
 	 * <p>
-	 * <b>Consistency with spilled records (E-6 increment 3b-2)</b>:
+	 * <b>Consistency with spilled records</b>:
 	 * A {@link TextPayload.Spilled} record removed from entries remains in {@link TextSpill}
 	 * (the initial version does not reclaim disk space partway through; codex decision).
 	 * Only the heap reference to recordId disappears; this is not a leak, since
@@ -944,19 +942,19 @@ public final class LayoutSource implements AutoCloseable {
 
 	/**
 	 * Returns true if [fromId, toId] contains a table caption ({@link BoxKind#CAPTION}) Start
-	 * (caption recipes C1, 2026-08-01; consult-codex-2026-08-01-caption-recipe.txt).
+	 * (caption recipes, 2026-08-01).
 	 *
 	 * <p>
-	 * Captions are context-dependent kinds (replay requires an enclosing TableBuilder), so C1 rejects the same
+	 * Captions are context-dependent kinds (replay requires an enclosing TableBuilder), so this rejects the same
 	 * ranges using the same conditions as the former Opaque recording (routing unchanged).
-	 * C2 replaces this with context-complete validation (establishing the matching TABLE Start within the
-	 * range).
+	 * A later step replaces this with context-complete validation (establishing the matching TABLE Start within
+	 * the range).
 	 * </p>
 	 *
 	 * <p>
 	 * <b>The replay paths called at page-break frequency ({@code stampRanges}, {@code canReplayChildren}) reject every
 	 * range with a caption by this answer alone</b> (it routes them to box-restyle). Making it a selective gate was
-	 * tried in C4 and reverted (measured 2026-08-01): a multi-page table with captions (0217, repeated thead/tfoot,
+	 * tried and reverted (measured 2026-08-01): a multi-page table with captions (0217, repeated thead/tfoot,
 	 * 100px pages) replayed the entire table at every page break and died of Java heap space (tableReplays 37→3891).
 	 * Enabling a path invoked at page-break frequency differs from enabling a bind path that guarantees one-time
 	 * replay: only the TwoPass seal side, which binds once, uses a selective gate ({@link #captionSealGate}).
@@ -994,7 +992,7 @@ public final class LayoutSource implements AutoCloseable {
 
 	/**
 	 * Returns whether [fromId, toId] is self-contained for context-dependent kinds
-	 * (caption recipes C2, 2026-08-01; consult-codex-2026-08-01-caption-recipe.txt Q1).
+	 * (caption recipes, 2026-08-01).
 	 * This is stronger than merely checking that the root is not CAPTION, and requires all of the following:
 	 *
 	 * <ul>
@@ -1154,7 +1152,7 @@ public final class LayoutSource implements AutoCloseable {
 	 * 376/414.5/276/216 to 500 pt (= page width) in every case
 	 * (because percentage-sized table cells resolve against 1e6 on the infinite-width page).
 	 * This gate is analogous to the separation introduced for absolute positioning by
-	 * {@link #containsAbsolute} in E-6 increment 4e.
+	 * {@link #containsAbsolute}.
 	 * The table replay consumer (T-c) enables only direct replay in {@code restyleItem case TABLE} ;
 	 * these indirect consumers reject ranges containing tables until explicitly enabled in stages.
 	 * </p>
@@ -1171,10 +1169,10 @@ public final class LayoutSource implements AutoCloseable {
 
 	/**
 	 * Returns true if [fromId, toId] contains an absolutely positioned block Start
-	 * (E-6 increment 4e, 2026-07-24).
+	 * (2026-07-24).
 	 *
 	 * <p>
-	 * Before increment 4e, absolute positioning was recorded as {@link Opaque} , so
+	 * Previously, absolute positioning was recorded as {@link Opaque} , so
 	 * {@link #containsOpaque} implicitly made all replay paths fall back.
 	 * After switching to recipe recording (eligibility applies to sealing <b>the absolute builder's own
 	 * body</b>), replay of ranges <b>containing</b> absolute positioning still falls back.
@@ -1237,7 +1235,7 @@ public final class LayoutSource implements AutoCloseable {
 	}
 
 	/**
-	 * A streaming view of the event range read by a single replay (E-6 increment 3a, 2026-07-24:
+	 * A streaming view of the event range read by a single replay (2026-07-24:
 	 * changed from owning a full List copy to a reference view of the store (main contents),
 	 * range [fromId, toId], and retention lease).
 	 *
@@ -1434,7 +1432,7 @@ public final class LayoutSource implements AutoCloseable {
 
 	/**
 	 * Acquires a validated streaming view of [fromId, toId] with a lease
-	 * (replaced the immutable snapshot (full copy) in E-6 increment 3a).
+	 * (replaced the former immutable snapshot, which was a full copy).
 	 * Returns null if an endpoint has been discarded, the range contains a discarded gap, or it does not reach
 	 * toId (fallback or failure according to the caller's contract).
 	 */

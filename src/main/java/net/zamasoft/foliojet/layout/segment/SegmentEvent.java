@@ -78,8 +78,8 @@ public sealed interface SegmentEvent {
 	}
 
 	/**
-	 * {@code leader()} (css-content-3, leader() L1:
-	 * consult-codex-2026-07-31-leader.txt; maps 1:1 to the former {@code LayoutSource.Leader}).
+	 * {@code leader()} (css-content-3;
+	 * maps 1:1 to the former {@code LayoutSource.Leader}).
 	 * The payload contains only the normalized pattern string; shaping and width allocation run on each execution.
 	 */
 	record Leader(String pattern) implements SegmentEvent {

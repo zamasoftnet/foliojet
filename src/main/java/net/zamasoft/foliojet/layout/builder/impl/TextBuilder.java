@@ -1475,8 +1475,7 @@ public class TextBuilder {
 	}
 
 	/**
-	 * Distributes remaining width among leaders in the selected line range (leader() L1;
-	 * consult-codex-2026-07-31-leader.txt Q2).
+	 * Distributes remaining width among leaders in the selected line range ({@code leader()}).
 	 *
 	 * <p>
 	 * Always reset all leaders to minimum width before distribution (so previous allocations do not leak when TwoPass

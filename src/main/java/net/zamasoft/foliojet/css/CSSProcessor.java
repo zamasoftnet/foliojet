@@ -260,7 +260,7 @@ public class CSSProcessor implements XMLHandler {
 	}
 
 	/**
-	 * Cleanup at the end of conversion (E-6 increment 3b-2). Closes the layout source spill
+	 * Cleanup at the end of conversion. Closes the layout source spill
 	 * store (temporary file). Called from the formatter's finally block
 	 * (via TranscoderHandler.dispose), on both success and failure. Idempotent.
 	 */

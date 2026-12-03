@@ -17,13 +17,13 @@ public abstract class Params {
 
 	/**
 	 * The corresponding source element. Live construction uses {@code CSSElement}; source replay (BoxRecipe
-	 * materialize) uses {@code StructureToken} (E-6 increment 3b-4; see the {@link StructureElement} Javadoc for
+	 * materialize) uses {@code StructureToken} (see the {@link StructureElement} Javadoc for
 	 * the contract required by readers).
 	 */
 	public StructureElement element = null;
 
 	/**
-	 * The logical identifier of a footnote (footnote F4, 2026-07-31; consult-codex-2026-07-31-footnote-f4.txt).
+	 * The logical identifier of a footnote (2026-07-31).
 	 * This engine-owned, monotonically increasing sequence number is not exposed to CSS. The body box of the
 	 * footnote source element and the inline box of the {@code ::footnote-call} pseudo-element share the same ID.
 	 * At page finalization, a set membership check determines whether the call remains on this page. This is

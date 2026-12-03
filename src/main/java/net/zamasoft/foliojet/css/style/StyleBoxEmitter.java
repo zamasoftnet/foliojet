@@ -192,9 +192,8 @@ public final class StyleBoxEmitter {
 				params.writingModeVariant = writingModeVariant;
 			}
 			this.pageSequence.setProgression(progression);
-			// Named pages N1b: apply root (html)'s page used value to all pages
-			// (mid-document transitions and names under body are N2:
-			// consult-codex-2026-07-31-named-pages.txt)
+			// Named pages: apply root (html)'s page used value to all pages
+			// (mid-document transitions and names under body are handled during layout)
 			if (this.context.getHtmlRootBlock() != null && this.context.getHtmlRootBlock()
 					.getPos() instanceof net.zamasoft.foliojet.layout.box.params.AbstractBlockLevelPos blockLevel) {
 				this.pageSequence.setPageName(blockLevel.pageName);
@@ -733,7 +732,7 @@ public final class StyleBoxEmitter {
 			break;
 
 		case DisplayValue.FLEX: {
-			// Flex F0b (consult-codex-2026-08-02-flexbox.txt): FlexBox only in normal flow
+			// Flex: FlexBox only in normal flow
 			// contexts (PageAtomicBox=always unbreakable). Floated/absolute/fixed Flex containers
 			// are outside the initial subset and fall back to ordinary blocks
 			// (no content loss). Content uses single-column flow until F1.
@@ -783,7 +782,7 @@ public final class StyleBoxEmitter {
 			break;
 
 		case DisplayValue.GRID: {
-			// Grid G0 (consult-codex-2026-07-31-grid.txt §1.1): GridBox only in normal flow
+			// Grid: GridBox only in normal flow
 			// contexts (PageAtomicBox=always unbreakable). Floated/absolute/fixed Grid containers
 			// are outside the initial subset and fall back to ordinary blocks
 			// (no content loss).

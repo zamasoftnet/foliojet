@@ -2,7 +2,7 @@ package net.zamasoft.foliojet.layout.box.params;
 
 /**
  * Flex content distribution (justify-content/align-content)
- * (Flex F3a, 2026-08-02; consult-codex-2026-08-02-flexbox.txt Q2).
+ * (2026-08-02).
  * A separate type from {@link BoxAlignment} (self alignment): space-* values do not mix with
  * Grid stretch resolution ({@code BoxAlignment.resolve}). flex-start/flex-end map to START/END
  * until reverse is introduced in F5b (mapping in BoxStyleMapper).

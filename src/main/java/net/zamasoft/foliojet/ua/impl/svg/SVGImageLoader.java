@@ -99,7 +99,7 @@ public class SVGImageLoader implements ImageLoader {
 
 	/**
 	 * Converts an inline SVG document URI (= the HTML document's base URI) for Batik
-	 * (2026-10-04, item ④ of TECH-20261003-004).
+	 * (2026-10-04).
 	 * <p>
 	 * The base may be <b>relative</b>: when REST multipart sends the body as a file,
 	 * its file name (main.xhtml) becomes the document URI unchanged. Batik created
@@ -114,7 +114,7 @@ public class SVGImageLoader implements ImageLoader {
 		}
 		final String path = uri.isOpaque() ? null : uri.getRawPath();
 		if (path != null && !path.isEmpty() && !path.startsWith("/")) {
-			// **Retain the relative base path under the synthetic URI** (2026-10-04, item ⑲ of TECH-20261003-004).
+			// **Retain the relative base path under the synthetic URI** (2026-10-04).
 			// EPUB item document URIs are relative paths within the archive (EPUB/text/book.xhtml).
 			// An inner <image xlink:href="../images/x.jpg"> resolves under the synthetic URI and
 			// converts back to relative on fetching (toSourceURI), matching the relative URI used by HTML <img>.

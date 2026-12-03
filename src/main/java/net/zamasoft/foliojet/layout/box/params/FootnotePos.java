@@ -1,8 +1,7 @@
 package net.zamasoft.foliojet.layout.box.params;
 
 /**
- * Positioning for {@code float: footnote} (footnote F2, 2026-07-31;
- * design in consult-codex-2026-07-31-footnote.txt §3).
+ * Positioning for {@code float: footnote} (2026-07-31).
  *
  * <p>
  * Extends {@link FloatPos} and flows through as {@code PosType.FLOAT}, reusing

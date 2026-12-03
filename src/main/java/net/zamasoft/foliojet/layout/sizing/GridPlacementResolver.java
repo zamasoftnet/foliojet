@@ -10,8 +10,7 @@ import net.zamasoft.foliojet.css.value.GridLineValue;
 import net.zamasoft.foliojet.layout.box.params.GridItemSpec;
 
 /**
- * Resolves Grid item placement (Grid G4a, 2026-07-31:
- * consult-codex-2026-07-31-grid-g4.txt Q2/Q3). A pure calculation independent of boxes.
+ * Resolves Grid item placement (2026-07-31). A pure calculation independent of boxes.
  * Resolves a mix of explicit line numbers (positive/negative), spans, and auto using a subset of
  * CSS Grid §8.3.1 (conflict normalization) and §8.5 (auto-placement).
  *

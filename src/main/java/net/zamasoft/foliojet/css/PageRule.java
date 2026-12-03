@@ -5,8 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * A structured {@code @page} rule (named pages N1a, 2026-07-31;
- * consult-codex-2026-07-31-named-pages.txt Q1). One entry in the ordered
+ * A structured {@code @page} rule (named pages, 2026-07-31). One entry in the ordered
  * rule sequence that replaces the previous four buckets (unnamed/first/left/right).
  * Specificity is CSS Page 3's (f,g,h)=(page name, :first/:blank/:nth(), :left/:right/:single).
  *
@@ -26,7 +25,7 @@ public final class PageRule {
 	/**
 	 * A page with no content created by a forced page break ({@code :blank}, css-page-3).
 	 * Determined at page rendering time, after content is final, so it affects
-	 * only margin boxes (2026-10-04, item ⑤ of TECH-20261003-004).
+	 * only margin boxes (2026-10-04).
 	 */
 	public static final byte PSEUDO_BLANK = 16;
 

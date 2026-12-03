@@ -34,8 +34,8 @@ public final class FootnoteArea {
 	}
 
 	/**
-	 * The separator between body text and footnotes (2026-10-04, {@code border-top} on {@code @footnote};
-	 * item ⑤ of TECH-20261003-004). If unspecified, this is {@code null} and the UA draws its default
+	 * The separator between body text and footnotes (2026-10-04, {@code border-top} on {@code @footnote}).
+	 * If unspecified, this is {@code null} and the UA draws its default
 	 * line (0.5 pt, black, 1/3 of the type area's inline dimension). If specified, the line spans the
 	 * area's full width with the specified thickness and color. A thickness of 0 (none, etc.) draws no line.
 	 */
@@ -68,7 +68,7 @@ public final class FootnoteArea {
 	public final Separator separator;
 
 	/**
-	 * {@code margin-top} and {@code padding-top} in pt (2026-10-15, TECH-20261015-006 ④). Null means unspecified.
+	 * {@code margin-top} and {@code padding-top} in pt (2026-10-15). Null means unspecified.
 	 * The area is a box whose border-top is the separator: the margin lies between body text and the line, the
 	 * padding between the line and the notes.
 	 */
@@ -144,7 +144,7 @@ public final class FootnoteArea {
 	 * The gap between body text and notes in pt: margin + separator thickness + padding, an unspecified side counting
 	 * as 0 (their initial value). Without {@code margin-top}/{@code padding-top} both sides share what the line leaves of
 	 * the UA's {@link #DEFAULT_GAP}, so the line sits at its center; a line thicker than the gap takes its own thickness
-	 * (2026-10-15, TECH-20261015-007 ⑤: a 4.5mm border-top ran over the first note line).
+	 * (2026-10-15: a 4.5mm border-top ran over the first note line).
 	 */
 	public double gap() {
 		return this.marginTopOrDefault() + this.separatorThickness() + this.paddingTopOrDefault();

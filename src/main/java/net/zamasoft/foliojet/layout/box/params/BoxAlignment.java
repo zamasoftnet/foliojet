@@ -1,8 +1,7 @@
 package net.zamasoft.foliojet.layout.box.params;
 
 /**
- * CSS Box Alignment values (Grid G5a, 2026-07-31;
- * consult-codex-2026-07-31-grid-g5.txt Q2). Subset for Grid item/content alignment:
+ * CSS Box Alignment values (2026-07-31). Subset for Grid item/content alignment:
  * {@code AUTO} is only for self properties (refers to the container value); {@code NORMAL} is the
  * layout-mode default (resolves to {@code STRETCH} for Grid in G5). baseline, space-*, and safe/unsafe
  * are outside this subset (invalid declarations). Separate from the existing {@link Align}

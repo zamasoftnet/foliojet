@@ -347,7 +347,7 @@ public class PageBox extends AbstractBlockBox {
 	 * currently open, deduplicated by their logical identity (elementKey).
 	 *
 	 * <p>
-	 * E-6 increment 4b (2026-07-24): In TwoPass range binding, live ancestor boxes
+	 * Since 2026-07-24: In TwoPass range binding, live ancestor boxes
 	 * (holding {@code CSSElement}) and replayed descendant boxes (holding {@code StructureToken})
 	 * may refer to the same logical element: for example, a {@code <li>}'s principal box (live)
 	 * and marker box (range replay). Previously, they were identified by sharing the same

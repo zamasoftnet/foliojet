@@ -13,8 +13,7 @@ import net.zamasoft.foliojet.css.value.Value;
 import net.zamasoft.foliojet.ua.UserAgent;
 
 /**
- * Box Alignment properties (Grid G5a, 2026-07-31:
- * consult-codex-2026-07-31-grid-g5.txt Q1). Subset:
+ * Box Alignment properties (2026-07-31). Subset:
  * <ul>
  * <li>justify-items / align-items: normal | start | center | end | stretch (default normal)</li>
  * <li>justify-self / align-self: auto + the above (default auto)</li>

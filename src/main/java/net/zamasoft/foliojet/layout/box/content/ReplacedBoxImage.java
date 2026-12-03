@@ -11,16 +11,15 @@ import net.zamasoft.pdfg2d.gc.image.Image;
  * Unlike ordinary immutable, reentrant images (loaded from URLs, etc.), the freezing path
  * ({@code ReplacedParamsTemplate.freeze}) freezes an independent {@link #duplicate} at recording
  * time and supplies a further copy on each materialization. This prevents shared state between
- * live layout and replay, and between replays (E-6 increment 3b-6).
+ * live layout and replay, and between replays.
  */
 public interface ReplacedBoxImage {
 	public void setReplacedBox(AbstractReplacedBox box, double width, double height);
 
 	/**
-	 * Returns an independent copy (introduced in E-6 increment 3b-3; made a standard part of
-	 * the freeze path in 3b-6, 2026-07-24). Source replay creates fresh boxes without touching
-	 * the live box tree, but sharing image instances lets a replay box take over the
-	 * {@link #setReplacedBox} back-reference, potentially corrupting live drawing state.
+	 * Returns an independent copy (a standard part of the freeze path since 2026-07-24). Source replay
+	 * creates fresh boxes without touching the live box tree, but sharing image instances lets a replay
+	 * box take over the {@link #setReplacedBox} back-reference, potentially corrupting live drawing state.
 	 * Copies may share drawing content (the immutable part), but state received through
 	 * {@link #setReplacedBox} must be independent for each copy.
 	 * <b>The copy itself must also implement {@link ReplacedBoxImage} (and {@link Image})</b>,

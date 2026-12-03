@@ -38,8 +38,7 @@ public enum CSSFloatValue implements Value {
 	public static final byte END = 4;
 
 	/**
-	 * Footnote float (GCPM/Prince family) (F0, 2026-07-31;
-	 * design: consult-codex-2026-07-31-footnote.txt). Drawn in normal flow
+	 * Footnote float (GCPM/Prince family) (2026-07-31). Drawn in normal flow
 	 * until layout is wired in F3.
 	 */
 	public static final byte FOOTNOTE = 5;

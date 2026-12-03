@@ -23,8 +23,7 @@ import net.zamasoft.foliojet.css.value.PercentageValue;
 
 /**
  * {@code grid-template-columns}/{@code grid-template-rows} and
- * {@code grid-auto-columns}/{@code grid-auto-rows} (Grid G0,
- * consult-codex-2026-07-31-grid.txt §2).
+ * {@code grid-auto-columns}/{@code grid-auto-rows}.
  * {@code none | <track-size>+}: track-size is a fixed length, {@code auto}, or
  * {@code <number>fr}. Expands {@code repeat(<positive integer>, <track-size>+)} during parsing
  * (limit of 4096 expanded tracks for resource protection; exceeding it invalidates the declaration).

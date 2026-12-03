@@ -7,8 +7,7 @@ import net.zamasoft.foliojet.layout.fragment.ReplayIntent;
 import net.zamasoft.foliojet.layout.sizing.IntrinsicSizes;
 
 /**
- * Retained content for one Grid item (Grid G3a, 2026-07-31:
- * consult-codex-2026-07-31-grid-g3.txt Q1). Owns the body (TwoPass recording),
+ * Retained content for one Grid item (2026-07-31). Owns the body (TwoPass recording),
  * the intrinsic size snapshot at close, and the final item box.
  * At close, seals the authored range for element items or the child range for anonymous items,
  * and holds a lease until bind at the end of the Grid. Ineligibility fails the conversion.

@@ -4,14 +4,14 @@ import org.xml.sax.Attributes;
 
 /**
  * The read contract for source elements retained by layout results
- * ({@code Params.element}; added on 2026-07-24, E-6 increment 3b-4).
+ * ({@code Params.element}; added on 2026-07-24).
  *
  * <p>
  * {@link CSSElement} implements this contract during live construction,
  * and {@code StructureToken} (layout.segment) implements it during source replay
  * (BoxRecipe materialize). Style application (selector matching) finishes before recording,
  * so consumers after layout need only the following four items
- * (audit of all consumers on 2026-07-24, E-6 increment 3b-4):
+ * (audit of all consumers on 2026-07-24):
  * </p>
  *
  * <ul>
@@ -32,7 +32,7 @@ import org.xml.sax.Attributes;
  * element must be identifiable as referring to the same element (prevents opening
  * Tagged PDF structure tags twice; {@code PageBox.beginStruct}). Actual elements
  * ({@code elementKey >= 0}) are identified by {@code elementKey} (sequence number in document order).
- * E-6 increment 4b (2026-07-24) introduced cases where a live ancestor ({@code CSSElement})
+ * Since 2026-07-24 there are cases where a live ancestor ({@code CSSElement})
  * and a descendant replayed from a range ({@code StructureToken}) refer to the same logical element
  * (e.g., the principal box and marker box of {@code <li>}), so reference identity
  * could no longer express sharing across replay boundaries.

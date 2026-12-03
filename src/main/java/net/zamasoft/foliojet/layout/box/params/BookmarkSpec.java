@@ -2,7 +2,7 @@ package net.zamasoft.foliojet.layout.box.params;
 
 /**
  * Computed values of CSS {@code bookmark-level} and {@code bookmark-label} (css-gcpm-3)
- * (2026-10-04, TECH-20261003-004 ⑤). If both retain their defaults, they are not attached to the box
+ * (2026-10-04). If both retain their defaults, they are not attached to the box
  * ({@code Params.bookmark == null}); bookmarks (PDF outline) are created from h1–h6 levels and
  * heading text as before.
  *

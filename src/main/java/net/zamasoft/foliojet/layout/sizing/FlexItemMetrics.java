@@ -1,8 +1,7 @@
 package net.zamasoft.foliojet.layout.sizing;
 
 /**
- * Main-axis measurements of a Flex item (Flex F1b, 2026-08-02:
- * consult-codex-2026-08-02-flexbox.txt Q3). A numerical snapshot of one item, used as input
+ * Main-axis measurements of a Flex item (2026-08-02). A numerical snapshot of one item, used as input
  * to §9.7 flexible-length resolution (FlexLengthResolver) and line breaking (FlexLineBreaker).
  * All values are inner content-box sizes in pt; {@link FlexItemMetricsResolver}
  * has already normalized box-sizing.

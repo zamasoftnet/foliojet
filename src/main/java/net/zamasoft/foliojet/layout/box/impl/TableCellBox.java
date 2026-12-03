@@ -160,7 +160,7 @@ public class TableCellBox extends AbstractContainerBox {
 	}
 
 	/**
-	 * Creates a scratch replica of this cell (E-6 increment 5b-1, 2026-07-24; now read only by the scratch-replay
+	 * Creates a scratch replica of this cell (2026-07-24; now read only by the scratch-replay
 	 * tests, which replay a cell range into it before the real bind). Returns a fresh cell with the same
 	 * initial layout state as this cell after prepareLayout and column-width application
 	 * (setWidth/setHeight): frame, min/max page-direction size, collapsed-border flag, and inner sizes
@@ -190,7 +190,7 @@ public class TableCellBox extends AbstractContainerBox {
 
 	/**
 	 * Checks whether {@link #newMeasureReplica()} can create a replica (i.e., this is not a multi-column
-	 * cell) without creating one (E-6 increment 5b-2, 2026-07-24).
+	 * cell) without creating one (2026-07-24).
 	 */
 	public final boolean canMeasureReplica() {
 		return this.container instanceof net.zamasoft.foliojet.layout.box.content.FlowContainer;

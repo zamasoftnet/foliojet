@@ -37,32 +37,32 @@ import net.zamasoft.foliojet.css.selector.Condition;
  * @author MIYABE Tatsuhiko
  */
 public final class SelectorFacts {
-	// ---- E-6 increment 1 (2026-07-24): retention high-water counters ----
-	// Measurement basis for spill thresholds and target selection in spillable tape infrastructure (codex design §1.3:
-	// SelectorFacts is not converted to tape in E-6; first measure entry counts on real corpora).
+	// ---- Retention high-water counters (2026-07-24) ----
+	// Measurement basis for spill thresholds and target selection in spillable tape infrastructure (SelectorFacts
+	// is not converted to tape yet; first measure entry counts on real corpora).
 	// Only updates the maximum entry count of each Map/Set; does not affect behavior.
 
-	/** High-water mark of {@code lastChild} entry count (E-6 increment 1; behavior unchanged). */
+	/** High-water mark of {@code lastChild} entry count (behavior unchanged). */
 	public static final AtomicLong LAST_CHILD_HIGH_WATER = new AtomicLong();
 
-	/** High-water mark of {@code lastOfType} entry count (E-6 increment 1; behavior unchanged). */
+	/** High-water mark of {@code lastOfType} entry count (behavior unchanged). */
 	public static final AtomicLong LAST_OF_TYPE_HIGH_WATER = new AtomicLong();
 
-	/** High-water mark of {@code empty} entry count (E-6 increment 1; behavior unchanged). */
+	/** High-water mark of {@code empty} entry count (behavior unchanged). */
 	public static final AtomicLong EMPTY_HIGH_WATER = new AtomicLong();
 
-	/** High-water mark of {@code positionFromEnd} entry count (E-6 increment 1; behavior unchanged). */
+	/** High-water mark of {@code positionFromEnd} entry count (behavior unchanged). */
 	public static final AtomicLong POSITION_FROM_END_HIGH_WATER = new AtomicLong();
 
-	/** High-water mark of {@code typePositionFromEnd} entry count (E-6 increment 1; behavior unchanged). */
+	/** High-water mark of {@code typePositionFromEnd} entry count (behavior unchanged). */
 	public static final AtomicLong TYPE_POSITION_FROM_END_HIGH_WATER = new AtomicLong();
 
-	/** High-water mark of {@code hasMatches} key (element) count (E-6 increment 1; behavior unchanged). */
+	/** High-water mark of {@code hasMatches} key (element) count (behavior unchanged). */
 	public static final AtomicLong HAS_MATCH_ELEMENT_HIGH_WATER = new AtomicLong();
 
 	/**
 	 * High-water mark of total (element, condition) pairs in {@code hasMatches}
-	 * (E-6 increment 1; behavior unchanged). Measures the worst case O(N×H).
+	 * (behavior unchanged). Measures the worst case O(N×H).
 	 */
 	public static final AtomicLong HAS_MATCH_PAIR_HIGH_WATER = new AtomicLong();
 

@@ -23,20 +23,19 @@ public enum BoxKind {
 	 * (2026-07-30, revision of the G-1 decision).
 	 */
 	TABLE, TABLE_ROW_GROUP, TABLE_ROW, TABLE_CELL, TABLE_COLUMN_GROUP, TABLE_COLUMN,
-	/** Absolutely positioned block (AbsoluteBlockBox). Added in E-6 increment 4e (2026-07-24). */
+	/** Absolutely positioned block (AbsoluteBlockBox). Added 2026-07-24. */
 	ABSOLUTE,
 	/** Grid container (Grid G0c; keep the order aligned with LayoutSource.BoxKind). */
 	GRID,
 	/**
-	 * Table caption (caption recipes C1, 2026-08-01;
-	 * consult-codex-2026-08-01-caption-recipe.txt).
+	 * Table caption (caption recipes, 2026-08-01).
 	 * A context-dependent kind: requires the corresponding TABLE Start established within the same range
-	 * and cannot be the range root (C2's context-complete gate is authoritative).
+	 * and cannot be the range root (the context-complete gate is authoritative).
 	 * Appended to preserve existing ordinals.
 	 */
 	CAPTION,
 	/**
-	 * Flex container (Flex F0c, 2026-08-02; consult-codex-2026-08-02-flexbox.txt).
+	 * Flex container (2026-08-02).
 	 * Keep the order aligned with LayoutSource.BoxKind. Appended to preserve existing ordinals.
 	 */
 	FLEX;

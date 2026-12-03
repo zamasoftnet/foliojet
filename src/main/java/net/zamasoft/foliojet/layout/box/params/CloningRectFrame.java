@@ -1,7 +1,7 @@
 package net.zamasoft.foliojet.layout.box.params;
 
 /**
- * The frame of a box with {@code box-decoration-break: clone} (2026-11-15, publishing report TECH-20261115-001).
+ * The frame of a box with {@code box-decoration-break: clone} (2026-11-15, reported in a book layout).
  *
  * <p>
  * A simplified clone: a fragment paints the box's whole border, the sides a break cut away inside the fragment's own

@@ -140,7 +140,7 @@ class DirectSVGGC implements GC {
 	 * ({@code BridgeGraphics2D}, MathML, inline SVG) reapplies transformations relative to the latest begin,
 	 * so the offset to the position on the page was lost. The second and subsequent characters
 	 * in formulas and nested shapes were drawn near the page origin
-	 * (2026-10-04, item ⑳ of TECH-20261003-004).
+	 * (2026-10-04).
 	 * </p>
 	 */
 	@Override

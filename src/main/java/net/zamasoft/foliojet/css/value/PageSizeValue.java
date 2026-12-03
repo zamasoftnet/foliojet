@@ -1,8 +1,7 @@
 package net.zamasoft.foliojet.css.value;
 
 /**
- * An {@code @page { size }} value (named pages N3/N4, 2026-07-31:
- * consult-codex-2026-07-31-named-pages.txt Q3).
+ * An {@code @page { size }} value (named pages, 2026-07-31).
  *
  * @author MIYABE Tatsuhiko
  */

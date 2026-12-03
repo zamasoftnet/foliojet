@@ -7,8 +7,7 @@ import net.zamasoft.foliojet.layout.box.params.TableCaptionPos;
 /**
  * A template that freezes the contents of {@link TableCaptionPos} (table-caption placement
  * parameters used by {@link BoxKind#CAPTION}) and materializes a fresh, independent
- * {@code TableCaptionPos} on each call (caption recipe conversion C1, 2026-08-01:
- * consult-codex-2026-08-01-caption-recipe.txt).
+ * {@code TableCaptionPos} on each call (caption recipe conversion, 2026-08-01).
  *
  * <p>
  * Since {@code TableCaptionPos} is {@code FlowPos} plus {@code captionSide},

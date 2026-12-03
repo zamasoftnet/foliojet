@@ -736,7 +736,7 @@ public class EPubFormatter implements MultiDocumentFormatter {
 				failure.initCause(e);
 				throw failure;
 			} finally {
-				// E-6 increment 3b-2: Clean up spill temporary files (idempotent)
+				// Clean up spill temporary files (idempotent)
 				transcoderHandler.dispose();
 				for (int i = 0; i < restore.length; ++i) {
 					ua.setProperty(restore[i], saved[i]);

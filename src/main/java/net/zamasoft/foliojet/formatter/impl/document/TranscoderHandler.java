@@ -43,7 +43,7 @@ public class TranscoderHandler extends DefaultXMLHandlerFilter {
 	private List<SAXEventRecorder.SAXEvent> events = new ArrayList<SAXEventRecorder.SAXEvent>();
 
 	/**
-	 * The object to clean up when conversion ends (E-6 increment 3b-2). Created only in the LAYOUT pass
+	 * The object to clean up when conversion ends. Created only in the LAYOUT pass
 	 * (remains null in the STRUCTURE_SCAN pass).
 	 */
 	private CSSProcessor cssProcessor = null;
@@ -56,7 +56,7 @@ public class TranscoderHandler extends DefaultXMLHandlerFilter {
 	}
 
 	/**
-	 * Cleans up the conversion (E-6 increment 3b-2). Closes the layout source's spill store
+	 * Cleans up the conversion. Closes the layout source's spill store
 	 * (temporary file). Call from the finally block of the formatter that drives parsing,
 	 * on both success and exception. Idempotent.
 	 */
@@ -270,7 +270,7 @@ public class TranscoderHandler extends DefaultXMLHandlerFilter {
 					cssProcessor.setStyleSheetSelector(ssh);
 				}
 				exitPoint.setXMLHandler(cssProcessor);
-				// E-6 increment 3b-2: Retain for dispose (cleanup of spill temporary files)
+				// Retain for dispose (cleanup of spill temporary files)
 				this.cssProcessor = cssProcessor;
 			}
 

@@ -208,12 +208,12 @@ public final class ContinuationStats {
 
 	/**
 	 * High-water mark of the number of retained {@code LayoutSource} events (maximum before compact).
-	 * Added 2026-07-24, E-6 increment 1: measurements for selecting spill thresholds and targets
+	 * Added 2026-07-24: measurements for selecting spill thresholds and targets
 	 * for the spillable tape infrastructure. Does not affect behavior.
 	 */
 	public static final AtomicLong SOURCE_EVENT_HIGH_WATER = new AtomicLong();
 
-	/** Observes the number of retained LayoutSource events (E-6 increment 1; retains the maximum). */
+	/** Observes the number of retained LayoutSource events (retains the maximum). */
 	public static void recordSourceEventRetention(final int size) {
 		// Called for every appended event: read first, and write only a new maximum. An unconditional
 		// accumulateAndGet is a write to a line of cache that every concurrent conversion shares (2026-11-11).
@@ -224,19 +224,19 @@ public final class ContinuationStats {
 
 	/**
 	 * High-water mark of retained inline text payload in {@code LayoutSource}
-	 * (bytes; UTF-16 estimate = character count × 2). Added 2026-07-24, E-6 increment 3b-2.
+	 * (bytes; UTF-16 estimate = character count × 2). Added 2026-07-24.
 	 * Endurance test acceptance checks use this to verify that the spill budget
 	 * ({@code processing.text-spill-budget}) is respected (this value ≦ budget).
 	 */
 	public static final AtomicLong LIVE_TEXT_PAYLOAD_BYTES = new AtomicLong();
 
-	/** Number of text payload spill records (E-6 increment 3b-2). */
+	/** Number of text payload spill records. */
 	public static final AtomicLong SPILLED_TEXT_RECORDS = new AtomicLong();
 
-	/** Total bytes of spilled text payload (E-6 increment 3b-2). */
+	/** Total bytes of spilled text payload. */
 	public static final AtomicLong SPILLED_TEXT_BYTES = new AtomicLong();
 
-	/** Observes retained inline text payload (E-6 increment 3b-2; retains the maximum). */
+	/** Observes retained inline text payload (retains the maximum). */
 	public static void recordLiveTextPayloadBytes(final long bytes) {
 		// Called for every text event: read first (see recordSourceEventRetention)
 		if (bytes > LIVE_TEXT_PAYLOAD_BYTES.get()) {
@@ -244,32 +244,32 @@ public final class ContinuationStats {
 		}
 	}
 
-	/** Observes text payload spills (E-6 increment 3b-2). */
+	/** Observes text payload spills. */
 	public static void recordTextSpill(final long bytes) {
 		SPILLED_TEXT_RECORDS.incrementAndGet();
 		SPILLED_TEXT_BYTES.addAndGet(bytes);
 	}
 
-	// ---- E-6 increment 4a/4b (2026-07-24): firing counters for TwoPass range conversion ----
+	// ---- Firing counters for TwoPass range conversion (2026-07-24) ----
 
 	/**
 	 * Number of {@code TwoPassBlockBuilder} binds performed with {@code SourceRangeBody}
 	 * (rerunning SegmentExecutor over a LayoutSource range).
-	 * Added 2026-07-24, E-6 increment 4a/4b.
+	 * Added 2026-07-24.
 	 */
 	public static final AtomicLong RANGE_FIRST_BINDS = new AtomicLong();
 
 	/**
 	 * Number of times sealing at recording completion (close) of a float/absolute/inline-block outside
-	 * a table is eligible and switches to {@code SourceRangeBody} (E-6 increment 4a/4b).
+	 * a table is eligible and switches to {@code SourceRangeBody}.
 	 * See {@link #twoPassSealRejects(TwoPassSealReject)} for the rejection breakdown.
 	 */
 	public static final AtomicLong TWO_PASS_SEALS_ELIGIBLE = new AtomicLong();
 
 	/**
 	 * Number of times a table caption is recorded as Opaque (not replayable).
-	 * Observation for caption recipe conversion C0, 2026-08-01:
-	 * consult-codex-2026-08-01-caption-recipe.txt. This should become zero with recipe recording in C1.
+	 * Observation for caption recipe conversion (2026-08-01).
+	 * This should become zero once captions are recorded as recipes.
 	 * A parent range containing this becomes ineligible due to containsOpaque;
 	 * this caused the 10 TOPLEVEL cases among the 23 remaining legacy cases.
 	 */
@@ -442,7 +442,7 @@ public final class ContinuationStats {
 		return census == null ? null : new TwoPassCensusTag(census);
 	}
 
-	/** Counts range bind (SourceRangeBody) firings (E-6 increment 4a/4b). */
+	/** Counts range bind (SourceRangeBody) firings. */
 	public static void recordTwoPassRangeBind() {
 		RANGE_FIRST_BINDS.incrementAndGet();
 	}
@@ -506,22 +506,22 @@ public final class ContinuationStats {
 		TWO_PASS_EMPTY_BINDS.incrementAndGet();
 	}
 
-	/** Counts eligible seals (E-6 increment 4a/4b). */
+	/** Counts eligible seals. */
 	public static void recordTwoPassSealEligible() {
 		TWO_PASS_SEALS_ELIGIBLE.incrementAndGet();
 	}
 
-	/** Counts ineligible seals with reasons (E-6 increment 4a/4b). */
+	/** Counts ineligible seals with reasons. */
 	public static void recordTwoPassSealReject(final TwoPassSealReject reason) {
 		TWO_PASS_SEAL_REJECTS.get(reason).incrementAndGet();
 	}
 
-	// ---- E-6 increment 5a (2026-07-24): firing counters for table cell (CellContent) range conversion ----
+	// ---- Firing counters for table cell (CellContent) range conversion (2026-07-24) ----
 
 	/**
 	 * Number of times a Retained table cell's seal at close is eligible and {@code CellContent}
 	 * switches to retaining "IntrinsicSizes values + SourceRange (+lease)"
-	 * (added 2026-07-24, E-6 increment 5a). Cell sealing goes through
+	 * (added 2026-07-24). Cell sealing goes through
 	 * {@code TwoPassBlockBuilder.sealBodyForRangeBind}, so this is a subset of
 	 * {@link #TWO_PASS_SEALS_ELIGIBLE}. The rejection breakdown is also counted in the same
 	 * {@link #twoPassSealRejects(TwoPassSealReject)}.
@@ -529,24 +529,24 @@ public final class ContinuationStats {
 	public static final AtomicLong CELL_RANGE_SEALS = new AtomicLong();
 
 	/**
-	 * Number of sealed cell binds (SegmentExecutor range execution after column widths are finalized)
-	 * (E-6 increment 5a). A subset of {@link #RANGE_FIRST_BINDS}. To detect a 1:1 lease ratio
+	 * Number of sealed cell binds (SegmentExecutor range execution after column widths are finalized).
+	 * A subset of {@link #RANGE_FIRST_BINDS}. To detect a 1:1 lease ratio
 	 * (leaks permanently clamp compact), this must always equal {@link #CELL_RANGE_SEALS};
 	 * DisplayListGoldenTest enforces this.
 	 */
 	public static final AtomicLong CELL_RANGE_BINDS = new AtomicLong();
 
-	/** Counts cell range seals (E-6 increment 5a). */
+	/** Counts cell range seals. */
 	public static void recordCellRangeSeal() {
 		CELL_RANGE_SEALS.incrementAndGet();
 	}
 
-	/** Counts range binds of sealed cells (E-6 increment 5a). */
+	/** Counts range binds of sealed cells. */
 	public static void recordCellRangeBind() {
 		CELL_RANGE_BINDS.incrementAndGet();
 	}
 
-	/** Number of seal rejections for {@code reason} (E-6 increment 4a/4b). */
+	/** Number of seal rejections for {@code reason}. */
 	public static long twoPassSealRejects(final TwoPassSealReject reason) {
 		return TWO_PASS_SEAL_REJECTS.get(reason).get();
 	}
@@ -713,8 +713,7 @@ public final class ContinuationStats {
 	 * became nonrecursive, this guard became solely a <b>spurious cause of crashes</b>.
 	 * The exception, alarms, and threshold ({@code ContinuationDepthLimitExceededException}/
 	 * {@code PAGE/COLUMN_OPEN_DEPTH_ALARMS}/64) were retired, leaving only maximum depth recording
-	 * for observation (codex consultation
-	 * consult-codex-2026-07-30-increment4-removal-spec.txt §3).
+	 * for observation.
 	 * </p>
 	 *
 	 * @param openDepth depth of the open ancestor chain ({@link OpenShape#depth()})

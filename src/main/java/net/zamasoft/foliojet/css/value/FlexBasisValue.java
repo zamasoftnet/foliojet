@@ -1,8 +1,7 @@
 package net.zamasoft.foliojet.css.value;
 
 /**
- * A {@code flex-basis} value (Flex F1a, 2026-08-02:
- * consult-codex-2026-08-02-flexbox.txt Q2). {@code auto | content |
+ * A {@code flex-basis} value (2026-08-02). {@code auto | content |
  * <length-percentage>}. The size retains a {@link QuantityValue} (length or percentage),
  * with lengths made absolute at the computed-value stage, rather than reducing it to a double early
  * (percentages resolve against the container's main axis at use time).

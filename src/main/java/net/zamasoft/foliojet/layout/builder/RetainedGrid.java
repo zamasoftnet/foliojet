@@ -4,7 +4,7 @@ import net.zamasoft.foliojet.layout.box.impl.GridBox;
 
 /**
  * Contract for a Grid retained execution plan to incorporate itself into the host builder
- * (Grid G3d1, 2026-07-31; consult-codex-2026-07-31-grid-g3.txt Q3. Analogous to {@link RetainedTable}).
+ * (2026-07-31; analogous to {@link RetainedTable}).
  *
  * <p>
  * In normal flow (a BlockBuilder host), {@code addGrid} immediately calls {@link #bind}.

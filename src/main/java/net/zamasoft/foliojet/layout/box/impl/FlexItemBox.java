@@ -4,8 +4,7 @@ import net.zamasoft.foliojet.layout.box.params.BlockParams;
 import net.zamasoft.foliojet.layout.box.params.FlowPos;
 
 /**
- * A flex item box (Flex F1d, 2026-08-02 --
- * consult-codex-2026-08-02-flexbox.txt Q2).
+ * A flex item box (2026-08-02).
  *
  * <p>
  * Unlike {@code GridItemBox} (a neutral synthetic wrapper), for a plain direct block child,

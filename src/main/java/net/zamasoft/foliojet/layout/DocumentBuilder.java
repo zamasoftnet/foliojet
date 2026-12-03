@@ -437,8 +437,7 @@ public class DocumentBuilder implements TableBuilderHost {
 
 	/**
 	 * Returns the {@link GridBuilder} waiting for the next content directly under a Grid
-	 * (the last boxStack entry is that GridBox) (Grid G1b, 2026-07-31:
-	 * consult-codex-2026-07-31-grid-g1.txt §3). Applies when the last builderStack entry
+	 * (the last boxStack entry is that GridBox; 2026-07-31). Applies when the last builderStack entry
 	 * is the GridBuilder itself, or an open item entry immediately above a GridBuilder.
 	 * Nested content inside an item is excluded because the last box is not the GridBox.
 	 */
@@ -642,8 +641,7 @@ public class DocumentBuilder implements TableBuilderHost {
 
 	/**
 	 * Opens an element item directly under a Grid (closes any open anonymous item).
-	 * {@code spec} is an explicit-placement snapshot from the authored child's FlowPos
-	 * (G4a: consult-codex-2026-07-31-grid-g4.txt Q1).
+	 * {@code spec} is an explicit-placement snapshot from the authored child's FlowPos.
 	 */
 	private GridBuilder startGridElementItem(final net.zamasoft.foliojet.layout.box.params.GridItemSpec spec,
 			final long sourceAnchor) {
@@ -862,7 +860,7 @@ public class DocumentBuilder implements TableBuilderHost {
 				colParams.columns = oldColumns;
 				break;
 			} else {
-				// The spanner cuts this box as a break does (2026-11-15, publishing report TECH-20261115-001): it ends
+				// The spanner cuts this box as a break does (2026-11-15): it ends
 				// here without its end margin, border and padding, and the box endColumnSpan opens goes on without the
 				// start ones. Each piece used to be a whole box: a boxed aside with two display equations had an empty
 				// box, all frame, between them, and after them a top margin, rule and padding in the left column only
@@ -1209,8 +1207,7 @@ public class DocumentBuilder implements TableBuilderHost {
 			try {
 				if (box.getPos().getType() == net.zamasoft.foliojet.layout.box.params.PosType.TABLE_CAPTION
 						&& entry.builder instanceof TwoPassBlockBuilder sealable) {
-					// Caption recipes C3 (2026-08-01, consult-codex-2026-08-01-
-					// caption-recipe.txt): seal the range when caption-body recording finishes
+					// Caption recipes (2026-08-01): seal the range when caption-body recording finishes
 					// (the same form as sealing on float/inline-block close).
 					// C1 recipe recording makes endOf(anchor) available. The body
 					// range [anchor+1, endId-1] excludes the box's own Start,
@@ -1219,7 +1216,7 @@ public class DocumentBuilder implements TableBuilderHost {
 					// bind(anonBuilder) as usual; that bind becomes range-driven.
 					sealable.sealBodyForRangeBind();
 				} else {
-					// E-6 increment 5a (2026-07-24): seal the range when cell recording finishes
+					// Cell contents (2026-07-24): seal the range when cell recording finishes
 					// (Retained implementation only; CellContent releases its measurement builder
 					// and switches to retaining a range + lease).
 					this.tableBuilder().sealCellContext(entry.builder);
@@ -1382,7 +1379,7 @@ public class DocumentBuilder implements TableBuilderHost {
 					if (entry.builder.isTwoPass()) {
 						final TwoPassBlockBuilder contentBuilder = (TwoPassBlockBuilder) entry.builder;
 						// column-span: all takes the multicol's line length for its containing block (2026-11-15,
-						// publishing report TECH-20261115-001): width: 100% was a column wide
+						// a reported book layout): width: 100% was a column wide
 						final double host = net.zamasoft.foliojet.layout.builder.impl.BlockBuilder
 								.spanningPageFloatLine(parentBuilder, pageFloatBox);
 						pageFloatBox.shrinkToFit(parentBuilder, this.shrinkToFitSizes(pageFloatBox, contentBuilder,
@@ -1425,8 +1422,7 @@ public class DocumentBuilder implements TableBuilderHost {
 					break;
 				}
 				if (box.getPos() instanceof net.zamasoft.foliojet.layout.box.params.FootnotePos) {
-					// Footnotes F2/F3 (2026-07-31, consult-codex-2026-07-31-footnote.txt
-					// §3): keep the footnote body out of the parent's flow (only F1's
+					// Footnotes (2026-07-31): keep the footnote body out of the parent's flow (only F1's
 					// ::footnote-call remains at the call position). Pass the completed body box
 					// to the page-footnote ledger (RootBuilder) for drawing
 					// in the page-bottom area. Contexts without RootBuilder at the root, such as
@@ -1552,8 +1548,8 @@ public class DocumentBuilder implements TableBuilderHost {
 					break;
 				}
 				if (entry.builder instanceof TwoPassBlockBuilder sealable) {
-					// E-6 increments 4a/4b: seal the range at recording completion. Recipe recording
-					// in E-6 increment 4e also makes absolute positioning eligible (eliminates old NO_RANGE=81).
+					// Seal the range at recording completion. Recipe recording also makes absolute
+					// positioning eligible (eliminates old NO_RANGE=81).
 					// prepareBind below transfers eligible bodies into DeferredBind.
 					sealable.sealBodyForRangeBind();
 				}
@@ -1732,8 +1728,7 @@ public class DocumentBuilder implements TableBuilderHost {
 	}
 
 	/**
-	 * Feeds {@code leader()} into the current inline context (leader() L1:
-	 * consult-codex-2026-07-31-leader.txt). {@code StyledTextUnitizer.leader} and later
+	 * Feeds {@code leader()} into the current inline context. {@code StyledTextUnitizer.leader} and later
 	 * processing perform shaping and width allocation on each execution.
 	 */
 	public void addLeader(final String pattern) {

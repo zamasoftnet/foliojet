@@ -37,8 +37,7 @@ import net.zamasoft.foliojet.layout.sizing.Sizing;
 import net.zamasoft.foliojet.layout.util.LayoutUtils;
 
 /**
- * Coordinator for Flex construction (Flex F1d–F6, 2026-08-02 —
- * consult-codex-2026-08-02-flexbox.txt. Like {@code GridBuilder}, it is pushed onto
+ * Coordinator for Flex construction (2026-08-02; like {@code GridBuilder}, it is pushed onto
  * {@code DocumentBuilder.builderStack} but is not a {@code Builder}).
  * Opens a {@link FlexItemBox} and item builder (TwoPass recording) for each direct child,
  * then resolves §9.7 and places the items at Flex end.
@@ -56,8 +55,7 @@ import net.zamasoft.foliojet.layout.util.LayoutUtils;
  * </p>
  *
  * <p>
- * Content-dependent column basis (auto-height items) is permanently outside the subset
- * (F4c decision = consult-codex-2026-08-02-flexbox-f4c.txt). The classifier falls back
+ * Content-dependent column basis (auto-height items) is permanently outside the subset. The classifier falls back
  * to a single column for the entire container (per-item fallback is prohibited).
  * </p>
  */

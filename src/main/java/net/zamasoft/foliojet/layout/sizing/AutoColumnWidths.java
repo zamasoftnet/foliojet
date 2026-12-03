@@ -384,7 +384,7 @@ public final class AutoColumnWidths {
 
 	/**
 	 * Returns the number of distinct accumulated (start column, colspan) constraints
-	 * (Uspan, O(C²) in the worst case). E-6 increment 1 (2026-07-24): a read-only accessor for
+	 * (Uspan, O(C²) in the worst case). A read-only accessor (2026-07-24) for
 	 * measurements used to choose spill thresholds and targets. Does not affect behavior.
 	 */
 	public int colspanConstraintCount() {

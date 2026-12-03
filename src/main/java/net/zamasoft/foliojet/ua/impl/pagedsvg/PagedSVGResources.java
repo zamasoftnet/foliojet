@@ -62,7 +62,7 @@ final class PagedSVGResources {
 	}
 
 	/**
-	 * One audio or video file (2026-10-15, TECH-20261015-005): emitted under {@code assets/media/} by content, or
+	 * One audio or video file (2026-10-15): emitted under {@code assets/media/} by content, or
 	 * referenced at its http(s) source with {@code resources=source}.
 	 */
 	record MediaAsset(String uri, String sha256, String mediaType, long bytes, boolean omitted, String baseUri,
@@ -831,7 +831,7 @@ final class PagedSVGResources {
 				bounds.getMaxY()));
 	}
 
-	// ---- Audio and video (2026-10-15, TECH-20261015-005)
+	// ---- Audio and video (2026-10-15)
 
 	/** Writes one result as a stream (media files can be large). Set by PagedSVGUserAgent; null emits no media. */
 	@FunctionalInterface

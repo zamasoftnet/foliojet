@@ -984,7 +984,7 @@ public class FlowContainer implements Container {
 	 * Moves a cut between two flows that the actual cut keeps together ({@code break-after: avoid} on the one before or
 	 * {@code break-before: avoid} on the one after) back to the boundary before them, as {@code FlowCutter} does, unless
 	 * that leaves nothing in the column after {@code from}: the actual cut then gives up the avoidance (2026-11-15,
-	 * publishing report TECH-20261115-001). A heading with {@code break-after: avoid} at the end of the first column went
+	 * reported in a book layout). A heading with {@code break-after: avoid} at the end of the first column went
 	 * to the second with its paragraph, so the last column ran a line past the balanced height into the next block.
 	 *
 	 * <p>
@@ -3137,7 +3137,7 @@ public class FlowContainer implements Container {
 		// Floats are anchored to their nearest block ancestor's container, so internal floats move
 		// with a moved subtree and are not duplicated during source replay
 		// (golden: float-in-moved). For subtrees with absolutely positioned boxes,
-		// stampRanges' containsAbsolute gate (containsOpaque via Opaque recording before E-6 increment 4e)
+		// stampRanges' containsAbsolute gate (formerly containsOpaque via Opaque recording)
 		// correctly falls back for the whole subtree;
 		// no per-hierarchy gate is needed.
 		List<BoxHolder> items = null;
@@ -3218,7 +3218,7 @@ public class FlowContainer implements Container {
 	 * occurrence, and preserve the polymorphic semantics of {@code containerBox.restyle(builder, inner)}.
 	 * Do not fail closed with an exception, because eliminating crashes is an absolute requirement.
 	 * The proof that non-PLAIN/MULTICOL tails are structurally impossible is not strong enough
-	 * for all entry points (codex consultation consult-codex-2026-07-30-increment4-removal-spec.txt §3).
+	 * for all entry points.
 	 * A future unknown FlowBlockBox subtype is classified as MULTICOL, but there is no type guarantee
 	 * that its container is ColumnsContainer. Reentered restyle() unconditionally uses the worklist,
 	 * so the old driver does not return.</li>

@@ -47,40 +47,40 @@ public final class TableBuildStats {
 	/** Number of table fragments created (splitTableBox). */
 	public static final AtomicLong TABLE_FRAGMENTS = new AtomicLong();
 
-	// ---- E-6 increment 1 (2026-07-24): observation counters for the spillable tape infrastructure ----
+	// ---- Observation counters for the spillable tape infrastructure (2026-07-24) ----
 	// Measurement infrastructure for choosing spill thresholds and targets. Only reads and updates maxima,
-	// with no effect on behavior (design consultation §3-1).
+	// with no effect on behavior.
 
 	/**
 	 * High-water mark of row count (header+body+footer) per Retained (full-table retention) table.
-	 * E-6 increment 1 (2026-07-24): measurements for choosing spill thresholds and targets; no effect on behavior.
+	 * Measurements for choosing spill thresholds and targets (2026-07-24); no effect on behavior.
 	 */
 	public static final AtomicLong RETAINED_ROW_HIGH_WATER = new AtomicLong();
 
 	/**
 	 * High-water mark of actual cell count per Retained table (CellContent with a TwoPassBlockBuilder,
 	 * excluding filler slots for rowspan/colspan continuations).
-	 * E-6 increment 1 (2026-07-24): measurements for choosing spill thresholds and targets; no effect on behavior.
+	 * Measurements for choosing spill thresholds and targets (2026-07-24); no effect on behavior.
 	 */
 	public static final AtomicLong RETAINED_CELL_HIGH_WATER = new AtomicLong();
 
 	/**
 	 * High-water mark of logical cell slots (rows × columns) per Retained table.
 	 * Corresponds to the O(R×C) retention bound for row/cell Maps, collapsed border arrays, etc.
-	 * E-6 increment 1 (2026-07-24): measurements for choosing spill thresholds and targets; no effect on behavior.
+	 * Measurements for choosing spill thresholds and targets (2026-07-24); no effect on behavior.
 	 */
 	public static final AtomicLong RETAINED_CELL_SLOT_HIGH_WATER = new AtomicLong();
 
 	/**
 	 * High-water mark of repeated header (thead) rows per Retained table. Must remain on the heap even
 	 * after adding spill support (repeated on each page, so they cannot be streamed to tape).
-	 * E-6 increment 1 (2026-07-24): measurements for choosing spill thresholds and targets; no effect on behavior.
+	 * Measurements for choosing spill thresholds and targets (2026-07-24); no effect on behavior.
 	 */
 	public static final AtomicLong RETAINED_REPEATED_HEADER_ROW_HIGH_WATER = new AtomicLong();
 
 	/**
 	 * High-water mark of repeated footer (tfoot) rows per Retained table (same as above).
-	 * E-6 increment 1 (2026-07-24): measurements for choosing spill thresholds and targets; no effect on behavior.
+	 * Measurements for choosing spill thresholds and targets (2026-07-24); no effect on behavior.
 	 */
 	public static final AtomicLong RETAINED_REPEATED_FOOTER_ROW_HIGH_WATER = new AtomicLong();
 
@@ -88,14 +88,14 @@ public final class TableBuildStats {
 	 * High-water mark of distinct (starting column, colspan) constraints held by AutoColumnWidths per
 	 * Retained table (Uspan, worst case O(C²)). Used to estimate the size of column statistics that stay
 	 * on the heap even after adding spill support.
-	 * E-6 increment 1 (2026-07-24): measurements for choosing spill thresholds and targets; no effect on behavior.
+	 * Measurements for choosing spill thresholds and targets (2026-07-24); no effect on behavior.
 	 */
 	public static final AtomicLong RETAINED_COLSPAN_CONSTRAINT_HIGH_WATER = new AtomicLong();
 
 	/**
 	 * Counts of routing to Retained by reason ({@link TableRetentionReason}). A table with multiple
 	 * reasons increments each reason once, so the sum can exceed {@link #TWO_PASS_BUILDS}.
-	 * E-6 increment 1 (2026-07-24): measurements for choosing spill thresholds and targets; no effect on behavior.
+	 * Measurements for choosing spill thresholds and targets (2026-07-24); no effect on behavior.
 	 */
 	private static final Map<TableRetentionReason, AtomicLong> RETENTION_REASON_COUNTS = new EnumMap<>(
 			TableRetentionReason.class);
@@ -108,7 +108,7 @@ public final class TableBuildStats {
 	/**
 	 * High-water mark of TwoPassBlockBuilder nesting depth (consecutive TwoPassBlockBuilders on the
 	 * layoutStack chain, including itself).
-	 * E-6 increment 1 (2026-07-24): measurements for choosing spill thresholds and targets; no effect on behavior.
+	 * Measurements for choosing spill thresholds and targets (2026-07-24); no effect on behavior.
 	 */
 	public static final AtomicLong TWO_PASS_NEST_DEPTH_HIGH_WATER = new AtomicLong();
 
@@ -161,7 +161,7 @@ public final class TableBuildStats {
 
 	/**
 	 * Reports the retention profile of a Retained table (one table at prepareLayout;
-	 * E-6 increment 1, updates maxima only).
+	 * updates maxima only).
 	 *
 	 * @param rows              row count (header+body+footer)
 	 * @param cells             actual cell count (excluding continuation slots)
@@ -181,7 +181,7 @@ public final class TableBuildStats {
 	}
 
 	/**
-	 * Records reasons for routing to Retained (E-6 increment 1). Call exactly once per table
+	 * Records reasons for routing to Retained. Call exactly once per table
 	 * from TableBuilderLifecycle.start, where routing occurs (not inside TableBuildPlanner.plan).
 	 */
 	public static void recordRetentionReasons(final Set<TableRetentionReason> reasons) {
@@ -190,12 +190,12 @@ public final class TableBuildStats {
 		}
 	}
 
-	/** Count of Retained routings due to {@code reason} (E-6 increment 1). */
+	/** Count of Retained routings due to {@code reason}. */
 	public static long retentionReasonCount(final TableRetentionReason reason) {
 		return RETENTION_REASON_COUNTS.get(reason).get();
 	}
 
-	/** Reports TwoPassBlockBuilder nesting depth (E-6 increment 1; keeps the maximum). */
+	/** Reports TwoPassBlockBuilder nesting depth (keeps the maximum). */
 	public static void reportTwoPassNestDepth(final int depth) {
 		TWO_PASS_NEST_DEPTH_HIGH_WATER.accumulateAndGet(depth, Math::max);
 	}

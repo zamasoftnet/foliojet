@@ -369,7 +369,7 @@ public class StyledTextUnitizer {
 	}
 
 	/**
-	 * Delivers {@code leader()} (leader() L1; consult-codex-2026-07-31-leader.txt). Shapes the pattern independently
+	 * Delivers {@code leader()}. Shapes the pattern independently
 	 * in the current style (same form as {@code RubyUnitBox.shape}) and emits a variable-width {@link
 	 * net.zamasoft.foliojet.layout.text.LeaderQuad} as a control. Creates a new instance on every execution (do not
 	 * share allocated widths between recording and replay).

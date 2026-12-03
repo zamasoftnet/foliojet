@@ -48,7 +48,7 @@ public final class TableBuilderLifecycle {
 		final TableBuildPlan plan = TableBuildPlanner.plan(builder, tableBox);
 		if (plan.mode() == TableBuildPlan.Mode.RETAINED) {
 			TableBuildStats.TWO_PASS_BUILDS.incrementAndGet();
-			// E-6 increment 1 (2026-07-24): counts by Retained reason (observation only; no behavior change).
+			// Counts by Retained reason (2026-07-24; observation only; no behavior change).
 			TableBuildStats.recordRetentionReasons(plan.reasons());
 			return new RetainedTableBuilder(builder, tableBox);
 		}

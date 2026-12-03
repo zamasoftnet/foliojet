@@ -24,7 +24,7 @@ package net.zamasoft.foliojet.layout.segment;
  * </p>
  *
  * <p>
- * {@link ReplacedParamsTemplate#freeze} became a total function in E-6 increment 3b-6
+ * {@link ReplacedParamsTemplate#freeze} is a total function
  * ({@code ReplacedBoxImage} freezes an independent copy made by {@code duplicate()}).
  * {@link #freeze} returns empty only for unknown {@code AbstractReplacedBox} subclasses
  * (structurally unreachable with the four existing implementations; zero occurrences measured in the corpus).
@@ -38,9 +38,9 @@ public sealed interface ReplacedRecipe {
 	ReplacedParamsTemplate params();
 
 	/**
-	 * Builds a recipe from a live box (E-6 increment 3b-3 moved the conversion logic from
+	 * Builds a recipe from a live box (the conversion logic was moved here from
 	 * {@code LayoutSourceEventConverter}; freezing occurs when recording in {@code StyleBuilder.addReplacedBox}).
-	 * E-6 increment 3b-6: since {@link ReplacedParamsTemplate#freeze} became a total function
+	 * Since {@link ReplacedParamsTemplate#freeze} became a total function
 	 * (duplicate-based freezing of {@code ReplacedBoxImage}), only unknown {@code AbstractReplacedBox}
 	 * subclasses return empty (this does not occur with the four existing implementations).
 	 * The caller must fail closed and fall back to a non-replayable marker ({@code LayoutSource.Opaque}).

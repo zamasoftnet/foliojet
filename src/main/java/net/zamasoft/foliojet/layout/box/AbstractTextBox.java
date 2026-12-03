@@ -108,8 +108,7 @@ public abstract class AbstractTextBox extends AbstractBox {
 	}
 
 	/**
-	 * Enumerates direct child inline boxes (read-only; exposed for footnote F4 call traversal:
-	 * consult-codex-2026-07-31-footnote-f4.txt).
+	 * Enumerates direct child inline boxes (read-only; exposed for footnote call traversal).
 	 * Does not descend into nested inlines (the caller descends with iterative DFS).
 	 *
 	 * @param action the action to apply to each child inline
@@ -1531,8 +1530,7 @@ public abstract class AbstractTextBox extends AbstractBox {
 	}
 
 	/**
-	 * Repeated drawing of {@code leader()} (leader() L2:
-	 * consult-codex-2026-07-31-leader.txt Q3). Repeat one period of the shaped pattern on a fixed
+	 * Repeated drawing of {@code leader()}. Repeat one period of the shaped pattern on a fixed
 	 * grid whose origin is the logical line end (dots on lines sharing the same line-end
 	 * coordinate align vertically). Draw only cells that fit completely in the grid,
 	 * and wrap them as artifacts (decoration) in tagged PDF. Keep the repeated characters

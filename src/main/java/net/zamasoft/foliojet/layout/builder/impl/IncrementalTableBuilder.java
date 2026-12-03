@@ -132,7 +132,7 @@ public class IncrementalTableBuilder implements TableBuilder {
 
 	/**
 	 * Cell most recently opened by {@link #newContext} (DP increment 1, 2026-07-30;
-	 * same structure as E-6 increment 5a in Retained). {@link #sealCellContext} consumes it
+	 * same structure as in Retained). {@link #sealCellContext} consumes it
 	 * as the seal-on-close target. Cells are processed sequentially within a row
 	 * (only one is open at a time), so a single field suffices.
 	 */
@@ -953,7 +953,7 @@ public class IncrementalTableBuilder implements TableBuilder {
 
 	/**
 	 * Seals the range at cell close (recording completion point) (DP increment 1, 2026-07-30;
-	 * same structure as {@code RetainedTableBuilder.sealCellContext} from E-6 increment 5a
+	 * same structure as {@code RetainedTableBuilder.sealCellContext}
 	 * in Retained; replaces TableBuilder's default no-op). Eligibility fails closed in the same
 	 * way as {@code TwoPassBlockBuilder.sealBodyForRangeBind}. Incremental cells bind exactly
 	 * once through {@code cell.bind()} in row-wise flush. Header/footer repetition on pages

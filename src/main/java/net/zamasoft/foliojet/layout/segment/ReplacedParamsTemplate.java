@@ -32,9 +32,9 @@ import net.zamasoft.pdfg2d.gc.image.Image;
  * back-reference to the live box into themselves through
  * {@code setReplacedBox(box, width, height)} , called by {@code AbstractReplacedBox.calculateSize()} .
  * They have unshareable state that mutates on every layout.
- * The old implementation (through E-6 increment 3b-5) detected this and failed closed,
+ * The old implementation detected this and failed closed,
  * returning {@code Optional.empty()} to produce a Barrier.
- * E-6 increment 3b-6 changed this to a total function based on
+ * This was later changed to a total function based on
  * {@link ReplacedBoxImage#duplicate()} (independent copies):
  * {@link #freeze} freezes a copy at recording time to sever shared state with the live object,
  * and {@link #materialize} distributes further copies on each call to sever shared state between replays.
@@ -87,7 +87,7 @@ public final class ReplacedParamsTemplate {
 	}
 
 	/**
-	 * Freezes live params (made a total function in E-6 increment 3b-6; no failure variant).
+	 * Freezes live params (a total function; no failure variant).
 	 * If {@code source.image} is a {@link ReplacedBoxImage} (an unshareable image with a back-reference),
 	 * freezes an independent copy from {@link ReplacedBoxImage#duplicate()} .
 	 * No shared state remains between the live box's image state and the template.
@@ -117,7 +117,7 @@ public final class ReplacedParamsTemplate {
 		// Distribute a copy of ReplacedBoxImage on each materialize call. Sharing the frozen copy
 		// itself would make multiple replay boxes compete
 		// for the setReplacedBox back-reference, violating the contract that
-		// materialization results are mutually independent (E-6 increment 3b-6).
+		// materialization results are mutually independent.
 		params.image = this.image instanceof ReplacedBoxImage frozen ? frozen.duplicate() : this.image;
 		return params;
 	}

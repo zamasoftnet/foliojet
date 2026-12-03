@@ -286,7 +286,7 @@ public final class ElementPropertySet extends PropertySet {
 		reg(net.zamasoft.foliojet.css.impl.property.font.FontSynthesisWeight.INFO);
 		reg(net.zamasoft.foliojet.css.impl.property.font.FontSynthesisStyle.INFO);
 		reg(net.zamasoft.foliojet.css.impl.property.font.FontSynthesisSmallCaps.INFO);
-		// Grid G0(consult-codex-2026-07-31-grid.txt)
+		// Grid layout
 		reg(net.zamasoft.foliojet.css.impl.property.grid.GridTemplateTracks.COLUMNS);
 		reg(net.zamasoft.foliojet.css.impl.property.grid.GridTemplateTracks.ROWS);
 		reg(net.zamasoft.foliojet.css.impl.property.grid.GridPlacement.COLUMN_START);
@@ -301,14 +301,14 @@ public final class ElementPropertySet extends PropertySet {
 		reg(net.zamasoft.foliojet.css.impl.property.grid.GridTemplateTracks.AUTO_COLUMNS);
 		reg(net.zamasoft.foliojet.css.impl.property.grid.GridTemplateTracks.AUTO_ROWS);
 		reg(net.zamasoft.foliojet.css.impl.property.box.AspectRatio.INFO);
-		// Grid G5a(consult-codex-2026-07-31-grid-g5.txt)
+		// Box alignment
 		reg(net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty.JUSTIFY_ITEMS);
 		reg(net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty.ALIGN_ITEMS);
 		reg(net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty.JUSTIFY_SELF);
 		reg(net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty.ALIGN_SELF);
 		reg(net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty.JUSTIFY_CONTENT);
 		reg(net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty.ALIGN_CONTENT);
-		// Flex F1a(consult-codex-2026-08-02-flexbox.txt)
+		// Flex layout
 		reg(net.zamasoft.foliojet.css.impl.property.flex.FlexDirectionProperty.INFO);
 		reg(net.zamasoft.foliojet.css.impl.property.flex.FlexWrapProperty.INFO);
 		reg(net.zamasoft.foliojet.css.impl.property.flex.FlexFactor.GROW);
@@ -326,13 +326,13 @@ public final class ElementPropertySet extends PropertySet {
 		reg(net.zamasoft.foliojet.css.impl.property.text.TextUnderlinePosition.INFO);
 		put(net.zamasoft.foliojet.css.impl.property.shorthand.TextDecorationShorthand.INFO);
 		reg(LetterSpacing.INFO);
-		// Japanese text spacing A1/T1b (consult-codex-2026-07-31-text-spacing.txt)
+		// Japanese text spacing
 		reg(net.zamasoft.foliojet.css.impl.property.text.TextAutospace.INFO);
 		reg(net.zamasoft.foliojet.css.impl.property.text.TextSpacingTrim.INFO);
 		// Tate-chu-yoko type (internal: set by TextCombineShorthand)
 		reg(net.zamasoft.foliojet.css.impl.property.text.TextCombineMode.INFO);
 		reg(net.zamasoft.foliojet.css.impl.property.text.HangingPunctuation.INFO);
-		// Named pages N1b (consult-codex-2026-07-31-named-pages.txt)
+		// Named pages
 		reg(net.zamasoft.foliojet.css.impl.property.page.PageProperty.INFO);
 		reg(WordSpacing.INFO);
 		reg(TextTransform.INFO);

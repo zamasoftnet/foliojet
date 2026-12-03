@@ -5,8 +5,7 @@ import net.zamasoft.foliojet.layout.box.AbstractReplacedBox;
 import net.zamasoft.foliojet.layout.box.INonReplacedBox;
 
 /**
- * Shared Segment executor (introduced on 2026-07-24, E-6 increment 3b-1:
- * design consultation §2.3 increment 1).
+ * Shared Segment executor (introduced on 2026-07-24).
  *
  * <p>
  * Centralizes the "execution" part of the replay switch duplicated in {@code SourceReplayer.drive}:
@@ -16,7 +15,7 @@ import net.zamasoft.foliojet.layout.box.INonReplacedBox;
  * </p>
  *
  * <p>
- * <b>Single switch (consolidation completed in E-6 increment 3b-6)</b>: the transitional
+ * <b>Single switch</b>: the transitional
  * {@code executeLive(LayoutSource.Event)} path was consolidated into {@link #execute(SegmentEvent)}
  * after replaced-element freezing became a total function (duplicate-based freezing of
  * {@code ReplacedBoxImage} in {@code ReplacedParamsTemplate}), removing the live variant
@@ -25,7 +24,7 @@ import net.zamasoft.foliojet.layout.box.INonReplacedBox;
  * </p>
  *
  * <p>
- * <b>StructureToken interning (E-6 increment 3b-4)</b>: materializing a recipe creates independent
+ * <b>StructureToken interning</b>: materializing a recipe creates independent
  * {@code Params} for each event. When the same logical element has multiple Start events
  * (e.g., the principal box and marker box of a {@code <li>}), the {@code Params.element} tokens
  * are also separate instances. Preventing duplicate structure-tag openings in Tagged PDF
@@ -36,7 +35,7 @@ import net.zamasoft.foliojet.layout.box.INonReplacedBox;
  * </p>
  *
  * <p>
- * <b>Fresh copies of Chars (corrected in 3b-1)</b>: passing a recorded {@code char[]} directly to
+ * <b>Fresh copies of Chars</b>: passing a recorded {@code char[]} directly to
  * {@code doc.characters} lets {@code StyledTextUnitizer.characters} modify the array in place,
  * so replaying the same range could transform already transformed text again
  * (recording made a defensive copy, but replay passed the array directly).
@@ -60,7 +59,7 @@ public final class SegmentExecutor {
 	private long eventId;
 
 	/**
-	 * StructureToken interning within a replay session (E-6 increment 3b-4; see
+	 * StructureToken interning within a replay session (see
 	 * "StructureToken interning" in the class Javadoc). Maps a key ({@code elementKey})
 	 * to the first materialized token instance.
 	 */
@@ -68,7 +67,7 @@ public final class SegmentExecutor {
 
 	/**
 	 * Sequence of kinds of boxes open in this replay session (the final safeguard in caption recipe
-	 * conversion C2, 2026-08-01: consult-codex-2026-08-01-caption-recipe.txt Q1).
+	 * conversion, 2026-08-01).
 	 * Stops a context-dependent kind (CAPTION) that reaches {@code doc.startBox()} without an established
 	 * TABLE by throwing a typed exception, even if it evades range eligibility checks (context-complete
 	 * validation). Turns the G-1 standalone replay-root crash (ClassCastException) into a specified failure.
@@ -104,8 +103,8 @@ public final class SegmentExecutor {
 	}
 
 	/**
-	 * Replaces {@code element} in materialized params with the canonical token for this replay session
-	 * (E-6 increment 3b-4). {@code StructureToken.freeze} creates tokens only for real elements with
+	 * Replaces {@code element} in materialized params with the canonical token for this replay session.
+	 * {@code StructureToken.freeze} creates tokens only for real elements with
 	 * elementKey&gt;=0 ({@code elementKey<0} is excluded because the static singleton {@code CSSElement}
 	 * is stored directly; the shared singleton already preserves identity).
 	 * Package-private to allow direct verification from unit tests ({@code StructureTokenTest}).

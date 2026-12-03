@@ -1,8 +1,8 @@
 package net.zamasoft.foliojet.css.value;
 
 /**
- * A {@code text-autospace} value (Japanese text spacing A1, 2026-07-31:
- * consult-codex-2026-07-31-text-spacing.txt Q1). The initial subset is:
+ * A {@code text-autospace} value (Japanese text spacing, 2026-07-31).
+ * The initial subset is:
  * {@code normal | no-autospace | ideograph-alpha || ideograph-numeric}.
  * {@code auto}, {@code punctuation}, and {@code insert}/{@code replace} fall outside
  * the subset (invalidate the declaration). Internally uses bit flags to allow future additions.

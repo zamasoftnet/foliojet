@@ -3,8 +3,7 @@ package net.zamasoft.foliojet.layout.box.params;
 import net.zamasoft.foliojet.css.value.FlexBasisValue;
 
 /**
- * Flex item sizing and alignment settings (Flex F1a, 2026-08-02;
- * consult-codex-2026-08-02-flexbox.txt Q2). Like {@link GridItemSpec}, occupies one reference in
+ * Flex item sizing and alignment settings (2026-08-02). Like {@link GridItemSpec}, occupies one reference in
  * {@link FlowPos} and is also carried into source replay and recipes via FlowPosTemplate
  * (replay determinism). All-default settings share the {@link #DEFAULT} singleton, so the permanent
  * retention cost for non-Flex elements is one reference.

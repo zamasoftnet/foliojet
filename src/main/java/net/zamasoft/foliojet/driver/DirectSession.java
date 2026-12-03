@@ -700,7 +700,7 @@ public class DirectSession extends AbstractCTISession
 		} catch (SecurityException e) {
 			// Denied a remote user access to a server-internal destination, etc. (MySourceResolver). Previously, RuntimeException
 			// escaped through the CTIP server and disconnected the client, which received only "EOF within CTIP response"
-			// (2026-09-14, TECH-20260911-008). Turn it into an abort with a message.
+			// (2026-09-14). Turn it into an abort with a message.
 			throw this.serverSideDocumentError(MessageCodes.ERROR_FORBIDDEN_SERVERSIDE_DOCUMENT, uri, e);
 		} catch (FileNotFoundException e) {
 			throw this.serverSideDocumentError(MessageCodes.ERROR_MISSING_SERVERSIDE_DOCUMENT, uri, null);

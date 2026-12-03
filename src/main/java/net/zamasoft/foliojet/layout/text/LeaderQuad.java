@@ -3,8 +3,7 @@ package net.zamasoft.foliojet.layout.text;
 import net.zamasoft.pdfg2d.gc.text.Text;
 
 /**
- * Inline filler for {@code leader()} (css-content-3,
- * consult-codex-2026-07-31-leader.txt L1).
+ * Inline filler for {@code leader()} (css-content-3).
  *
  * <p>
  * Participates in line-break decisions with one shaped pattern period ({@link #runs}) as its minimum width.

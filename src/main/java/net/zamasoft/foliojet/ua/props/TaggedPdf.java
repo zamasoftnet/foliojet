@@ -11,7 +11,7 @@ import net.zamasoft.foliojet.ua.UserAgent;
  * table 333 / PDF/UA).
  *
  * <p>
- * E-6 increment 3b-4 (2026-07-24): consumers read elements through the
+ * Consumers read elements through the
  * {@link StructureElement} contract (live = {@code CSSElement} / source replay =
  * {@code StructureToken}), rather than directly from {@code CSSElement}.
  * </p>

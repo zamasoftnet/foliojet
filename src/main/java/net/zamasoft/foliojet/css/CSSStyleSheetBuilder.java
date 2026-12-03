@@ -442,7 +442,7 @@ public class CSSStyleSheetBuilder {
 				break;
 			case "margin-top":
 			case "padding-top": {
-				// Space around the separator (2026-10-15, TECH-20261015-006 ④): the margin above the line, the padding
+				// Space around the separator (2026-10-15): the margin above the line, the padding
 				// below it. Absolute lengths only, resolved like height.
 				final net.zamasoft.foliojet.css.value.LengthValue space = tokens.size() == 1
 						? ValueUtils.toLength(this.ua, tokens.get(0)) : null;
@@ -1508,7 +1508,7 @@ public class CSSStyleSheetBuilder {
 		if (!mediaOk) {
 			return;
 		}
-		// Named pages N1a (consult-codex-2026-07-31-named-pages.txt Q1):
+		// Named pages:
 		// process every entry in the selector list, converting names plus compound pseudo-pages
 		// (chapter:first, etc.) to structured PageRule objects. Unsupported pseudo-pages (:nth(), etc.) invalidate only that selector.
 		final List<String> selectors = pageRule.getAllSelectors();

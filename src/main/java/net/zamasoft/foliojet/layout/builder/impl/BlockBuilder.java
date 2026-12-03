@@ -655,7 +655,7 @@ public class BlockBuilder implements Builder, LayoutContext {
 
 	/**
 	 * The line length a page float with {@code column-span: all} takes for its containing block: that of the multicol
-	 * it is in, not a column's (2026-11-15, publishing report TECH-20261115-001; {@code width: 100%} came out a column
+	 * it is in, not a column's (2026-11-15, reported in a book layout; {@code width: 100%} came out a column
 	 * wide). {@link LayoutUtils#NONE} for any other box, or outside a multicol.
 	 */
 	public static double spanningPageFloatLine(final LayoutStack stack, final AbstractBlockBox box) {
@@ -866,7 +866,7 @@ public class BlockBuilder implements Builder, LayoutContext {
 					|| LayoutUtils.compare(pageBand.end(), floatBand.end()) != 0)) {
 				if (flowBox.getColumnCount() > 1 || flowBox.getBlockParams().columns.count >= 2) {
 					// A multicol does not run beside a page float: it starts below the float's band (2026-11-15,
-					// publishing report TECH-20261115-001). Narrowed beside it, a column-wide figure at the top of the
+					// reported in a book layout). Narrowed beside it, a column-wide figure at the top of the
 					// page put both columns in the half beside it, the column gap off the middle and half the page
 					// empty below the figure, and a figure spanning the columns of a multicol narrower than the page
 					// left a sliver one character wide.
@@ -1483,7 +1483,7 @@ public class BlockBuilder implements Builder, LayoutContext {
 			// The cursor is where the margin box starts once the preceding margin collapses with this one, so the border
 			// box starts one collapsed margin further on. Until 2026-10-17 the margin was subtracted instead: a table with
 			// a top margin right after a full-width figure escaped the check and overlapped it, and one moved below a band
-			// got its margin twice (TECH-20261017-004).
+			// got its margin twice.
 			final double marginAdjust = frame.getMarginPageStart(params.flow);
 			double pageStart = this.pageAxis
 					+ (marginAdjust >= 0 ? Math.max(0, marginAdjust - this.poLastMargin) : marginAdjust);
@@ -2166,7 +2166,7 @@ public class BlockBuilder implements Builder, LayoutContext {
 	 * margins (CSS 2.1 §8.3.1, css-flexbox-1 §3, css-grid-1 §3).
 	 *
 	 * <ul>
-	 * <li>flex/grid (2026-10-04, TECH-20261003-004 ⑰): FlexBuilder/GridBuilder place their content directly.
+	 * <li>flex/grid (2026-10-04): FlexBuilder/GridBuilder place their content directly.
 	 * Leaving the top margin pending for collapse with children at opening caused it to be mistaken for
 	 * the last child's margin at closing and collapsed with the bottom margin, reducing the bottom
 	 * margin to "bottom − top" (0 if both were equal).</li>
@@ -2627,7 +2627,7 @@ public class BlockBuilder implements Builder, LayoutContext {
 		}
 		// flush does nothing for an empty text block (textBuilder was never created).
 		// The same null guard as endTextBlock(); this actually occurs during
-		// cell-range bind in E-6 increment 5a:
+		// cell-range bind:
 		// when a cell contains only a soft hyphen (U+00AD), StyledTextUnitizer creates
 		// a textShaper, but WordHyphenator silently drops the Marker
 		// (fontMetrics is unset with hyphens:manual). Neither glyph nor control reaches

@@ -12,11 +12,10 @@ import net.zamasoft.foliojet.css.value.Value;
 import net.zamasoft.foliojet.ua.UserAgent;
 
 /**
- * {@code text-autospace} (Japanese text spacing A1, 2026-07-31:
- * consult-codex-2026-07-31-text-spacing.txt). Inherited property.
+ * {@code text-autospace} (Japanese text spacing, 2026-07-31). Inherited property.
  * The computed initial value is {@code normal}, as specified, but the UA stylesheet sets
  * {@code html { text-autospace: no-autospace }}, so existing documents look unchanged
- * (enabling it by default later requires one UA line change; recommendation Q4).
+ * (enabling it by default later requires one UA line change).
  *
  * @author MIYABE Tatsuhiko
  */

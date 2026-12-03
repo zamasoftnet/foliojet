@@ -21,7 +21,7 @@ import net.zamasoft.foliojet.layout.box.params.Params;
  * </p>
  *
  * <p>
- * E-6 increment 3b-4 (2026-07-24) changed {@code element} from direct {@code CSSElement} retention
+ * On 2026-07-24, {@code element} changed from direct {@code CSSElement} retention
  * to the result of {@link StructureToken#freeze} , so recipes do not retain the
  * {@code CSSElement.precedingElement} chain (past elements).
  * Interning within the replay session ({@code SegmentExecutor}) preserves the identity contract:

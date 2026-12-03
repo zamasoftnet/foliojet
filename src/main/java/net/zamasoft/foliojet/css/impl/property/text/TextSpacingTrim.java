@@ -12,8 +12,7 @@ import net.zamasoft.foliojet.css.value.Value;
 import net.zamasoft.foliojet.ua.UserAgent;
 
 /**
- * {@code text-spacing-trim} (Japanese text spacing T1b, 2026-07-31:
- * consult-codex-2026-07-31-text-spacing.txt). Inherited property.
+ * {@code text-spacing-trim} (Japanese text spacing, 2026-07-31). Inherited property.
  * Implements {@code normal}/{@code space-all}/{@code space-first}/{@code trim-start}/
  * {@code trim-both}/{@code auto} with CSS Text 4 semantics.
  * {@code auto} equals {@code trim-both} as the UA's high-quality setting.

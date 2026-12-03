@@ -197,7 +197,7 @@ public abstract class AbstractVisitor implements Visitor {
 
 	/**
 	 * Emits an {@code <audio>} or {@code <video>} element's place and sources for outputs that can play it
-	 * (2026-10-15, TECH-20261015-005). The default implementation does nothing: the poster, if any, is drawn as an
+	 * (2026-10-15). The default implementation does nothing: the poster, if any, is drawn as an
 	 * image in every output.
 	 *
 	 * @param rect  the element's content box in page coordinates
@@ -356,7 +356,7 @@ public abstract class AbstractVisitor implements Visitor {
 
 	public void visitBox(AffineTransform transform, IBox box, Drawer drawer, double x, double y) {
 		this.drawer = drawer;
-		// E-6 increment 3b-4: the element of a source-replayed box is a StructureToken
+		// The element of a source-replayed box is a StructureToken
 		// (not CSSElement); read through the shared StructureElement contract
 		final StructureElement ce = box.getParams().element;
 		if (ce == null || ce.atts() == null) {

@@ -62,9 +62,8 @@ public class PDFUserAgent extends AbstractUserAgent implements RandomResultUserA
 	private Pattern watermark = null;
 	/**
 	 * Group image for the background watermark. Cache by page dimensions:
-	 * {@code @page size} (named pages N3/N4) can change dimensions between pages,
-	 * so reusing one image built for the first page covers the wrong area
-	 * (N5, consult-codex-2026-07-31-named-pages.txt).
+	 * {@code @page size} (named pages) can change dimensions between pages,
+	 * so reusing one image built for the first page covers the wrong area.
 	 */
 	private final Map<String, PDFGroupImage> watermarkGroups = new HashMap<>();
 

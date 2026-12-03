@@ -3,8 +3,8 @@ package net.zamasoft.foliojet.layout.text.spacing;
 import net.zamasoft.pdfg2d.gc.text.TextImpl;
 
 /**
- * Tracks adjacent pairs for {@code text-autospace} (Japanese spacing adjustment A2,
- * 2026-07-31; consult-codex-2026-07-31-text-spacing.txt A2). For each cluster, glyph consumers
+ * Tracks adjacent pairs for {@code text-autospace} (Japanese spacing adjustment,
+ * 2026-07-31). For each cluster, glyph consumers
  * (TextBuilder/TwoPassBlockBuilder) query the boundary gap with the preceding cluster
  * and bake the resolved gap into the preceding glyph's xadvance.
  *

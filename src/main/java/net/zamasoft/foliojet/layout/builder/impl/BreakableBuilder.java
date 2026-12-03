@@ -356,8 +356,7 @@ public abstract class BreakableBuilder extends BlockBuilder {
 	}
 
 	/**
-	 * Decides page-name transitions at class-A boundaries (named pages N2a:
-	 * consult-codex-2026-07-31-named-pages.txt Q2). If the name changes, switch it first
+	 * Decides page-name transitions at class-A boundaries. If the name changes, switch it first
 	 * and return true. After processing explicit breaks, the caller issues one transition
 	 * break if no break has occurred yet, avoiding a double break when combined with an
 	 * author break. Synthetic boxes (element==null) do not participate in the boundary.

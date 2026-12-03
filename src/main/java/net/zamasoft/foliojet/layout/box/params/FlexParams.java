@@ -1,8 +1,7 @@
 package net.zamasoft.foliojet.layout.box.params;
 
 /**
- * Flex container parameters (Flex F0b, 2026-08-02;
- * consult-codex-2026-08-02-flexbox.txt Q2. A {@code BlockParams} extension analogous to {@link GridParams}).
+ * Flex container parameters (2026-08-02; a {@code BlockParams} extension analogous to {@link GridParams}).
  *
  * <p>
  * FlexBuilder resolves alignment used values (combining the default alignItems stretch with

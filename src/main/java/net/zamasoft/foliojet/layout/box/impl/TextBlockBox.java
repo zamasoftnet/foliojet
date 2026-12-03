@@ -508,7 +508,7 @@ public class TextBlockBox extends AbstractBox implements IPageBreakableBox, IFlo
 	/**
 	 * Returns the line boundary before the proposed position that the actual cut ({@code LineCutter}) would take, for
 	 * column balancing: at least {@code orphans} lines before it and {@code widows} after it; 0 if there is none
-	 * (2026-11-15, publishing report TECH-20261115-001). Balancing took the boundary after a paragraph's first line, the
+	 * (2026-11-15, reported in a book layout). Balancing took the boundary after a paragraph's first line, the
 	 * actual cut moved that line to the next column (and the heading kept with it), and the last column ran past the
 	 * balanced height into the column-span: all element after it.
 	 *

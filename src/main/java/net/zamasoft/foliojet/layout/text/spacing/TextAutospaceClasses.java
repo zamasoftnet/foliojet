@@ -4,7 +4,7 @@ import net.zamasoft.foliojet.css.value.TextAutospaceValue;
 
 /**
  * Character classification and gap calculation for {@code text-autospace}
- * (Japanese spacing adjustment A2, 2026-07-31; consult-codex-2026-07-31-text-spacing.txt).
+ * (Japanese spacing adjustment, 2026-07-31).
  * Pure calculations independent of boxes. Classification uses code points.
  *
  * <p>

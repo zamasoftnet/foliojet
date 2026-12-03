@@ -4,7 +4,7 @@ import java.io.IOException;
 
 /**
  * A typed layout failure indicating failed text payload spill I/O (write/read)
- * (E-6 increment 3b-2, introduced 2026-07-24).
+ * (introduced 2026-07-24).
  *
  * <p>
  * SpillStore's {@link IOException} is neither ignored nor handled by falling back to live continuation.

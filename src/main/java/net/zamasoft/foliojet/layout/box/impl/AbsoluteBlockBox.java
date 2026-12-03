@@ -76,7 +76,7 @@ public class AbsoluteBlockBox extends AbstractBlockBox implements IAbsoluteBox {
 	}
 
 	/**
-	 * Portable form of sealed body content (E-6 increment 4e). Holds only an
+	 * Portable form of sealed body content. Holds only an
 	 * {@code IntrinsicSizes} snapshot, a LayoutSource range, and a retention lease.
 	 */
 	private TwoPassBlockBuilder.DeferredBind deferredBind;
@@ -226,7 +226,7 @@ public class AbsoluteBlockBox extends AbstractBlockBox implements IAbsoluteBox {
 	 */
 	public final void bindDeferredContent(final IFramedBox containerBox) {
 		if (this.deferredBind != null) {
-			// E-6 increment 4e: SegmentExecutor-driven bind from a sealed range.
+			// SegmentExecutor-driven bind from a sealed range.
 			// sizes is a snapshot of simulated measurements (equivalent to the current intrinsicSizesMeasured();
 			// see the DeferredBind Javadoc). The lease is released in the bind's finally
 			// block.

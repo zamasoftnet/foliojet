@@ -94,13 +94,13 @@ public final class SourceReplayer {
 
 	/**
 	 * Replays events from a captured range directly into doc (shared driver).
-	 * The slice is a validated streaming view with a lease (E-6 increment 3a), so compaction
+	 * The slice is a validated streaming view with a lease, so compaction
 	 * from nested page breaks during replay cannot affect it; the lease protects unread ranges.
 	 *
 	 * <p>
-	 * E-6 increment 3b-1 (2026-07-24): centralized execution (box construction, SourceAnchor
-	 * reattachment, and replay with fresh Chars copies) in {@link SegmentExecutor}.
-	 * E-6 increment 3b-6: removing the live type ({@code ReplacedLive}) also removed the transitional
+	 * Execution (box construction, SourceAnchor reattachment, and replay with fresh Chars
+	 * copies) is centralized in {@link SegmentExecutor} (2026-07-24).
+	 * Removing the live type ({@code ReplacedLive}) also removed the transitional
 	 * {@code executeLive} path. Converts {@code LayoutSource.Event} to {@link SegmentEvent}
 	 * on the fly and drives everything through the single {@link SegmentExecutor#execute(SegmentEvent)}.
 	 * If a range contains {@code Opaque}, conversion to Barrier followed by execute fails immediately;

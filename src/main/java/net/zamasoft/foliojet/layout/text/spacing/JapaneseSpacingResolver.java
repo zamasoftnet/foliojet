@@ -6,8 +6,8 @@ import net.zamasoft.pdfg2d.gc.font.FontMetrics;
 import net.zamasoft.pdfg2d.gc.font.FontStyle;
 
 /**
- * Japanese spacing resolver (Japanese spacing adjustment S0, 2026-07-31;
- * consult-codex-2026-07-31-text-spacing.txt). Calculates trimming without changing box or font state.
+ * Japanese spacing resolver (Japanese spacing adjustment, 2026-07-31).
+ * Calculates trimming without changing box or font state.
  * S1 moves punctuation trimming from OpenTypeFont.getKerning and flush line-start alignment
  * for vertical writing from TextBuilder here (unchanged output is the acceptance criterion).
  *
@@ -195,8 +195,8 @@ public final class JapaneseSpacingResolver {
 	}
 
 	/**
-	 * Allowance for line-end compression (T2)/hanging (H1)
-	 * (Japanese spacing adjustment; pure function for consult-codex-2026-07-31-text-spacing.txt T2/H1).
+	 * Allowance for line-end compression/hanging
+	 * (Japanese spacing adjustment; pure function).
 	 * If the last glyph is eligible punctuation, returns the option that fits the line in priority
 	 * order (trim → hang). Returns zero if ineligible or neither fits (use conventional push-out).
 	 *

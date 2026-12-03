@@ -13,8 +13,7 @@ import net.zamasoft.foliojet.css.value.Value;
 import net.zamasoft.foliojet.ua.UserAgent;
 
 /**
- * {@code page} property (named pages N1b, 2026-07-31:
- * consult-codex-2026-07-31-named-pages.txt Q1).
+ * {@code page} property (named pages, 2026-07-31).
  * Values are {@code auto | <custom-ident>}. Not inherited, but the used value propagates
  * from the nearest non-auto ancestor (CSS Page 3; resolved via {@link #getUsed}
  * instead of the normal inheritance flag). Names are case-sensitive CSS identifiers;

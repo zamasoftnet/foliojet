@@ -1,8 +1,8 @@
 package net.zamasoft.foliojet.css.value;
 
 /**
- * {@code leader()} in the {@code content} property (css-content-3,
- * consult-codex-2026-07-31-leader.txt). Parsing normalizes the pattern:
+ * {@code leader()} in the {@code content} property (css-content-3).
+ * Parsing normalizes the pattern:
  * {@code dotted} to "." / {@code solid} to "_" / {@code space} to " " /
  * custom strings remain unchanged (an empty string is a syntax error, to avoid
  * infinite repetition with a zero period).

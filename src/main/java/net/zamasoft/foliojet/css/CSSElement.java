@@ -10,7 +10,7 @@ import net.zamasoft.foliojet.css.selector.Condition;
  * Information about a CSS element.
  *
  * <p>
- * E-6 increment 3b-4 (2026-07-24): Implements the read contract {@link StructureElement}
+ * Implements the read contract {@link StructureElement} (2026-07-24)
  * for consumers after layout (Tagged PDF, annotations, and string-set).
  * The contract is shared with the frozen source replay result ({@code StructureToken});
  * {@code Params.element} stores this interface type.
@@ -97,9 +97,8 @@ public class CSSElement implements StructureElement {
 	public static final CSSElement MARKER = new CSSElement("marker");
 
 	/**
-	 * The {@code ::footnote-call} pseudo-element (footnotes F0, 2026-07-31; design:
-	 * consult-codex-2026-07-31-footnote.txt). The number marker that remains
-	 * at the call site. Synthesis is wired in F1.
+	 * The {@code ::footnote-call} pseudo-element (footnotes, 2026-07-31). The number marker
+	 * that remains at the call site. Synthesis is wired in F1.
 	 */
 	public static final CSSElement FOOTNOTE_CALL = new CSSElement("footnote-call");
 

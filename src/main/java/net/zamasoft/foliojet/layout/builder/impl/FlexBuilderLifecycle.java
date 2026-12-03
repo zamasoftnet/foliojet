@@ -15,8 +15,8 @@ public final class FlexBuilderLifecycle {
 	}
 
 	/**
-	 * Checks whether Flex row placement applies (consult-codex-2026-08-02-
-	 * flexbox.txt, "phased fallback rules", F1: TB+row+nowrap only), from the container's own declarations alone.
+	 * Checks whether Flex row placement applies (phased fallback rules, first phase: TB+row+nowrap only), from the
+	 * container's own declarations alone.
 	 * Every host takes it, BlockBuilder and TwoPass alike (F1f: record the execution plan as a FlexEvent and bind
 	 * after width resolution; column = F4, reverse/wrap = F2/F5, vertical writing = F6); the host type check that
 	 * was here was always true (2026-10-11: those are the only builders).

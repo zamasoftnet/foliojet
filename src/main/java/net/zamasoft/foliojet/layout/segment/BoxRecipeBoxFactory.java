@@ -42,7 +42,7 @@ import net.zamasoft.foliojet.layout.fragment.LayoutSource;
  * (introduced 2026-07-22, M6d-A3d).
  *
  * <p>
- * E-6 increment 3b-1 (2026-07-24): Centralized the former {@code SourceReplayer.newBox}
+ * 2026-07-24: Centralized the former {@code SourceReplayer.newBox}
  * (the paired implementation reading directly from {@code LayoutSource.Start} )
  * here as the construction kernel by kind ({@link #create(LayoutSource.BoxKind, Params, Pos)}).
  * The kernel is also the single place defining TableBox's alias structure:
@@ -138,9 +138,9 @@ public final class BoxRecipeBoxFactory {
 
 	/**
 	 * The construction kernel creating a fresh box of the same kind from kind and params/pos
-	 * (moved from the former {@code SourceReplayer.newBox} in E-6 increment 3b-1;
+	 * (moved from the former {@code SourceReplayer.newBox};
 	 * the factory paired with {@code StyleBuilder.boxKind} ).
-	 * E-6 increment 3b-4 also changed {@code LayoutSource.Start} to retain recipes frozen at recording time,
+	 * {@code LayoutSource.Start} also retains recipes frozen at recording time,
 	 * so no caller still passes live params/pos directly.
 	 * Recipe-driven materialization results ({@link #create(BoxRecipe)}) pass through here,
 	 * the sole location of construction logic for each kind.
@@ -167,7 +167,7 @@ public final class BoxRecipeBoxFactory {
 		case TABLE_CELL -> new TableCellBox((BlockParams) params, (TableCellPos) pos, new FlowContainer());
 		case TABLE_COLUMN_GROUP -> new TableColumnGroupBox((InnerTableParams) params, (TableColumnPos) pos);
 		case TABLE_COLUMN -> new TableColumnBox((InnerTableParams) params, (TableColumnPos) pos);
-		// E-6 increment 4e: Absolutely positioned block (same construction as StyleBuilder:1166)
+		// Absolutely positioned block (same construction as StyleBuilder:1166)
 		case ABSOLUTE -> new AbsoluteBlockBox((BlockParams) params, (AbsolutePos) pos);
 		// Grid G0c: Count GRID_REPLAYS to prove the replay consumer actually runs.
 		// (Analogous to TABLE_REPLAYS.)

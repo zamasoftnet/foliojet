@@ -73,7 +73,7 @@ public class CSSVerticalAlignPolicy implements VerticalAlignPolicy {
 			// The old horizontal formula (box center at the parent font top, no SPEC) was also removed.
 			// Japanese fonts with larger parent ascent raised it farther: in 12 pt body text,
 			// it was about 2.5 pt above Chrome. The default ::footnote-call floated too high
-			// and widened the line spacing (TECH-20261003-004, item ⑥, the Jigen Ango book).
+			// and widened the line spacing (reported in a book layout).
 			v = parentBox.getTextParams().fontStyle.getSize() / 3.0;
 			break;
 		}

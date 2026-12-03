@@ -20,8 +20,8 @@ public record BlockParamsTemplate(BlockParamsFields fields) {
 	}
 
 	/**
-	 * Returns the frozen writing direction (E-6 increment 3b-4;
-	 * {@code LayoutSource.containsMixedFlow} reads it from frozen Starts).
+	 * Returns the frozen writing direction
+	 * ({@code LayoutSource.containsMixedFlow} reads it from frozen Starts).
 	 */
 	public WritingMode flow() {
 		return this.fields.common().text().flow();

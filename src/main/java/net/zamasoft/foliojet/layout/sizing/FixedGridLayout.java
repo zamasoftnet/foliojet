@@ -1,8 +1,7 @@
 package net.zamasoft.foliojet.layout.sizing;
 
 /**
- * Calculates placement in a fixed-column Grid (Grid G1a, 2026-07-31:
- * consult-codex-2026-07-31-grid-g1.txt §2.2/§5). A pure calculation independent of boxes:
+ * Calculates placement in a fixed-column Grid (2026-07-31). A pure calculation independent of boxes:
  * source-order row auto-placement (row=index/column count, col=index%column count),
  * row height=maximum actual item height in the row, with gaps applied.
  *

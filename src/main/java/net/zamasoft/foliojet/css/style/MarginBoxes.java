@@ -86,7 +86,7 @@ import net.zamasoft.pdfg2d.gc.text.TextRole;
  * (matching Vivliostyle observations). Unsupported (FINE log): url() images, quotes,
  * attr(), page-ref. Width distribution uses the basic css-page-3 §7.3 form
  * (center takes precedence; otherwise proportional to max-content).
- * Absolute {@code width}/{@code height} (2026-10-15, TECH-20261015-006 ③) size the box inside its region and put it
+ * Absolute {@code width}/{@code height} (2026-10-15) size the box inside its region and put it
  * against the page area, as Vivliostyle does: center boxes stay centered, auto margins center the box.
  * </p>
  *

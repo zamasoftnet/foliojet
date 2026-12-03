@@ -6,7 +6,7 @@ import net.zamasoft.foliojet.css.InlineObjectFactory;
 import net.zamasoft.foliojet.css.html.HTMLCodes;
 
 /**
- * HTML {@code <audio>} and {@code <video>} as replaced elements (2026-10-15, TECH-20261015-005).
+ * HTML {@code <audio>} and {@code <video>} as replaced elements (2026-10-15).
  */
 public class MediaInlineObjectFactory implements InlineObjectFactory {
 	@Override

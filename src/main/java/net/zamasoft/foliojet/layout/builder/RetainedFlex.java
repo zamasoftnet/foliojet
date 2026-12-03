@@ -4,7 +4,7 @@ import net.zamasoft.foliojet.layout.box.impl.FlexBox;
 
 /**
  * Contract for a Flex retained execution plan to incorporate itself into the host builder
- * (Flex F1f, 2026-08-02; consult-codex-2026-08-02-flexbox.txt. Analogous to {@link RetainedGrid}).
+ * (2026-08-02; analogous to {@link RetainedGrid}).
  *
  * <p>
  * In normal flow (a BlockBuilder host), {@code addFlex} immediately calls {@link #bind}.

@@ -10,7 +10,7 @@ import net.zamasoft.foliojet.layout.box.params.WritingMode;
  * A template that freezes the contents of {@link GridParams}
  * (directly extends {@code BlockParams} , used by {@code BoxKind#GRID} ) and materializes an independent,
  * fresh {@code GridParams} on each call
- * (Grid G0c, 2026-07-31; consult-codex-2026-07-31-grid.txt §3.7).
+ * (2026-07-31).
  *
  * <p>
  * Tracks ({@link GridTrackListValue.TrackSize}) are immutable lists of immutable records,

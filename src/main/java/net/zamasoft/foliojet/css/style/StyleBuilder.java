@@ -114,7 +114,7 @@ public class StyleBuilder implements PageGenerator, StyleBuildContext {
 	}
 
 	/**
-	 * Closes the layout source spill store (temporary file) (E-6 increment 3b-2).
+	 * Closes the layout source spill store (temporary file).
 	 * Called at conversion end via {@code CSSProcessor.dispose()} from the formatter's
 	 * finally, on success or exception. Idempotent.
 	 */
@@ -127,7 +127,7 @@ public class StyleBuilder implements PageGenerator, StyleBuildContext {
 		this.ua = ua;
 		this.imposition = imposition;
 		this.doc = new DocumentBuilder(this);
-		// E-6 increment 3b-2: the sink injects the text payload spill budget (bytes)
+		// The sink injects the text payload spill budget (bytes)
 		this.sink = new RecordingLayoutSink(this.doc, UAProps.PROCESSING_TEXT_SPILL_BUDGET.getLong(ua));
 		this.sink.setAssignments(ua.getPassContext().getRunningRegistry());
 
@@ -222,7 +222,7 @@ public class StyleBuilder implements PageGenerator, StyleBuildContext {
 		this.sink.finishProbes();
 		this.doc.end();
 		this.pageSequence.finish();
-		// E-6 increment 3b-2: no source replay occurs after the final page is finalized,
+		// No source replay occurs after the final page is finalized,
 		// so release the spill store temporary file early here (on exceptions,
 		// formatter finally→CSSProcessor.dispose→closeLayoutSource cleans up).
 		this.sink.close();

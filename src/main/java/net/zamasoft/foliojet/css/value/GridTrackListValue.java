@@ -5,7 +5,7 @@ import java.util.List;
 
 /**
  * A track list for {@code grid-template-columns/rows} (and {@code grid-auto-columns/rows})
- * (Grid G0, 2026-07-31: consult-codex-2026-07-31-grid.txt §2). The initial subset supports
+ * (2026-07-31). The initial subset supports
  * only fixed lengths, {@code auto}, and {@code fr}. Parsing expands {@code repeat(integer, ...)}
  * (the 4096-track limit protects resources).
  *

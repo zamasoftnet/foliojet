@@ -63,7 +63,7 @@ public class TwoPassBlockBuilder implements Builder, LayoutStack, TwoPass {
 		}
 
 		/**
-		 * State after transferring a sealed body to {@link DeferredBind} (E-6 increment 4e).
+		 * State after transferring a sealed body to {@link DeferredBind}.
 		 * DeferredBind now owns the lease. A bind request to this builder violates the contract
 		 * (no further bind goes through this builder; DeferredBind handles binding deferred absolutes).
 		 */
@@ -89,8 +89,7 @@ public class TwoPassBlockBuilder implements Builder, LayoutStack, TwoPass {
 		}
 
 		/**
-		 * State after subsumption into the parent's range (DP increment 3, 2026-07-30;
-		 * codex consultation consult-codex-2026-07-30-dualpath-endgame.txt,
+		 * State after subsumption into the parent's range (2026-07-30;
 		 * NESTED_BUILDER elimination). The parent's {@code SourceRangeBody} includes the child range,
 		 * and parent range replay (SegmentExecutor) reconstructs the child content during bind.
 		 * A bind request to this builder violates the contract (treated like {@link Detached}).
@@ -181,8 +180,8 @@ public class TwoPassBlockBuilder implements Builder, LayoutStack, TwoPass {
 		}
 
 		/**
-		 * Redrives the sealed range into {@code builder} to measure it (E-6 increment 5b-1, 2026-07-24; codex design
-		 * §4.4: a column flex item's content size, an orthogonal absolute box's trial). Uses the same SegmentExecutor as
+		 * Redrives the sealed range into {@code builder} to measure it (2026-07-24; e.g.
+		 * a column flex item's content size, an orthogonal absolute box's trial). Uses the same SegmentExecutor as
 		 * {@link #bind}, but <b>does not release the lease</b> (the subsequent actual bind captures
 		 * the same range again; capture is a nondestructive read that acquires and releases its
 		 * slice's own lease each time). Does not count statistics (TWO_PASS_RANGE_BINDS) either
@@ -340,7 +339,7 @@ public class TwoPassBlockBuilder implements Builder, LayoutStack, TwoPass {
 		this.censusTag = ContinuationStats.newTwoPassCensusTag();
 		this.flowStack.add(containerBox);
 		this.measurer.start(containerBox);
-		// E-6 increment 1 (2026-07-24): observe the nesting depth high-water mark
+		// 2026-07-24: observe the nesting depth high-water mark
 		// (read-only, with no effect on behavior). Count consecutive TwoPassBlockBuilders
 		// along the layoutStack chain (nesting through table cells appears naturally here
 		// because RetainedTableBuilder inherits its parent's layoutStack).
@@ -690,10 +689,9 @@ public class TwoPassBlockBuilder implements Builder, LayoutStack, TwoPass {
 	}
 
 	public void addGrid(final net.zamasoft.foliojet.layout.builder.RetainedGrid gridBuilder) {
-		// Grid G3d1/d2(consult-codex-2026-07-31-grid-g3.txt Q3): TwoPass
-		// In the host, register the execution plan in the ledger and pass Grid's intrinsic content-box
-		// sizes to the measurer (the normal startFlowBlock -> measurer.startFlow path adds GridBox's
-		// frame exactly once; preventing double counting is recommendation Q5).
+		// Grid in a TwoPass host: register the execution plan in the ledger and pass Grid's intrinsic
+		// content-box sizes to the measurer (the normal startFlowBlock -> measurer.startFlow path adds
+		// GridBox's frame exactly once, so passing only content-box sizes here avoids counting it twice).
 		// Grid always uses FLOW positioning, so no inline-block measurement token is needed.
 		this.measurer.grid(gridBuilder.getIntrinsicSizes(), gridBuilder.getGridBox());
 		this.notePlanContent(gridBuilder.getGridBox());
@@ -800,7 +798,7 @@ public class TwoPassBlockBuilder implements Builder, LayoutStack, TwoPass {
 		}
 		// Opaque record types (tables/table captions) have endOf=-1, making them structurally
 		// ineligible here (fail closed). Absolute positioning gained endOf lookup through
-		// recipe recording in E-6 increment 4e (resolved NO_RANGE=81).
+		// recipe recording (resolved NO_RANGE=81).
 		final long endId = anchor < 0 ? -1
 				: mode == RangeHandle.ReplayMode.ROOTED_SUBTREE && log.get(anchor) instanceof net.zamasoft.foliojet.layout.fragment.LayoutSource.Replaced
 						? anchor : log.endOf(anchor);
@@ -1090,7 +1088,7 @@ public class TwoPassBlockBuilder implements Builder, LayoutStack, TwoPass {
 			case ReplayBody.Empty empty -> bindWithoutRange(empty, builder, this.censusTag);
 			case ReplayBody.Measuring measuring -> throw this.invariant("未seal本文のbind");
 			case ReplayBody.Detached detached ->
-				// E-6 increment 4e: already transferred to DeferredBind. DeferredBind handles bind.
+				// Already transferred to DeferredBind. DeferredBind handles bind.
 				throw new IllegalStateException("DeferredBindへ持ち出し済みのビルダーへのbind");
 			case ReplayBody.Subsumed subsumed ->
 				// DP increment 3: parent range replay reconstructs the content. An individual bind violates the contract.
@@ -1244,8 +1242,8 @@ public class TwoPassBlockBuilder implements Builder, LayoutStack, TwoPass {
 	}
 
 	public boolean isEmpty() {
-		// Sealed (SourceRangeBody) is always nonempty because eligibility excludes empty ranges
-		// (E-6 increment 4a). An empty body seal (Empty, DP increment 2) is empty.
+		// Sealed (SourceRangeBody) is always nonempty because eligibility excludes empty ranges.
+		// An empty body seal (Empty) is empty.
 		return this.hasEmptyBody();
 	}
 

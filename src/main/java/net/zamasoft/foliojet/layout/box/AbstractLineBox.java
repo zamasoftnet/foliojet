@@ -187,8 +187,7 @@ public abstract class AbstractLineBox extends AbstractTextBox {
 	}
 
 	/**
-	 * The amount of end-of-line trimming/hanging (Japanese text spacing T2/H1:
-	 * consult-codex-2026-07-31-text-spacing.txt). Line placement and justification use
+	 * The amount of end-of-line trimming/hanging (Japanese text spacing). Line placement and justification use
 	 * the effective inline size excluding this amount, while glyphs themselves draw normally
 	 * (overflow from hanging punctuation and half-width end-of-line punctuation counts as ink).
 	 */

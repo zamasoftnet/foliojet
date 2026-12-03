@@ -317,7 +317,7 @@ public class Display extends AbstractPrimitivePropertyInfo {
 				} else if (ident.equals("grid")) {
 					return DisplayValue.GRID_VALUE;
 				} else if (ident.equals("flex")) {
-					// Flex F0a(consult-codex-2026-08-02-flexbox.txt)
+					// Flex container
 					return DisplayValue.FLEX_VALUE;
 				} else if (ident.equals("inline-flex")) {
 					// **Approximate inline-level flex/grid with block-level flex/grid**

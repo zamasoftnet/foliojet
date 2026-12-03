@@ -4,8 +4,7 @@ import net.zamasoft.foliojet.layout.box.params.BlockParams;
 import net.zamasoft.foliojet.layout.box.params.FlowPos;
 
 /**
- * A synthetic wrapper for a grid item (Grid G1b, 2026-07-31 --
- * consult-codex-2026-07-31-grid-g1.txt §2).
+ * A synthetic wrapper for a grid item (2026-07-31).
  *
  * <p>
  * Width is fixed to the track width (determined before construction). The inherited

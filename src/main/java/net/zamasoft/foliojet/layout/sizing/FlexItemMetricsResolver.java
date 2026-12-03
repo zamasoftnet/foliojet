@@ -7,8 +7,7 @@ import net.zamasoft.foliojet.css.value.QuantityValue;
 
 /**
  * A pure calculation deriving Flex item main-axis measurements ({@link FlexItemMetrics}) from
- * authored styles and intrinsic sizes (Flex F1b, 2026-08-02:
- * consult-codex-2026-08-02-flexbox.txt Q3, "basis from TwoPass intrinsics").
+ * authored styles and intrinsic sizes (2026-08-02; the basis comes from TwoPass intrinsics).
  * Initial subset for horizontal-writing rows:
  *
  * <ol>

@@ -51,9 +51,9 @@ public final class MeasuredIntrinsics {
 			return null;
 		}
 		if (box instanceof net.zamasoft.foliojet.layout.box.impl.AbsoluteBlockBox) {
-			// Fall back to simulated measurement for absolute positioning (E-6 increment 4e, 2026-07-24):
-			// before increment 4e, anchors were recorded as Opaque, so endOf was unavailable and this
-			// structurally returned null (= simulated measurement). Recipe recording (4e) aimed to make
+			// Fall back to simulated measurement for absolute positioning (2026-07-24):
+			// before recipe recording, anchors were recorded as Opaque, so endOf was unavailable and this
+			// structurally returned null (= simulated measurement). Recipe recording aimed to make
 			// body ranges eligible for bind. Applying M2c measurement changes sizes (and output), so it
 			// was deferred under the unchanged-behavior constraint. Applying it requires a separate increment
 			// that both rebaselines golden data and changes the sizes snapshot in AbsoluteBlockBox.DeferredBind
@@ -86,7 +86,7 @@ public final class MeasuredIntrinsics {
 			// diverge and breaking shrink-to-fit widths (G-1 measurement:
 			// the four floats in 0070-table-layout/float-in-auto-4.html changed from
 			// 376/414.5/276/216 to 500 pt each, the page width). Expanding actual measurement
-			// changes output, so this remains a permanent gate, as with absolute positioning in E-6 increment 4e.
+			// changes output, so this remains a permanent gate, as with absolute positioning above.
 			return null;
 		}
 		if (!log.isIntact(selfId + 1, endId - 1)) {

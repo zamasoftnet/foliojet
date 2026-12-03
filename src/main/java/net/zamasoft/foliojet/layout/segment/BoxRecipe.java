@@ -31,10 +31,10 @@ import net.zamasoft.foliojet.layout.fragment.LayoutSource;
  * </p>
  *
  * <p>
- * E-6 increment 3b-4 (2026-07-24): Added {@link #freeze} to freeze live params/pos at recording time
+ * 2026-07-24: Added {@link #freeze} to freeze live params/pos at recording time
  * ({@code StyleBuilder.startBox}).
  * A <b>total function</b> covering all 13 kinds for which {@code StyleBuilder.boxKind} returns non-null
- * ({@link Absolute} added in E-6 increment 4e).
+ * (including the later addition {@link Absolute}).
  * Moved the former conversion-time freezing from {@code LayoutSourceEventConverter.convertStart} ;
  * unlike {@code ReplacedRecipe.freeze} , it has no failure variant.
  * Kinds without templates already return null from {@code boxKind}
@@ -68,8 +68,8 @@ public sealed interface BoxRecipe {
 	}
 
 	/**
-	 * Returns the frozen params' writing direction (E-6 increment 3b-4;
-	 * {@code LayoutSource.containsMixedFlow} reads it from frozen Starts).
+	 * Returns the frozen params' writing direction
+	 * ({@code LayoutSource.containsMixedFlow} reads it from frozen Starts).
 	 * Returns {@code null} for the {@code InnerTableParams} family
 	 * (which does not extend {@code AbstractTextParams} and has no flow),
 	 * equivalent to the old live log's {@code params instanceof AbstractTextParams} check.
@@ -90,7 +90,7 @@ public sealed interface BoxRecipe {
 
 	/**
 	 * Freezes the corresponding variant from kind and live params/pos
-	 * (E-6 increment 3b-4, recording-time freeze).
+	 * (recording-time freeze).
 	 * The kind check in {@code StyleBuilder.boxKind} (exact runtime-class match) guarantees valid casts.
 	 */
 	static BoxRecipe freeze(final LayoutSource.BoxKind kind, final Params params, final Pos pos) {
@@ -137,8 +137,8 @@ public sealed interface BoxRecipe {
 		// TableColumnGroupBox (confirmed in existing code).
 		case TABLE_COLUMN -> new TableColumn(InnerTableParamsTemplate.freeze((InnerTableParams) params),
 				TableColumnPosTemplate.freeze((TableColumnPos) pos));
-		// AbsoluteBlockBox uses BlockParams/AbsolutePos (E-6 increment 4e;
-		// AbsolutePosTemplate already has established use in ReplacedRecipe.Absolute).
+		// AbsoluteBlockBox uses BlockParams/AbsolutePos
+		// (AbsolutePosTemplate already has established use in ReplacedRecipe.Absolute).
 		case ABSOLUTE -> new Absolute(BlockParamsTemplate.freeze((BlockParams) params),
 				AbsolutePosTemplate.freeze((AbsolutePos) pos));
 		// GridBox uses GridParams/FlowPos (Grid G0c).
@@ -381,7 +381,7 @@ public sealed interface BoxRecipe {
 
 	/**
 	 * Absolutely positioned block ({@code AbsoluteBlockBox}).
-	 * Uses {@code BlockParams} /{@code AbsolutePos} (E-6 increment 4e, 2026-07-24).
+	 * Uses {@code BlockParams} /{@code AbsolutePos} (2026-07-24).
 	 * Recording primarily enables sealing the absolute builder's own body range
 	 * (making {@code endOf} available; former Opaque recording gave {@code TwoPassSealReject.NO_RANGE} ).
 	 * The {@code LayoutSource

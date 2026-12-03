@@ -1,10 +1,10 @@
 package net.zamasoft.foliojet.layout.text.spacing;
 
 /**
- * Character classes for Japanese spacing (Japanese spacing adjustment S0, 2026-07-31;
- * consult-codex-2026-07-31-text-spacing.txt Q2/S0; JLREQ classes used for punctuation spacing).
+ * Character classes for Japanese spacing (Japanese spacing adjustment, 2026-07-31;
+ * JLREQ classes used for punctuation spacing).
  * Always classify by Unicode code point (int): unlike the existing char-based kinsoku
- * (line-breaking rules) API, this preserves supplementary planes (recommendation Q2).
+ * (line-breaking rules) API, this preserves supplementary planes.
  *
  * <p>
  * The character sets in the JLREQ appendix, cl-01/cl-02/cl-05–cl-07, are authoritative.

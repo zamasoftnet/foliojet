@@ -5,8 +5,7 @@ import java.util.List;
 import net.zamasoft.foliojet.css.value.GridTrackListValue;
 
 /**
- * Grid container parameters (Grid G0, 2026-07-31;
- * consult-codex-2026-07-31-grid.txt §3.1. A {@code BlockParams} extension analogous to
+ * Grid container parameters (2026-07-31; a {@code BlockParams} extension analogous to
  * {@code TableParams}). Tracks are already computed
  * ({@link GridTrackListValue.TrackSize} = Fixed (absolute length)/Auto/Fr).
  *

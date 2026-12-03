@@ -40,7 +40,7 @@ public class DocumentFormatter implements Formatter {
 			try {
 				parser.parse(ua, source, entryPoint);
 			} finally {
-				// E-6 increment 3b-2: Clean up spill temporary files on both success and exception
+				// Clean up spill temporary files on both success and exception
 				entryPoint.dispose();
 			}
 		} catch (IOException e) {

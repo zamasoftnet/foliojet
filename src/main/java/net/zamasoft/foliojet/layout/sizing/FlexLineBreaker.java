@@ -4,8 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A pure calculation of Flex line breaks (css-flexbox-1 §9.3 step 5; Flex F2a,
- * 2026-08-02: consult-codex-2026-08-02-flexbox.txt). Collects items into lines using outer
+ * A pure calculation of Flex line breaks (css-flexbox-1 §9.3 step 5;
+ * 2026-08-02). Collects items into lines using outer
  * hypothetical main sizes and main gaps, breaking when the next item would exceed the container's
  * inner main size. Each line contains at least one item (an item that overflows alone gets its own line).
  *

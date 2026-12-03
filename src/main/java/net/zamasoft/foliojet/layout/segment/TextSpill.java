@@ -4,7 +4,7 @@ import java.io.File;
 import java.io.IOException;
 
 /**
- * A spill facade dedicated to text payloads (E-6 increment 3b-2, introduced on 2026-07-24).
+ * A spill facade dedicated to text payloads (introduced on 2026-07-24).
  *
  * <p>
  * Provides the minimal interface ({@code append}/{@code read}/{@code close}) for spilling the

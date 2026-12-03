@@ -643,7 +643,7 @@ public class RootBuilder extends BreakableBuilder {
 			final long startId = box.isSourceReplayable() ? box.getSourceAnchor() : -1;
 			if (startId >= 0) {
 				final long endId = log.endOf(startId);
-				// containsAbsolute (E-6 increment 4e): before increment 4e, absolute positioning used
+				// containsAbsolute: formerly, absolute positioning used
 				// Opaque records and containsOpaque caught it. Even after switching to recipe recording,
 				// substituting source replay for a subtree containing absolute positioning duplicates
 				// anchoring and deferred bind, so retain the box-restyle fallback
@@ -878,8 +878,8 @@ public class RootBuilder extends BreakableBuilder {
 	}
 
 	/**
-	 * On slides content past the page area goes on in place unless a column break can take it (2026-10-24,
-	 * TECH-20261024-005). Each overflowing line of a slide closed its text block for a page break that was refused,
+	 * On slides content past the page area goes on in place unless a column break can take it (2026-10-24).
+	 * Each overflowing line of a slide closed its text block for a page break that was refused,
 	 * which broke the line short, and the replay of a {@code text-wrap-style: pretty} paragraph met the closed block.
 	 * Forced breaks still come, so {@link #canFragmentFurther()} stays true (a single-item flex streams in this flow).
 	 */
@@ -1097,7 +1097,7 @@ public class RootBuilder extends BreakableBuilder {
 	 * @param flags
 	 */
 	protected boolean pageBreak(BreakMode mode, byte flags) {
-		// Refuse before beginBreak() (2026-10-24, TECH-20261024-005): it clears whether a break may come before the next
+		// Refuse before beginBreak() (2026-10-24): it clears whether a break may come before the next
 		// block and the pending page-break-after, as a break would. A slide whose paragraph ran past the page area asked
 		// for a break at its end, and the next slide's break-before: page then found nothing to break before: every later
 		// slide went onto that page, past its end.
@@ -1582,7 +1582,7 @@ public class RootBuilder extends BreakableBuilder {
 	}
 
 	/**
-	 * Places the page floats carried to a new page in document order (2026-10-18, TECH-20261017-004 ④). Only the first
+	 * Places the page floats carried to a new page in document order (2026-10-18). Only the first
 	 * of them is placed whether it fits or not (the page-start progress rule); the others are placed only where they fit,
 	 * and a top float that comes after a bottom float left for the next page waits too. Reserving the bottom floats first
 	 * and then placing the top floats in what remained forced both onto the page when they did not fit together: a
@@ -1952,10 +1952,9 @@ public class RootBuilder extends BreakableBuilder {
 	}
 
 	// ------------------------------------------------------------------
-	// Footnotes (F2–F4, 2026-07-31; consult-codex-2026-07-31-footnote.txt §3 and
-	// the corresponding -f4.txt. Owner-approved initial subset: document-wide numbering, conservative reservation,
+	// Footnotes (2026-07-31). Owner-approved initial subset: document-wide numbering, conservative reservation,
 	// typed errors for oversized notes that cannot fit even on an empty page; vertical writing,
-	// multi-column layout, @footnote, and splitting deferred to later increments).
+	// multi-column layout, @footnote, and splitting deferred to later increments.
 
 	/**
 	 * One unplaced footnote. {@code committed} means its call remained on a previously finalized page. A footnote
@@ -2306,7 +2305,7 @@ public class RootBuilder extends BreakableBuilder {
 
 	/**
 	 * The line length a note is laid out at: its area's, whatever box holds the call. Column notes take the column's;
-	 * page notes the page's (2026-10-15, TECH-20261015-006 ①: before, they used the existing measurement, so a note
+	 * page notes the page's (2026-10-15: before, they used the existing measurement, so a note
 	 * called from a paragraph inside a grid item, a table cell or any narrow block wrapped at that block's width).
 	 * NONE (the existing measurement) is left for a page note orthogonal to the page and for the bands of a vertical
 	 * page, whose line length {@code StyleEventMachine.footnote} fixes.
@@ -3038,7 +3037,7 @@ public class RootBuilder extends BreakableBuilder {
 	private boolean bottomFloatOneDimensionalFallback = false;
 
 	/**
-	 * True once a bottom float has been sent to the next page from this page (2026-10-04, TECH-20261003-004 item ⑱).
+	 * True once a bottom float has been sent to the next page from this page (2026-10-04).
 	 * FIFO means later bottom floats also receive no reservation on this page.
 	 */
 	private boolean bottomFloatsDeferredOnPage = false;
@@ -3843,8 +3842,8 @@ public class RootBuilder extends BreakableBuilder {
 	}
 
 	/**
-	 * End of the full-width top floats stacked from the page start, where the body of the page begins (2026-10-17,
-	 * TECH-20261017-004). Top floats are exclusions for line scanning only, so a table, a grid or the continuation of a
+	 * End of the full-width top floats stacked from the page start, where the body of the page begins (2026-10-17).
+	 * Top floats are exclusions for line scanning only, so a table, a grid or the continuation of a
 	 * bordered box at the page start ignored them: a figure carried to the next page sat on the table that followed it
 	 * (the publishing department's book). No text can go beside a float spanning the whole line, so the body starts
 	 * below it, as it did before the two-dimensional exclusion of 2026-09-04. Returns 0 when the first float is narrower

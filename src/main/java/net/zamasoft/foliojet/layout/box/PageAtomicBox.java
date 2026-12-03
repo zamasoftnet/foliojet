@@ -1,8 +1,7 @@
 package net.zamasoft.foliojet.layout.box;
 
 /**
- * Marks a box that does not split structurally along the page axis
- * (Grid G0, 2026-07-31: consult-codex-2026-07-31-grid.txt §1.2).
+ * Marks a box that does not split structurally along the page axis (2026-07-31).
  *
  * <p>
  * Unlike {@code page-break-inside: avoid} (overridden at the page start to split content),

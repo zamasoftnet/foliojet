@@ -4,8 +4,7 @@ import java.util.List;
 
 /**
  * A pure calculation of flexible lengths for one Flex line
- * (css-flexbox-1 §9.7 Resolving Flexible Lengths; Flex F1c, 2026-08-02:
- * consult-codex-2026-08-02-flexbox.txt Q3). Takes a sequence of {@link FlexItemMetrics},
+ * (css-flexbox-1 §9.7 Resolving Flexible Lengths; 2026-08-02). Takes a sequence of {@link FlexItemMetrics},
  * the container's inner main size, and the main gap; returns each item's used inner main size in source order.
  *
  * <p>

@@ -12,8 +12,7 @@ import net.zamasoft.foliojet.css.value.Value;
 import net.zamasoft.foliojet.ua.UserAgent;
 
 /**
- * {@code flex-direction} (Flex F1a, 2026-08-02:
- * consult-codex-2026-08-02-flexbox.txt).
+ * {@code flex-direction} (2026-08-02).
  *
  * @author MIYABE Tatsuhiko
  */

@@ -32,8 +32,8 @@ public record TableParamsTemplate(BlockParamsFields common, double borderSpacing
 	}
 
 	/**
-	 * Returns the frozen writing direction (E-6 increment 3b-4:
-	 * {@code LayoutSource.containsMixedFlow} reads it from a frozen Start).
+	 * Returns the frozen writing direction
+	 * ({@code LayoutSource.containsMixedFlow} reads it from a frozen Start).
 	 */
 	public WritingMode flow() {
 		return this.common.common().text().flow();

@@ -13,8 +13,7 @@ import net.zamasoft.foliojet.css.value.Value;
 import net.zamasoft.foliojet.ua.UserAgent;
 
 /**
- * {@code order} (Flex F5a, 2026-08-02:
- * consult-codex-2026-08-02-flexbox.txt F5a). Integer (negative allowed), default 0.
+ * {@code order} (2026-08-02). Integer (negative allowed), default 0.
  * Changes only visual order; Tagged PDF reading order and structure remain in source order
  * (FlexBuilder bind preserves source order).
  *

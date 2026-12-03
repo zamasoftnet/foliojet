@@ -17,8 +17,7 @@ import net.zamasoft.foliojet.layout.fragment.SplitResult;
 import net.zamasoft.foliojet.layout.util.LayoutUtils;
 
 /**
- * A flex container (Flex F0b, 2026-08-02 --
- * consult-codex-2026-08-02-flexbox.txt; same structure as {@link GridBox}).
+ * A flex container (2026-08-02; same structure as {@link GridBox}).
  *
  * <p>
  * For pagination, it remains a regular block ({@code BoxType.BLOCK}/{@code PosType.FLOW}).

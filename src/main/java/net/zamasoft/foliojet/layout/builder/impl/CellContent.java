@@ -9,9 +9,7 @@ import net.zamasoft.foliojet.layout.sizing.IntrinsicSizes;
  * builders; they differed only in whether the constructor took colspan or read it from pos).
  *
  * <p>
- * The content is in one of the following four states (E-6 increment 5a added the third state
- * on 2026-07-24 — design consultation
- * §4.2/§4.3).
+ * The content is in one of the following four states (the third state was added on 2026-07-24).
  * </p>
  * <ol>
  * <li>Measurement builder ({@link TwoPassBlockBuilder}, unresolved content)</li>
@@ -194,7 +192,7 @@ class CellContent {
 	}
 
 	/**
-	 * Returns the measurement builder. Since E-6 increment 5a, Retained table cells can
+	 * Returns the measurement builder. Since 2026-07-24, Retained table cells can
 	 * seal ({@link #sealForRangeBind()}) and release the builder on close, so the Retained
 	 * path must use {@link #getIntrinsicSizes()}/
 	 * {@link #bind(BlockBuilder)} instead (current callers are only Incremental tables

@@ -18,8 +18,7 @@ import net.zamasoft.foliojet.layout.fragment.SplitResult;
 import net.zamasoft.foliojet.layout.util.LayoutUtils;
 
 /**
- * A grid container (Grid G0, 2026-07-31 --
- * consult-codex-2026-07-31-grid.txt §3).
+ * A grid container (2026-07-31).
  *
  * <p>
  * For pagination, it remains a regular block ({@code BoxType.BLOCK}/{@code PosType.FLOW}).

@@ -12,8 +12,7 @@ import net.zamasoft.pdfg2d.gc.font.FontStyle;
 import net.zamasoft.pdfg2d.gc.text.TextImpl;
 
 /**
- * An unresolved footnote-number label (footnotes F5, 2026-07-31 --
- * consult-codex-2026-07-31-footnote-f5.txt). Instead of embedding the number part of
+ * An unresolved footnote-number label (2026-07-31). Instead of embedding the number part of
  * {@code ::footnote-call}/{@code ::footnote-marker} as text, keeps it as an atomic inline
  * replaced element (an {@code InlineReplacedBox} holding this Image) with a {@code footnoteId}.
  * At page finalization, {@code RootBuilder} assigns numbers starting at 1 for each
@@ -129,7 +128,7 @@ public final class FootnoteLabelImage
 
 	/**
 	 * The number is text, so align its text baseline with the line baseline
-	 * (2026-10-04, TECH-20261003-004 item ⑥). Placing its bottom on the baseline as an image
+	 * (2026-10-04). Placing its bottom on the baseline as an image
 	 * raised it by the text descent, on top of {@code vertical-align: super}, so the default
 	 * {@code ::footnote-call} floated too high.
 	 */

@@ -8,8 +8,7 @@ import net.zamasoft.foliojet.css.property.PrimitivePropertyInfo;
 import net.zamasoft.foliojet.css.value.Value;
 
 /**
- * {@code box-decoration-break: slice | clone} (css-break-3 §5.4, added 2026-11-15; publishing report
- * TECH-20261115-001).
+ * {@code box-decoration-break: slice | clone} (css-break-3 §5.4, added 2026-11-15 for a reported book layout).
  *
  * <p>
  * A simplified {@code clone}: where a page or column break (or a {@code column-span: all} element) cuts a block box,

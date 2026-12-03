@@ -4,7 +4,7 @@ import net.zamasoft.foliojet.css.value.GridLineValue;
 
 /**
  * Explicit Grid item placement settings (the four grid-column/grid-row longhands)
- * (Grid G4a, 2026-07-31; consult-codex-2026-07-31-grid-g4.txt Q1).
+ * (2026-07-31).
  * Occupies one reference in {@link FlowPos} and is also carried into source replay and recipes
  * via FlowPosTemplate (replay determinism). All-auto settings share the {@link #AUTO} singleton,
  * so the permanent retention cost for non-Grid elements is one reference.

@@ -5,8 +5,7 @@ import java.util.List;
 import net.zamasoft.foliojet.css.value.GridTrackListValue;
 
 /**
- * Resolves Grid track widths (Grid G3b/G3c/G4d, 2026-07-31:
- * consult-codex-2026-07-31-grid-g3.txt Q2, -grid-g4.txt Q2).
+ * Resolves Grid track widths (2026-07-31).
  * A pure calculation independent of boxes. A print-oriented subset of CSS Grid specification §11/§12:
  * each track has a base (lower bound) and a growth limit (upper bound).
  *

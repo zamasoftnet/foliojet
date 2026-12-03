@@ -3,8 +3,7 @@ package net.zamasoft.foliojet.layout.sizing;
 import java.util.List;
 
 /**
- * Resolves Grid row heights (Grid G4d, 2026-07-31:
- * consult-codex-2026-07-31-grid-g4.txt Q2). A pure calculation independent of boxes.
+ * Resolves Grid row heights (2026-07-31). A pure calculation independent of boxes.
  * First aggregates maxima for items with rowSpan=1, then processes spans in ascending order.
  * Adds "deficit=actual item height−internal rowGap−sum of spanned row heights" equally to each row
  * as {@code deficit/rowSpan}. Items with the same span length accumulate into planned increases

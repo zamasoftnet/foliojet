@@ -12,8 +12,7 @@ import net.zamasoft.foliojet.css.value.Value;
 import net.zamasoft.foliojet.ua.UserAgent;
 
 /**
- * {@code hanging-punctuation} (Japanese text spacing H1, 2026-07-31:
- * consult-codex-2026-07-31-text-spacing.txt). Inherited property.
+ * {@code hanging-punctuation} (Japanese text spacing, 2026-07-31). Inherited property.
  * Implements {@code none | [ first || [ force-end | allow-end ] ]}.
  * {@code first} represents JLREQ paragraph starts; the two end values represent hanging punctuation.
  * {@code last} invalidates the declaration until implemented together with detection

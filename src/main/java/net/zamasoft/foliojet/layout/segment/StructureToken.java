@@ -6,8 +6,7 @@ import net.zamasoft.foliojet.css.CSSElement;
 import net.zamasoft.foliojet.css.StructureElement;
 
 /**
- * The frozen form of {@code Params.element} (introduced on 2026-07-24, E-6 increment 3b-4:
- * the StructureToken decision in the development record).
+ * The frozen form of {@code Params.element} (introduced on 2026-07-24).
  *
  * <p>
  * Holding {@link CSSElement} directly in {@link ParamsFields} retains the entire sequence of earlier

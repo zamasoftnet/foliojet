@@ -375,9 +375,9 @@
     "ja": "字形をアウトライン(path)にします(既定)。\n\n<p>\nどこで開いても同じ絵になりますが、文字は図形なので選べません。\n</p>"
   },
   "net.zamasoft.foliojet.ua.props.TaggedPdf": {
-    "hash": "46d86262469aeee1",
-    "en": "Helpers for tagged-PDF output: whether logical structure is being produced,\nand the mapping from an HTML element to a PDF structure type (ISO 32000\ntable 333 / PDF/UA).\n\n<p>\nE-6 increment 3b-4 (2026-07-24): consumers read elements through the\n{@link StructureElement} contract (live = {@code CSSElement} / source replay =\n{@code StructureToken}), rather than directly from {@code CSSElement}.\n</p>\n\n@author MIYABE Tatsuhiko",
-    "ja": "タグ付きPDFの出力の補助です。論理構造を出力しているかどうかと、HTMLの要素からPDFの構造型への対応\n(ISO 32000の表333 / PDF/UA)を扱います。\n\n<p>\nE-6増分3b-4(2026-07-24): 利用側は要素を{@code CSSElement}から直接ではなく、{@link StructureElement}の契約\n(ライブ={@code CSSElement}/ソースの再生={@code StructureToken})を通して読みます。\n</p>\n\n@author MIYABE Tatsuhiko"
+    "hash": "c727a921d21c1097",
+    "en": "Helpers for tagged-PDF output: whether logical structure is being produced,\nand the mapping from an HTML element to a PDF structure type (ISO 32000\ntable 333 / PDF/UA).\n\n<p>\nConsumers read elements through the\n{@link StructureElement} contract (live = {@code CSSElement} / source replay =\n{@code StructureToken}), rather than directly from {@code CSSElement}.\n</p>\n\n@author MIYABE Tatsuhiko",
+    "ja": "タグ付きPDFの出力の補助です。論理構造を出力しているかどうかと、HTMLの要素からPDFの構造型への対応\n(ISO 32000の表333 / PDF/UA)を扱います。\n\n<p>\n利用側は要素を{@code CSSElement}から直接ではなく、{@link StructureElement}の契約\n(ライブ={@code CSSElement}/ソースの再生={@code StructureToken})を通して読みます。\n</p>\n\n@author MIYABE Tatsuhiko"
   },
   "net.zamasoft.foliojet.ua.props.TaggedPdf#blockRole(StructureElement)": {
     "hash": "e8e475723c4fec1b",
@@ -1055,9 +1055,9 @@
     "ja": "1パスのPDFで{@code target-counter()}の番号に取っておく桁数です(2026-10-04)。\n番号は後ろの頁のものでも、この桁数ぶんの欄を先に組み、値は文書を閉じるときに\n書きます。溢れた番号は欄の左へはみ出します。1〜9。"
   },
   "net.zamasoft.foliojet.ua.props.UAProps#PROCESSING_TEXT_SPILL_BUDGET": {
-    "hash": "d01ee536265b6f42",
-    "en": "The limit (bytes) for retaining layout source (LayoutSource) text payload inline on the heap\n(default 8 MB, introduced 2026-07-24: E-6 increment 3b-2).\n\n<p>\nNew text that would push the retained inline bytes over this budget is written to a temporary\nfile (spill store) and decoded during page-break replay. The decision is deterministic, based\nonly on the configured value and cumulative bytes, not on available heap space.\nOutput (display list) is completely identical regardless of the budget; only memory behavior\nchanges. The default is comfortably above measured corpus requirements (most documents retain\na few thousand events), so ordinary documents do not spill.\n</p>",
-    "ja": "レイアウトソース(LayoutSource)のテキストpayloadをheapへinline\n保持する上限(bytes)です(既定8MB、2026-07-24新設——E-6増分3b-2)。\n\n<p>\n保持中のinline bytesがこの予算を超える新規テキスト追記は一時\nファイル(spillストア)へ書かれ、改ページ再生時にdecodeされる。\n判定は設定値と累積bytesのみの決定的なもので、heap残量には依存\nしない。出力(display list)は予算値に関わらず完全に同一——変わる\nのはメモリ挙動のみ。既定値はコーパス実測(保持イベント数は数千\n規模の文書が大半)より十分大きく、通常文書ではspillは起きない。\n</p>"
+    "hash": "4dff2ab2b656cef0",
+    "en": "The limit (bytes) for retaining layout source (LayoutSource) text payload inline on the heap\n(default 8 MB, introduced 2026-07-24).\n\n<p>\nNew text that would push the retained inline bytes over this budget is written to a temporary\nfile (spill store) and decoded during page-break replay. The decision is deterministic, based\nonly on the configured value and cumulative bytes, not on available heap space.\nOutput (display list) is completely identical regardless of the budget; only memory behavior\nchanges. The default is comfortably above measured corpus requirements (most documents retain\na few thousand events), so ordinary documents do not spill.\n</p>",
+    "ja": "レイアウトソース(LayoutSource)のテキストpayloadをheapへinline\n保持する上限(bytes)です(既定8MB、2026-07-24新設)。\n\n<p>\n保持中のinline bytesがこの予算を超える新規テキスト追記は一時\nファイル(spillストア)へ書かれ、改ページ再生時にdecodeされる。\n判定は設定値と累積bytesのみの決定的なもので、heap残量には依存\nしない。出力(display list)は予算値に関わらず完全に同一——変わる\nのはメモリ挙動のみ。既定値はコーパス実測(保持イベント数は数千\n規模の文書が大半)より十分大きく、通常文書ではspillは起きない。\n</p>"
   },
   "net.zamasoft.foliojet.ua.props.UAProps#PROCESSING_TIME_LIMIT": {
     "hash": "6657105f798d94d8",

@@ -326,7 +326,7 @@ public abstract class AbstractBlockBox extends AbstractContainerBox {
 
 	/**
 	 * Ends this box where a {@code column-span: all} element inside it cuts it: without its end margin, border and
-	 * padding, as at a break (2026-11-15, publishing report TECH-20261115-001; {@code DocumentBuilder.startColumnSpan}).
+	 * padding, as at a break (2026-11-15; {@code DocumentBuilder.startColumnSpan}).
 	 * Before the box is closed.
 	 */
 	public final void cutPageEndAtSpanner() {

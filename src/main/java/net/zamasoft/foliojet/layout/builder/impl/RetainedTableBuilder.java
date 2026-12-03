@@ -122,7 +122,7 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 	private TableCollapsedBorders borders = null;
 
 	/**
-	 * CellContent for the currently open cell (E-6 increment 5a, 2026-07-24).
+	 * CellContent for the currently open cell (2026-07-24).
 	 * Set by newContext(TABLE_CELL) and consumed by {@link #sealCellContext} at cell close.
 	 * Cells are sequential within a row (only one open at a time), and nested tables have
 	 * their own RetainedTableBuilder, so a single field suffices.
@@ -143,8 +143,8 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 	private double maxContentPage = 0;
 
 	/**
-	 * Shadow verification hook around cell bind (E-6 increment 5b-1, 2026-07-24; test-only, following
-	 * LayoutSourceTestHooks in 3b-2). Remains null in production with no behavioral change. Shadow tests observe
+	 * Shadow verification hook around cell bind (2026-07-24; test-only, following
+	 * LayoutSourceTestHooks). Remains null in production with no behavioral change. Shadow tests observe
 	 * immediately before/after cell bind and replay the same sealed cell range into scratch replicas
 	 * ({@code ScratchReplayScopeTest}). Tests setting this must always clear it in finally (shared static state).
 	 */
@@ -361,7 +361,7 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 			this.complementRowspan(rowBox);
 			CellContent cell = new CellContent((TwoPassBlockBuilder) builder);
 			CellContent.addSpanning(cells, cell);
-			// E-6 increment 5a: remember the seal-on-cell-close target.
+			// Remember the seal-on-cell-close target.
 			this.pendingSealCell = cell;
 		}
 			break;
@@ -463,8 +463,8 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 	}
 
 	/**
-	 * Seals the range at cell close (recording completion point) (E-6 increment 5a, 2026-07-24;
-	 * codex design §4.2/§4.3). If eligible, switch CellContent for the cell just opened by
+	 * Seals the range at cell close (recording completion point) (2026-07-24).
+	 * If eligible, switch CellContent for the cell just opened by
 	 * newContext to retain "IntrinsicSizes values + SourceRange (+lease)" and release
 	 * records (TextImpl glyph sequences/live boxes). Eligibility fails closed in the same
 	 * way as {@code TwoPassBlockBuilder.sealBodyForRangeBind} (nested builders such as tables
@@ -707,7 +707,7 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 					} else {
 						cellFrame = cellBox.getFrame().getFrameWidth();
 					}
-					// E-6 increment 5a: for sealed cells, read the emulated measurement snapshot
+					// For sealed cells, read the emulated measurement snapshot
 					// resolved at close (equivalent to the old read through the builder).
 					final IntrinsicSizes cellSizes = cell.getIntrinsicSizes();
 					{
@@ -888,7 +888,7 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 
 		this.columnWidths = widths.finish(tableFrame);
 
-		// E-6 increment 1 (2026-07-24): observe retained-shape high-water marks. Measurement basis
+		// Observe retained-shape high-water marks (2026-07-24). Measurement basis
 		// for spill thresholds and target selection (only reads/updates maxima; no behavioral effect).
 		int realCellCount = 0;
 		for (int i = 0; i < cellLists.size(); ++i) {
@@ -1372,7 +1372,7 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 						k += span - 1;
 						TableCellMetrics.applyLineAxis(cellBox, cell::getIntrinsicSizes, size, this.vertical,
 								tableParams);
-						// E-6 increment 5a: sealed cells use SegmentExecutor range execution;
+						// Sealed cells use SegmentExecutor range execution;
 						// ineligible cells use the old records replay (CellContent.bind selects the path).
 						this.bindCell(cell, cellBox);
 
@@ -1582,8 +1582,8 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 	}
 
 	/**
-	 * Binds one cell. E-6 increment 5a: sealed cells use SegmentExecutor range execution; ineligible cells
-	 * replay records, selected by {@code CellContent.bind}. E-6 increment 5b-1: the shadow verification hook
+	 * Binds one cell. Sealed cells use SegmentExecutor range execution; ineligible cells
+	 * replay records, selected by {@code CellContent.bind}. The shadow verification hook
 	 * (test-only, production=null) observes immediately before and after bind.
 	 */
 	private void bindCell(final CellContent cell, final TableCellBox cellBox) {

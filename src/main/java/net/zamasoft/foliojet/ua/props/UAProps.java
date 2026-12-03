@@ -679,7 +679,7 @@ public final class UAProps {
 
 		/**
 	 * The limit (bytes) for retaining layout source (LayoutSource) text payload inline on the heap
-	 * (default 8 MB, introduced 2026-07-24: E-6 increment 3b-2).
+	 * (default 8 MB, introduced 2026-07-24).
 	 *
 	 * <p>
 	 * New text that would push the retained inline bytes over this budget is written to a temporary

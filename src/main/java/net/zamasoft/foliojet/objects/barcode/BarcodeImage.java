@@ -57,7 +57,7 @@ public class BarcodeImage implements Image, ReplacedBoxImage {
 	public Image duplicate() {
 		// symbol/message are immutable drawing content after construction, so they can be shared.
 		// State received through setReplacedBox (currently only color is a candidate)
-		// is independent per instance (E-6 increment 3b-3)
+		// is independent per instance
 		final BarcodeImage duplicate = new BarcodeImage(this.ua, this.symbol, this.message, this.unitMm);
 		duplicate.color = this.color;
 		return duplicate;

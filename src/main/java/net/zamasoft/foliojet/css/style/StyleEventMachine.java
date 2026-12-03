@@ -385,7 +385,7 @@ final class StyleEventMachine {
 	 * (Extracted from startStyle on 2026-09-02; body moved unchanged.)
 	 */
 	private boolean startFootnote(final CSSStyle style, final CSSElement ce, final short explDisplay) {
-		// Footnotes F1 (2026-07-31, consult-codex-2026-07-31-footnote.txt §3):
+		// Footnotes (2026-07-31):
 		// At the start of a float:footnote element, advance the footnote number
 		// (engine-owned document sequence, global "footnote" counter) and synthesize
 		// ::footnote-call at the call site in the parent's inline flow. Per-page reset
@@ -1137,9 +1137,8 @@ final class StyleEventMachine {
 
 	/**
 	 * Reports use of {@code target-counter()}, etc. while page references
-	 * ({@code processing.page-references}) are disabled (2026-10-04,
-	 * TECH-20261003-004 item ⑩). Previously this silently became empty, leaving page
-	 * numbers absent from the output table of contents.
+	 * ({@code processing.page-references}) are disabled (2026-10-04). Previously this
+	 * silently became empty, leaving page numbers absent from the output table of contents.
 	 */
 	private void warnPageReferencesDisabled() {
 		if (this.ua.isMeasurePass() || this.ua.isStructureScanPass()) {
@@ -1587,8 +1586,8 @@ final class StyleEventMachine {
 	private boolean warnedFootnoteLabelContent = false;
 
 	/**
-	 * Synthesizes {@code ::footnote-call}/{@code ::footnote-marker} (footnotes F1,
-	 * 2026-07-31; consult-codex-2026-07-31-footnote.txt §3). Cascades user pseudo-element
+	 * Synthesizes {@code ::footnote-call}/{@code ::footnote-marker} (footnotes,
+	 * 2026-07-31). Cascades user pseudo-element
 	 * rules with these names. If {@code content} is specified, emits it using
 	 * {@link #startStyle}'s generation mechanism; otherwise emits the UA default:
 	 * the footnote number (global "footnote" counter, with delimiters for marker).
@@ -1607,10 +1606,9 @@ final class StyleEventMachine {
 			declaration.applyProperties(pseudoStyle);
 		}
 		if (pseudoCe == CSSElement.FOOTNOTE_CALL) {
-			// F4: force ::footnote-call to **always be inline** (deliberate specification deviation).
+			// Force ::footnote-call to **always be inline** (deliberate specification deviation).
 			// The call's inline box is the sole fact used to determine page ownership at finalization;
-			// removing it makes the footnote's placement destination indeterminate
-			// (consult-codex-2026-07-31-footnote-f4.txt).
+			// removing it makes the footnote's placement destination indeterminate.
 			// **Expanded on 2026-08-02 from only when display:none**:
 			// computed display depends on the parent (anonymous table formatting).
 			// With float:footnote on a `display:table` element, this pseudo-element computed
@@ -1624,7 +1622,7 @@ final class StyleEventMachine {
 			return;
 		}
 		this.startStyle(pseudoStyle);
-		// F5 (2026-07-31, consult-codex-2026-07-31-footnote-f5.txt): do not bake the number
+		// Footnote labels (2026-07-31): do not bake the number
 		// into text; emit an unresolved label atom with footnoteId
 		// (an InlineReplacedBox holding FootnoteLabelImage).
 		// At page finalization, RootBuilder resolves numbering from 1 on each page where

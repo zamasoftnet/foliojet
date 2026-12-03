@@ -28,14 +28,13 @@ import net.zamasoft.foliojet.layout.sizing.Sizing;
 import net.zamasoft.foliojet.layout.util.LayoutUtils;
 
 /**
- * Coordinator for Grid construction (Grid G1b, 2026-07-31 —
- * consult-codex-2026-07-31-grid-g1.txt §1). Like {@code TableBuilder}, it is pushed onto
+ * Coordinator for Grid construction (2026-07-31). Like {@code TableBuilder}, it is pushed onto
  * {@code DocumentBuilder.builderStack} but is not a {@code Builder}.
  * Opens a fixed-width {@link GridItemBox} and item builder for each direct child,
  * then places them at Grid end according to {@link FixedGridLayout}.
  *
  * <p>
- * G3a (consult-codex-2026-07-31-grid-g3.txt): record item bodies with
+ * Record item bodies with
  * {@link TwoPassBlockBuilder}, then assemble them at Grid end in the order
  * "resolve widths → bind → measure row heights → place".
  * For fixed columns, widths remain unchanged from construction, so results match
@@ -1159,8 +1158,7 @@ public final class GridBuilder
 	}
 
 	/**
-	 * Validation phase for converting the parent to a range (Grid G3d3:
-	 * consult-codex-2026-07-31-grid-g3.txt Q3, G3d3; no side effects). Validate and list
+	 * Validation phase for converting the parent to a range (no side effects). Validate and list
 	 * all item bodies as ordinary nested builders. If an item body contains leases for
 	 * sealed children (floats, etc.), this recursion proves containment in the parent range.
 	 * An already bound Grid cannot be absorbed (structurally unreachable, but fail closed).

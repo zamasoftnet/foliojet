@@ -23,7 +23,7 @@ public abstract class InlineQuad extends Quad {
 
 	/**
 	 * Character used for word segmentation of atomic inlines with no text (images/formulas without
-	 * alternative text and empty inline blocks) (2026-10-04, TECH-20261003-004 ⑧). Follows CSS Text's rule
+	 * alternative text and empty inline blocks) (2026-10-04). Follows CSS Text's rule
 	 * to treat atomic inlines as U+FFFC. Previously used {@code BREAK} (an unconditional break opportunity),
 	 * which bypassed line-start kinsoku (line-breaking rules) for an immediately following 「、」 or 「。」,
 	 * so a line broke immediately after a formula and the next line began with 「、」.

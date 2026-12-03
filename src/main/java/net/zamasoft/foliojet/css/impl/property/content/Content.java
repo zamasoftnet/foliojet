@@ -273,8 +273,7 @@ public class Content extends AbstractPrimitivePropertyInfo {
 	}
 
 	/**
-	 * {@code leader(dotted|solid|space|<string>)} (css-content-3,
-	 * consult-codex-2026-07-31-leader.txt). Normalizes keywords.
+	 * {@code leader(dotted|solid|space|<string>)} (css-content-3). Normalizes keywords.
 	 * A string that becomes empty after removing line breaks is a syntax error
 	 * (to avoid infinite repetition with a zero-length period).
 	 */

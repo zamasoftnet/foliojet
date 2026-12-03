@@ -46,7 +46,7 @@ public final class PagePropertySet extends PropertySet {
 				BackgroundAttachment.INFO, BackgroundPosition.INFO_X);
 		put(CounterIncrement.INFO, CounterReset.INFO);
 		put(BackgroundSize.INFO_WIDTH);
-		// Named pages N3/N4 (consult-codex-2026-07-31-named-pages.txt)
+		// Page size, marks and bleed
 		put(PageSize.INFO);
 		put(PageMarks.INFO);
 		put(PageBleed.INFO);
