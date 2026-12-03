@@ -40,7 +40,7 @@ public class TextFillColor extends AbstractPrimitivePropertyInfo {
 	}
 
 	protected TextFillColor() {
-		super("-cssj-text-fill-color");
+		super("-webkit-text-fill-color");
 	}
 
 	public Value getDefault(CSSStyle style) {

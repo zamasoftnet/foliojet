@@ -8,13 +8,13 @@ import net.zamasoft.pdfg2d.gc.GraphicsException;
 import net.zamasoft.pdfg2d.gc.image.Image;
 
 /**
- * The replaced content of an HTML {@code <audio>} or {@code <video>} (2026-10-15, TECH-20261015-005).
+ * The replaced content of an HTML {@code <audio>} or {@code <video>}.
  *
  * <p>
  * It draws the video's poster, or nothing: the box's own background and border are drawn by the replaced box, so an
  * audio element styled with a speaker icon keeps it. The media itself is not drawn; outputs that can play it take the
  * element's place and its sources from this image ({@code AbstractVisitor#addMedia}): the paged-svg page data for the
- * web reader, later PDF.
+ * web reader.
  * </p>
  *
  * <p>
@@ -52,10 +52,6 @@ public final class MediaImage implements Image {
 	/** The poster drawn in the element's place, or null. */
 	public Image getPoster() {
 		return this.poster;
-	}
-
-	public boolean isVideo() {
-		return "video".equals(this.tag);
 	}
 
 	@Override

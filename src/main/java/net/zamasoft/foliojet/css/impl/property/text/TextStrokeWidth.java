@@ -26,7 +26,7 @@ public class TextStrokeWidth extends AbstractPrimitivePropertyInfo {
 	}
 
 	protected TextStrokeWidth() {
-		super("-cssj-text-stroke-width");
+		super("-webkit-text-stroke-width");
 	}
 
 	public Value getDefault(CSSStyle style) {

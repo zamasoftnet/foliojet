@@ -120,10 +120,8 @@ public class RealSiteCssGapsTest extends TestCase {
 		assertEquals(KeywordValue.INITIAL, parseOk("inset: initial").get(Inset.TOP.getName()));
 		assertEquals(2, parseOk("overflow: inherit").size());
 		assertEquals(2, parseOk("columns: inherit").size());
-		// 2026-09-04: standard `writing-mode` has two longhands, BlockFlow+variant (does not change direction);
-		// legacy `-cssj-writing-mode` has three: Direction+BlockFlow+variant (sideways-writing-mode-design.md addendum A).
+		// `writing-mode` has two longhands, BlockFlow+variant (it does not change direction).
 		assertEquals(2, parseOk("writing-mode: inherit").size());
-		assertEquals(3, parseOk("-cssj-writing-mode: inherit").size());
 		assertEquals(4, parseOk("border-style: inherit").size());
 		assertEquals(4, parseOk("border-width: inherit").size());
 		assertEquals(1, parseOk("text-wrap: inherit").size());
@@ -243,7 +241,7 @@ public class RealSiteCssGapsTest extends TestCase {
 		assertNotNull(values.get(BackgroundPosition.INFO_X.getName()));
 		assertNotSame(PercentageValue.ZERO, values.get(BackgroundPosition.INFO_X.getName()));
 		assertNotSame(PercentageValue.ZERO, values.get(BackgroundPosition.INFO_Y.getName()));
-		assertSame(KeywordValue.COVER, values.get("-cssj-background-size"));
+		assertSame(KeywordValue.COVER, values.get("background-size"));
 		assertEquals(PercentageValue.HALF, parseOk("background: #fff center / 50% no-repeat")
 				.get(BackgroundPosition.INFO_X.getName()));
 	}

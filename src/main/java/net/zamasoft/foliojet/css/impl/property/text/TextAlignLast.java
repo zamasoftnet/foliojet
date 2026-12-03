@@ -41,7 +41,7 @@ public class TextAlignLast extends AbstractPrimitivePropertyInfo {
 	}
 
 	protected TextAlignLast() {
-		super("-cssj-text-align-last");
+		super("text-align-last");
 	}
 
 	public Value getDefault(CSSStyle style) {

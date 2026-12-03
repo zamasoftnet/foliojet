@@ -22,7 +22,7 @@ public class TextStrokeShorthand extends AbstractShorthandPropertyInfo {
 	public static final ShorthandPropertyInfo INFO = new TextStrokeShorthand();
 
 	protected TextStrokeShorthand() {
-		super("-cssj-text-stroke");
+		super("-webkit-text-stroke");
 	}
 
 	public void parseValues(TokenStream tokens, UserAgent ua, URI uri, Primitives primitives) throws PropertyException {

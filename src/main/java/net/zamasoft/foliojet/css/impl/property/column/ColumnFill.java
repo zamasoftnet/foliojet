@@ -20,7 +20,7 @@ public class ColumnFill extends KeywordPropertyInfo {
 	}
 
 	protected ColumnFill() {
-		super("-cssj-column-fill", false, ColumnFillValue.BALANCE_VALUE, Map.of("auto", ColumnFillValue.AUTO_VALUE,
+		super("column-fill", false, ColumnFillValue.BALANCE_VALUE, Map.of("auto", ColumnFillValue.AUTO_VALUE,
 				"balance", ColumnFillValue.BALANCE_VALUE));
 	}
 

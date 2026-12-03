@@ -101,6 +101,11 @@ public interface MessageCodes {
 	 * changed, as {@code 3:28→29} (one-based spine positions).
 	 */
 	public static final short WARN_EPUB_PAGE_COUNTS_CHANGED = 0x2829;
+	/**
+	 * Warning that the operator's limits file does not let this server run some of the requested input filters, so
+	 * they are left out (2026-12-03). Arguments: {0} = property name, {1} = the filters left out.
+	 */
+	public static final short WARN_OPERATOR_FILTERS = 0x282A;
 	public static final short WARN_PLUGIN = 0x28FF;
 
 	public static final short ERROR_BAD_XSLT_STYLESHEET = 0x3801;

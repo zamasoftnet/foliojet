@@ -6,7 +6,7 @@ import net.zamasoft.pdfg2d.gc.image.Image;
 /**
  * Parameters that pass computed {@code border-image-*} values to the drawing layer.
  *
- * <p>Currently only passes values; nine-slice drawing is not yet implemented.</p>
+ * <p>Drawn by {@link net.zamasoft.foliojet.layout.util.BorderImageRenderer}.</p>
  */
 public final class BorderImage {
 	public sealed interface Source permits ImageSource, PaintSource {

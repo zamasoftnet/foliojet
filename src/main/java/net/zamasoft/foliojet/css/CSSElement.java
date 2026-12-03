@@ -19,8 +19,6 @@ import net.zamasoft.foliojet.css.selector.Condition;
  * @author MIYABE Tatsuhiko
  */
 public class CSSElement implements StructureElement {
-	private static final boolean DEBUG_CHAIN = false;
-
 	public static final byte PC_FIRST = 1;
 	public static final byte PC_LEFT = 2;
 	public static final byte PC_RIGHT = 3;
@@ -435,7 +433,7 @@ public class CSSElement implements StructureElement {
 		}
 		if (this.precedingElement != null) {
 			buff.append(",precedingElement='");
-			buff.append(this.precedingElement.chain());
+			buff.append(this.precedingElement.lName);
 			buff.append("'");
 		}
 		if (this.atts != null && this.atts.getLength() > 0) {
@@ -451,15 +449,5 @@ public class CSSElement implements StructureElement {
 			buff.append("]");
 		}
 		return buff.toString();
-	}
-
-	private String chain() {
-		if (DEBUG_CHAIN) {
-			if (this.precedingElement == null) {
-				return this.lName;
-			}
-			return this.lName + "/" + this.precedingElement.chain();
-		}
-		return this.lName;
 	}
 }

@@ -23,7 +23,7 @@ public class WordWrap extends AbstractPrimitivePropertyInfo {
 	}
 
 	protected WordWrap() {
-		super("-cssj-word-wrap");
+		super("overflow-wrap");
 	}
 
 	public Value getDefault(CSSStyle style) {

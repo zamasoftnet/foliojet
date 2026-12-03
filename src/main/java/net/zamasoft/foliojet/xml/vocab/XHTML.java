@@ -40,15 +40,6 @@ public final class XHTML {
 	/** Anchor element. */
 	public static final ElementNode A_ELEM = new ElementNode(URI, PREFIX, "a");
 
-	//
-	// /** RUBY element. */
-	// public static final ElementNode RUBY_ELEM = new ElementNode(URI, PREFIX,
-	// "ruby");
-	//
-	// /** RB element. */
-	// public static final ElementNode RB_ELEM = new ElementNode(URI, PREFIX,
-	// "rb");
-
 	public static final ElementNode OL_ELEM = new ElementNode(XHTML.URI, XHTML.PREFIX, "ol");
 
 	public static final ElementNode UL_ELEM = new ElementNode(XHTML.URI, XHTML.PREFIX, "ul");

@@ -11,8 +11,8 @@ import net.zamasoft.foliojet.css.value.TextCombineValue;
  * Internal property carrying the type of tate-chu-yoko (2026-08-11).
  *
  * <p>
- * Set when the {@code -cssj-text-combine} shorthand (including its standard-name alias {@code
- * text-combine-upright}) expands. Not intended for authors to write directly,
+ * Set when the {@code text-combine-upright} shorthand (or its {@code -epub-} and {@code -webkit-} aliases)
+ * expands. Not intended for authors to write directly,
  * but kept parseable like other internal properties
  * (values are {@code none}/{@code horizontal}/{@code all}).
  * Not inherited; tate-chu-yoko applies only to the specified element.

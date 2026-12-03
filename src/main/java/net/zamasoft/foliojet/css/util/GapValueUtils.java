@@ -1,6 +1,9 @@
 package net.zamasoft.foliojet.css.util;
 
+import net.zamasoft.foliojet.css.property.PropertyException;
 import net.zamasoft.foliojet.css.token.CssToken;
+import net.zamasoft.foliojet.css.token.TokenStream;
+import net.zamasoft.foliojet.css.value.KeywordValue;
 import net.zamasoft.foliojet.css.value.Value;
 import net.zamasoft.foliojet.ua.UserAgent;
 
@@ -82,5 +85,22 @@ public final class GapValueUtils {
 			return calc.getRatio();
 		}
 		return 0;
+	}
+
+	/**
+	 * Reads one gap value: {@code normal} or what {@link #toGap} accepts.
+	 *
+	 * @throws PropertyException if the next token is neither
+	 */
+	public static Value parse(final UserAgent ua, final TokenStream tokens) throws PropertyException {
+		final CssToken token = tokens.next();
+		if (ValueUtils.isNormal(token)) {
+			return KeywordValue.NORMAL;
+		}
+		final Value value = toGap(ua, token);
+		if (value == null) {
+			throw new PropertyException();
+		}
+		return value;
 	}
 }

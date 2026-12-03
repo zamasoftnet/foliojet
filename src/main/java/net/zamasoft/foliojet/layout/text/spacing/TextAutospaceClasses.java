@@ -122,6 +122,12 @@ public final class TextAutospaceClasses {
 		return 0;
 	}
 
+	/** True for Latin letters and digits ({@link Kind#ALPHA} or {@link Kind#NUMERIC}). */
+	public static boolean western(final int cp) {
+		final Kind kind = of(cp);
+		return kind == Kind.ALPHA || kind == Kind.NUMERIC;
+	}
+
 	/** True if the Japanese side of the pair (including proportional punctuation) is prev (for font-size selection). */
 	public static boolean ideographFirst(final int prevCp) {
 		final Kind kind = of(prevCp);

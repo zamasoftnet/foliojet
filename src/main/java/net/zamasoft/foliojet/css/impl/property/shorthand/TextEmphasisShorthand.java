@@ -23,7 +23,7 @@ public class TextEmphasisShorthand extends AbstractShorthandPropertyInfo {
 	public static final ShorthandPropertyInfo INFO = new TextEmphasisShorthand();
 
 	protected TextEmphasisShorthand() {
-		super("-cssj-text-emphasis");
+		super("text-emphasis");
 	}
 
 	public void parseValues(TokenStream tokens, UserAgent ua, URI uri, Primitives primitives) throws PropertyException {

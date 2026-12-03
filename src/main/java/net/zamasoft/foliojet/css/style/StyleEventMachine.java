@@ -120,7 +120,6 @@ import net.zamasoft.foliojet.css.impl.property.box.Inset;
  * <p>
  * Synthetic ::before/::after/::first-letter events reenter this object's
  * {@code startStyle}/{@code endStyle} (depth bounded by pseudo-element nesting).
- * M6a Segment recording points remain at their original positions.
  * </p>
  */
 final class StyleEventMachine {
@@ -136,7 +135,6 @@ final class StyleEventMachine {
 	private static final RelativeLengthValue EM_1_4 = RelativeLengthValue.em(1.4);
 
 	private final StyleBuildContext context;
-	private final Segment segment;
 	private final RecordingLayoutSink sink;
 	private final BoxStyleMapper mapper;
 	private final StyleBoxEmitter emitter;
@@ -161,11 +159,10 @@ final class StyleEventMachine {
 	 */
 	private final Map<CSSStyle, PendingStringSet.Capture> pseudoCaptures = new java.util.IdentityHashMap<>();
 
-	StyleEventMachine(final StyleBuildContext context, final Segment segment, final RecordingLayoutSink sink,
+	StyleEventMachine(final StyleBuildContext context, final RecordingLayoutSink sink,
 			final BoxStyleMapper mapper, final StyleBoxEmitter emitter, final PageSequence pageSequence,
 			final UserAgent ua, final StyleContext styleContext) {
 		this.context = context;
-		this.segment = segment;
 		this.sink = sink;
 		this.mapper = mapper;
 		this.emitter = emitter;
@@ -204,10 +201,6 @@ final class StyleEventMachine {
 					net.zamasoft.foliojet.css.impl.property.font.FontSize.get(style.getRootStyle())));
 		}
 
-		if (!ce.isPseudoElement()) {
-			// Record the main-flow segment (M6a)
-			this.segment.startStyle(style);
-		}
 		this.closeAnonymousStyles(style, explDisplay);
 
 		this.emitBrClearance(style, ce);
@@ -1303,7 +1296,6 @@ final class StyleEventMachine {
 		}
 		if (this.context.getHtmlRootBlock() == null && this.context.getCurrentStyle() != null) {
 			// Inside body text
-			this.segment.characters(charOffset, ch, off, len); // Record the main-flow segment (M6a)
 			if (!this.context.isInTextBlock()) {
 				// Check text block start for block completion
 				// StyledTextUnitizer performs the same processing for direct use
@@ -1772,10 +1764,6 @@ final class StyleEventMachine {
 
 		// Close the explicit style
 		style = this.context.getCurrentStyle();
-		if (!style.getCSSElement().isPseudoElement()) {
-			// Record the main-flow segment (M6a)
-			this.segment.endStyle(style);
-		}
 		this.emitter._endStyle();
 		if (this.context.getCurrentStyle() != null) {
 			short explDisplay = Display.get(style);

@@ -114,16 +114,11 @@ public class WritingModeVariantPlumbingTest extends TestCase {
 
 	public void testLegacyWritingModeAndTextCombineResetVariantToNormal() {
 		final String[] legacyValues = { "lr-tb", "lr", "horizontal-tb", "rl-tb", "rl", "tb-rl", "tb",
-				"vertical-rl", "tb-lr", "vertical-lr" };
+				"vertical-rl", "vertical-lr" };
 		for (final String value : legacyValues) {
 			assertSame(value, WritingModeVariantValue.NORMAL_VALUE,
-					longhand("-cssj-writing-mode", value, WritingModeVariant.INFO));
+					longhand("writing-mode", value, WritingModeVariant.INFO));
 		}
-		// Leave the existing legacy Direction/BlockFlow expansion unchanged.
-		assertSame(DirectionValue.RTL_VALUE,
-				longhand("-cssj-writing-mode", "vertical-lr", Direction.INFO));
-		assertSame(BlockFlowValue.LR_VALUE,
-				longhand("-cssj-writing-mode", "vertical-lr", BlockFlow.INFO));
 		assertSame(WritingModeVariantValue.NORMAL_VALUE,
 				longhand("text-combine-upright", "all", WritingModeVariant.INFO));
 		assertSame(DirectionValue.LTR_VALUE,

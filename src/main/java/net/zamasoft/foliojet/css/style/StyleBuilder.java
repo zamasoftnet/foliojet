@@ -45,12 +45,6 @@ public class StyleBuilder implements PageGenerator, StyleBuildContext {
 	private boolean inTextBlock = false;
 
 	/**
-	 * Event count of the main-flow style window. Retains no style or character references.
-	 * Replay uses the sink's LayoutSource; pseudo-elements and generated content are frozen too.
-	 */
-	private final Segment segment = new Segment();
-
-	/**
 	 * M6b v3 layout source protocol tee (recording + delivery to doc).
 	 * See {@link RecordingLayoutSink} for the recording contract and {@code LayoutSource}
 	 * lifetime (extracted in increment 1 of StyleBuilder decomposition, 2026-07-30).
@@ -158,11 +152,10 @@ public class StyleBuilder implements PageGenerator, StyleBuildContext {
 		// Initialization of page width, height, margins, and maximum page count
 		// moved to the PageSequence constructor (increment 2, 2026-07-30;
 		// warning message order is also unchanged).
-		this.pageSequence = new PageSequence(ua, styleContext, imposition, this.doc, this.segment,
-				this::warnReservedCounter);
+		this.pageSequence = new PageSequence(ua, styleContext, imposition, this.doc, this::warnReservedCounter);
 		this.mapper = new BoxStyleMapper(ua, styleContext);
 		this.emitter = new StyleBoxEmitter(this, this.sink, this.mapper, this.pageSequence, ua, imposition);
-		this.eventMachine = new StyleEventMachine(this, this.segment, this.sink, this.mapper, this.emitter,
+		this.eventMachine = new StyleEventMachine(this, this.sink, this.mapper, this.emitter,
 				this.pageSequence, ua, styleContext);
 	}
 

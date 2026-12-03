@@ -28,9 +28,6 @@ public final class DebugFlags {
 	/** {@code -Dfoliojet.debug.rescueProbe} */
 	public static final boolean RESCUE_PROBE = on("rescueProbe");
 
-	/** {@code -Dfoliojet.debug.lineBasis} */
-	public static final boolean LINE_BASIS = on("lineBasis");
-
 	/** {@code -Dfoliojet.debug.breakFingerprint} */
 	public static final boolean BREAK_FINGERPRINT = on("breakFingerprint");
 

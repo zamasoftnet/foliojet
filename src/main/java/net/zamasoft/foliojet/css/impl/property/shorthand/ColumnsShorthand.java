@@ -23,7 +23,7 @@ public class ColumnsShorthand extends AbstractShorthandPropertyInfo {
 	public static final ShorthandPropertyInfo INFO = new ColumnsShorthand();
 
 	protected ColumnsShorthand() {
-		super("-cssj-columns");
+		super("columns");
 	}
 
 	@Override

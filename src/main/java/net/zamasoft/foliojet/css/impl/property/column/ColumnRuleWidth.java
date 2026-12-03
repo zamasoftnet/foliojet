@@ -30,7 +30,7 @@ public class ColumnRuleWidth extends AbstractPrimitivePropertyInfo {
 	}
 
 	protected ColumnRuleWidth() {
-		super("-cssj-column-rule-width");
+		super("column-rule-width");
 	}
 
 	public Value getDefault(CSSStyle style) {

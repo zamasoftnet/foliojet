@@ -8,6 +8,9 @@ import net.zamasoft.foliojet.xml.XMLHandlerFilter;
  * Creates input filters from filter names in the input.filters property.
  */
 public final class DocumentFilters {
+	/** The filter names {@link #create} knows. */
+	public static final java.util.List<String> NAMES = java.util.List.of("xslt", "default-to-xhtml", "loose-html");
+
 	private DocumentFilters() {
 		// utility
 	}

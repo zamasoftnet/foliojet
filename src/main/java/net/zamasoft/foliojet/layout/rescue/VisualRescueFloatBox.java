@@ -5,8 +5,7 @@ import net.zamasoft.foliojet.layout.box.params.FloatPos;
 import net.zamasoft.foliojet.layout.box.params.WritingMode;
 
 /**
- * A rescue-fragment adapter for floating boxes (introduced 2026-07-25, increment 3;
- * <b>not yet wired into production paths</b>).
+ * A rescue-fragment adapter for floating boxes.
  *
  * <p>
  * A thin wrapper that only adds {@link IFloatBox#getFloatPos()} to {@link VisualRescueBox} .

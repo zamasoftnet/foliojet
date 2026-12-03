@@ -154,6 +154,8 @@ session.property("processing.time-limit", "30000");        // 30秒
 <span class="ioprop">processing.retained-text-limit</span>・<span class="ioprop">processing.concurrency</span>です。
 それ以外の名前や数値でない値があると、セッションを作れません。
 
+<span class="ioprop">input.filters</span>も書けます。値はそのサーバーで走らせる入力フィルタの並びで、どこで設定された並びからも、ここに無いフィルタを除きます(クライアントの指定から除いたときは警告282A)。文書が指定するXSLTは時間の上限でも中断でも止まらないので、信頼できない文書を組むサーバーでは<tt>input.filters=default-to-xhtml loose-html</tt>と書いて、XSLTを走らせないようにしてください。無いフィルタの名前があると、セッションを作れません。
+
 ### <a id="prog-page-limit">ページ数の制限</a>
 
 出力結果が一定のページ数に達した場合に、強制的に処理を中断する機能です。

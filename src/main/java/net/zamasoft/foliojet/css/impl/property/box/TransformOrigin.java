@@ -38,7 +38,7 @@ public class TransformOrigin extends AbstractCompositePrimitivePropertyInfo {
 	}
 
 	protected TransformOrigin() {
-		super("-cssj-transform-origin");
+		super("transform-origin");
 	}
 
 	public Value getDefault(CSSStyle style) {

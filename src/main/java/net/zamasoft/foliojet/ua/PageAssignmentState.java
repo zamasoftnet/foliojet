@@ -56,27 +56,6 @@ public final class PageAssignmentState<T> {
 		}
 	}
 
-	/**
-	 * Adds the fact "the assignment originates from the element at page start" to a registered assignment
-	 * (the page builder supplies this when placement is finalized, for an assignment registered
-	 * at build time; R1b). Does nothing if there is no matching per-page candidate (first/last).
-	 *
-	 * @param name  name
-	 * @param order document order of the assignment source
-	 */
-	public void markBeginsPage(final String name, final long order) {
-		final Candidates<T> candidates = this.names.get(name);
-		if (candidates == null) {
-			return;
-		}
-		if (candidates.first != null && candidates.first.order() == order && !candidates.first.beginsPage()) {
-			candidates.first = new Assignment<T>(order, candidates.first.value(), true);
-		}
-		if (candidates.last != null && candidates.last.order() == order && !candidates.last.beginsPage()) {
-			candidates.last = new Assignment<T>(order, candidates.last.value(), true);
-		}
-	}
-
 	/** Resolves the current page's value with the specified policy. */
 	public Resolution<T> resolve(final String name, final Mode mode) {
 		Objects.requireNonNull(mode);

@@ -23,7 +23,7 @@ public class ColumnRuleShorthand extends AbstractShorthandPropertyInfo {
 	public static final ShorthandPropertyInfo INFO = new ColumnRuleShorthand();
 
 	protected ColumnRuleShorthand() {
-		super("-cssj-column-rule");
+		super("column-rule");
 	}
 
 	public void parseValues(TokenStream tokens, UserAgent ua, URI uri, Primitives primitives) throws PropertyException {

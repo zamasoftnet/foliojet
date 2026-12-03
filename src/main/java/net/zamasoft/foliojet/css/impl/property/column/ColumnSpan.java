@@ -25,7 +25,7 @@ public class ColumnSpan extends AbstractPrimitivePropertyInfo {
 	}
 
 	protected ColumnSpan() {
-		super("-cssj-column-span");
+		super("column-span");
 	}
 
 	public Value getDefault(CSSStyle style) {

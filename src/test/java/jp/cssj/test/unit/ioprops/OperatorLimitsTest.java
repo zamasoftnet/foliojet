@@ -103,6 +103,29 @@ public class OperatorLimitsTest extends TestCase {
 		} catch (final IOException e) {
 			// ok
 		}
+		try {
+			limits("input.filters", "default-to-xhtml xsl");
+			fail("無いフィルタの名前は書けないこと");
+		} catch (final IOException e) {
+			// ok
+		}
+	}
+
+	/** input.filters lists the filters the server runs; any list keeps only those, in its own order (2026-12-03). */
+	public void testFiltersKeepOnlyListed() throws Exception {
+		final OperatorLimits limits = limits("input.filters", "default-to-xhtml loose-html");
+		assertEquals("既定の並びから xslt が抜けること", "default-to-xhtml loose-html", limits.clamp("input.filters", null));
+		assertEquals("default-to-xhtml loose-html", limits.clamp("input.filters", "xslt default-to-xhtml loose-html"));
+		assertEquals("loose-html default-to-xhtml", limits.clamp("input.filters", "loose-html xslt default-to-xhtml"));
+		assertEquals("", limits.clamp("input.filters", "xslt"));
+		assertEquals("xslt", limits.refusedFilters("xslt  loose-html"));
+		assertTrue(limits.loosens("input.filters", "xslt loose-html"));
+		assertFalse("許すものだけなら警告しない", limits.loosens("input.filters", " loose-html  default-to-xhtml"));
+		assertEquals("default-to-xhtml loose-html", limits.ceilings().get("input.filters"));
+		assertEquals("x", limits.clamp("output.type", "x"));
+		assertEquals("書いていなければ並びは変えない", "xslt", limits("output.page-limit", "1").clamp("input.filters", "xslt"));
+		assertEquals("空の並びは何も走らせない", "", limits("input.filters", "").clamp("input.filters", null));
+		assertFalse("空の並びも上限に数える", limits("input.filters", "").isEmpty());
 	}
 
 	// ---- Limits take effect in conversion
@@ -210,6 +233,21 @@ public class OperatorLimitsTest extends TestCase {
 		};
 	}
 
+	/**
+	 * With input.filters in the limits file the XSLT a document names is not run, whether the client asks for the
+	 * xslt filter (warning 282A) or leaves the default list. Without the file the same document is transformed.
+	 */
+	public void testDocumentXsltIsNotRun() throws Exception {
+		assertTrue("対照: 上限が無ければ変換される", text(this.convertXml(props())).contains("TRANSFORMED"));
+		this.withLimits("input.filters=default-to-xhtml loose-html\n", () -> {
+			final byte[] asked = this.convertXml(props("input.filters", "xslt default-to-xhtml loose-html"));
+			assertTrue("282A が出ること", this.codes.contains(MessageCodes.WARN_OPERATOR_FILTERS));
+			assertFalse("指定されても XSLT を走らせないこと", text(asked).contains("TRANSFORMED"));
+			final byte[] byDefault = this.convertXml(props());
+			assertFalse("既定の並びでも XSLT を走らせないこと", text(byDefault).contains("TRANSFORMED"));
+		});
+	}
+
 	/** Without a limits file, nothing changes. */
 	public void testNoLimitsFile() throws Exception {
 		final byte[] pdf = this.convert(THREE_PAGES, props("output.page-limit", "-1"));
@@ -267,9 +305,37 @@ public class OperatorLimitsTest extends TestCase {
 		return this.convert(dir, html, properties);
 	}
 
+	private static final String XSLT_SHEET = "<xsl:stylesheet version=\"1.0\" "
+			+ "xmlns:xsl=\"http://www.w3.org/1999/XSL/Transform\"><xsl:template match=\"/\">"
+			+ "<html xmlns=\"http://www.w3.org/1999/xhtml\"><body><p>TRANSFORMED</p></body></html>"
+			+ "</xsl:template></xsl:stylesheet>";
+
+	/** An XML document that names a stylesheet program (t.xsl beside it). */
+	private byte[] convertXml(final Map<String, String> properties) throws Exception {
+		final File dir = new File("local/unittest/operator-limits/" + this.getName());
+		dir.mkdirs();
+		Files.writeString(new File(dir, "t.xsl").toPath(), XSLT_SHEET, StandardCharsets.UTF_8);
+		return this.convert(dir, "input.xml", "text/xml", "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+				+ "<?xml-stylesheet type=\"text/xsl\" href=\"t.xsl\"?><root/>", properties);
+	}
+
+	private static String text(final byte[] pdf) throws IOException {
+		if (pdf.length == 0) {
+			return "";
+		}
+		try (var doc = Loader.loadPDF(pdf)) {
+			return new org.apache.pdfbox.text.PDFTextStripper().getText(doc);
+		}
+	}
+
 	private byte[] convert(final File dir, final String html, final Map<String, String> properties) throws Exception {
-		final File input = new File(dir, "input.html");
-		Files.writeString(input.toPath(), html, StandardCharsets.UTF_8);
+		return this.convert(dir, "input.html", "text/html", html, properties);
+	}
+
+	private byte[] convert(final File dir, final String name, final String mimeType, final String source,
+			final Map<String, String> properties) throws Exception {
+		final File input = new File(dir, name);
+		Files.writeString(input.toPath(), source, StandardCharsets.UTF_8);
 		final File out = new File(dir, "out.pdf");
 		this.codes.clear();
 		this.failed = false;
@@ -283,7 +349,7 @@ public class OperatorLimitsTest extends TestCase {
 				for (final Map.Entry<String, String> e : properties.entrySet()) {
 					session.property(e.getKey(), e.getValue());
 				}
-				CTISessionHelper.transcodeFile(session, input, "text/html", null);
+				CTISessionHelper.transcodeFile(session, input, mimeType, null);
 			} catch (final Exception e) {
 				this.failed = true;
 			} finally {

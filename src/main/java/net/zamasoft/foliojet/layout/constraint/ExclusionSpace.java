@@ -9,16 +9,11 @@ import net.zamasoft.foliojet.layout.box.params.FloatSide;
 import net.zamasoft.foliojet.layout.util.LayoutUtils;
 
 /**
- * Set of float exclusion bands currently active in one context (a formatting context) (added 2026-07-23, P0 stage 1
- * of making exclusion spaces ConstraintSpace inputs, based on the design in `design consultation`).
+ * Set of float exclusion bands currently active in one context (a formatting context).
  *
  * <p>
- * Immutable value type. Reproduces the ordering contract currently held by {@code
- * net.zamasoft.foliojet.layout.builder.impl
- * .BlockBuilder.floatings} (a mutable {@code List}): ascending pageEnd, insertion order for ties ({@code
- * BlockBuilder.FLOAT_COMP}, stable sort). At this stage, only the value type reproduces it; no consumer is
- * connected yet. Switching actual consumers (multicol avoidance, clear, addBound, TextBuilder, float placement) to
- * these queries belongs to later increments. This class itself changes no behavior.
+ * Immutable value type, ordered by ascending pageEnd and by insertion for ties (a stable sort). The block, column
+ * and root builders query it.
  * </p>
  */
 public final class ExclusionSpace {
@@ -147,17 +142,6 @@ public final class ExclusionSpace {
 	 */
 	public List<FloatExclusion> ascendingByPageEnd() {
 		return this.ascendingByPageEnd;
-	}
-
-	/**
-	 * View in descending {@code pageSpan.end} order (most recently added first for ties). For consumers scanning
-	 * backward from the end, such as multicol avoidance in {@code BlockBuilder.startFlowBlock} and {@code addBound}
-	 * (same order as the existing {@code for (i = floatings.size() - 1; i >= 0; --i)}).
-	 */
-	public List<FloatExclusion> descendingByPageEnd() {
-		final List<FloatExclusion> reversed = new ArrayList<>(this.ascendingByPageEnd);
-		Collections.reverse(reversed);
-		return Collections.unmodifiableList(reversed);
 	}
 
 	/**

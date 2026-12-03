@@ -429,7 +429,6 @@ public final class TwoPassDigestParityTest extends TestCase {
 				Map.entry(DRAW + "AbsoluteRectFrameDrawable", "frame width height textClip"),
 				Map.entry(DRAW + "AbsoluteRectFrameDrawable$WithoutBackground", ""),
 				Map.entry(DRAW + "AbsoluteRectFrameDrawable$BackgroundOnly", ""),
-				Map.entry(DRAW + "DebugDrawable", "width height color"),
 				Map.entry(BOX + "AbstractReplacedBox$ReplacedBoxDrawable", "image objectFit objectPosition"),
 				Map.entry(BOX + "AbstractTextBox$TextSequenceDrawable",
 						"contents off len params ascent descent logicalLine lineVisualText bidiSlices structRef lineScope"),
@@ -1130,12 +1129,13 @@ public final class TwoPassDigestParityTest extends TestCase {
 
 	/**
 	 * Retain digest inputs (per-page serialization) for documents matching
-	 * {@code -Dfoliojet.twopassDigestKeep=<part of document name>} in {@code build/reports/twopass-digest/kept/}
-	 * (2026-10-05, to inspect the substance of digest differences).
+	 * {@code -Dfoliojet.twopassDigestKeep=<part of document name>[,<part>...]} in
+	 * {@code build/reports/twopass-digest/kept/} (2026-10-05, to inspect the substance of digest differences).
 	 */
 	private static void keepDump(final String doc, final List<Path> pages) throws IOException {
 		final String keep = System.getProperty("foliojet.twopassDigestKeep");
-		if (keep == null || keep.isEmpty() || !doc.contains(keep)) {
+		if (keep == null || keep.isEmpty()
+				|| java.util.Arrays.stream(keep.split(",")).noneMatch(part -> !part.isEmpty() && doc.contains(part))) {
 			return;
 		}
 		final Path dir = REPORT_DIR.resolve("kept").resolve(doc.replaceAll("[^A-Za-z0-9._-]", "_"));

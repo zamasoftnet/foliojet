@@ -25,7 +25,7 @@ public class ColumnCount extends AbstractPrimitivePropertyInfo {
 	}
 
 	private ColumnCount() {
-		super("-cssj-column-count");
+		super("column-count");
 	}
 
 	public Value getDefault(CSSStyle style) {

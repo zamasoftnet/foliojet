@@ -133,23 +133,6 @@ public class PageAssignmentStateTest extends TestCase {
 		assertEquals(new Snapshot<String>(null, null, null), state.snapshot("h"));
 	}
 
-	/**
-	 * An assignment registered during build can later be marked as page-start when placement is finalized (R1b
-	 * wiring target).
-	 */
-	public void testMarkBeginsPageUpgradesStart() {
-		final PageAssignmentState<String> state = withEntry();
-		state.assign("h", "A", 10, false);
-		assertValue(state, Mode.START, "entry");
-		state.markBeginsPage("h", 10);
-		assertValue(state, Mode.START, "A");
-		assertTrue(state.snapshot("h").first().beginsPage());
-		// Ignore nonexistent orders and names.
-		state.markBeginsPage("h", 99);
-		state.markBeginsPage("nope", 10);
-		assertValue(state, Mode.START, "A");
-	}
-
 	private static PageAssignmentState<String> withEntry() {
 		final PageAssignmentState<String> state = new PageAssignmentState<String>();
 		state.assign("h", "entry", 1, false);

@@ -6,13 +6,10 @@ import net.zamasoft.foliojet.css.CSSStyle;
 import net.zamasoft.foliojet.css.property.AbstractPrimitivePropertyInfo;
 import net.zamasoft.foliojet.css.property.PrimitivePropertyInfo;
 import net.zamasoft.foliojet.css.property.PropertyException;
-import net.zamasoft.foliojet.css.util.BorderValueUtils;
 import net.zamasoft.foliojet.css.util.GapValueUtils;
 import net.zamasoft.foliojet.css.util.ValueUtils;
-import net.zamasoft.foliojet.css.value.AbsoluteLengthValue;
 import net.zamasoft.foliojet.css.value.Value;
 import net.zamasoft.foliojet.ua.UserAgent;
-import net.zamasoft.foliojet.css.token.CssToken;
 import net.zamasoft.foliojet.css.token.TokenStream;
 
 /**
@@ -59,7 +56,7 @@ public class ColumnGap extends AbstractPrimitivePropertyInfo {
 	}
 
 	protected ColumnGap() {
-		super("-cssj-column-gap");
+		super("column-gap");
 	}
 
 	public Value getDefault(CSSStyle style) {
@@ -78,18 +75,8 @@ public class ColumnGap extends AbstractPrimitivePropertyInfo {
 	}
 
 	public Value parseValue(TokenStream tokens, UserAgent ua, URI uri) throws PropertyException {
-		final CssToken lu = tokens.next();
-		if (ValueUtils.isNormal(lu)) {
-			return net.zamasoft.foliojet.css.value.KeywordValue.NORMAL;
-		}
-		// **Accept calc()** (2026-08-04). column-gap is shared by multicol and Grid/Flex.
-		// Previously, it only passed through BorderValueUtils.toBorderWidth, so
-		// calc() caused the entire declaration to be discarded. The entry point is GapValueUtils.
-		final Value value = GapValueUtils.toGap(ua, lu);
-		if (value == null) {
-			throw new PropertyException();
-		}
-		return value;
+		// column-gap is shared by multicol and Grid/Flex and takes calc() (2026-08-04)
+		return GapValueUtils.parse(ua, tokens);
 	}
 
 }

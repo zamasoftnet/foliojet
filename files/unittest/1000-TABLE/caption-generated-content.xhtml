@@ -242,7 +242,7 @@ ruby > rt { font-size: 0.5em; }
    強調の指定(ゴシック体/ゴマ圏点)とは別で、書き手が明示した傍点は
    どちらを選んでいても傍点として組む。 */
 .kenten {
-	-cssj-text-emphasis: filled sesame;
+	text-emphasis: filled sesame;
 	text-emphasis: filled sesame;
 }
 
@@ -256,14 +256,14 @@ strong {
 }
 em {
 	font-style: normal;
-	-cssj-text-emphasis: filled sesame;
+	text-emphasis: filled sesame;
 	text-emphasis: filled sesame;
 }
 /* 書籍と同じく強調をゴマ圏点にしたい場合 */
 body.emph-sesame strong {
 	font-family: inherit;
 	font-weight: 400;
-	-cssj-text-emphasis: filled sesame;
+	text-emphasis: filled sesame;
 	text-emphasis: filled sesame;
 }
 
@@ -460,7 +460,7 @@ sup {
 /* 注の番号(本文側の呼び出しと、注の頭)。縦組みでは算用数字が既定で寝る
    (text-orientation: mixed)ので、番号付きリストと同じく縦中横で立てる */
 .note::footnote-call, .note::footnote-marker {
-	-cssj-text-combine: all;
+	text-combine-upright: all;
 	text-combine-upright: all;
 }
 /* 注の中の行き先は紙では踏めない。地の文と同じ姿にする */
@@ -499,7 +499,7 @@ sup {
    外に出すと、括弧が寝て上下に付き、三行ぶんの高さを取ってしまう。
    applyTcy はこの中の数字に触らない(Doc.php)。入れ子の縦中横は効かない。 */
 .ref-mark a {
-	-cssj-text-combine: all;
+	text-combine-upright: all;
 	text-combine-upright: all;
 }
 /* 横組みでは効かない指定なので、打ち消しは書かない
@@ -542,7 +542,7 @@ ol > li {
 }
 ol > li::before {
 	content: counter(cti-item) ".";
-	-cssj-text-combine: all;
+	text-combine-upright: all;
 	text-combine-upright: all;
 }
 

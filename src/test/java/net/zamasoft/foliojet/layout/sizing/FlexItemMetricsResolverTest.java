@@ -138,6 +138,5 @@ public class FlexItemMetricsResolverTest extends TestCase {
 				.resolve(input(pt(100), Double.NaN, 0, NONE, 8, 12, false, false, 0, 200, Double.NaN));
 		assertEquals(100.0, m.hypotheticalMain(), 0);
 		assertEquals(120.0, m.outerHypotheticalMain(), 0);
-		assertEquals(120.0, m.outerBaseMain(), 0);
 	}
 }

@@ -767,7 +767,7 @@ public abstract class AbstractTextBox extends AbstractBox {
 		final int prev = state.prevCodePoint;
 		if (priority == JUSTIFY_WORD_SPACE) {
 			if (state.wordSpaceAdvance < 0 || prev != ' '
-					|| !isWestern(state.beforeWordSpaceCodePoint) || !isWestern(next)) {
+					|| !net.zamasoft.foliojet.layout.text.spacing.TextAutospaceClasses.western(state.beforeWordSpaceCodePoint) || !net.zamasoft.foliojet.layout.text.spacing.TextAutospaceClasses.western(next)) {
 				return 0;
 			}
 			final double size = Math.min(state.beforeWordSpaceFontSize > 0
@@ -815,13 +815,6 @@ public abstract class AbstractTextBox extends AbstractBox {
 		case JUSTIFY_LETTERS -> normal || westernInterletter ? size : 0;
 		default -> throw new IllegalArgumentException("priority=" + priority);
 		};
-	}
-
-	private static boolean isWestern(final int codePoint) {
-		final net.zamasoft.foliojet.layout.text.spacing.TextAutospaceClasses.Kind kind =
-				net.zamasoft.foliojet.layout.text.spacing.TextAutospaceClasses.of(codePoint);
-		return kind == net.zamasoft.foliojet.layout.text.spacing.TextAutospaceClasses.Kind.ALPHA
-				|| kind == net.zamasoft.foliojet.layout.text.spacing.TextAutospaceClasses.Kind.NUMERIC;
 	}
 
 	public abstract boolean isContextBox();

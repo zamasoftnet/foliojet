@@ -22,9 +22,4 @@ public record FlexItemMetrics(int sourceIndex, double flexBaseMain, double hypot
 	public double outerHypotheticalMain() {
 		return this.hypotheticalMain + this.outerMainExtra;
 	}
-
-	/** Outer flex base size (the unit for initial free-space calculation; §9.7.4). */
-	public double outerBaseMain() {
-		return this.flexBaseMain + this.outerMainExtra;
-	}
 }

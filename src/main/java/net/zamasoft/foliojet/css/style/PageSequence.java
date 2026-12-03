@@ -58,7 +58,7 @@ import net.zamasoft.pdfg2d.gc.GraphicsException;
  *
  * <p>
  * <b>Order is the contract</b>: {@code nextPage} runs
- * segment.trimToOpenElements → imposition.nextPageSide →
+ * imposition.nextPageSide →
  * {@code @page} declaration and counter application; {@code drawPage} runs
  * blank-page check (rollback) → imposition.nextPage → flow → fixed →
  * margin boxes → DisplayListDumper → drawer.draw → closePage.
@@ -69,7 +69,6 @@ final class PageSequence {
 	private final StyleContext styleContext;
 	private final Imposition imposition;
 	private final DocumentBuilder doc;
-	private final Segment segment;
 	private final AbsoluteLengthValue[] margins;
 
 	/** Current body page, used to determine width before constructing footnotes. */
@@ -148,12 +147,11 @@ final class PageSequence {
 	private WritingMode progression = WritingMode.TB;
 
 	PageSequence(final UserAgent ua, final StyleContext styleContext, final Imposition imposition,
-			final DocumentBuilder doc, final Segment segment, final Consumer<String> reservedCounterWarner) {
+			final DocumentBuilder doc, final Consumer<String> reservedCounterWarner) {
 		this.ua = ua;
 		this.styleContext = styleContext;
 		this.imposition = imposition;
 		this.doc = doc;
-		this.segment = segment;
 		this.reservedCounterWarner = reservedCounterWarner;
 		this.pageNumber = ua.getPassContext().getPageNumber();
 		this.startPageNumber = this.pageNumber;
@@ -352,7 +350,7 @@ final class PageSequence {
 
 	/**
 	 * Queries the type area before reservation using only B's name and output page count.
-	 * Shares style and size resolution with actual processing, but does not advance segment,
+	 * Shares style and size resolution with actual processing, but does not advance
 	 * counters, imposition, or the current page. If B discards a blank page, only the generation
 	 * advances; the side stays the same.
 	 */
@@ -404,8 +402,6 @@ final class PageSequence {
 	}
 
 	PageBox nextPage() {
-		// Trim the segment window: retain only open elements (M6a)
-		this.segment.trimToOpenElements();
 		// Named pages N2a: finalize this page's name
 		this.pageName = this.pendingPageName;
 		// Page style

@@ -34,8 +34,6 @@ public final class PluginRegistry {
 
 	private final ClassLoader classLoader;
 
-	private final File[] libs;
-
 	private final ConcurrentMap<Class<?>, List<?>> roles = new ConcurrentHashMap<>();
 
 	private PluginRegistry() {
@@ -54,7 +52,6 @@ public final class PluginRegistry {
 				}
 			}
 		}
-		this.libs = libs;
 		this.classLoader = urls.isEmpty() ? PluginRegistry.class.getClassLoader()
 				: new URLClassLoader(urls.toArray(URL[]::new), PluginRegistry.class.getClassLoader());
 	}

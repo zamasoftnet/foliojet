@@ -24,7 +24,7 @@ public class ColumnRuleStyle extends AbstractPrimitivePropertyInfo {
 	}
 
 	protected ColumnRuleStyle() {
-		super("-cssj-column-rule-style");
+		super("column-rule-style");
 	}
 
 	public Value getDefault(CSSStyle style) {

@@ -53,7 +53,7 @@ public class Transform extends AbstractPrimitivePropertyInfo {
 	}
 
 	protected Transform() {
-		super("-cssj-transform");
+		super("transform");
 	}
 
 	public Value getDefault(CSSStyle style) {

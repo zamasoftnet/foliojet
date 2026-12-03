@@ -44,7 +44,7 @@ public class TextEmphasisStyle extends AbstractPrimitivePropertyInfo {
 	}
 
 	protected TextEmphasisStyle() {
-		super("-cssj-text-emphasis-style");
+		super("text-emphasis-style");
 	}
 
 	public Value getDefault(CSSStyle style) {

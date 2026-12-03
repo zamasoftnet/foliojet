@@ -19,7 +19,8 @@ import net.zamasoft.foliojet.ua.UserAgent;
  *
  * <p>
  * {@code direction} is an independent property, so this shorthand does not change it.
- * The legacy combined expansion remains only in {@link WritingModeShorthand}.
+ * The SVG 1.1 values ({@code lr}, {@code lr-tb}, {@code rl}, {@code rl-tb}, {@code tb}, {@code tb-rl}) are accepted
+ * as CSS Writing Modes 3 requires.
  * </p>
  */
 public class WritingModeStandard extends AbstractShorthandPropertyInfo {

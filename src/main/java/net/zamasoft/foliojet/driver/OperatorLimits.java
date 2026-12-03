@@ -4,13 +4,16 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 
 import net.zamasoft.foliojet.ua.props.UAProps;
+import net.zamasoft.foliojet.xml.filter.DocumentFilters;
 
 /**
  * Operator-defined limits that users <b>cannot relax</b> (2026-10-03, shared-service resource limits increment 2;
@@ -33,13 +36,22 @@ import net.zamasoft.foliojet.ua.props.UAProps;
  * <li>{@code processing.time-limit} and {@code processing.retained-text-limit}: zero or less=unlimited</li>
  * <li>{@code processing.concurrency}: zero or less=automatic (min(core count, 4))</li>
  * </ul>
+ *
+ * <p>
+ * {@code input.filters} is the one list (2026-12-03): the input filters this server runs. A requested list keeps
+ * only those, in its own order, so {@code input.filters=default-to-xhtml loose-html} keeps a server that takes
+ * untrusted documents from running the XSLT a document names, which neither the time limit nor an abort stops.
+ * </p>
  */
 public final class OperatorLimits {
 	/** The system property pointing to the limits file. */
 	public static final String FILE_KEY = "jp.cssj.driver.limits";
 
 	/** No limits. */
-	public static final OperatorLimits NONE = new OperatorLimits(Collections.emptyMap());
+	public static final OperatorLimits NONE = new OperatorLimits(Collections.emptyMap(), null);
+
+	/** The property that lists the input filters a server runs. */
+	private static final String FILTERS = UAProps.INPUT_FILTERS.name;
 
 	private enum Kind {
 		/** Negative means unlimited. */
@@ -81,23 +93,34 @@ public final class OperatorLimits {
 
 	private final Map<String, Long> ceilings;
 
-	private OperatorLimits(final Map<String, Long> ceilings) {
+	/** The input filters this server runs; null when the file does not name them. */
+	private final List<String> filters;
+
+	private OperatorLimits(final Map<String, Long> ceilings, final List<String> filters) {
 		this.ceilings = ceilings;
+		this.filters = filters;
 	}
 
-	/** Whether the name is an allowed numeric limit in the limits file. */
+	/** Whether the name may be written in the limits file. */
 	public static boolean isLimitProperty(final String name) {
-		return SPECS.containsKey(name);
+		return SPECS.containsKey(name) || FILTERS.equals(name);
 	}
 
 	/** Whether no limits are present. */
 	public boolean isEmpty() {
-		return this.ceilings.isEmpty();
+		return this.ceilings.isEmpty() && this.filters == null;
 	}
 
-	/** Property names with limits and their limit values. */
-	public Map<String, Long> ceilings() {
-		return this.ceilings;
+	/** Property names with limits and their limit values, as written in the file. */
+	public Map<String, String> ceilings() {
+		final Map<String, String> all = new LinkedHashMap<>();
+		for (final Map.Entry<String, Long> e : this.ceilings.entrySet()) {
+			all.put(e.getKey(), String.valueOf(e.getValue()));
+		}
+		if (this.filters != null) {
+			all.put(FILTERS, String.join(" ", this.filters));
+		}
+		return all;
 	}
 
 	private static File cachedFile;
@@ -136,13 +159,29 @@ public final class OperatorLimits {
 	 *
 	 * @param props  names and limit values
 	 * @param origin the source to report in errors
-	 * @throws IOException if a name is unknown or a value is nonnumeric
+	 * @throws IOException if a name is unknown, a value is nonnumeric, or a filter is unknown
 	 */
 	public static OperatorLimits parse(final Properties props, final String origin) throws IOException {
 		final Map<String, Long> ceilings = new HashMap<>();
+		List<String> filters = null;
 		for (final String name : props.stringPropertyNames()) {
+			if (FILTERS.equals(name)) {
+				filters = new ArrayList<>();
+				for (final String filter : props.getProperty(name).trim().split("\\s+")) {
+					if (filter.isEmpty()) {
+						continue;
+					}
+					if (!DocumentFilters.NAMES.contains(filter)) {
+						throw new IOException(origin + ": " + name + " の " + filter + " はフィルタの名前ではありません(あるのは "
+								+ DocumentFilters.NAMES + ")");
+					}
+					filters.add(filter);
+				}
+				continue;
+			}
 			if (!SPECS.containsKey(name)) {
-				throw new IOException(origin + ": " + name + " は上限ファイルに書けません(書けるのは " + SPECS.keySet() + ")");
+				throw new IOException(origin + ": " + name + " は上限ファイルに書けません(書けるのは " + SPECS.keySet() + " と "
+						+ FILTERS + ")");
 			}
 			final String value = props.getProperty(name).trim();
 			try {
@@ -151,7 +190,7 @@ public final class OperatorLimits {
 				throw new IOException(origin + ": " + name + " の値 " + value + " は数値ではありません", e);
 			}
 		}
-		return new OperatorLimits(Collections.unmodifiableMap(ceilings));
+		return new OperatorLimits(Collections.unmodifiableMap(ceilings), filters == null ? null : List.copyOf(filters));
 	}
 
 	/**
@@ -163,6 +202,10 @@ public final class OperatorLimits {
 	 * @return the effective value
 	 */
 	public String clamp(final String name, final String value) {
+		if (FILTERS.equals(name)) {
+			return this.filters == null ? value
+					: this.pickFilters(value == null ? UAProps.INPUT_FILTERS.defaultStr : value, true);
+		}
 		final Long ceiling = this.ceilings.get(name);
 		if (ceiling == null) {
 			return value;
@@ -181,6 +224,9 @@ public final class OperatorLimits {
 
 	/** Returns whether the setting is less restrictive than this server's limit (for warnings). */
 	public boolean loosens(final String name, final String value) {
+		if (FILTERS.equals(name)) {
+			return !this.refusedFilters(value).isEmpty();
+		}
 		final Long ceiling = this.ceilings.get(name);
 		if (ceiling == null || value == null || value.isEmpty()) {
 			return false;
@@ -188,14 +234,36 @@ public final class OperatorLimits {
 		return !String.valueOf(value.trim()).equals(this.clamp(name, value));
 	}
 
+	/** The filters of a requested {@code input.filters} that this server does not run (empty if none). */
+	public String refusedFilters(final String value) {
+		return this.filters == null || value == null ? "" : this.pickFilters(value, false);
+	}
+
+	/** The filters of the list that this server runs (or does not run), in the list's order. */
+	private String pickFilters(final String list, final boolean runs) {
+		final StringBuilder picked = new StringBuilder();
+		for (final String filter : list.trim().split("\\s+")) {
+			if (!filter.isEmpty() && this.filters.contains(filter) == runs) {
+				if (picked.length() > 0) {
+					picked.append(' ');
+				}
+				picked.append(filter);
+			}
+		}
+		return picked.toString();
+	}
+
 	/** Returns a copy of the property table with limits applied (limited properties get effective values even if unset). */
 	public Map<String, String> clampAll(final Map<String, String> props) {
-		if (this.ceilings.isEmpty()) {
+		if (this.isEmpty()) {
 			return props;
 		}
 		final Map<String, String> clamped = new HashMap<>(props);
 		for (final String name : this.ceilings.keySet()) {
 			clamped.put(name, this.clamp(name, props.get(name)));
+		}
+		if (this.filters != null) {
+			clamped.put(FILTERS, this.clamp(FILTERS, props.get(FILTERS)));
 		}
 		return clamped;
 	}

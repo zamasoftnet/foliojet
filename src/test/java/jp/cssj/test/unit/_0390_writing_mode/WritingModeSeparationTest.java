@@ -24,7 +24,6 @@ import net.zamasoft.foliojet.css.property.ElementPropertySet;
 import net.zamasoft.foliojet.css.property.Property;
 import net.zamasoft.foliojet.css.token.CssToken;
 import net.zamasoft.foliojet.css.value.BlockFlowValue;
-import net.zamasoft.foliojet.css.value.DirectionValue;
 import net.zamasoft.foliojet.css.value.Value;
 import net.zamasoft.foliojet.css.value.WritingModeVariantValue;
 import net.zamasoft.foliojet.driver.DirectDriver;
@@ -43,7 +42,7 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 public class WritingModeSeparationTest extends AbstractTestCase {
 	private static final File FIXTURE = new File("files/unittest/0390-writing-mode/writing-mode-separation.html");
 	private static final URI TEST_URI = URI.create("file:///writing-mode-separation.html");
-	private static final int STD = 0, RTL = 1, LEGACY = 2, SVG = 3, EPUB = 4, CASES = 5;
+	private static final int STD = 0, RTL = 1, SVG = 2, EPUB = 3, CASES = 4;
 
 	private final Rect[] families = new Rect[CASES];
 	private final Rect[] margins = new Rect[CASES];
@@ -85,7 +84,6 @@ public class WritingModeSeparationTest extends AbstractTestCase {
 
 	private void assertParsedValues() {
 		assertEquals(2, this.parse("writing-mode", CssToken.Keyword.INHERIT).size());
-		assertEquals(3, this.parse("-cssj-writing-mode", CssToken.Keyword.INHERIT).size());
 		this.assertStandard("horizontal-tb", BlockFlowValue.TB_VALUE, WritingModeVariantValue.NORMAL_VALUE);
 		this.assertStandard("vertical-rl", BlockFlowValue.RL_VALUE, WritingModeVariantValue.NORMAL_VALUE);
 		this.assertStandard("vertical-lr", BlockFlowValue.LR_VALUE, WritingModeVariantValue.NORMAL_VALUE);
@@ -103,12 +101,6 @@ public class WritingModeSeparationTest extends AbstractTestCase {
 		assertSame(BlockFlowValue.LR_VALUE, epub.get(BlockFlow.INFO.getName()));
 		assertSame(WritingModeVariantValue.NORMAL_VALUE, epub.get(WritingModeVariant.INFO.getName()));
 		assertFalse(epub.containsKey(Direction.INFO.getName()));
-
-		final Map<String, Value> legacy = this.parse("-cssj-writing-mode", "tb-lr");
-		assertEquals(3, legacy.size());
-		assertSame(DirectionValue.RTL_VALUE, legacy.get(Direction.INFO.getName()));
-		assertSame(BlockFlowValue.LR_VALUE, legacy.get(BlockFlow.INFO.getName()));
-		assertSame(WritingModeVariantValue.NORMAL_VALUE, legacy.get(WritingModeVariant.INFO.getName()));
 	}
 
 	private void assertStandard(final String value, final BlockFlowValue flow,
@@ -151,13 +143,12 @@ public class WritingModeSeparationTest extends AbstractTestCase {
 
 		this.assertTopMargin(STD);
 		this.assertBottomMargin(RTL);
-		this.assertBottomMargin(LEGACY);
 		this.assertLeftMargin(SVG);
 		this.assertTopMargin(EPUB);
 
-		// With paragraph bidi (default ON, 2026-09-04), start for rtl families (explicit rtl and legacy tb-lr) aligns
+		// With paragraph bidi (default ON, 2026-09-04), start for the rtl family aligns
 		// to inline-end, the bottom (inline-size 50 pt − width of "X" 10 pt = 40 pt). LTR families use 0.
-		final double[] startOffsets = { 0, 40, 40, 0, 0 };
+		final double[] startOffsets = { 0, 40, 0, 0 };
 		for (int i = 0; i < CASES; ++i) {
 			assertEquals("text-align:start " + i, startOffsets[i], inlineOffset(this.startBlocks[i], this.starts[i]),
 					.01);
@@ -166,16 +157,13 @@ public class WritingModeSeparationTest extends AbstractTestCase {
 		// Paragraph bidi default ON (2026-09-04) also aligns rtl to the top (old per-line bidi aligned rtl to the bottom).
 		assertEquals(0, inlineOffset(this.leftBlocks[STD], this.lefts[STD]), .01);
 		assertEquals("text-align:left rtl", 0, inlineOffset(this.leftBlocks[RTL], this.lefts[RTL]), .01);
-		assertEquals("text-align:left legacy", 0, inlineOffset(this.leftBlocks[LEGACY], this.lefts[LEGACY]), .01);
 		assertEquals(0, inlineOffset(this.leftBlocks[SVG], this.lefts[SVG]), .01);
 		assertEquals(0, inlineOffset(this.leftBlocks[EPUB], this.lefts[EPUB]), .01);
 
 		final byte[] directions = { AbstractTextParams.DIRECTION_LTR, AbstractTextParams.DIRECTION_RTL,
-				AbstractTextParams.DIRECTION_RTL, AbstractTextParams.DIRECTION_LTR,
-				AbstractTextParams.DIRECTION_LTR };
-		final WritingMode[] flows = { WritingMode.LR, WritingMode.LR, WritingMode.LR, WritingMode.TB,
-				WritingMode.LR };
-		final boolean[] ellipses = { true, false, false, true, true };
+				AbstractTextParams.DIRECTION_LTR, AbstractTextParams.DIRECTION_LTR };
+		final WritingMode[] flows = { WritingMode.LR, WritingMode.LR, WritingMode.TB, WritingMode.LR };
+		final boolean[] ellipses = { true, false, true, true };
 		for (int i = 0; i < CASES; ++i) {
 			assertEquals("direction " + i, directions[i], this.starts[i].line.getLineParams().direction);
 			assertSame("flow " + i, flows[i], this.starts[i].line.getLineParams().flow);
@@ -272,7 +260,6 @@ public class WritingModeSeparationTest extends AbstractTestCase {
 	private void assertBoundSides() throws Exception {
 		assertSame(BoundSide.LEFT, this.boundSide("writing-mode: vertical-lr"));
 		assertSame(BoundSide.LEFT, this.boundSide("writing-mode: vertical-lr; direction: rtl"));
-		assertSame(BoundSide.LEFT, this.boundSide("-cssj-writing-mode: tb-lr"));
 		assertSame(BoundSide.LEFT, this.boundSide("writing-mode: rl-tb"));
 		assertSame(BoundSide.LEFT, this.boundSide("-epub-writing-mode: vertical-lr"));
 		assertSame(BoundSide.RIGHT, this.boundSide("writing-mode: vertical-rl"));
@@ -372,10 +359,6 @@ public class WritingModeSeparationTest extends AbstractTestCase {
 		return this.family(RTL, box, x, y);
 	}
 
-	public boolean check_legacy_family(final IBox box, final int page, final double x, final double y) {
-		return this.family(LEGACY, box, x, y);
-	}
-
 	public boolean check_svg_family(final IBox box, final int page, final double x, final double y) {
 		return this.family(SVG, box, x, y);
 	}
@@ -390,10 +373,6 @@ public class WritingModeSeparationTest extends AbstractTestCase {
 
 	public boolean check_rtl_margin(final IBox box, final int page, final double x, final double y) {
 		return this.margin(RTL, box, x, y);
-	}
-
-	public boolean check_legacy_margin(final IBox box, final int page, final double x, final double y) {
-		return this.margin(LEGACY, box, x, y);
 	}
 
 	public boolean check_svg_margin(final IBox box, final int page, final double x, final double y) {
@@ -412,10 +391,6 @@ public class WritingModeSeparationTest extends AbstractTestCase {
 		return this.line(RTL, this.startBlocks, this.starts, box, x, y);
 	}
 
-	public boolean check_legacy_start(final IBox box, final int page, final double x, final double y) {
-		return this.line(LEGACY, this.startBlocks, this.starts, box, x, y);
-	}
-
 	public boolean check_svg_start(final IBox box, final int page, final double x, final double y) {
 		return this.line(SVG, this.startBlocks, this.starts, box, x, y);
 	}
@@ -430,10 +405,6 @@ public class WritingModeSeparationTest extends AbstractTestCase {
 
 	public boolean check_rtl_left(final IBox box, final int page, final double x, final double y) {
 		return this.line(RTL, this.leftBlocks, this.lefts, box, x, y);
-	}
-
-	public boolean check_legacy_left(final IBox box, final int page, final double x, final double y) {
-		return this.line(LEGACY, this.leftBlocks, this.lefts, box, x, y);
 	}
 
 	public boolean check_svg_left(final IBox box, final int page, final double x, final double y) {
@@ -452,10 +423,6 @@ public class WritingModeSeparationTest extends AbstractTestCase {
 		return this.line(RTL, this.overflowBlocks, this.overflows, box, x, y);
 	}
 
-	public boolean check_legacy_overflow(final IBox box, final int page, final double x, final double y) {
-		return this.line(LEGACY, this.overflowBlocks, this.overflows, box, x, y);
-	}
-
 	public boolean check_svg_overflow(final IBox box, final int page, final double x, final double y) {
 		return this.line(SVG, this.overflowBlocks, this.overflows, box, x, y);
 	}
@@ -470,10 +437,6 @@ public class WritingModeSeparationTest extends AbstractTestCase {
 
 	public boolean check_rtl_clamp(final IBox box, final int page, final double x, final double y) {
 		return this.clamp(RTL, box, x, y);
-	}
-
-	public boolean check_legacy_clamp(final IBox box, final int page, final double x, final double y) {
-		return this.clamp(LEGACY, box, x, y);
 	}
 
 	public boolean check_svg_clamp(final IBox box, final int page, final double x, final double y) {

@@ -154,6 +154,8 @@ Stricter settings take effect; more permissive settings are capped at the limit 
 <span class="ioprop">processing.retained-text-limit</span>, and <span class="ioprop">processing.concurrency</span>.
 If the file contains any other names or nonnumeric values, a session cannot be created.
 
+The file can also contain <span class="ioprop">input.filters</span>: the input filters the server runs. Filters not in that list are removed from the list set anywhere else (warning 282A when they are removed from a client's setting). Neither the time limit nor an abort stops the XSLT a document names, so on a server that lays out untrusted documents, write <tt>input.filters=default-to-xhtml loose-html</tt> so that XSLT does not run. If the list names an unknown filter, a session cannot be created.
+
 ### <a id="prog-page-limit">Limiting the page count</a>
 
 This feature forcibly interrupts processing when the output reaches a specified number of pages.

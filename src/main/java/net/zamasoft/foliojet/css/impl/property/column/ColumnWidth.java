@@ -34,7 +34,7 @@ public class ColumnWidth extends AbstractPrimitivePropertyInfo {
 	}
 
 	protected ColumnWidth() {
-		super("-cssj-column-width");
+		super("column-width");
 	}
 
 	public Value getDefault(CSSStyle style) {

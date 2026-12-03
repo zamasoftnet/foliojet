@@ -342,14 +342,10 @@ public class Display extends AbstractPrimitivePropertyInfo {
 				switch (ident) {
 				case "-webkit-flex":
 				case "-moz-flex":
-				case "-ms-flexbox":
 				case "-webkit-inline-flex":
-				case "-ms-inline-flexbox":
 					// 2012 flexbox. Same as current flex (inline-* uses the same approximation
 					// as inline-flex above).
 					return DisplayValue.FLEX_VALUE;
-				case "-ms-grid":
-					return DisplayValue.GRID_VALUE;
 				case "-webkit-box":
 				case "-moz-box":
 				case "-webkit-inline-box":

@@ -10,20 +10,16 @@ import com.helger.css.reader.CSSReaderSettings;
 import com.helger.css.reader.errorhandler.DoNothingCSSParseErrorHandler;
 
 import junit.framework.TestCase;
-import net.zamasoft.foliojet.css.impl.property.flex.LegacyFlexAlignmentAlias;
 import net.zamasoft.foliojet.css.impl.property.font.FontStretch;
 import net.zamasoft.foliojet.css.impl.property.text.LineBreak;
 import net.zamasoft.foliojet.css.impl.property.text.TabSize;
 import net.zamasoft.foliojet.css.property.AbstractPrimitivePropertyInfo;
-import net.zamasoft.foliojet.css.property.CompositeProperty;
 import net.zamasoft.foliojet.css.property.PrimitivePropertyInfo;
 import net.zamasoft.foliojet.css.property.PropertyException;
-import net.zamasoft.foliojet.css.property.PropertyInfo;
 import net.zamasoft.foliojet.css.token.CssToken;
 import net.zamasoft.foliojet.css.token.TokenStream;
 import net.zamasoft.foliojet.css.token.Tokens;
 import net.zamasoft.foliojet.css.value.AbsoluteLengthValue;
-import net.zamasoft.foliojet.css.value.BoxAlignmentValue;
 import net.zamasoft.foliojet.css.value.KeywordValue;
 import net.zamasoft.foliojet.css.value.PercentageValue;
 import net.zamasoft.foliojet.css.value.RealValue;
@@ -33,7 +29,7 @@ import net.zamasoft.foliojet.css.value.css3.TransformValue;
 /**
  * Parsing tests for individual transform properties {@code translate}/{@code rotate}/{@code scale},
  * {@code zoom}, {@code line-break}, {@code tab-size}, {@code font-stretch},
- * and the 2011 {@code -ms-flex-pack} family (2026-08-29).
+ * (2026-08-29).
  */
 public class IndividualTransformParserTest extends TestCase {
 
@@ -196,44 +192,6 @@ public class IndividualTransformParserTest extends TestCase {
 		assertEquals(5, FontStretch.toWidthClass(100));
 		assertEquals(9, FontStretch.toWidthClass(200));
 		assertEquals(9, FontStretch.toWidthClass(300));
-	}
-
-	private static Object parseAlias(final PropertyInfo info, final String css) {
-		try {
-			return info.parse(tokens(info.getName() + ": " + css), ua(), null, false);
-		} catch (final PropertyException e) {
-			return e;
-		}
-	}
-
-	private static BoxAlignmentValue aliasValue(final LegacyFlexAlignmentAlias alias, final String css) {
-		final Object p = parseAlias(alias, css);
-		assertTrue(String.valueOf(p), p instanceof CompositeProperty);
-		final CompositeProperty.Entry[] entries = ((CompositeProperty) p).getEntries();
-		assertEquals(1, entries.length);
-		assertSame(alias.getTarget(), entries[0].getPrimitivePropertyInfo());
-		return (BoxAlignmentValue) entries[0].getValue();
-	}
-
-	public void testLegacyFlexAlignment() {
-		assertSame(BoxAlignmentValue.FLEX_START, aliasValue(LegacyFlexAlignmentAlias.FLEX_PACK, "start"));
-		assertSame(BoxAlignmentValue.FLEX_END, aliasValue(LegacyFlexAlignmentAlias.FLEX_PACK, "end"));
-		assertSame(BoxAlignmentValue.SPACE_BETWEEN, aliasValue(LegacyFlexAlignmentAlias.FLEX_PACK, "justify"));
-		assertSame(BoxAlignmentValue.SPACE_AROUND, aliasValue(LegacyFlexAlignmentAlias.FLEX_PACK, "distribute"));
-		assertSame(BoxAlignmentValue.CENTER, aliasValue(LegacyFlexAlignmentAlias.FLEX_PACK, "center"));
-		assertSame(BoxAlignmentValue.CENTER, aliasValue(LegacyFlexAlignmentAlias.FLEX_ALIGN, "center"));
-		assertSame(BoxAlignmentValue.STRETCH, aliasValue(LegacyFlexAlignmentAlias.FLEX_ALIGN, "stretch"));
-		assertSame(BoxAlignmentValue.FLEX_END, aliasValue(LegacyFlexAlignmentAlias.FLEX_ITEM_ALIGN, "end"));
-		assertSame(BoxAlignmentValue.AUTO, aliasValue(LegacyFlexAlignmentAlias.FLEX_ITEM_ALIGN, "auto"));
-		assertSame(BoxAlignmentValue.SPACE_AROUND,
-				aliasValue(LegacyFlexAlignmentAlias.FLEX_LINE_PACK, "distribute"));
-		// The items family has no space-* values (justify is not accepted).
-		assertTrue(parseAlias(LegacyFlexAlignmentAlias.FLEX_ALIGN, "justify") instanceof PropertyException);
-		assertTrue(parseAlias(LegacyFlexAlignmentAlias.FLEX_PACK, "middle") instanceof PropertyException);
-		// Global keywords map to standard properties.
-		final Object inherit = parseAlias(LegacyFlexAlignmentAlias.FLEX_PACK, "inherit");
-		assertTrue(inherit instanceof CompositeProperty);
-		assertSame(KeywordValue.INHERIT, ((CompositeProperty) inherit).getEntries()[0].getValue());
 	}
 
 	/** Verify the matrix for composition order translate→rotate→scale→transform (same formula as BoxStyleMapper). */

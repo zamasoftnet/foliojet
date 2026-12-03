@@ -202,7 +202,7 @@ public abstract class InlineQuad extends Quad {
 
 		/**
 		 * Whether an inline-block stands for the characters it holds, so line breaking reads them as text: a ruby or
-		 * warichu unit, a list marker, a tate-chu-yoko ({@code text-combine-upright} or {@code -cssj-text-combine}),
+		 * warichu unit, a list marker, a tate-chu-yoko ({@code text-combine-upright}),
 		 * and the anonymous unit that carries an emphasis mark over one character (StyleEventMachine; the only
 		 * inline-block of an anonymous element, which stays the same singleton when a recipe is frozen and replayed).
 		 * Chrome does not break between tate-chu-yoko units or after an emphasised opening bracket either.

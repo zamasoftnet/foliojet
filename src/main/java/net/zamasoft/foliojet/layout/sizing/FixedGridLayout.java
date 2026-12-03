@@ -38,11 +38,6 @@ public final class FixedGridLayout {
 		return this.columnWidths.length;
 	}
 
-	/** Returns the column index for an item's source index. */
-	public int columnOf(final int sourceIndex) {
-		return sourceIndex % this.columnWidths.length;
-	}
-
 	/** Returns the row index for an item's source index. */
 	public int rowOf(final int sourceIndex) {
 		return sourceIndex / this.columnWidths.length;

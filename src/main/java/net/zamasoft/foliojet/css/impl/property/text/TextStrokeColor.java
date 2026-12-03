@@ -35,7 +35,7 @@ public class TextStrokeColor extends AbstractPrimitivePropertyInfo {
 	}
 
 	protected TextStrokeColor() {
-		super("-cssj-text-stroke-color");
+		super("-webkit-text-stroke-color");
 	}
 
 	public Value getDefault(CSSStyle style) {

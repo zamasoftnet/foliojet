@@ -26,7 +26,6 @@ public class ExclusionSpaceTest extends TestCase {
 		assertTrue(ExclusionSpace.EMPTY.isEmpty());
 		assertEquals(0, ExclusionSpace.EMPTY.size());
 		assertTrue(ExclusionSpace.EMPTY.ascendingByPageEnd().isEmpty());
-		assertTrue(ExclusionSpace.EMPTY.descendingByPageEnd().isEmpty());
 	}
 
 	public void testPlusIsImmutable() {
@@ -62,21 +61,6 @@ public class ExclusionSpaceTest extends TestCase {
 		assertEquals(0, ascending.get(0).order());
 		assertEquals(1, ascending.get(1).order());
 		assertEquals(2, ascending.get(2).order());
-	}
-
-	public void testDescendingViewReversesEntireOrder() {
-		// Many BlockBuilder consumers scan backward from floatings.size()-1 to 0,
-		// so for equal pageEnd values, the last-added float is seen first.
-		ExclusionSpace space = ExclusionSpace.EMPTY;
-		space = space.plus(exclusion(0, 100));
-		space = space.plus(exclusion(1, 100));
-		space = space.plus(exclusion(2, 200));
-
-		final List<FloatExclusion> descending = space.descendingByPageEnd();
-		assertEquals(3, descending.size());
-		assertEquals(2, descending.get(0).order());
-		assertEquals(1, descending.get(1).order());
-		assertEquals(0, descending.get(2).order());
 	}
 
 	public void testMixedDistinctAndTiedPageEnds() {

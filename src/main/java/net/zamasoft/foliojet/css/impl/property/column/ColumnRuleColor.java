@@ -30,7 +30,7 @@ public class ColumnRuleColor extends AbstractPrimitivePropertyInfo {
 	}
 
 	protected ColumnRuleColor() {
-		super("-cssj-column-rule-color");
+		super("column-rule-color");
 	}
 
 	public Value getDefault(CSSStyle style) {

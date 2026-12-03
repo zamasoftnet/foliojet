@@ -132,7 +132,6 @@ import net.zamasoft.foliojet.css.impl.property.shorthand.BorderTopShorthand;
 import net.zamasoft.foliojet.css.impl.property.shorthand.FontShorthand;
 import net.zamasoft.foliojet.css.impl.property.shorthand.ListStyleShorthand;
 import net.zamasoft.foliojet.css.impl.property.shorthand.OverflowShorthand;
-import net.zamasoft.foliojet.css.impl.property.shorthand.WritingModeShorthand;
 import net.zamasoft.foliojet.css.impl.property.border.BorderWidth;
 import net.zamasoft.foliojet.css.impl.property.border.BorderStyle;
 import net.zamasoft.foliojet.css.impl.property.border.BorderRadius;
@@ -407,8 +406,6 @@ public final class ElementPropertySet extends PropertySet {
 		put(BackgroundShorthand.INFO);
 		put(ListStyleShorthand.INFO);
 
-		// Compatibility
-		alias("windows", Widows.INFO);
 		// Official css-break-3 names (page-break-* are legacy css2 names). The value parser
 		// already accepts Level 3 values such as page/column/recto/verso (2026-08-22).
 		alias("break-before", PageBreakBefore.INFO);
@@ -435,7 +432,6 @@ public final class ElementPropertySet extends PropertySet {
 		regCode(net.zamasoft.foliojet.css.impl.property.box.ObjectPosition.INFO_Y);
 		reg(TextAlignLast.INFO);
 		reg(TextJustify.INFO);
-		put(WritingModeShorthand.INFO);
 		put(WritingModeStandard.INFO);
 		reg(WordWrap.INFO);
 		reg(WordBreak.INFO);
@@ -494,9 +490,6 @@ public final class ElementPropertySet extends PropertySet {
 		reg(net.zamasoft.foliojet.css.impl.property.border.OutlineOffset.INFO);
 		put(net.zamasoft.foliojet.css.impl.property.shorthand.OutlineShorthand.INFO);
 		put(TextEmphasisShorthand.INFO);
-		alias("text-emphasis", TextEmphasisShorthand.INFO);
-		alias("text-emphasis-style", TextEmphasisStyle.INFO);
-		alias("text-emphasis-color", TextEmphasisColor.INFO);
 		put(TextCombineShorthand.INFO);
 		reg(Transform.INFO);
 		reg(TransformOrigin.INFO_X);
@@ -521,10 +514,6 @@ public final class ElementPropertySet extends PropertySet {
 		alias("-moz-transform", Transform.INFO);
 		alias("-moz-transform-origin", TransformOrigin.INFO_X);
 
-		alias("-webkit-text-stroke-width", TextStrokeWidth.INFO);
-		alias("-webkit-text-stroke-color", TextStrokeColor.INFO);
-		alias("-webkit-text-fill-color", TextFillColor.INFO);
-		alias("-webkit-text-stroke", TextStrokeShorthand.INFO);
 		alias("-webkit-text-decoration", net.zamasoft.foliojet.css.impl.property.shorthand.TextDecorationShorthand.INFO);
 		alias("-webkit-text-decoration-line", TextDecoration.INFO);
 		alias("-webkit-text-decoration-color", net.zamasoft.foliojet.css.impl.property.text.TextDecorationColor.INFO);
@@ -587,9 +576,7 @@ public final class ElementPropertySet extends PropertySet {
 		alias("-webkit-box-sizing", BoxSizing.INFO);
 		alias("-webkit-box-decoration-break", net.zamasoft.foliojet.css.impl.property.box.BoxDecorationBreak.INFO);
 		alias("-moz-box-sizing", BoxSizing.INFO);
-		alias("-ms-transform", Transform.INFO);
 		alias("-o-transform", Transform.INFO);
-		alias("-ms-transform-origin", TransformOrigin.INFO_X);
 		alias("-o-transform-origin", TransformOrigin.INFO_X);
 		alias("-o-object-fit", net.zamasoft.foliojet.css.impl.property.box.ObjectFit.INFO);
 		alias("-o-object-position", net.zamasoft.foliojet.css.impl.property.box.ObjectPosition.INFO_X);
@@ -600,7 +587,6 @@ public final class ElementPropertySet extends PropertySet {
 		alias("-moz-background-size", BackgroundSize.INFO_WIDTH);
 		alias("-webkit-hyphens", Hyphens.INFO);
 		alias("-moz-hyphens", Hyphens.INFO);
-		alias("-ms-hyphens", Hyphens.INFO);
 		alias("-webkit-font-feature-settings", net.zamasoft.foliojet.css.impl.property.font.FontFeatureSettings.INFO);
 		alias("-moz-font-feature-settings", net.zamasoft.foliojet.css.impl.property.font.FontFeatureSettings.INFO);
 		alias("-moz-opacity", Opacity.INFO);
@@ -612,33 +598,19 @@ public final class ElementPropertySet extends PropertySet {
 		alias("-webkit-margin-after", Margin.BLOCK_END);
 		alias("-webkit-padding-before", Padding.BLOCK_START);
 		alias("-webkit-padding-after", Padding.BLOCK_END);
-		// Flexbox (2012 -webkit-/-ms- prefixes; the value sets match the standard)
+		// Flexbox (2012 -webkit- prefixes; the value sets match the standard)
 		alias("-webkit-flex-direction", net.zamasoft.foliojet.css.impl.property.flex.FlexDirectionProperty.INFO);
-		alias("-ms-flex-direction", net.zamasoft.foliojet.css.impl.property.flex.FlexDirectionProperty.INFO);
 		alias("-webkit-flex-wrap", net.zamasoft.foliojet.css.impl.property.flex.FlexWrapProperty.INFO);
-		alias("-ms-flex-wrap", net.zamasoft.foliojet.css.impl.property.flex.FlexWrapProperty.INFO);
 		alias("-webkit-flex-grow", net.zamasoft.foliojet.css.impl.property.flex.FlexFactor.GROW);
-		alias("-ms-flex-positive", net.zamasoft.foliojet.css.impl.property.flex.FlexFactor.GROW);
 		alias("-webkit-flex-shrink", net.zamasoft.foliojet.css.impl.property.flex.FlexFactor.SHRINK);
-		alias("-ms-flex-negative", net.zamasoft.foliojet.css.impl.property.flex.FlexFactor.SHRINK);
 		alias("-webkit-flex-basis", net.zamasoft.foliojet.css.impl.property.flex.FlexBasisProperty.INFO);
-		alias("-ms-flex-preferred-size", net.zamasoft.foliojet.css.impl.property.flex.FlexBasisProperty.INFO);
 		alias("-webkit-order", net.zamasoft.foliojet.css.impl.property.flex.OrderProperty.INFO);
-		alias("-ms-flex-order", net.zamasoft.foliojet.css.impl.property.flex.OrderProperty.INFO);
 		alias("-webkit-flex", net.zamasoft.foliojet.css.impl.property.shorthand.FlexShorthand.INFO);
-		alias("-ms-flex", net.zamasoft.foliojet.css.impl.property.shorthand.FlexShorthand.INFO);
 		alias("-webkit-flex-flow", net.zamasoft.foliojet.css.impl.property.shorthand.FlexFlowShorthand.INFO);
-		alias("-ms-flex-flow", net.zamasoft.foliojet.css.impl.property.shorthand.FlexFlowShorthand.INFO);
 		alias("-webkit-justify-content", net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty.JUSTIFY_CONTENT);
 		alias("-webkit-align-items", net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty.ALIGN_ITEMS);
 		alias("-webkit-align-self", net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty.ALIGN_SELF);
 		alias("-webkit-align-content", net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty.ALIGN_CONTENT);
-		// -ms-flex-pack/-ms-flex-align, etc. (2011 version) use different value names
-		// (start/end/justify/distribute), so translate them to the standard names (2026-08-29).
-		for (final net.zamasoft.foliojet.css.impl.property.flex.LegacyFlexAlignmentAlias info : //
-				net.zamasoft.foliojet.css.impl.property.flex.LegacyFlexAlignmentAlias.all()) {
-			put(info);
-		}
 		// Flow-relative corner radii (css-logical-1): their physical corner follows writing-mode and direction
 		// (2026-10-08; before, aliases of the horizontal ltr corners)
 		reg(BorderRadius.START_START);
@@ -691,31 +663,15 @@ public final class ElementPropertySet extends PropertySet {
 		alias("-webkit-text-combine", TextCombineShorthand.INFO);
 		alias("-webkit-ruby-position", net.zamasoft.foliojet.css.impl.property.text.RubyPosition.INFO);
 
-		alias("transform", Transform.INFO);
-		alias("transform-origin", TransformOrigin.INFO_X);
-		alias("background-size", BackgroundSize.INFO_WIDTH);
 		alias("block-flow", BlockFlow.INFO);
-		alias("text-align-last", TextAlignLast.INFO);
 		alias("writing-mode", WritingModeStandard.INFO);
 		alias("word-wrap", WordWrap.INFO);
-		alias("overflow-wrap", WordWrap.INFO);
-		alias("text-combine-upright", TextCombineShorthand.INFO);
-		alias("column-count", ColumnCount.INFO);
-		alias("column-width", ColumnWidth.INFO);
-		alias("column-gap", ColumnGap.INFO);
-		alias("column-rule-style", ColumnRuleStyle.INFO);
-		alias("column-rule-color", ColumnRuleColor.INFO);
-		alias("column-rule-width", ColumnRuleWidth.INFO);
-		alias("column-fill", ColumnFill.INFO);
-		alias("column-span", ColumnSpan.INFO);
-		alias("column-rule", ColumnRuleShorthand.INFO);
 		// Legacy prefixed gap (2026-08-29, 59/51/51 occurrences in the 50-site sweep).
 		// Legacy aliases from css-align-3 §8.4: treat grid-*-gap as the corresponding
 		// gap/column-gap/row-gap declaration.
 		alias("grid-gap", net.zamasoft.foliojet.css.impl.property.shorthand.GapShorthand.INFO);
 		alias("grid-column-gap", ColumnGap.INFO);
 		alias("grid-row-gap", net.zamasoft.foliojet.css.impl.property.grid.RowGap.INFO);
-		alias("columns", ColumnsShorthand.INFO);
 
 		// Logical border properties (2026-08-03). The 12 border-block-start-* and related properties.
 		for (net.zamasoft.foliojet.css.impl.property.border.LogicalBorder info : //

@@ -161,7 +161,7 @@ public class BackgroundSize extends AbstractCompositePrimitivePropertyInfo {
 	}
 
 	protected BackgroundSize() {
-		this("-cssj-background-size");
+		this("background-size");
 	}
 
 	/** For derived properties such as mask-size that use the same grammar (2026-08-29). */

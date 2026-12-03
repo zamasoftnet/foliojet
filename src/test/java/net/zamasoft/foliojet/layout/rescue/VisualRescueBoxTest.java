@@ -326,12 +326,32 @@ public class VisualRescueBoxTest extends TestCase {
 	// ------------------------------------------------------------------
 
 	/**
+	 * A visitor that does nothing.
+	 */
+	private static Visitor noOpVisitor() {
+		return new Visitor() {
+			@Override
+			public void startPage() {
+			}
+
+			@Override
+			public void visitBox(final AffineTransform transform, final net.zamasoft.foliojet.layout.box.IBox box,
+					final Drawer drawer, final double x, final double y) {
+			}
+
+			@Override
+			public void endPage() {
+			}
+		};
+	}
+
+	/**
 	 * Draw the first fragment as real content (real Visitor, non-artifact).
 	 */
 	public void testFirstFragmentDrawsAsRealContent() {
 		final FakeSource src = source(WritingMode.TB);
 		final VisualRescueBox box = fragment(src, WritingMode.TB, 0, 30);
-		final Visitor visitor = new net.zamasoft.foliojet.layout.visitor.VisitorWrapper(null);
+		final Visitor visitor = noOpVisitor();
 		box.draw(null, new Drawer(0), visitor, null, new AffineTransform(), 0, 0, 0, 0);
 		assertFalse("先頭断片はartifactではない", src.drawArtifact);
 		assertSame("先頭断片は実Visitorで描く", visitor, src.drawVisitor);
@@ -344,7 +364,7 @@ public class VisualRescueBoxTest extends TestCase {
 	public void testContinuationFragmentDrawsAsArtifact() {
 		final FakeSource src = source(WritingMode.TB);
 		final VisualRescueBox box = fragment(src, WritingMode.TB, 40, 30);
-		final Visitor visitor = new net.zamasoft.foliojet.layout.visitor.VisitorWrapper(null);
+		final Visitor visitor = noOpVisitor();
 		box.draw(null, new Drawer(0), visitor, null, new AffineTransform(), 0, 0, 0, 0);
 		assertTrue("継続断片はartifact", src.drawArtifact);
 		assertSame("継続断片は副作用のないVisitorで描く",

@@ -155,8 +155,6 @@ public class DirectSession extends AbstractCTISession
 	 */
 	private byte abortMode = 0;
 
-	private boolean decodeMessage = true;
-
 	private boolean middlePath = false;
 
 	public DirectSession() {
@@ -541,15 +539,11 @@ public class DirectSession extends AbstractCTISession
 
 	public void message(short code, String[] args, String mes) {
 		if (this.messageHandler != null) {
-			if (this.decodeMessage && mes == null) {
+			if (mes == null) {
 				mes = MessageCodeUtils.toString(code, args);
 			}
 			this.messageHandler.message(code, args, mes);
 		}
-	}
-
-	public void setDecodeMessage(boolean decodeMessage) {
-		this.decodeMessage = decodeMessage;
 	}
 
 	public void setResults(Results results) {
@@ -598,8 +592,13 @@ public class DirectSession extends AbstractCTISession
 		}
 		if (this.operatorLimits.loosens(name, value)) {
 			// Accept the value as is and apply the limit when reading it (OperatorLimits).
-			this.message(MessageCodes.WARN_OPERATOR_LIMIT,
-					new String[] { name, String.valueOf(this.operatorLimits.ceilings().get(name)), value });
+			if (UAProps.INPUT_FILTERS.name.equals(name)) {
+				this.message(MessageCodes.WARN_OPERATOR_FILTERS,
+						new String[] { name, this.operatorLimits.refusedFilters(value) });
+			} else {
+				this.message(MessageCodes.WARN_OPERATOR_LIMIT,
+						new String[] { name, this.operatorLimits.ceilings().get(name), value });
+			}
 		}
 		this.profileProperty(name, value);
 	}

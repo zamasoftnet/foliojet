@@ -20,7 +20,7 @@ public class TextEmphasisColor extends AbstractPrimitivePropertyInfo {
 	public static final PrimitivePropertyInfo INFO = new TextEmphasisColor();
 
 	protected TextEmphasisColor() {
-		super("-cssj-text-emphasis-color");
+		super("text-emphasis-color");
 	}
 
 	public Value getDefault(CSSStyle style) {

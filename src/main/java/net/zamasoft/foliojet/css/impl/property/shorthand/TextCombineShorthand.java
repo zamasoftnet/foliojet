@@ -30,14 +30,14 @@ public class TextCombineShorthand extends AbstractShorthandPropertyInfo {
 	public static final ShorthandPropertyInfo INFO = new TextCombineShorthand();
 
 	protected TextCombineShorthand() {
-		super("-cssj-text-combine");
+		super("text-combine-upright");
 	}
 
 	public void parseValues(TokenStream tokens, UserAgent ua, URI uri, Primitives primitives) throws PropertyException {
 		final CssToken lu = tokens.next();
 		if (lu instanceof CssToken.Ident ident) {
-			// all is a value of text-combine-upright (the standard name); horizontal is a value
-			// of -cssj-text-combine/-epub-text-combine (2026-08-02).
+			// all is the standard value; horizontal is the value of -epub-text-combine and
+			// -webkit-text-combine (2026-08-02).
 			// Both mean tate-chu-yoko, so use the same processing. The specified
 			// digits <integer> is unsupported.
 			if (ident.is("none")) {

@@ -34,7 +34,7 @@ public class PaintOrderTest extends TestCase {
 	private static List<Integer> textModes(final String paintOrder) throws Exception {
 		final String html = "<!DOCTYPE html><html><head><meta charset='UTF-8'><style>"
 				+ "@page{size:100pt 100pt;margin:0}body{margin:0;font:12pt serif}"
-				+ "p{margin:0;-cssj-text-stroke:1pt #000;paint-order:" + paintOrder
+				+ "p{margin:0;-webkit-text-stroke:1pt #000;paint-order:" + paintOrder
 				+ "}</style></head><body><p>PAINT</p></body></html>";
 		final ByteArrayOutputStream out = new ByteArrayOutputStream();
 		final DirectSession session = (DirectSession) new DirectDriver().getSession(URI.create("copper:direct:"), null);

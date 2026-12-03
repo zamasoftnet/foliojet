@@ -1638,7 +1638,7 @@ public class TextBuilder {
 					final int cp = Character.codePointAt(chars, charIndex);
 					final JlreqGlyph current = new JlreqGlyph(text, glyphIndex, cp);
 					if (pendingSpace != null) {
-						if (beforeSpace != null && isWestern(beforeSpace.codePoint) && isWestern(cp)) {
+						if (beforeSpace != null && net.zamasoft.foliojet.layout.text.spacing.TextAutospaceClasses.western(beforeSpace.codePoint) && net.zamasoft.foliojet.layout.text.spacing.TextAutospaceClasses.western(cp)) {
 							final double min = Math.min(beforeSpace.fontSize, current.fontSize) / 4.0;
 							addJlreqShrinkPoint(stages[1], current, Math.max(0, pendingSpace.getAdvance() - min));
 						}
@@ -1865,7 +1865,7 @@ public class TextBuilder {
 		// Stage 6: compress text-autospace quarter-em gaps to a minimum eighth-em. Quarter-em gaps after
 		// proportional punctuation (AutospaceTracker.gapBefore, 2026-09-14) compress at the same stage.
 		final boolean japaneseLatin = isJapaneseLatinBoundary(prev.codePoint, current.codePoint)
-				|| !prevWide && isWestern(current.codePoint)
+				|| !prevWide && net.zamasoft.foliojet.layout.text.spacing.TextAutospaceClasses.western(current.codePoint)
 						&& net.zamasoft.foliojet.layout.text.spacing.TextAutospaceClasses.of(prev.codePoint)
 								== net.zamasoft.foliojet.layout.text.spacing.TextAutospaceClasses.Kind.PUNCTUATION;
 		double autospace = 0;
@@ -1926,21 +1926,14 @@ public class TextBuilder {
 		}
 	}
 
-	private static boolean isWestern(final int codePoint) {
-		final net.zamasoft.foliojet.layout.text.spacing.TextAutospaceClasses.Kind kind = net.zamasoft.foliojet.layout.text.spacing.TextAutospaceClasses
-				.of(codePoint);
-		return kind == net.zamasoft.foliojet.layout.text.spacing.TextAutospaceClasses.Kind.ALPHA
-				|| kind == net.zamasoft.foliojet.layout.text.spacing.TextAutospaceClasses.Kind.NUMERIC;
-	}
-
 	private static boolean isJapaneseLatinBoundary(final int prev, final int current) {
 		final net.zamasoft.foliojet.layout.text.spacing.TextAutospaceClasses.Kind pk = net.zamasoft.foliojet.layout.text.spacing.TextAutospaceClasses
 				.of(prev);
 		final net.zamasoft.foliojet.layout.text.spacing.TextAutospaceClasses.Kind ck = net.zamasoft.foliojet.layout.text.spacing.TextAutospaceClasses
 				.of(current);
-		return pk == net.zamasoft.foliojet.layout.text.spacing.TextAutospaceClasses.Kind.IDEOGRAPH && isWestern(current)
+		return pk == net.zamasoft.foliojet.layout.text.spacing.TextAutospaceClasses.Kind.IDEOGRAPH && net.zamasoft.foliojet.layout.text.spacing.TextAutospaceClasses.western(current)
 				|| ck == net.zamasoft.foliojet.layout.text.spacing.TextAutospaceClasses.Kind.IDEOGRAPH
-						&& isWestern(prev);
+						&& net.zamasoft.foliojet.layout.text.spacing.TextAutospaceClasses.western(prev);
 	}
 
 	/** Unconditional line-end compression for trim-both/auto. */

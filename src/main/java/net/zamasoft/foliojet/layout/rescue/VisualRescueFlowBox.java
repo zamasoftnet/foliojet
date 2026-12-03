@@ -4,8 +4,7 @@ import net.zamasoft.foliojet.layout.box.IFlowBox;
 import net.zamasoft.foliojet.layout.box.params.WritingMode;
 
 /**
- * A rescue-fragment adapter for normal flow (introduced 2026-07-25, increment 3;
- * <b>not yet wired into production paths</b>).
+ * A rescue-fragment adapter for normal flow.
  *
  * <p>
  * A thin wrapper that only adds the two {@link IFlowBox} methods to {@link VisualRescueBox} .

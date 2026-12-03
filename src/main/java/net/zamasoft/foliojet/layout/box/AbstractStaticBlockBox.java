@@ -25,7 +25,6 @@ import net.zamasoft.foliojet.layout.builder.LayoutStack;
 import net.zamasoft.foliojet.layout.builder.impl.BlockBuilder;
 import net.zamasoft.foliojet.layout.part.AbsoluteRectFrame;
 import net.zamasoft.foliojet.layout.util.LayoutUtils;
-import net.zamasoft.foliojet.layout.util.DebugFlags;
 
 /**
  * Implements a block box.
@@ -590,15 +589,6 @@ public abstract class AbstractStaticBlockBox extends AbstractBlockBox {
 		// (2026-08-10: measured on reference illustration pages in a book in vertical writing).
 		final AbstractContainerBox fixedLineBox = flow.isVertical() ? layoutStack.getFixedHeightFlowBox()
 				: layoutStack.getFixedWidthFlowBox();
-		if (DebugFlags.LINE_BASIS) {
-			System.err.println("[lineBasis] box=" + this.getClass().getSimpleName() + " element="
-					+ (this.params == null ? "-" : String.valueOf(this.params.element)) + " flowVertical=" + flow.isVertical()
-					+ " containerFlowVertical=" + containerBox.getBlockParams().flow.isVertical() + " cLine=" + cLine
-					+ " fixedLineBox=" + (fixedLineBox == null ? "null" : fixedLineBox.getClass().getSimpleName())
-					+ " fixedLineExtent=" + (fixedLineBox == null ? Double.NaN : fixedLineBox.getInnerLineExtent(flow))
-					+ " orthogonalBasis=" + layoutStack.getOrthogonalLineBasis(flow)
-					+ " frame=" + this.frame.getFrameLineExtent(flow));
-		}
 		return (fixedLineBox != null ? fixedLineBox.getInnerLineExtent(flow)
 				// If no ancestor has an explicit size, use the fragmentainer (page) content area
 				// (2026-09-16, LayoutStack.getOrthogonalLineBasis)

@@ -633,8 +633,6 @@ public final class LayoutUtils {
 		case ABSOLUTE:
 			return offset.getX();
 		case RELATIVE:
-			// this.offsetX = pos.offset.getX() * container.getInnerWidth();
-			// break;
 		case MIXED:
 			// Like RELATIVE, this path is unimplemented (existing TODO; for now, also treat MIXED
 			// like RELATIVE to at least avoid an exception).
@@ -650,8 +648,6 @@ public final class LayoutUtils {
 		case ABSOLUTE:
 			return offset.getY();
 		case RELATIVE:
-			// this.offsetY = pos.offset.getY() * container.getInnerWidth();
-			// break;
 		case MIXED:
 			// Like RELATIVE, this path is unimplemented (existing TODO; for now, also treat MIXED
 			// like RELATIVE to at least avoid an exception).

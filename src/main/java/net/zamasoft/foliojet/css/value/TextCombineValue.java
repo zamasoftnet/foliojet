@@ -4,7 +4,7 @@ package net.zamasoft.foliojet.css.value;
  * Internal representation of tate-chu-yoko settings (2026-08-11).
  *
  * <p>
- * {@code horizontal} in {@code -cssj-text-combine}/{@code -epub-text-combine} and
+ * {@code horizontal} in {@code -epub-text-combine}/{@code -webkit-text-combine} and
  * the standard {@code text-combine-upright: all} both specify horizontal layout of digits, etc.
  * within vertical writing, but <b>handle width differently</b>. The former retains the natural
  * width (overflowing); the latter fits within a width of 1 em (css-writing-modes-3 §9.1:

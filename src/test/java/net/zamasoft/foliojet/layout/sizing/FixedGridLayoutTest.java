@@ -14,8 +14,6 @@ public class FixedGridLayoutTest extends TestCase {
 		assertEquals(2, layout.columnCount());
 		assertEquals(0.0, layout.columnStart(0), 0);
 		assertEquals(120.0, layout.columnStart(1), 0);
-		assertEquals(0, layout.columnOf(0));
-		assertEquals(1, layout.columnOf(1));
 		assertEquals(0, layout.rowOf(1));
 		assertEquals(1, layout.rowOf(2));
 

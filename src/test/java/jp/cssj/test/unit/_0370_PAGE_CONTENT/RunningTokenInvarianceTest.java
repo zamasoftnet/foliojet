@@ -40,20 +40,6 @@ public final class RunningTokenInvarianceTest extends TestCase {
 				message -> message.contains("running() is not applicable")));
 	}
 
-	public void testVisitorWrapperForwardsAssignment() {
-		final var placement = new net.zamasoft.foliojet.css.style.running.RunningRegistry.Placement(
-				7, null, java.util.List.of(), null, false);
-		final var received = new java.util.ArrayList<net.zamasoft.foliojet.css.style.running.RunningRegistry.Placement>();
-		final var delegate = new net.zamasoft.foliojet.layout.visitor.VisitorWrapper(null) {
-			@Override
-			public void visitAssignment(final net.zamasoft.foliojet.css.style.running.RunningRegistry.Placement value) {
-				received.add(value);
-			}
-		};
-		new net.zamasoft.foliojet.layout.visitor.VisitorWrapper(delegate).visitAssignment(placement);
-		assertEquals(java.util.List.of(placement), received);
-	}
-
 	private void invariant(final String body) throws Exception {
 		for (final boolean tagged : new boolean[] { false, true }) {
 			final String css = "p{width:85pt;line-height:1.4}.running{position:running(h);"
