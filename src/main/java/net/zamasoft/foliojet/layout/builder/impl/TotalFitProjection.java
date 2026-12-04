@@ -13,11 +13,11 @@ import net.zamasoft.pdfg2d.gc.text.pipeline.TotalFit;
  * Projects the measured event sequence (a sequence of {@link Piece}s) from a TextBuilder construction
  * session onto Knuth-Plass {@link BreakNode}s, and returns the breakpoints selected by {@link TotalFit}
  * as a {@link Plan} (a set of flush ordinals)
- * (introduced on 2026-07-23, M3c increment 3).
+ * (introduced on 2026-07-23).
  *
  * <p>
  * BreakNode is <b>only a projection for selection</b>, not the sole intermediate representation
- * (design doc the development records). The existing {@link TextBuilder} handles all physical line construction
+ * (see the design in the development records). The existing {@link TextBuilder} handles all physical line construction
  * (kinsoku (line-breaking rules), hyphen materialization, inline regeneration, and justification);
  * this class only supplies "which flush causes a line break." Kinsoku maps as follows: a flush
  * actually delivered downstream becomes a normal penalty, a flush immediately after SoftHyphen
@@ -36,7 +36,7 @@ import net.zamasoft.pdfg2d.gc.text.pipeline.TotalFit;
  * <b>Stretch is intentionally kept small</b>: {@link TotalFit} does not remove active nodes
  * (TeX deactivation), so a model with enough stretch to make "almost every breakpoint feasible"
  * explodes the candidate set to O(n²) and cannot finish in practical time (effectively hung in
- * measurements; a handoff item for increment 4). As a result, layouts with large gaps in lines
+ * measurements). As a result, layouts with large gaps in lines
  * are not feasible K-P solutions; the subsequent width validation detects this and falls back
  * to legacy.
  * </p>
@@ -160,7 +160,7 @@ public final class TotalFitProjection {
 		// Legacy TextBuilder collapses trailing whitespace, so counting its width makes K-P see
 		// an overflow in a line that actually fits exactly, systematically moving the break
 		// to the preceding candidate. (Trailing whitespace from a newline before a closing tag
-		// is extremely common in HTML. Discovered in E-2.)
+		// is extremely common in HTML.)
 		final boolean[] lineFinal = new boolean[n];
 		{
 			boolean finalRun = true;
@@ -268,7 +268,7 @@ public final class TotalFitProjection {
 
 		// firstLineThenConstant declares easyLine=1. Unless line numbers from the second line onward
 		// collapse into dominance equivalence classes, Japanese text with justify (every character is
-		// a breakpoint) retains active nodes for every line-count variant, taking minutes to solve (E-2 measurements).
+		// a breakpoint) retains active nodes for every line-count variant, taking minutes to solve (measured).
 		final LineMeasure measure = LineMeasure.firstLineThenConstant(firstLineWidth, lineWidth);
 		final List<TotalFit.BrokenLine> lines = TotalFit.totalFit(nodes, measure, params);
 

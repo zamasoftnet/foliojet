@@ -7,7 +7,7 @@ import net.zamasoft.foliojet.layout.box.params.Length;
  * Freeze/materialize processing for the line-specific fields
  * (textAlign/textAlignLast/textIndent/lineHeight) that {@code AbstractLineParams} adds to
  * {@code AbstractTextParams} .
- * Introduced 2026-07-22, M6d-A3b Stage1; package-private and shared as the internal implementation of
+ * Introduced 2026-07-22; package-private and shared as the internal implementation of
  * {@link BlockParamsTemplate} and {@link FirstLineParamsTemplate} .
  *
  * <p>
@@ -18,7 +18,7 @@ import net.zamasoft.foliojet.layout.box.params.Length;
  * </p>
  *
  * <p>
- * Stage2 replaced the templates themselves with immutable records (completed 2026-07-22).
+ * The templates themselves were later replaced with immutable records (completed 2026-07-22).
  * See the {@link TextParamsFields} Javadoc for the basis of field classification.
  * </p>
  */
@@ -32,7 +32,7 @@ record LineParamsFields(TextParamsFields text, byte textAlign, byte textAlignLas
 	/**
 	 * Writes all fields back to {@code target} .
 	 * Allocates fresh {@code AffineTransform} /{@code TextShadow[]} instances on each call,
-	 * so multiple materializations do not affect one another (M6d-A's most important contract).
+	 * so multiple materializations do not affect one another (the segment model's most important contract).
 	 */
 	void materializeInto(final AbstractLineParams target) {
 		this.text.materializeInto(target);

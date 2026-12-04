@@ -9,8 +9,8 @@ import net.zamasoft.foliojet.layout.box.IBox;
 import net.zamasoft.foliojet.layout.builder.impl.FlexBuilder;
 
 /**
- * Tests single-line row placement with definite basis (Flex F1d,
- * consult-codex-2026-08-02-flexbox.txt F1d). Three items (basis 60/80/100 pt)
+ * Tests single-line row placement with definite basis.
+ * Three items (basis 60/80/100 pt)
  * occupy the same line in main-axis order, with record count = bind count and no fallback.
  */
 public class FlexRowFixedBasisTest extends AbstractTestCase {

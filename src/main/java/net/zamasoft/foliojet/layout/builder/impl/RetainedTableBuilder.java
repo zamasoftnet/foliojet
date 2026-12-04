@@ -62,8 +62,7 @@ import net.zamasoft.foliojet.layout.util.DebugFlags;
  * Correction on 2026-07-19: routing here is not limited to table-layout:auto; it also follows
  * {@link TableRetentionReason}, such as non-FLOW placement, specified page-axis size, or
  * auto line-axis size. Fixed column widths are handled by {@code this.fixed} too:
- * this is not "auto layout only". See the TableLayout Javadoc and development plan "C4"
- * for details.
+ * this is not "auto layout only". See the TableLayout Javadoc for details.
  *
  * @author MIYABE Tatsuhiko
  * @version $Id: RetainedTableBuilder.java 1552 2018-04-26 01:43:24Z miyabe $
@@ -159,7 +158,7 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 	/** Test-only shadow observation hook (production=null). */
 	static CellBindShadow cellBindShadow = null;
 
-	/** T5a observations by stage. Called from the DirectSession conversion thread (test-only). */
+	/** Retention observations by stage. Called from the DirectSession conversion thread (test-only). */
 	static volatile java.util.function.BiConsumer<String, net.zamasoft.foliojet.layout.fragment.LayoutSource> retentionObserver;
 
 	/** Checks release of plan references at the same observation points (test-only; save and restore when using). */
@@ -325,7 +324,7 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 
 	private void complementRowspan(TableRowBox row) {
 		if (this.upperRow != null) {
-			// Fill in cells joined by rowspan (shared core — P2-2).
+			// Fill in cells joined by rowspan (shared core).
 			CellContent.complementRowspan(this.rowToCells.get(row), this.rowToCells.get(this.upperRow));
 		}
 	}
@@ -372,15 +371,15 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 	}
 
 	/**
-	 * Whether absorbed into the parent's range representation (table absorption = codex
-	 * increment 5, 2026-07-30). If true, {@link #prepareLayout}/{@link #bind} violate the
+	 * Whether absorbed into the parent's range representation (table absorption, 2026-07-30).
+	 * If true, {@link #prepareLayout}/{@link #bind} violate the
 	 * contract: parent range replay reconstructs the entire table from source, so this
 	 * plan is never used.
 	 */
 	private boolean abandoned;
 
 	/**
-	 * Validation phase of table absorption (codex increment 5, 2026-07-30;
+	 * Validation phase of table absorption (2026-07-30;
 	 * <b>no side effects</b>). Determines whether this recorded Retained plan can be absorbed
 	 * into the parent's range representation, and lists unsealed cell builders (and their
 	 * descendants) in {@code out}. Eligibility conditions (fail closed):
@@ -399,8 +398,8 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 		if (this.abandoned) {
 			return false;
 		}
-		// Caption recipes C4 (2026-08-01): captions are also absorbed into the parent range
-		// (C3 seal-on-close retains SourceRangeBody; validation checks that its lease is within
+		// Caption recipes (2026-08-01): captions are also absorbed into the parent range
+		// (seal-on-close retains SourceRangeBody; validation checks that its lease is within
 		// the parent range, and parent subsume handles the commit phase). Absorbed
 		// table plans are discarded together with bindRows by abandonForParentRange,
 		// so caption bind never runs after subsumption.
@@ -444,8 +443,8 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 	}
 
 	/**
-	 * Absorption into the parent's range representation (commit phase of table absorption,
-	 * codex increment 5). Release sealed cell leases and make subsequent prepareLayout/bind
+	 * Absorption into the parent's range representation (commit phase of table absorption).
+	 * Release sealed cell leases and make subsequent prepareLayout/bind
 	 * a contract violation. Validation already listed unsealed cell builders for parent
 	 * absorption, and the parent's commit subsumes them, so leave them untouched here.
 	 */
@@ -565,7 +564,7 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 	 */
 	public void prepareLayout() {
 		if (this.abandoned) {
-			// Table absorption (codex increment 5): unreachable because parent range replay reconstructs the table.
+			// Table absorption: unreachable because parent range replay reconstructs the table.
 			throw new IllegalStateException("親のrange化に吸収済みの表計画へのprepareLayout");
 		}
 		this.observeRetention("before-column-widths");
@@ -657,7 +656,7 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 				case MIXED:
 					// Column widths combining absolute lengths and percentages via calc() are unsupported
 					// because this AUTO-layout column specification API assumes either absolute or percentage.
-					// Treat them conservatively as AUTO (unspecified); see the development plan.
+					// Treat them conservatively as AUTO (unspecified).
 				case AUTO:
 					// ignore
 					break;
@@ -694,7 +693,7 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 					final TableCellBox cellBox = cell.getCellBox();
 					final BlockParams cellParams = cellBox.getBlockParams();
 					final TableCellPos cellPos = cellBox.getTableCellPos();
-					// Cell spacing (shared core — P2-5 (c))
+					// Cell spacing (shared core)
 					final AbsoluteInsets cellSpacing = tableParams.borderCollapse == TableParams.BORDER_SEPARATE
 							? CollapsedBorderRules.separateSpacing(tableParams)
 							: CollapsedBorderRules.gridSpacing(this.borders, row, col, cellPos.rowspan,
@@ -775,7 +774,7 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 						case MIXED:
 							// Table cell heights mixing components via calc() are unsupported because AUTO-layout’s
 							// column height negotiation assumes either absolute or percentage.
-							// Treat them conservatively as AUTO (see the development plan).
+							// Treat them conservatively as AUTO.
 						case AUTO:
 							spec = des;
 							break;
@@ -808,7 +807,7 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 						case MIXED:
 							// Table cell widths mixing components via calc() are unsupported because AUTO-layout’s
 							// column width negotiation assumes either absolute or percentage.
-							// Treat them conservatively as AUTO (see the development plan).
+							// Treat them conservatively as AUTO.
 						case AUTO:
 							spec = des;
 							break;
@@ -846,7 +845,7 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 		}
 		{
 			// A cell spanning rows adds what its rows lack to the last of them, the shorter spans first (counted whole in
-			// its first row, staggered spans came out three times as thick, codex 2026-10-27)
+			// its first row, staggered spans came out three times as thick, 2026-10-27)
 			rowSpans.sort((a, b) -> Double.compare(a[1], b[1]));
 			for (final double[] spanned : rowSpans) {
 				final int first = (int) spanned[0];
@@ -916,14 +915,14 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 	 */
 	public void bind(final net.zamasoft.foliojet.layout.builder.Builder host) {
 		if (this.abandoned) {
-			// Table absorption (codex increment 5): unreachable because parent range replay reconstructs the table.
+			// Table absorption: unreachable because parent range replay reconstructs the table.
 			throw new IllegalStateException("親のrange化に吸収済みの表計画へのbind");
 		}
 		// bind drives measured content through actual layout again; the host is always
 		// BlockBuilder (both direct addTable and TwoPassBlockBuilder TableEvent
 		// replay pass a real builder). Narrow the type once here.
 		// Full type propagation (making the bind chain and SourceReplayer.bindTwoPassRange
-		// use Builder) is recorded as A-2b in PLAN.md §1.5.
+		// use Builder) is not done yet.
 		final BlockBuilder builder = (BlockBuilder) host;
 		final TableShape shape = this.resolveShape(builder);
 		final RetainedTextLimit limit = RetainedTextLimit.get(builder);
@@ -1015,7 +1014,7 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 	}
 
 	/**
-	 * Resolves table/column sizes and opens the anonymous block (P2-5 (a): bind stage 1).
+	 * Resolves table/column sizes and opens the anonymous block (bind stage 1).
 	 */
 	private TableShape resolveShape(final BlockBuilder builder) {
 		final TableParams tableParams = this.tableBox.getTableParams();
@@ -1135,7 +1134,7 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 			columnSizes = result.sizes();
 			tableSize = result.innerSize() + tableFrame;
 		} else {
-			// Auto layout (shared core — P2-4)
+			// Auto layout (shared core)
 			// **max-width also applies to auto-width tables** (2026-09-16, CSS 2.1 §17.5.2
 			// used width). Previously, min was taken only when the size was definite,
 			// discarding the upper bound for auto-width tables and expanding them to all available width
@@ -1225,7 +1224,7 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 				specifiedPageSize = Math.min(maxPageSize, specifiedPageSize);
 			}
 			// No min-size (the default absolute 0) stays none: less the frame, which counts margins, a negative margin
-			// would make it positive (codex review).
+			// would make it positive.
 			final boolean noMin = tableParams.minSize.getPageType(tableParams.flow) == LengthType.ABSOLUTE
 					&& tableParams.minSize.getPageLength(tableParams.flow) <= 0;
 			final double minPageSize = noMin ? LayoutUtils.NONE : this.pageAxisSize(tableParams.minSize);
@@ -1328,7 +1327,7 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 					TableRowBox rowBox = rows.get(j);
 					double rowSize;
 
-					// Calculate specified row heights (shared core — P2-5 (c))
+					// Calculate specified row heights (shared core)
 					final RowLayoutEngine.RowSpec rowSpec = RowLayoutEngine.rowSpec(rowBox.getInnerTableParams());
 					rowSize = rowSpec.size();
 					rowRatios[rowIndex] = rowSpec.ratio();
@@ -1383,7 +1382,7 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 							noAdjRows[j] = true;
 						} else {
 							// Spanning rows (treat % heights as auto for spans)
-							// Use the shared core for both requested sizes and registration (A-4).
+							// Use the shared core for both requested sizes and registration.
 							final double cellSize = RowLayoutEngine.demandPageSize(this.pageAxisSize(cellBox),
 									cellParams, cellBox, this.vertical);
 							RowLayoutEngine.addSpannedDemand(rowspans, rowspanList, j, cellRowspan, cellSize);
@@ -1429,7 +1428,7 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 					++rowIndex;
 				}
 
-				// Calculate heights of rows joined by rowspan (shared engine — P2-2).
+				// Calculate heights of rows joined by rowspan (shared engine).
 				// rowRatios is written with global indices, so pass a slice for this group.
 				// The old implementation started at 0, reading the first group’s ratios,
 				// so percentage rows in second and subsequent groups received no distribution.
@@ -1458,7 +1457,7 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 		// source/extended construction is complete for all rows. From now on, read only each row’s own Cell chain.
 		this.cellToSource.clear();
 
-		// Calculate percentage row heights (shared engine — P2-4)
+		// Calculate percentage row heights (shared engine)
 		{
 			final double[] rowSizes = new double[rowCount];
 			int rowIndex = 0;
@@ -1479,7 +1478,7 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 			}
 		}
 
-		// Apply row group heights (shared engine — P2-4)
+		// Apply row group heights (shared engine)
 		this.observeRetention("before-group-page-size");
 		for (int i = 0; i < this.rowGroups.size(); ++i) {
 			TableRowGroupBox rowGroupBox = (TableRowGroupBox) rowGroups.get(i);
@@ -1492,7 +1491,7 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 			for (int j = 0; j < rows.size(); ++j) {
 				rowSizes[j] = rows.get(j).getPageSize();
 			}
-			// Discard the return value (increment); nothing reads it afterward (P2, external design review 2026-07-19).
+			// Discard the return value (increment); nothing reads it afterward (2026-07-19).
 			// The immediately following "apply table height" block rereads rowBox.getPageSize() each time,
 			// so later values of rowSizeSum were dead.
 			RowLayoutEngine.distributeGroupSize(rowSizes, params.size.getLength());
@@ -1503,7 +1502,7 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 
 		this.observeRetention("after-group-page-size");
 
-		// Apply table height (shared engine — P2-4). Identify auto rows by directly checking
+		// Apply table height (shared engine). Identify auto rows by directly checking
 		// the specified type. This can branch differently from the old autoRowCount, which counted
 		// rows specifying %0 as auto, but that already disagreed with selection for distribution;
 		// normalize to a consistent direct check.
@@ -1532,7 +1531,7 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 
 		this.observeRetention("after-row-sizes");
 		this.compactCellText(true);
-		// Finalize cell heights (shared core — P2-5 (c))
+		// Finalize cell heights (shared core)
 		final boolean releaseRowPlans = net.zamasoft.foliojet.layout.fragment.ReplayIntent.current()
 				== net.zamasoft.foliojet.layout.fragment.ReplayIntent.MAIN;
 		int boundRows = 0;
@@ -1703,7 +1702,7 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 	}
 
 	public void finish(final net.zamasoft.foliojet.layout.builder.Builder host) {
-		// Retained can commit only after all rows have been read (A-2).
+		// Retained can commit only after all rows have been read.
 		host.addTable(this);
 	}
 
@@ -1716,7 +1715,7 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 	 * @return column specification
 	 */
 	private FixedColumnWidths.Spec fixedCellSpec(final CellContent cell, final double refSize) {
-		// Specification derivation is unified in FixedColumnWidths (P2-2).
+		// Specification derivation is unified in FixedColumnWidths.
 		return FixedColumnWidths.cellSpec(cell.getCellBox(), cell.colspan,
 				this.tableBox.getTableParams().flow, refSize);
 	}

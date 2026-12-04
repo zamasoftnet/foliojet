@@ -16,7 +16,7 @@ import net.zamasoft.foliojet.ua.props.UAProps;
 import net.zamasoft.foliojet.xml.filter.DocumentFilters;
 
 /**
- * Operator-defined limits that users <b>cannot relax</b> (2026-10-03, shared-service resource limits increment 2;
+ * Operator-defined limits that users <b>cannot relax</b> (2026-10-03,
  * {@code copperpdf4/docs/design/shared-service-limits-design.md} §3-2).
  *
  * <p>

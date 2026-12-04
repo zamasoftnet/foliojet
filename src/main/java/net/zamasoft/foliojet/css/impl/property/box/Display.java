@@ -177,7 +177,7 @@ public class Display extends AbstractPrimitivePropertyInfo {
 			throw new IllegalStateException();
 		}
 
-		// Blockify direct Grid/Flex children (Grid G0: css-grid-1 §6; Flex F0a:
+		// Blockify direct Grid/Flex children (css-grid-1 §6;
 		// css-flexbox-1 §4, "flex items are blockified"). Promote inline children
 		// to blocks instead of anonymous items.
 		if ((display == DisplayValue.INLINE || display == DisplayValue.INLINE_BLOCK)

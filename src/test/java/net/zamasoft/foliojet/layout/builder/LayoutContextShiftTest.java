@@ -13,7 +13,7 @@ import net.zamasoft.pdfg2d.gc.font.FontStyleImpl;
 
 /**
  * Tests translation of builder-side values with page coordinates
- * ({@code LayoutContext.Flow}/{@code Floating}) (2026-09-05, stage 1 of translation).
+ * ({@code LayoutContext.Flow}/{@code Floating}) (2026-09-05).
  * Locks down preservation of {@code frameHead}, {@code lineClamp}, and line-axis ranges.
  */
 public class LayoutContextShiftTest extends TestCase {

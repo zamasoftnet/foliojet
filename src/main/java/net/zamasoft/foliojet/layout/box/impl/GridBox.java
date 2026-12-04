@@ -28,10 +28,10 @@ import net.zamasoft.foliojet.layout.util.LayoutUtils;
  * </p>
  *
  * <p>
- * <b>Row splitting (2026-08-10, G6)</b>: only when {@code GridBuilder.bind} sets row boundary
+ * <b>Row splitting (2026-08-10)</b>: only when {@code GridBuilder.bind} sets row boundary
  * information does {@link #hasRowSplitLines()} return true, allowing {@link #split} to be
  * called through the special case in {@code PaginationContract} ({@link RowSplitBox}).
- * This is the second application, porting {@link FlexBox#split} (2026-08-07, Bug C) to grid;
+ * This is the second application, porting {@link FlexBox#split} (2026-08-07) to grid;
  * the original is the table-row contract ({@code TableRowGroupBox}/{@code TableRowBox}):
  * "leave fitting rows alone, forcibly split all items in the boundary row at the same physical
  * cut line, and move later rows whole to the next fragment".
@@ -43,15 +43,15 @@ import net.zamasoft.foliojet.layout.util.LayoutUtils;
  * </p>
  *
  * <p>
- * At G0, content placement is single-column normal flow (= unchanged FlowBlockBox behavior;
- * template=none semantics). From G1 onward, {@code GridBuilder} handles track resolution
- * and item placement.
+ * {@code GridBuilder} handles track resolution and item placement. Without track placement,
+ * content placement is single-column normal flow (= unchanged FlowBlockBox behavior;
+ * template=none semantics).
  * </p>
  */
 public class GridBox extends FlowBlockBox implements PageAtomicBox, RowSplitBox {
 
 	/**
-	 * The page-axis ledger for one grid row (2026-08-10, G6 row splitting).
+	 * The page-axis ledger for one grid row (2026-08-10, row splitting).
 	 *
 	 * <p>
 	 * Unlike {@link FlexBox.Line}, this explicitly carries {@code start}: rowGap, empty rows
@@ -103,7 +103,7 @@ public class GridBox extends FlowBlockBox implements PageAtomicBox, RowSplitBox 
 
 	/**
 	 * Whether track placement ({@code GridBuilder.bind}) actually ran. If not, the contents
-	 * are single-column normal flow (G0 degradation with TwoPass inactive), with no track
+	 * are single-column normal flow (degraded, with TwoPass inactive), with no track
 	 * placement to protect, so do not assert the atomic contract ({@link #isPageAtomicNow}).
 	 */
 	private boolean trackLayout;
@@ -228,7 +228,7 @@ public class GridBox extends FlowBlockBox implements PageAtomicBox, RowSplitBox 
 	}
 
 	/**
-	 * Splits grid rows along the page axis (2026-08-10, G6).
+	 * Splits grid rows along the page axis (2026-08-10).
 	 *
 	 * <p>
 	 * The same form as {@link FlexBox#split} ("leave fitting rows alone, forcibly split all items
@@ -242,11 +242,11 @@ public class GridBox extends FlowBlockBox implements PageAtomicBox, RowSplitBox 
 	public final SplitResult split(double pageLimit, final BreakMode mode, final byte flags) {
 		if (!this.hasRowSplitLines()) {
 			if (!this.isPageAtomicNow()) {
-				// G0 degradation (no track placement) contains single-column normal flow,
+				// Degradation (no track placement) leaves single-column normal flow,
 				// so delegate to normal-block structural splitting (2026-08-19; same as FlexBox's
-				// F0 delegation). Without this, a closed box with "no ledger + non-atomic" is KEEP
+				// delegation). Without this, a closed box with "no ledger + non-atomic" is KEEP
 				// at the fragment start, and content beyond the page bottom is not drawn and is lost
-				// (observed in the trailing 1,636 pt G0 grid in stripe-docs).
+				// (observed in the trailing 1,636 pt degraded grid in stripe-docs).
 				return super.split(pageLimit, mode, flags);
 			}
 			// Defensive fallback on the atomic side (normally the PaginationContract special case
@@ -345,7 +345,7 @@ public class GridBox extends FlowBlockBox implements PageAtomicBox, RowSplitBox 
 			final boolean followsContent = LayoutUtils.compare(this.rowExtent(boundaryRow, flow), contentExtent) <= 0;
 			final SplitResult[] probed = new SplitResult[boundaryItems.length];
 			boolean anySplit = (flags & IPageBreakableBox.FLAGS_SPLIT) != 0;
-			// **Check slack before attempting to split** (2026-08-29, G7). Items now stretch to row height,
+			// **Check slack before attempting to split** (2026-08-29). Items now stretch to row height,
 			// so checking later would let even undecorated items return Split first,
 			// making the path that splits min-height-derived blank space unreachable.
 			// A forced split (FLAGS_SPLIT) takes it too (2026-10-28): forcing the items instead kept only what they

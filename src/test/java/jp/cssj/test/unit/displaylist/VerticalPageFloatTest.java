@@ -124,7 +124,7 @@ public class VerticalPageFloatTest extends TestCase {
 	 * A full-width figure (covering the whole type area in the block direction; use a length because vertical-writing
 	 * width percentages refer to an indefinite block dimension and do not work) written amid body text moves to
 	 * the next page's bottom to avoid overlapping lines already laid out. All lines on that page end above it
-	 * (placing figures/tables at the page bottom in jigensha's vertical-writing book).
+	 * (placing figures/tables at the page bottom in a vertical-writing book layout).
 	 */
 	public void testFullWidthBottomGoesToNextPageAndShortensAllLines() throws Exception {
 		final String html = """
@@ -211,7 +211,7 @@ public class VerticalPageFloatTest extends TestCase {
 	}
 
 	/**
-	 * A top figure over the upper column leaves the lower column whole (2026-10-26, tech reports from the cti.li
+	 * A top figure over the upper column leaves the lower column whole (2026-10-26, reported in the cti.li
 	 * reader): the page bands were applied in every column's own coordinates, so the lower column had the same gap
 	 * at its head, whether the figure was as wide as the type area or narrower.
 	 */
@@ -230,11 +230,11 @@ public class VerticalPageFloatTest extends TestCase {
 
 	/**
 	 * A top figure leaving less than a character in the upper column sends the text to the lower column of the same
-	 * page, not to the next page (2026-10-26, tech report: the page held only the photograph).
+	 * page, not to the next page (2026-10-26: the page held only the photograph).
 	 */
 	public void testTopFillingUpperColumnSendsTextToLowerColumn() throws Exception {
 		// The upper column is 86.4pt long; 29mm (82.2pt) leaves 4pt, less than a 10pt character. With 3 sentences the
-		// multicol ends on the page and is balanced, which has to skip the blocked column again (codex review).
+		// multicol ends on the page and is balanced, which has to skip the blocked column again.
 		for (final int count : new int[] { 200, 3 }) {
 			final String[] pages = convert("rl-multicol-top-fill-" + count, multicolTop("108mm", "29mm", count));
 			final double[] fig = frame(pages[0]);
@@ -250,7 +250,7 @@ public class VerticalPageFloatTest extends TestCase {
 
 	/**
 	 * A multicol that ends on the page is balanced, which lays its contents out again in its own coordinates; the
-	 * lines there ignored the page floats and ran over the figure (2026-10-26, found while fixing the tech reports;
+	 * lines there ignored the page floats and ran over the figure (2026-10-26, found while fixing the reports above;
 	 * 19124 alike).
 	 */
 	public void testTopInBalancedVerticalMulticolDoesNotOverlap() throws Exception {

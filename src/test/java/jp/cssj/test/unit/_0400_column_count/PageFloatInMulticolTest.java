@@ -20,7 +20,7 @@ import net.zamasoft.foliojet.layout.draw.DisplayListDumper;
 import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
 
 /**
- * Page floats in a multicol (2026-11-15, publishing report TECH-20261115-001). A {@code float: top} figure with
+ * Page floats in a multicol (2026-11-15, reported in a book layout). A {@code float: top} figure with
  * {@code column-span: all} and {@code width: 100%} is as wide as the multicol, not a column; and a multicol does not run
  * beside a page float, it starts below the figure's band. Before, the spanning figure came out a column wide, and the
  * next page put both columns in the half beside it, the column gap off the middle.

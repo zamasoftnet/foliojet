@@ -89,8 +89,8 @@ import org.xml.sax.SAXParseException;
  * </p>
  *
  * <p>
- * In the sequential case the items share pages but stay separate documents (2026-10-08, from the EPUB brush-up
- * test): each item gets a fresh {@link net.zamasoft.foliojet.ua.DocumentContext} and its own style sheets
+ * In the sequential case the items share pages but stay separate documents (2026-10-08, found in
+ * EPUB testing): each item gets a fresh {@link net.zamasoft.foliojet.ua.DocumentContext} and its own style sheets
  * ({@link UserAgent#beginDocument}), element keys continue across items so two-pass facts do not collide,
  * one imposition serves the whole book (slug page numbers and n-up sheets continue), links between items become
  * internal links (resolved at output time against {@link net.zamasoft.foliojet.ua.UAContext#getDocumentSet}),

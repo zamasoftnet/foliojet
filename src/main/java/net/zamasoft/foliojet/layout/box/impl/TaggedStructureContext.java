@@ -8,8 +8,7 @@ import java.util.Set;
 import net.zamasoft.pdfg2d.pdf.StructureRef;
 
 /**
- * Cross-page registry of tagged PDF structure elements (defect ② fix, 2026-07-30:
- * the result of a codex consultation on how to handle structure elements when splitting).
+ * Cross-page registry of tagged PDF structure elements (2026-07-30).
  *
  * <p>
  * <b>The defect</b>: StructElem deduplication was previously scoped to {@code PageBox}

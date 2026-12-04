@@ -10,7 +10,7 @@ import net.zamasoft.foliojet.layout.box.params.FlowPos;
  * Unlike {@code GridItemBox} (a neutral synthetic wrapper), for a plain direct block child,
  * **create it by inheriting the authored child's BlockParams/FlowPos**, without constructing
  * the original outer box. This lets the authored background/border follow the item size
- * under future stretch (F3c), the consultation's most important prototype condition.
+ * under stretch.
  * Only anonymous text, replaced elements, and non-plain children (tables, nested containers, etc.)
  * use wrappers with neutral params. Neither the synthetic nor the authored path exposes
  * the box to the source protocol (it is deterministically synthesized again from child events
@@ -183,7 +183,7 @@ public class FlexItemBox extends FlowBlockBox {
 						|| percentage(flow.isVertical() ? image.getReplacedParams().maxSize.getWidthType()
 								: image.getReplacedParams().maxSize.getHeightType()))) {
 			// A percentage limit without a basis (the container's height is not an absolute length): the element keeps
-			// its own size, which resolved it against the laid-out container (codex, 2026-10-10: height: 100% of a
+			// its own size, which resolved it against the laid-out container (2026-10-10: height: 100% of a
 			// 100pt block with max-height: 50% stretched to 100, Chrome 50)
 			return;
 		}
@@ -254,7 +254,7 @@ public class FlexItemBox extends FlowBlockBox {
 
 	/**
 	 * Sets the item's line-axis start position (origin at the flex container's inner edge,
-	 * relative to the natural position; F6: physical Y in vertical writing).
+	 * relative to the natural position; physical Y in vertical writing).
 	 *
 	 * <p>
 	 * Also save the same value in {@code baseOffsetX}/{@code baseOffsetY} (2026-08-06).
@@ -293,7 +293,7 @@ public class FlexItemBox extends FlowBlockBox {
 	 * Sets the used main size of an item of a column flex (its inner page-axis size, css-flexbox-1 §9.7) after its bind
 	 * (2026-10-08). It replaces a specified height, which a content basis or a shrink can make smaller: setPageAxis kept
 	 * the specified height, so a {@code flex-basis: content; height: 100pt} item measured 20pt tall was drawn 100pt tall
-	 * under the next item; in vertical writing it also kept every content-sized width (codex review).
+	 * under the next item; in vertical writing it also kept every content-sized width.
 	 */
 	public void setColumnMainSize(final double mainSize) {
 		this.contentSize = Math.max(this.contentSize, mainSize);

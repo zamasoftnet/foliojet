@@ -4,7 +4,7 @@ import java.util.function.Consumer;
 
 /**
  * A bridge for tests to access {@link LayoutSource}'s package-private observation hooks
- * (E-6 increment 2, added 2026-07-24, tests only).
+ * (added 2026-07-24, tests only).
  *
  * <p>
  * Production behavior is unchanged because the hook remains null. Shadow round-trip tests

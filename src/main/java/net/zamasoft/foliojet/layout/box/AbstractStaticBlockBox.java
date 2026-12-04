@@ -85,7 +85,7 @@ public abstract class AbstractStaticBlockBox extends AbstractBlockBox {
 	 * may place the same box into a line again. Previously, the check tested whether it was compressed
 	 * (scaleX≠1), so an uncompressed single character was centered again using its already centered glyph bounds
 	 * on the second call. The offset reverted to 0, placing the character's right edge at the line center
-	 * (2026-10-06, jigensha report: tate-chu-yoko "2" and "1" in columns shifted about 0.25 em to the left).
+	 * (2026-10-06, reported in a book layout: tate-chu-yoko "2" and "1" in columns shifted about 0.25 em to the left).
 	 * </p>
 	 *
 	 * @param cellExtent the cell width (normally 1em)
@@ -503,7 +503,7 @@ public abstract class AbstractStaticBlockBox extends AbstractBlockBox {
 			}
 			// Fall through to AUTO if percentBasePage is indefinite (existing intentional behavior)
 		case AUTO:
-			// Ledger #4 resolved (2026-07-17): The old implementation retained the existing value only
+			// Fixed on 2026-07-17: the old implementation retained the existing value only
 			// for tables in vertical writing. Start from the min size, as in horizontal writing (content determines
 			// it later). Starting from 0 lost min-height on an empty box, as setPageAxis applies it only when content
 			// grows the box (2026-10-09: an empty inline-block, a select without options).
@@ -624,7 +624,7 @@ public abstract class AbstractStaticBlockBox extends AbstractBlockBox {
 		// 59% of the page, was put at the block's line start as wider than it, and ran off the paper (fit seed 72562185,
 		// triage §184; Chrome takes 59% of the block). The other roots of their own builder keep the old basis: a multicol,
 		// and a block of width: max-content, whose content an intrinsic measurement reads (with flow-root it is a context
-		// root too, and an inline-block of width: 50% in it halved the inline-block holding it, codex 2026-11-06).
+		// root too, and an inline-block of width: 50% in it halved the inline-block holding it, 2026-11-06).
 		return type == PosType.INLINE || type == PosType.FLOAT || type == PosType.ABSOLUTE
 				|| type == PosType.FLOW && containerBox instanceof net.zamasoft.foliojet.layout.box.impl.FlowBlockBox root
 						&& root.isOwnContextRoot() && root.getColumnCount() <= 1 && !root.getBlockParams().hasIntrinsicLine();
@@ -651,7 +651,7 @@ public abstract class AbstractStaticBlockBox extends AbstractBlockBox {
 		if (fixedPageBox == null) {
 			fixedPageBox = containerBox;
 		}
-		// Ledger #3 resolved (2026-07-17): The old implementation referenced InnerHeight even in vertical
+		// Fixed on 2026-07-17: the old implementation referenced InnerHeight even in vertical
 		// writing. Page-axis percentages use the logical page-axis inner size (width in vertical writing).
 		// However, an orthogonal block's page axis matches the parent's line axis, so use the containing
 		// block's inner line-axis size (2026-08-10; paired with the orthogonal condition in specifiedPageAxis).
@@ -684,7 +684,7 @@ public abstract class AbstractStaticBlockBox extends AbstractBlockBox {
 		// 43632324; Chrome treats the percentage as none). Containing blocks definite by their context keep it: the page,
 		// a flex or grid item (stretched only after its content is bound, so not yet marked), a block of percentage size
 		// (whose basis those may be: html, body { height: 100% }) and the page area of a page float, margin note or
-		// footnote (each came out 64pt instead of 44pt without, codex 2026-10-27).
+		// footnote (each came out 64pt instead of 44pt without, 2026-10-27).
 		final boolean orthogonal = cParams.flow.isVertical() != flow.isVertical();
 		final boolean ownPercent = this.params.size.getPageType(flow).needsReference();
 		final Pos pos = this.getPos();

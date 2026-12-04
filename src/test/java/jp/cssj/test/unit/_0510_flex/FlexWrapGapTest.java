@@ -8,7 +8,7 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * Tests gaps in line breaking and between lines (Flex F2c).
+ * Tests gaps in line breaking and between lines.
  * A 100 pt container with three basis 40 pt items and column-gap 30pt gives 40+30+40=110&gt;100,
  * so each item occupies its own line: three lines. Without gaps, this configuration forms two lines,
  * [p,q][r], so it verifies that gaps affect line breaking. row-gap 10pt separates the lines.

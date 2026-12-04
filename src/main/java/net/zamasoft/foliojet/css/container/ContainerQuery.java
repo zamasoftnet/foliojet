@@ -21,7 +21,7 @@ import net.zamasoft.foliojet.css.value.RelativeLengthValue;
 import net.zamasoft.foliojet.ua.UserAgent;
 
 /**
- * Parse result for one {@code @container} rule (2026-08-15 stage 3;
+ * Parse result for one {@code @container} rule (2026-08-15;
  * development record §5/§6).
  *
  * <p>
@@ -35,7 +35,7 @@ import net.zamasoft.foliojet.ua.UserAgent;
  * </p>
  *
  * <p>
- * Phase 1 accepts the syntax specified in design §5:
+ * Accepts the syntax specified in design §5:
  * {@code @container [<name>] (<feature>)[ and (<feature>) ]*}, or
  * {@code @container [<name>] not (<feature>)}. {@code or},
  * style queries, container-relative units such as {@code cqw}/{@code cqi},

@@ -7,7 +7,7 @@ import net.zamasoft.foliojet.layout.box.params.FlowPos;
  * A template that freezes the contents of {@link FlowPos}
  * (normal-flow positioning parameters used by {@link BoxKind#FLOW} /{@link BoxKind#MULTICOL})
  * and materializes an independent, fresh {@code FlowPos} on each call
- * (introduced 2026-07-22, M6d-A3b Stage1).
+ * (introduced 2026-07-22).
  *
  * <p>
  * {@link NormalFlowPosFields} (shared with `FloatPosTemplate`) handles ancestor fields
@@ -16,7 +16,7 @@ import net.zamasoft.foliojet.layout.box.params.FlowPos;
  * their existing implementations are value classes or primitives and effectively immutable.
  * The {@code Pos} hierarchy has no truly mutable fields like the {@code AffineTransform} /arrays in the
  * {@code Params} family, so defensive copies are unnecessary
- * (replaced with an immutable record in Stage2, 2026-07-22).
+ * (replaced with an immutable record later on 2026-07-22).
  * </p>
  */
 public record FlowPosTemplate(NormalFlowPosFields common, Align align, byte columnSpan,

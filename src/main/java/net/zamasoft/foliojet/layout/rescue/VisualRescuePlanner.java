@@ -6,8 +6,7 @@ import net.zamasoft.foliojet.layout.util.LayoutUtils;
 /**
  * The <b>entry point</b> for visual rescue splitting: pure functions centralizing its decisions,
  * and the collected specification and design decisions for the feature
- * (introduced 2026-07-25; development record (agreed specification),
- * design consultation (design recommendation)).
+ * (introduced 2026-07-25; development record (agreed specification)).
  *
  * <h2>1. What the feature does</h2>
  *
@@ -107,7 +106,7 @@ import net.zamasoft.foliojet.layout.util.LayoutUtils;
  * </p>
  *
  * <p>
- * <b>There is one exception</b> (2026-07-25, independent review).
+ * <b>There is one exception</b> (2026-07-25).
  * Even for a continuation fragment ({@code offset > 0}), if the destination fragmentainer has less than
  * {@link #MIN_RESCUE_ADVANCE} available, returns
  * {@link RescueDecision.Reason#INSUFFICIENT_CAPACITY} and ends the rescue chain there
@@ -124,7 +123,7 @@ import net.zamasoft.foliojet.layout.util.LayoutUtils;
  * <h2>6. Progress guarantee (no infinite loops)</h2>
  *
  * <p>
- * Does not depend on retry counters. The following structure guarantees progress (recommendation §1).
+ * Does not depend on retry counters. The following structure guarantees progress.
  * </p>
  *
  * <ul>
@@ -145,7 +144,7 @@ import net.zamasoft.foliojet.layout.util.LayoutUtils;
  * <h2>7. What is deliberately excluded (a guard against future temptations)</h2>
  *
  * <p>
- * Recommendation §7 ruled out the following. As of increment 8 on 2026-07-25,
+ * The design rules out the following. As of 2026-07-25,
  * <b>none is implemented</b>. Before adding one, first consider whether this list already argues against it.
  * Rescue must remain no more than monotonic geometric slicing at the point where failure is certain.
  * </p>
@@ -175,7 +174,7 @@ import net.zamasoft.foliojet.layout.util.LayoutUtils;
  * <li><b>Annotations (links, image maps, forms) following fragments</b>:
  * Annotation rectangles of rescued elements <b>retain the original box dimensions</b>,
  * and continuation fragments emit no annotations because they are artifacts
- * (2026-07-25, independent review; {@code AbstractVisitor} builds rectangles from box geometry, not clips).
+ * (2026-07-25; {@code AbstractVisitor} builds rectangles from box geometry, not clips).
  * <b>Accepted as a known limitation</b>: rescue acts on huge images or lines that do not fit a page,
  * where real examples carrying links or forms are hard to envisage.
  * Duplicating annotations per fragment, meanwhile, creates a separate PDF structure issue:
@@ -186,7 +185,7 @@ import net.zamasoft.foliojet.layout.util.LayoutUtils;
  * <h2>8. Responsibilities of this type</h2>
  *
  * <p>
- * Centralizes decisions here instead of scattering them (recommendation §4). Inputs are:
+ * Centralizes decisions here instead of scattering them. Inputs are:
  * </p>
  *
  * <ul>
@@ -224,7 +223,7 @@ public final class VisualRescuePlanner {
 
 	/**
 	 * The <b>practical</b> minimum extent rescue splitting must consume in one step
-	 * (2026-07-25, added in increment 4).
+	 * (added 2026-07-25).
 	 * It prevents <b>tiny-fragment pages</b> as part of the absolute requirement to avoid unintended
 	 * blank or effectively blank pages.
 	 *
@@ -242,7 +241,7 @@ public final class VisualRescuePlanner {
 
 	/**
 	 * The minimum fraction of fragmentainer capacity rescue splitting must consume in one step
-	 * (2026-07-25, increment 4).
+	 * (2026-07-25).
 	 *
 	 * <p>
 	 * An absolute lower bound ({@link #MIN_RESCUE_SLICE}) alone still risks an endless succession of pages
@@ -273,7 +272,7 @@ public final class VisualRescuePlanner {
 	 * <p>
 	 * Absolute positioning is excluded; the reasons are collected in §3 of this type's class documentation.
 	 * {@code BreakableBuilder.addBound()} also immediately sends {@code PosType.ABSOLUTE} to normal placement,
-	 * so exclusion is checked twice (recommendation §4).
+	 * so exclusion is checked twice.
 	 * </p>
 	 *
 	 * @param posType positioning method (may be {@code null} ; unknown is treated as eligible)
@@ -377,7 +376,7 @@ public final class VisualRescuePlanner {
 			return new RescueDecision.None(RescueDecision.Reason.INVALID_GEOMETRY);
 		}
 		final double remaining = sourcePageExtent - offset;
-		// Also judge the remainder using LayoutUtils.compare (2026-07-25, increment 4).
+		// Also judge the remainder using LayoutUtils.compare (2026-07-25).
 		// A raw `remaining > 0` would create an effectively blank fragment page
 		// when rounding leaves a remainder such as 0.1 pt. Treat a remainder at or below
 		// the difference the engine considers equal (THRESHOLD) as already consumed.

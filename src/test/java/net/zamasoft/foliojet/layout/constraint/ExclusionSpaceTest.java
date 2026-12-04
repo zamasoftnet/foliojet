@@ -7,9 +7,8 @@ import net.zamasoft.foliojet.layout.box.params.ClearMode;
 import net.zamasoft.foliojet.layout.box.params.FloatSide;
 
 /**
- * Unit tests that lock down the ordering contract of {@link ExclusionSpace} (added 2026-07-23,
- * P0 of making exclusion areas ConstraintSpace inputs). Not wired in yet (existing consumers such as
- * {@code BlockBuilder} do not reference this type). At this stage, only verify that this value type
+ * Unit tests that lock down the ordering contract of {@link ExclusionSpace} (added 2026-07-23 for
+ * making exclusion areas ConstraintSpace inputs). Verify that this value type
  * alone can reproduce the ordering contract of {@code BlockBuilder.FLOAT_COMP}
  * (stable sort by ascending pageEnd, with ties in insertion order).
  */

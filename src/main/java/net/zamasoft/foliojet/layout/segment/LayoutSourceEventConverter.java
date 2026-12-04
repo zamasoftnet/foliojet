@@ -6,11 +6,10 @@ import net.zamasoft.foliojet.layout.fragment.LayoutSource;
 
 /**
  * An adapter converting {@link LayoutSource.Event} to {@link SegmentEvent}
- * (introduced 2026-07-22, M6d-A3c).
+ * (introduced 2026-07-22).
  *
  * <p>
- * Maintains a 1:1 event count to preserve M6d-A2 ordinal correspondence and shadow comparison
- * (confirmed in the codex design consultation).
+ * Maintains a 1:1 event count to preserve ordinal correspondence and shadow comparison.
  * {@code Start} /{@code Replaced} simply wrap recipes already frozen at recording time ({@code StyleBuilder})
  * in the corresponding {@link SegmentEvent.BeginBox} /{@link SegmentEvent.Replaced}
  * (the transitional live-box-retaining variant {@code ReplacedLive} was removed,
@@ -60,7 +59,7 @@ public final class LayoutSourceEventConverter {
 		// marker), so always convert it to a Barrier.
 		case LayoutSource.Opaque opaque ->
 			new SegmentEvent.Barrier(Optional.empty(), BarrierReason.NOT_YET_SUPPORTED);
-		// leader() L1: Immutable payload containing only the pattern string (1:1 conversion)
+		// leader(): Immutable payload containing only the pattern string (1:1 conversion)
 		case LayoutSource.Leader(final String pattern) -> new SegmentEvent.Leader(pattern);
 		};
 	}

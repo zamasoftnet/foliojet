@@ -12,14 +12,14 @@ import net.zamasoft.foliojet.layout.box.params.RectBorder;
  * used by {@link BoxKind#TABLE_ROW_GROUP} /{@link BoxKind#TABLE_ROW}/
  * {@link BoxKind#TABLE_COLUMN_GROUP} /{@link BoxKind#TABLE_COLUMN})
  * and materializes an independent, fresh {@code InnerTableParams} on each call
- * (introduced 2026-07-22, M6d-A3b).
+ * (introduced 2026-07-22).
  *
  * <p>
  * {@link ParamsFields} (also shared with `TextParamsFields`) handles ancestor ({@code Params}) fields.
  * Existing implementations of {@code background} /{@code border}/the {@code size} family/
  * {@code pageBreakInside} have been confirmed effectively immutable with only final fields,
  * so references are retained unchanged (no copy needed;
- * replaced with an immutable record in Stage2, 2026-07-22).
+ * replaced with an immutable record later on 2026-07-22).
  * </p>
  */
 public record InnerTableParamsTemplate(ParamsFields common, Background background, RectBorder border, Length size,

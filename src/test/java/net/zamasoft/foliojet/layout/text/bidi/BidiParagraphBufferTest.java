@@ -9,7 +9,7 @@ import net.zamasoft.foliojet.layout.box.params.AbstractTextParams;
 /**
  * Tests for the paragraph-level bidirectional resolution model
  * ({@link BidiParagraphBuffer}/{@link BidiResolver})
- * (2026-09-04, bidi-isolation-design.md batch A-1a).
+ * (2026-09-04, bidi-isolation-design.md).
  */
 public class BidiParagraphBufferTest extends TestCase {
 	private static final String HEB = "אבג"; // אבג

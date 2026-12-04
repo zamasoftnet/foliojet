@@ -16,7 +16,7 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
  * Verify that <b>single-SVG output can preserve characters as {@code <text>}</b>
- * (B-1, user request on 2026-08-29).
+ * (a user request, 2026-08-29).
  *
  * <p>
  * With {@code output.svg.text: keep}, a WOFF2 subset is embedded in the SVG using {@code data:},

@@ -8,7 +8,7 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * Grid G4c explicit row test. Columns [60,60], gap 10/5. a/b=grid-row:2
+ * Grid explicit row test. Columns [60,60], gap 10/5. a/b=grid-row:2
  * (the row's sparse cursor places them in column 0/column 1), c=grid-column:2 (auto row → row 0),
  * d=auto (cursor at the end of row 0 → row 1 is occupied → row 2).
  * Row heights 15/25/10; row starts 0/20/50; total height 60.

@@ -7,7 +7,7 @@ import net.zamasoft.foliojet.css.token.Unit;
 import net.zamasoft.foliojet.ua.UserAgent;
 
 /**
- * A length in container query units ({@code cqw} / {@code cqi}) (2026-08-15 stage 6;
+ * A length in container query units ({@code cqw} / {@code cqi}) (2026-08-15;
  * css-contain-3, development record §5). Like {@code RelativeLengthValue} (em/ex/rem/ch),
  * not resolved at parse time; converted to absolute length by {@link #toAbsoluteLength}
  * at used-value computation (computed value). {@code ValueUtils.emExToAbsoluteLength}

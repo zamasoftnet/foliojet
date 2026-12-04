@@ -41,10 +41,10 @@ import net.zamasoft.pdfg2d.gc.font.FontManager;
 import net.zamasoft.pdfg2d.gc.font.FontStyle;
 
 /**
- * Unit tests for {@link BoxRecipeBoxFactory} (added 2026-07-22, M6d-A3d).
+ * Unit tests for {@link BoxRecipeBoxFactory} (added 2026-07-22).
  * Locks down the first meaningful use of {@code BoxRecipe}: reconstructing an actual {@code IBox}
- * from a template, for all 13 kinds (confirmed in the codex design consultation: "this is the real
- * target of A3d; comparing only kind is tautological").
+ * from a template, for all 13 kinds (comparing only the kind
+ * would be tautological).
  */
 public class BoxRecipeBoxFactoryTest extends TestCase {
 	/**
@@ -141,8 +141,7 @@ public class BoxRecipeBoxFactoryTest extends TestCase {
 
 	/**
 	 * BoxKind.CAPTION is reconstructed as FlowBlockBox with TableCaptionPos, preserving non-default
-	 * values such as captionSide and align (caption recipes C1;
-	 * consult-codex-2026-08-01-caption-recipe.txt).
+	 * values such as captionSide and align (caption recipes).
 	 */
 	public void testCaptionRecipeCreatesCaptionBox() {
 		final BlockParams params = blockParams();
@@ -169,7 +168,7 @@ public class BoxRecipeBoxFactoryTest extends TestCase {
 		assertTrue(box.getPos() != box2.getPos());
 	}
 
-	/** BoxKind.GRID is reconstructed as GridBox, preserving track definitions and gaps (Grid G0c). */
+	/** BoxKind.GRID is reconstructed as GridBox, preserving track definitions and gaps. */
 	public void testGridRecipeCreatesGridBox() {
 		final net.zamasoft.foliojet.layout.box.params.GridParams params = new net.zamasoft.foliojet.layout.box.params.GridParams();
 		copyBlockParams(blockParams(), params);
@@ -194,7 +193,7 @@ public class BoxRecipeBoxFactoryTest extends TestCase {
 		assertTrue(box instanceof net.zamasoft.foliojet.layout.box.PageAtomicBox);
 	}
 
-	/** BoxKind.FLEX is reconstructed as FlexBox, preserving direction/wrap/itemSpec (Flex F0c/F1a). */
+	/** BoxKind.FLEX is reconstructed as FlexBox, preserving direction/wrap/itemSpec. */
 	public void testFlexRecipeCreatesFlexBox() {
 		final net.zamasoft.foliojet.layout.box.params.FlexParams params = new net.zamasoft.foliojet.layout.box.params.FlexParams();
 		copyBlockParams(blockParams(), params);
@@ -218,7 +217,7 @@ public class BoxRecipeBoxFactoryTest extends TestCase {
 		assertSame(net.zamasoft.foliojet.layout.box.params.FlexWrap.WRAP, out.flexWrap);
 		assertSame(spec, ((FlowPos) box.getPos()).flexItem);
 		assertEquals(before + 1, BoxRecipeBoxFactory.FLEX_REPLAYS.get());
-		// Reconstruction also preserves the PageAtomicBox marker (atomic movement in F0b).
+		// Reconstruction also preserves the PageAtomicBox marker (the box moves to the next page as a whole).
 		assertTrue(box instanceof net.zamasoft.foliojet.layout.box.PageAtomicBox);
 		// materialize returns a fresh, independent instance on each call.
 		final INonReplacedBox box2 = BoxRecipeBoxFactory.create(recipe);
@@ -366,7 +365,7 @@ public class BoxRecipeBoxFactoryTest extends TestCase {
 
 	/**
 	 * BoxKind.ABSOLUTE is reconstructed as AbsoluteBlockBox, preserving non-default values in AbsolutePos
-	 * (E-6 increment 4e, 2026-07-24).
+	 * (2026-07-24).
 	 */
 	public void testAbsoluteRecipeCreatesAbsoluteBlockBox() {
 		final AbsolutePos pos = new AbsolutePos();
@@ -386,7 +385,7 @@ public class BoxRecipeBoxFactoryTest extends TestCase {
 	}
 
 	/**
-	 * The four {@link ReplacedRecipe} variants (added 2026-07-22, M6d-A): lock down that
+	 * The four {@link ReplacedRecipe} variants (added 2026-07-22): lock down that
 	 * {@link BoxRecipeBoxFactory#createReplaced} correctly reconstructs the corresponding
 	 * {@code AbstractReplacedBox} implementation, including preservation of non-default values.
 	 */
@@ -441,7 +440,7 @@ public class BoxRecipeBoxFactoryTest extends TestCase {
 	/**
 	 * Calling createReplaced twice produces separate, independent instances
 	 * (the same contract as the non-Replaced version, {@link #testTableCellRecipeGetsFreshContainer};
-	 * M6d-A's most important contract: repeated materialize() calls on a frozen template are independent
+	 * the most important contract: repeated materialize() calls on a frozen template are independent
 	 * of one another).
 	 */
 	public void testCreateReplacedProducesIndependentInstances() {

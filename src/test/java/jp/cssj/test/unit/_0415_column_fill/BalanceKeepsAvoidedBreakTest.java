@@ -18,8 +18,8 @@ import net.zamasoft.foliojet.layout.draw.DisplayListDumper;
 import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
 
 /**
- * Balancing keeps a heading with {@code break-after: avoid} where the actual cut puts it (2026-11-15, publishing report
- * TECH-20261115-001, the book's chapter 4). The balancer cut the single stack after the heading, the actual cut moved
+ * Balancing keeps a heading with {@code break-after: avoid} where the actual cut puts it (2026-11-15, reported in a book
+ * layout's fourth chapter). The balancer cut the single stack after the heading, the actual cut moved
  * the heading to the second column with its paragraph, and the last column ran a line past the balanced height into the
  * block after the multicol.
  */

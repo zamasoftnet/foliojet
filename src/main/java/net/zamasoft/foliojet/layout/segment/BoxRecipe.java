@@ -19,11 +19,11 @@ import net.zamasoft.foliojet.layout.fragment.LayoutSource;
 
 /**
  * A recipe describing how to create a box
- * (introduced 2026-07-22, defined in M6d-A3a and extended for A3c).
+ * (introduced 2026-07-22).
  *
  * <p>
- * A3a was a skeleton containing only {@link BoxKind} , but implementing A3b
- * (`Params`/`Pos` freeze/materialize) required an extension to carry actual frozen contents.
+ * The first version was a skeleton containing only {@link BoxKind} , but implementing
+ * `Params`/`Pos` freeze/materialize required an extension to carry actual frozen contents.
  * Each {@code BoxKind} needs a different set of templates:
  * for example, {@link BoxKind#FLOW} uses {@link BlockParamsTemplate} + {@link FlowPosTemplate} ,
  * while {@link BoxKind#INLINE} uses {@link InlineParamsTemplate} + {@link InlinePosTemplate} .
@@ -43,7 +43,7 @@ import net.zamasoft.foliojet.layout.fragment.LayoutSource;
  *
  * <p>
  * Contains no child Segment references: a recipe describes box creation, not structure
- * (continuing the A3a policy).
+ * (as in the first version).
  * </p>
  */
 public sealed interface BoxRecipe {
@@ -118,7 +118,7 @@ public sealed interface BoxRecipe {
 		// The outer TableBox.getPos() always returns TablePos (not FlowPos), so
 		// the recording side (RecordingLayoutSink.start) must pass TableBox.getBlockBox().getPos().
 		// BoxKind.TABLE is recorded only when the inner blockBox has a plain FlowPos,
-		// making the cast valid (G-1 recording contract corrected, restored 2026-07-30).
+		// making the cast valid (recording contract corrected, restored 2026-07-30).
 		case TABLE -> new Table(TableParamsTemplate.freeze((TableParams) params),
 				FlowPosTemplate.freeze((FlowPos) pos));
 		// TableRowGroupBox uses InnerTableParams/TableRowGroupPos (confirmed in existing code).
@@ -141,13 +141,13 @@ public sealed interface BoxRecipe {
 		// (AbsolutePosTemplate already has established use in ReplacedRecipe.Absolute).
 		case ABSOLUTE -> new Absolute(BlockParamsTemplate.freeze((BlockParams) params),
 				AbsolutePosTemplate.freeze((AbsolutePos) pos));
-		// GridBox uses GridParams/FlowPos (Grid G0c).
+		// GridBox uses GridParams/FlowPos.
 		case GRID -> new Grid(GridParamsTemplate.freeze((net.zamasoft.foliojet.layout.box.params.GridParams) params),
 				FlowPosTemplate.freeze((FlowPos) pos));
-		// FlexBox uses FlexParams/FlowPos (Flex F0c).
+		// FlexBox uses FlexParams/FlowPos.
 		case FLEX -> new Flex(FlexParamsTemplate.freeze((net.zamasoft.foliojet.layout.box.params.FlexParams) params),
 				FlowPosTemplate.freeze((FlowPos) pos));
-		// Table captions use FlowBlockBox + TableCaptionPos (caption recipes C1).
+		// Table captions use FlowBlockBox + TableCaptionPos (caption recipes).
 		case CAPTION -> new Caption(BlockParamsTemplate.freeze((BlockParams) params),
 				TableCaptionPosTemplate.freeze((net.zamasoft.foliojet.layout.box.params.TableCaptionPos) pos));
 		};
@@ -164,9 +164,9 @@ public sealed interface BoxRecipe {
 	}
 
 	/**
-	 * Table caption ({@code FlowBlockBox} + {@code TableCaptionPos} ; caption recipes C1).
+	 * Table caption ({@code FlowBlockBox} + {@code TableCaptionPos} ; caption recipes).
 	 * A context-dependent kind: replay requires a preceding TABLE Start established within the same range
-	 * (C2's context-complete gate is authoritative).
+	 * (the context-complete gate is authoritative).
 	 */
 	record Caption(BlockParamsTemplate params, TableCaptionPosTemplate pos) implements BoxRecipe {
 		public BoxKind kind() {
@@ -268,8 +268,8 @@ public sealed interface BoxRecipe {
 	 * Uses {@code TableParams} and <b>the inner blockBox's</b> {@code FlowPos}
 	 * (the outer {@code TableBox.getPos()} is always {@code TablePos} and has no positioning kind;
 	 * {@code RecordingLayoutSink} must pass the inner pos).
-	 * Removed after the G-1 investigation, then restored with user approval of the table-set implementation
-	 * (2026-07-30, revision of the G-1 decision).
+	 * Removed after an investigation of table recording, then restored with the table-set implementation
+	 * (2026-07-30).
 	 */
 	record Table(TableParamsTemplate params, FlowPosTemplate pos) implements BoxRecipe {
 		public BoxKind kind() {
@@ -281,7 +281,7 @@ public sealed interface BoxRecipe {
 		}
 	}
 
-	/** Grid container (Grid G0c, 2026-07-31). */
+	/** Grid container (2026-07-31). */
 	record Grid(GridParamsTemplate params, FlowPosTemplate pos) implements BoxRecipe {
 		@Override
 		public BoxKind kind() {
@@ -294,7 +294,7 @@ public sealed interface BoxRecipe {
 		}
 	}
 
-	/** Flex container (Flex F0c, 2026-08-02). */
+	/** Flex container (2026-08-02). */
 	record Flex(FlexParamsTemplate params, FlowPosTemplate pos) implements BoxRecipe {
 		@Override
 		public BoxKind kind() {

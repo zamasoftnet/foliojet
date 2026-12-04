@@ -13,7 +13,7 @@ import net.zamasoft.pdfg2d.gc.text.pipeline.Hyphenator;
 
 /**
  * Freeze/materialize handling for fields shared by {@code Params}/{@code AbstractTextParams}
- * (introduced on 2026-07-22, M6d-A3b Stage1; package-private).
+ * (introduced on 2026-07-22; package-private).
  *
  * <p>
  * Originally held solely by {@link LineParamsFields}. Adding a template for {@code InlineParams}
@@ -33,7 +33,7 @@ import net.zamasoft.pdfg2d.gc.text.pipeline.Hyphenator;
  * <p>
  * For {@code textShadows} (an array, a mutable reference), the compact constructor calls
  * {@code clone()} on freeze, and each {@link #materializeInto} call writes back a fresh
- * {@code clone()} (2026-07-22 Stage2, replaced with an immutable record).
+ * {@code clone()} (2026-07-22, replaced with an immutable record).
  * </p>
  */
 record TextParamsFields(ParamsFields common, FontStyle fontStyle, WritingMode flow,
@@ -79,7 +79,7 @@ record TextParamsFields(ParamsFields common, FontStyle fontStyle, WritingMode fl
 	/**
 	 * Writes all fields back to {@code target}. Allocates fresh
 	 * {@code AffineTransform}/{@code TextShadow[]} instances on each call, so multiple materializations
-	 * do not affect one another (the most important M6d-A contract).
+	 * do not affect one another (the most important contract of the segment model).
 	 */
 	void materializeInto(final AbstractTextParams target) {
 		this.common.materializeInto(target);

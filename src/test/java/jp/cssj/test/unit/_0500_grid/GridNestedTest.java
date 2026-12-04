@@ -8,9 +8,9 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * Grid G3d1 nested Grid test. Items use TwoPass recording, so a Grid inside an item is retained
+ * Nested Grid test. Items use TwoPass recording, so a Grid inside an item is retained
  * as an execution plan (GridEvent) in the item's recording. Binding the item performs actual track
- * placement (recovering from G3a's temporary regression to G0's single column).
+ * placement (recovering from a temporary regression to a single column).
  * The outer [100pt 100pt] contains the inner [40pt 40pt] in slot0 and #b in slot1.
  */
 public class GridNestedTest extends AbstractTestCase {

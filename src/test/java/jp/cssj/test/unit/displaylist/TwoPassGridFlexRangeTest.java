@@ -28,7 +28,7 @@ import net.zamasoft.foliojet.layout.fragment.ReplayIntent;
 import net.zamasoft.foliojet.layout.segment.BlockParamsTemplate;
 import net.zamasoft.foliojet.layout.segment.BoxRecipeBoxFactory;
 
-/** T2: observe range replay, ownership state, and retention for each item type. */
+/** Observe range replay, ownership state, and retention for each item type. */
 public final class TwoPassGridFlexRangeTest extends TestCase {
 	public void testGridTakeoverRanges() throws Exception {
 		for (final Fixture fixture : gridTakeoverRangesFixtures()) {
@@ -161,7 +161,7 @@ public final class TwoPassGridFlexRangeTest extends TestCase {
 	}
 
 	/**
-	 * T5b fix (codex review P2): the MEASURE parent wrapper also copies the recorded strictLineBox.
+	 * The MEASURE parent wrapper also copies the recorded strictLineBox.
 	 * Grid row height comes from item intrinsic dimensions (minPage via MEASURE), so verify that row heights
 	 * for items containing SVG-only lines match between live (fixed width) and max-content (MEASURE).
 	 */
@@ -190,7 +190,7 @@ public final class TwoPassGridFlexRangeTest extends TestCase {
 		assertEquals("次の行(行高=minPage): live と MEASURE 経由", geometry.get(0)[1], geometry.get(1)[1], 0.02);
 	}
 
-	/** T5b: preserve the actual height of textless lines and relative middle position even when pushing a paragraph to the next page. */
+	/** Preserve the actual height of textless lines and relative middle position even when pushing a paragraph to the next page. */
 	public void testPushedParagraphPreservesTextlessLineHeight() throws Exception {
 		final List<double[]> geometry = new ArrayList<>();
 		for (final boolean pushed : new boolean[] { false, true }) {

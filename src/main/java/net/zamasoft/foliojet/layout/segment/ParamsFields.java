@@ -9,7 +9,7 @@ import net.zamasoft.foliojet.layout.box.params.Params;
 /**
  * Freeze/materialize processing for {@code Params} ' base fields
  * (element/zIndexValue/zIndexType/opacity/transform/transformOrigin).
- * Introduced 2026-07-22, M6d-A3b; package-private and shared by
+ * Introduced 2026-07-22; package-private and shared by
  * {@link TextParamsFields} (for `AbstractTextParams`) and {@link InnerTableParamsTemplate}
  * (`InnerTableParams` directly extends `Params`).
  *
@@ -17,7 +17,7 @@ import net.zamasoft.foliojet.layout.box.params.Params;
  * {@code transform} ({@code AffineTransform}, a mutable JDK class) needs defensive copies on both freeze
  * and materialize (the same reason as {@link TextParamsFields} ).
  * The compact constructor copies at freeze time, and each {@link #materializeInto} call creates a fresh copy
- * (Stage2, 2026-07-22; replaced with an immutable record).
+ * (2026-07-22; replaced with an immutable record).
  * </p>
  *
  * <p>

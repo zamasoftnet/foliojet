@@ -20,7 +20,7 @@ import net.zamasoft.foliojet.layout.draw.DisplayListDumper;
 import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
 
 /**
- * {@code box-decoration-break: clone}, border only (2026-11-15, publishing report TECH-20261115-001): where a break
+ * {@code box-decoration-break: clone}, border only (2026-11-15, reported in a book layout): where a break
  * cuts a block box, each fragment paints the border on the cut side too, inside its own area, and nothing is laid out
  * differently from {@code slice}. A {@code column-span: all} element inside a box cuts it the same way.
  */

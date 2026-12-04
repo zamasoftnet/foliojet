@@ -74,7 +74,7 @@ import net.zamasoft.pdfg2d.gc.text.TextRole;
  * <p>
  * Called when a page is finalized (drawPage). Does not touch the live StyleBuilder /
  * DocumentBuilder / LayoutSource. Lays out each box in an isolated mini-layout with a
- * fresh DocumentBuilder (same isolation principle as SourceReplayer in M6b v3).
+ * fresh DocumentBuilder (same isolation principle as SourceReplayer).
  * </p>
  *
  * <p>
@@ -343,7 +343,7 @@ final class MarginBoxes {
 	 * Use the same conditions as actual line-box reversal: for sideways,
 	 * {@code LayoutUtils.inlineToPhysical} always reverses BOTTOM_TO_TOP progression;
 	 * for ordinary vertical rtl, {@code AbstractLineBox} swaps start/end only when paragraph
-	 * bidi is enabled (third codex review, 2026-09-06).
+	 * bidi is enabled (2026-09-06).
 	 */
 	private static boolean inlineStartsAtBottom(final BlockParams params) {
 		if (TypesettingMode.usesSidewaysInlineAxis(params.flow, params.writingModeVariant)) {
@@ -522,7 +522,7 @@ final class MarginBoxes {
 		/**
 		 * Measures content height when laid out at the given width. For vertical writing,
 		 * uses line length=available height (same percentage-padding basis as placement;
-		 * infinite height would let padding alone fill the region: third codex review).
+		 * infinite height would let padding alone fill the region).
 		 * For horizontal writing, uses infinite height to obtain the natural height.
 		 */
 		double preferredHeight(final UserAgent ua, final double width, final double availableHeight) {

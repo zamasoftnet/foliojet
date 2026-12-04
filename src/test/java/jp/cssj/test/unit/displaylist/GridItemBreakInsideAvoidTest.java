@@ -23,7 +23,7 @@ import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
 import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
- * {@code break-inside: avoid} on grid and flex items (2026-10-15, TECH-20261015-006 ②). The container called its items'
+ * {@code break-inside: avoid} on grid and flex items (2026-10-15). The container called its items'
  * split directly, past the avoid check a block child gets from its parent, so a row crossing the page end was cut
  * through its avoid items. Now the row goes to the next page whole, as a table row with an avoid cell does. Rows without
  * avoid still split at the page end, and an avoid item taller than a page still splits.

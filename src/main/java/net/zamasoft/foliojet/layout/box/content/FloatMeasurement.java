@@ -9,14 +9,14 @@ import net.zamasoft.foliojet.layout.util.LayoutUtils;
 
 /**
  * Pure data that fixes the measurements needed to decide pagination for a single float
- * (added 2026-07-24, exclusion area P2, P2-1; development log and design consultation §2.1).
+ * (added 2026-07-24; development log).
  *
  * <p>
  * An adjacent extension to {@code FlowContainer.FloatMeasurements} (three parallel arrays
  * for FlowCutter). Copies the inputs used by each branch of {@link Floatings#splitPageAxis}
  * into one read-only record per float. ordinal is not a list index but a <b>stable ordinal
- * at collection time</b> (lesson from the addBound incident: codex design §2.5, separating
- * ordinal from list index). The {@code splitPageAxis} loop mutates indices with remove/--i,
+ * at collection time</b> (lesson from the addBound incident: keep the ordinal separate from the
+ * list index). The {@code splitPageAxis} loop mutates indices with remove/--i,
  * so the two must not be confused.
  * </p>
  *

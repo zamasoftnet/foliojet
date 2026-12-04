@@ -37,7 +37,7 @@ public class FlexTrailingSpaceTest extends TestCase {
 	}
 
 	/**
-	 * codex's review (2026-10-10): white-space: nowrap leaves them out too (Chrome 24px for "AA "), and the spaces before
+	 * 2026-10-10: white-space: nowrap leaves them out too (Chrome 24px for "AA "), and the spaces before
 	 * an inline end or start with padding stay on the line, as the line layout keeps them, so the text must not wrap; a
 	 * negative word-spacing does not take them out twice.
 	 */

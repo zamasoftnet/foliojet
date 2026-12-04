@@ -73,7 +73,7 @@ public class FloatPercentagePageAxisBasisTest extends TestCase {
 	private static final String BOX = "width: 10pt; background: #ccc; ";
 
 	/**
-	 * Containing blocks definite by their context keep the basis (codex 2026-10-27): a stretched flex or grid item
+	 * Containing blocks definite by their context keep the basis (2026-10-27): a stretched flex or grid item
 	 * (Chrome 44pt for both).
 	 */
 	public void testStretchedItem() throws Exception {
@@ -85,7 +85,7 @@ public class FloatPercentagePageAxisBasisTest extends TestCase {
 				+ "style=\"display: inline-block; " + BOX + "height: 64pt; max-height: 50%\"></span></div></div>")[3], 0.01);
 	}
 
-	/** So is a percentage-height block whose basis is (codex 2026-10-27; Chrome 44pt). */
+	/** So is a percentage-height block whose basis is (2026-10-27; Chrome 44pt). */
 	public void testPercentageHeightBlock() throws Exception {
 		assertEquals(44, frame("", "<div style=\"display: flex; height: 88pt\"><div style=\"flex: 1\"><div style=\""
 				+ "height: 100%\"><span style=\"display: inline-block; " + BOX

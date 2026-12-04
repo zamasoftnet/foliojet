@@ -1,8 +1,7 @@
 package net.zamasoft.foliojet.layout.builder.impl;
 
 /**
- * Kinds of placement commits for new floats (introduced 2026-07-23, exclusion area P1
- * increment 2 — design in `design consultation`).
+ * Kinds of placement commits for new floats (introduced 2026-07-23).
  *
  * <p>
  * Classification result from splitting the former {@code transferFloatToNextPage}
@@ -35,8 +34,8 @@ enum FloatCommitKind {
 	 * fragment boundary (pageLimit) without searching, and send it to the next fragment.
 	 * Add it to {@code breakFloats} without registering in the exclusion area ledger.
 	 * Preserve the current rule that updates parent extent only directly under the root,
-	 * rather than via normal {@code extendParents} (2026-07-23, codex design:
-	 * do not silently normalize this asymmetry in P1).
+	 * rather than via normal {@code extendParents} (2026-07-23: do not
+	 * silently normalize this asymmetry).
 	 */
 	MOVE_BY_CLEAR
 }

@@ -8,7 +8,7 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * Tests row wrap placement (Flex F2b, fully wired §9.3 line breaking).
+ * Tests row wrap placement (css-flexbox-1 §9.3 line breaking).
  * Three items with basis 40 pt in a 100 pt container form two lines [p,q][r].
  * Each line's cross size is its maximum item cross size; the following block sits immediately
  * after the sum of all line cross sizes.

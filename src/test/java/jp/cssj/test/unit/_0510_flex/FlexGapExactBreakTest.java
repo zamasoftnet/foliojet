@@ -9,7 +9,7 @@ import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
  * Tests that an exact fit including gaps (40×3+10×2=140=container width) stays on one line
- * (Flex F2c, integration coverage ensuring floating-point error does not split the line).
+ * (integration coverage ensuring floating-point error does not split the line).
  */
 public class FlexGapExactBreakTest extends AbstractTestCase {
 	public FlexGapExactBreakTest(String name) {

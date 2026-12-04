@@ -41,20 +41,20 @@ public interface Builder extends GlyphHandler, LayoutStack {
 	public void addBound(IBox box);
 
 	/**
-	 * Adds a constructed Retained table (A-2, 2026-07-30: promotes the implementation's implicit
+	 * Adds a constructed Retained table (2026-07-30: promotes the implementation's implicit
 	 * assumption of a cast to RetainedTableBuilder into the type system).
 	 * Called only by the Retained implementation of {@link TableBuilder#finish(Builder)}.
 	 */
 	public void addTable(RetainedTable tableBuilder);
 
 	/**
-	 * Adds a constructed Grid execution plan (Grid G3d1, 2026-07-31; analogous to {@link #addTable}).
+	 * Adds a constructed Grid execution plan (2026-07-31; analogous to {@link #addTable}).
 	 * BlockBuilder binds immediately; TwoPass records it ({@code GridEvent}) and adds an intrinsic-size
 	 * contribution.
 	 */
 	public void addGrid(RetainedGrid gridBuilder);
 
-	/** Incorporates a Flex execution plan (Flex F1f; analogous to addGrid). */
+	/** Incorporates a Flex execution plan (analogous to addGrid). */
 	public void addFlex(RetainedFlex flexBuilder);
 
 	/**

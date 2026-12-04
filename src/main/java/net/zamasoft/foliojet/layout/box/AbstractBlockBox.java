@@ -364,7 +364,7 @@ public abstract class AbstractBlockBox extends AbstractContainerBox {
 	}
 
 	/**
-	 * Returns a reconstruction recipe for a fragment box (C1d-B). Implementations must capture
+	 * Returns a reconstruction recipe for a fragment box. Implementations must capture
 	 * the required values without retaining a reference to this (see the FragmentRecipe contract).
 	 * Obtain it before splitPageState invalidates the anchor.
 	 */
@@ -389,7 +389,7 @@ public abstract class AbstractBlockBox extends AbstractContainerBox {
 	}
 
 	/**
-	 * Cuts a chain member into a continuation (C1d-C). When the plan selects this box
+	 * Cuts a chain member into a continuation. When the plan selects this box
 	 * and the break cuts through its interior, returns a ContinuationFrame in {@link SplitResult.Frame}
 	 * without constructing a fragment box (the parent propagates it outward via return values).
 	 * KEEP/MOVE remain unchanged. Never returns Split(box).
@@ -451,7 +451,7 @@ public abstract class AbstractBlockBox extends AbstractContainerBox {
 			return net.zamasoft.foliojet.layout.fragment.SplitResult.MOVE;
 		}
 		// An interior cut becomes a continuation. Obtain the recipe before splitPageState invalidates
-		// the anchor (C1d-B). pageBreak absorbs prefixItems after calculating the watermark.
+		// the anchor. pageBreak absorbs prefixItems after calculating the watermark.
 		final boolean vertical = this.getBlockParams().flow.isVertical();
 		final double crossExtent = vertical ? this.getInnerHeight() : this.getInnerWidth();
 		final net.zamasoft.foliojet.layout.fragment.FragmentRecipe recipe = this.fragmentRecipe();
@@ -470,7 +470,7 @@ public abstract class AbstractBlockBox extends AbstractContainerBox {
 	}
 
 	/**
-	 * A page-axis cut exclusively for block floats (2026-07-24, exclusion area A-3a).
+	 * A page-axis cut exclusively for block floats (2026-07-24).
 	 * A float variant of {@link AbstractContainerBox#split}: for an interior cut (Split),
 	 * returns the ingredients ({@link net.zamasoft.foliojet.layout.fragment.PreparedFloatFragment})
 	 * without immediately constructing the remainder box ({@code splitPage}). The remainder box
@@ -481,7 +481,7 @@ public abstract class AbstractBlockBox extends AbstractContainerBox {
 	 * decides the cut; mutation of the preceding fragment and fragment state come from the actual
 	 * output of {@code splitPageState} (no recalculation); crossExtent is the raw size before mutation
 	 * (as in {@code splitPage}). Obtains the recipe before {@code splitPageState}, following the same
-	 * C1d-B contract as {@code splitForContinuation}. The immediate path obtains it after mutation,
+	 * contract as {@code splitForContinuation}. The immediate path obtains it after mutation,
 	 * but FloatBlockBox's recipe captures only immutable params/pos, so the two are equivalent.
 	 * </p>
 	 *
@@ -493,7 +493,7 @@ public abstract class AbstractBlockBox extends AbstractContainerBox {
 		final net.zamasoft.foliojet.layout.box.content.BreakMode xmode = net.zamasoft.foliojet.layout.box.content.BreakMode
 				.absorbColumn(mode, this.getColumnCount());
 		// Cuts without a plan always use Plain (legacy contract: null=KEEP/sentinel=MOVE/other=remainder).
-		// The old three-argument splitPageAxis wrapped this Plain mapping (unified in increment 5).
+		// The old three-argument splitPageAxis wrapped this Plain mapping.
 		final Container nextContainer = ((net.zamasoft.foliojet.layout.fragment.ContainerCut.Plain) this.container
 				.splitPageAxis(pageLimit, xmode, flags, null)).container();
 		if (DebugFlags.FLOAT_TRACE) {
@@ -520,7 +520,7 @@ public abstract class AbstractBlockBox extends AbstractContainerBox {
 	}
 
 	/**
-	 * Finalizes the preceding fragment of a page-axis cut and returns the continuation fragment's state (C1a).
+	 * Finalizes the preceding fragment of a page-axis cut and returns the continuation fragment's state.
 	 * This is the first half of the former unified splitPage operation (which also constructed
 	 * the fragment box): trims this box to page usage and removes the end-side frame.
 	 * {@link #continueFragment} constructs the continuation fragment, at resume time if necessary.
@@ -562,7 +562,7 @@ public abstract class AbstractBlockBox extends AbstractContainerBox {
 			final double ownerExtent, final boolean columnSpanning, final boolean preserveSpecifiedPageSize) {
 		// Fragments of a split box are continuations (frame cutting and content consumption have advanced),
 		// so do not replay them fresh from source. SourceAnchor belongs to each individual
-		// box (P0), and recipe-built fragments have no anchor from the outset,
+		// box, and recipe-built fragments have no anchor from the outset,
 		// making the old params.sourceEventId=-1 invalidation unnecessary.
 		// (The risk of replay rewinding split progress and causing infinite page breaks
 		// is structurally prevented because fragments do not inherit anchors.)
@@ -648,7 +648,7 @@ public abstract class AbstractBlockBox extends AbstractContainerBox {
 	}
 
 	/**
-	 * Constructs a continuation fragment box from fragment state (C1a).
+	 * Constructs a continuation fragment box from fragment state.
 	 *
 	 * @param state       fragment state (returned by {@link #splitPageState})
 	 * @param container   the continuation fragment's content
@@ -661,7 +661,7 @@ public abstract class AbstractBlockBox extends AbstractContainerBox {
 	}
 
 	/**
-	 * Constructs a continuation fragment box from a recipe (C1d-B; resume uses this
+	 * Constructs a continuation fragment box from a recipe (resume uses this
 	 * to consume a ContinuationFrame, without a virtual call on the old box).
 	 */
 	public static AbstractBlockBox continueFragment(final net.zamasoft.foliojet.layout.fragment.FragmentRecipe recipe,

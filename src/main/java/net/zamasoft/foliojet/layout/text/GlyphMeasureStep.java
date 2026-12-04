@@ -1,7 +1,7 @@
 package net.zamasoft.foliojet.layout.text;
 
 /**
- * The CSS layout width formula for one glyph (2026-08-01, 85-point plan increment 3:
+ * The CSS layout width formula for one glyph (2026-08-01:
  * the first step toward a single measurement core).
  *
  * <p>
@@ -9,8 +9,8 @@ package net.zamasoft.foliojet.layout.text;
  * by pdfg2d's TextImpl)—letter-spacing, autospace gaps, and punctuation trimming—was duplicated
  * in TextBuilder.glyph()/TotalFitSession.recordGlyph()/intrinsic measurement ("three width-accounting paths").
  * This record is the sole definition of that formula, and <b>all three paths</b> calculate identical
- * values through it (normal layout and K-P mirror: 2026-08-01 increment 3;
- * intrinsic measurement: connected in 2026-08-06 increment 5).
+ * values through it (normal layout and K-P mirror: 2026-08-01;
+ * intrinsic measurement: connected on 2026-08-06).
  * </p>
  *
  * <p>

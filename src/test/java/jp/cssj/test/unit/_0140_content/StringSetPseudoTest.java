@@ -61,7 +61,7 @@ public class StringSetPseudoTest extends AbstractTestCase {
 		return this.assertBlockText(box, "Alpha");
 	}
 
-	// A list item's marker "1. " comes off with its ::before (codex review).
+	// A list item's marker "1. " comes off with its ::before.
 	public boolean check_fi(IBox box, int pageNumber, double x, double y) {
 		return this.assertBlockText(box, "India");
 	}

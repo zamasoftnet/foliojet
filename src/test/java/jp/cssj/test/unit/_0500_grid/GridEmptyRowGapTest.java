@@ -8,7 +8,7 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * Grid G4c empty-row gap test. Grid contains only an item with grid-row:3.
+ * Grid empty-row gap test. Grid contains only an item with grid-row:3.
  * Rows 0/1 have zero height, but inter-row gaps (8 pt) remain (the specified gutter behavior):
  * x starts at 0+8+0+8=16; total height = 16+20=36.
  */

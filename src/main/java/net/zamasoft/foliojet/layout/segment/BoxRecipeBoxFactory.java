@@ -39,7 +39,7 @@ import net.zamasoft.foliojet.layout.fragment.LayoutSource;
 
 /**
  * A factory that reconstructs actual {@code IBox} instances from {@link BoxRecipe}
- * (introduced 2026-07-22, M6d-A3d).
+ * (introduced 2026-07-22).
  *
  * <p>
  * 2026-07-24: Centralized the former {@code SourceReplayer.newBox}
@@ -56,26 +56,26 @@ public final class BoxRecipeBoxFactory {
 	}
 
 	/**
-	 * Number of {@code TableBox} reconstructions during replay (G-1 investigation, 2026-07-25;
-	 * restored with user approval of the table-set implementation on 2026-07-30).
+	 * Number of {@code TableBox} reconstructions during replay (investigation of table recording, 2026-07-25;
+	 * restored with the table-set implementation on 2026-07-30).
 	 * All callers of this factory are replay-driven ({@code SegmentExecutor}), so this directly counts
 	 * tables rebuilt through source replay.
-	 * Used to prove the table replay consumer (T-c) actually runs.
-	 * At G-1, this was always 0 (no consumer), which established that recipe recording alone was pointless.
+	 * Used to prove the table replay consumer actually runs.
+	 * In that investigation, this was always 0 (no consumer), which established that recipe recording alone was pointless.
 	 */
 	public static final java.util.concurrent.atomic.AtomicLong TABLE_REPLAYS = new java.util.concurrent.atomic.AtomicLong();
 
 	/**
-	 * Number of CAPTION recipe materializations (caption recipes C1;
-	 * becomes >0 when C4 enables table-context replay).
+	 * Number of CAPTION recipe materializations (caption recipes;
+	 * becomes >0 when table-context replay runs).
 	 * Proves the path actually runs, analogous to TABLE_REPLAYS.
 	 */
 	public static final java.util.concurrent.atomic.AtomicLong CAPTION_REPLAYS = new java.util.concurrent.atomic.AtomicLong();
 
-	/** Number of {@code GridBox} reconstructions during replay (Grid G0c; G7 observation point). */
+	/** Number of {@code GridBox} reconstructions during replay (observes that the path actually runs). */
 	public static final java.util.concurrent.atomic.AtomicLong GRID_REPLAYS = new java.util.concurrent.atomic.AtomicLong();
 
-	/** Number of {@code FlexBox} reconstructions during replay (Flex F0c; observes that the path actually runs). */
+	/** Number of {@code FlexBox} reconstructions during replay (observes that the path actually runs). */
 	public static final java.util.concurrent.atomic.AtomicLong FLEX_REPLAYS = new java.util.concurrent.atomic.AtomicLong();
 
 	/** For tests: also notifies from DirectSession's conversion thread. Tests handle saving/restoring. */
@@ -169,20 +169,20 @@ public final class BoxRecipeBoxFactory {
 		case TABLE_COLUMN -> new TableColumnBox((InnerTableParams) params, (TableColumnPos) pos);
 		// Absolutely positioned block (same construction as StyleBuilder:1166)
 		case ABSOLUTE -> new AbsoluteBlockBox((BlockParams) params, (AbsolutePos) pos);
-		// Grid G0c: Count GRID_REPLAYS to prove the replay consumer actually runs.
+		// Count GRID_REPLAYS to prove the replay consumer actually runs.
 		// (Analogous to TABLE_REPLAYS.)
 		case GRID -> {
 			GRID_REPLAYS.incrementAndGet();
 			yield new net.zamasoft.foliojet.layout.box.impl.GridBox(
 					(net.zamasoft.foliojet.layout.box.params.GridParams) params, (FlowPos) pos);
 		}
-		// Flex F0c: Reconstruction and observation of actual execution, analogous to GRID
+		// Reconstruction and observation of actual execution, analogous to GRID
 		case FLEX -> {
 			FLEX_REPLAYS.incrementAndGet();
 			yield new net.zamasoft.foliojet.layout.box.impl.FlexBox(
 					(net.zamasoft.foliojet.layout.box.params.FlexParams) params, (FlowPos) pos);
 		}
-		// Caption recipes C1: Prove the replay consumer actually runs (becomes >0 in C4).
+		// Caption recipes: prove the replay consumer actually runs (becomes >0 with table-context replay).
 		case CAPTION -> {
 			CAPTION_REPLAYS.incrementAndGet();
 			yield new FlowBlockBox((BlockParams) params,
@@ -193,10 +193,10 @@ public final class BoxRecipeBoxFactory {
 
 	/**
 	 * Materializes {@link ReplacedRecipe} 's templates and returns the corresponding fresh
-	 * {@link AbstractReplacedBox} (introduced 2026-07-22, M6d-A).
+	 * {@link AbstractReplacedBox} (introduced 2026-07-22).
 	 * Paired with {@link #create} , but a separate method because its return type is
 	 * {@code AbstractReplacedBox} , not {@code INonReplacedBox}
-	 * (see "Items still unstarted" in the `development record`).
+	 * (see "Items still unstarted" in the development records).
 	 */
 	public static AbstractReplacedBox createReplaced(final ReplacedRecipe recipe) {
 		return switch (recipe) {

@@ -8,7 +8,7 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * Grid G5c/G5e content alignment test. Columns [80pt auto], gap 10, width 300 pt, height 100 pt,
+ * Grid content alignment test. Columns [80pt auto], gap 10, width 300 pt, height 100 pt,
  * justify-content:center, align-content:center.
  * With positional alignment, the auto column does not stretch and stops at max-content=70.
  * The 160 pt track group leaves 140 pt of space → x offset 70. The 30 pt row group leaves 70 pt

@@ -6,8 +6,7 @@ import net.zamasoft.foliojet.layout.box.IBox;
 import net.zamasoft.foliojet.layout.draw.Drawer;
 
 /**
- * Side-effect-free {@link Visitor} (added 2026-07-25, rescue splitting, increment 5;
- * design consultation §3).
+ * Side-effect-free {@link Visitor} (added 2026-07-25 for rescue splitting).
  *
  * <p>
  * Passed instead of the real Visitor only while drawing <b>continuation fragments</b>
@@ -19,7 +18,7 @@ import net.zamasoft.foliojet.layout.draw.Drawer;
  *
  * <p>
  * {@code ua.impl.NopVisitor} cannot be used: it extends {@code AbstractVisitor},
- * whose {@code visitBox()} processes exactly these side effects (recommendation §3).
+ * whose {@code visitBox()} processes exactly these side effects.
  * This class truly does nothing.
  * </p>
  *

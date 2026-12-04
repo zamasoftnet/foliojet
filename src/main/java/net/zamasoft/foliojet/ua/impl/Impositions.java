@@ -13,7 +13,7 @@ import net.zamasoft.foliojet.ua.props.UAProps;
  *
  * <p>
  * Previously in {@code layout.util.LayoutUtils}, creating a reverse dependency where layout
- * knew concrete ua.impl classes such as {@code SinglePageImposition} (design review §1-1).
+ * knew concrete ua.impl classes such as {@code SinglePageImposition}.
  * Moved here because imposition selection is an output (UA) concern.
  * </p>
  */
@@ -148,7 +148,7 @@ public final class Impositions {
 		default:
 			throw new IllegalStateException();
 		}
-		// Trim position for data including bleed (2026-08-29, user report B-3).
+		// Trim position for data including bleed (2026-08-29, a user report).
 		// Place **after** the branch that sets bleed to zero when output.marks is none
 		// because the outer band is itself bleed, so restore it here
 		{

@@ -19,8 +19,8 @@ import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
 import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
- * Verify {@code @page :blank} (css-page-3) (2026-10-04, TECH-20261003-004 item ⑤;
- * in the Jigen Ango book, a blank page inserted to start a chapter on the right had a running header).
+ * Verify {@code @page :blank} (css-page-3) (2026-10-04;
+ * in a book layout, a blank page inserted to start a chapter on the right had a running header).
  *
  * <p>
  * Pages opened by a forced break and closed without drawing anything (blank pages inserted

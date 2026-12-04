@@ -37,7 +37,7 @@ public final class CounterStyleDef {
 	private static final int MAX_REPEAT = 1000;
 
 	/**
-	 * Most characters a repetition may produce (2026-10-26, codex review): the repetition cap alone let a symbol of a
+	 * Most characters a repetition may produce (2026-10-26): the repetition cap alone let a symbol of a
 	 * megabyte make a gigabyte.
 	 */
 	private static final int MAX_LENGTH = 10_000;
@@ -271,7 +271,7 @@ public final class CounterStyleDef {
 			if (count == 0) {
 				continue;
 			}
-			// In long: a count past the int range wrapped the sum and slipped the check (codex review).
+			// In long: a count past the int range wrapped the sum and slipped the check.
 			repeats += count;
 			final String symbol = this.additiveSymbols.get(i);
 			if (repeats > MAX_REPEAT || buff.length() + (long) symbol.length() * count > MAX_LENGTH) {

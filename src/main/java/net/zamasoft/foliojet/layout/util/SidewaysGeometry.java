@@ -26,7 +26,7 @@ import net.zamasoft.foliojet.layout.box.params.WritingModeVariant;
  * </p>
  *
  * <p>
- * In Stage 2, both CW/CCW use this shared contract; the caller performs physical inline reversal
+ * Both CW/CCW use this shared contract; the caller performs physical inline reversal
  * within the line box.
  * </p>
  */

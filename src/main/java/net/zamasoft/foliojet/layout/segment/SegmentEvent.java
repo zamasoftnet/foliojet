@@ -1,7 +1,7 @@
 package net.zamasoft.foliojet.layout.segment;
 
 /**
- * A replay event in the canonical Segment model (introduced on 2026-07-22, M6d-A3a;
+ * A replay event in the canonical Segment model (introduced on 2026-07-22;
  * used by {@link LayoutSourceEventConverter}, {@code SegmentExecutor}, and {@code SourceReplayer}
  * as of 2026-07-25).
  *
@@ -9,8 +9,8 @@ package net.zamasoft.foliojet.layout.segment;
  * Maintains a 1:1 event count with the former
  * {@code net.zamasoft.foliojet.layout.fragment.LayoutSource.Event}
  * (five variants: {@code Start}/{@code Replaced}/{@code Chars}/
- * {@code EndBlock}/{@code Opaque}) to preserve the M6d-A2 ordinal mapping and future shadow comparisons
- * (confirmed in the codex design consultation), but normalizes their meaning:
+ * {@code EndBlock}/{@code Opaque}) to preserve the ordinal mapping and future shadow comparisons,
+ * but normalizes their meaning:
  * </p>
  * <ul>
  * <li>{@code Start} → {@link BeginBox} (recipe only, without child structure:
@@ -64,7 +64,7 @@ public sealed interface SegmentEvent {
 
 	/**
 	 * A placeholder for content that does not yet support normalization or replay
-	 * (equivalent to the former {@code Opaque}; during A3c implementation, the former {@code Replaced}
+	 * (equivalent to the former {@code Opaque}; while the converter was implemented, the former {@code Replaced}
 	 * also turned out to convert to this while the contents of {@code ReplacedRecipe} remained undesigned).
 	 * Always carries a reason ({@link BarrierReason}) to avoid silent fallback.
 	 *

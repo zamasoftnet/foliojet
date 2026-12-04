@@ -15,7 +15,7 @@ import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
 
 /**
  * Verify that <b>failure to obtain the main document on the server aborts with a message</b>
- * (2026-09-14, TECH-20260911-008).
+ * (2026-09-14).
  *
  * <p>
  * Previously, a {@code SecurityException} rejecting a server-internal destination for a remote user,

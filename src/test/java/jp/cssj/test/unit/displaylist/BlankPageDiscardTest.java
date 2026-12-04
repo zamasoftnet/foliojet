@@ -352,7 +352,7 @@ public class BlankPageDiscardTest extends TestCase {
 
 	/**
 	 * Boundary 5b: an empty block of definite height under an {@code @page :first} background is a cover, and its
-	 * page stays: the block was placed, unlike the open ancestors of the first section (codex, 2026-10-24: dropping
+	 * page stays: the block was placed, unlike the open ancestors of the first section (2026-10-24: dropping
 	 * any page that paints only its background dropped this cover).
 	 */
 	private static final String COVER_UNDER_FIRST_BACKGROUND = """

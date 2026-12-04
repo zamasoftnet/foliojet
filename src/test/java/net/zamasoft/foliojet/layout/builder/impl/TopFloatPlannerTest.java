@@ -17,8 +17,8 @@ import net.zamasoft.pdfg2d.gc.font.FontStyle;
 import net.zamasoft.pdfg2d.gc.font.FontStyleImpl;
 
 /**
- * Tests pure FIFO-prefix planning in {@code RootBuilder.planTopFloats} (2026-09-05,
- * stage 1 of translation). At page start ({@code atPageStart=true}), the first item at stackEnd==0
+ * Tests pure FIFO-prefix planning in {@code RootBuilder.planTopFloats} (2026-09-05).
+ * At page start ({@code atPageStart=true}), the first item at stackEnd==0
  * is accepted regardless of capacity, then subsequent items are accepted only while they fit.
  * Translation onto the current page ({@code atPageStart=false}) returns an empty plan if the first
  * item does not fit. Neither mode skips items in the middle.

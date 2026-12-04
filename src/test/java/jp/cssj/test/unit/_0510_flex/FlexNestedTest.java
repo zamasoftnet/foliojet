@@ -8,7 +8,7 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * Tests Flex nested inside an item (Flex F1f). The inner FlexBuilder activates within the item's
+ * Tests Flex nested inside an item. The inner FlexBuilder activates within the item's
  * TwoPass recording, records a FlexEvent, and performs row placement when the item is bound.
  */
 public class FlexNestedTest extends AbstractTestCase {

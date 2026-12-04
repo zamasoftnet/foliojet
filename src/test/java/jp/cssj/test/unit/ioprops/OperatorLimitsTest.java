@@ -30,7 +30,7 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
  * Fix operator limits ({@link OperatorLimits}, {@value OperatorLimits#FILE_KEY})
- * (2026-10-03, shared-service resource limits, increment 2.
+ * (2026-10-03, shared-service resource limits;
  * {@code copperpdf4/docs/design/shared-service-limits-design.md} §3-2).
  *
  * <p>
@@ -175,7 +175,7 @@ public class OperatorLimitsTest extends TestCase {
 	}
 
 	/**
-	 * A user agent that cannot enforce the limits is refused while they are set (2026-10-26, design-pattern review):
+	 * A user agent that cannot enforce the limits is refused while they are set (2026-10-26):
 	 * the limits reach only an AbstractUserAgent, so a custom one used to run without them. Without limits it is taken.
 	 */
 	public void testUnsupportedUserAgentIsRefused() throws Exception {
@@ -196,8 +196,8 @@ public class OperatorLimitsTest extends TestCase {
 				} catch (final IllegalArgumentException e) {
 					// ok
 				}
-				// The refused UA is not kept: the next conversion lays out with a UA that applies the limits (codex
-				// review: it used to be installed before the check).
+				// The refused UA is not kept: the next conversion lays out with a UA that applies the limits (it
+				// used to be installed before the check).
 				session.setResults(new SingleResult(new StreamFragmentedOutput(pdf)));
 				CTISessionHelper.transcodeFile(session, input, "text/html", null);
 			} finally {

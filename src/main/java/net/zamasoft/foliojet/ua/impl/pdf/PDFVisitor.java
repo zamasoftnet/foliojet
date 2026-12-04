@@ -331,7 +331,7 @@ public class PDFVisitor extends AbstractVisitor {
 
 	/**
 	 * Declares a structure element under the current enclosing element at visit time (document order)
-	 * (B-3, 2026-07-30). Drawing (z-order) merely routes to this reference via beginStructContent.
+	 * (2026-07-30). Drawing (z-order) merely routes to this reference via beginStructContent.
 	 * Returns null for untagged or non-PDF output.
 	 */
 	private net.zamasoft.pdfg2d.pdf.StructureRef declareStruct(final String role) {

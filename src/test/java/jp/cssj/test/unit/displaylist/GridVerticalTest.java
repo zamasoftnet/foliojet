@@ -25,7 +25,7 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
  * Verify track layout for vertical-writing grids and row-wise splitting at page boundaries
- * (2026-10-05, jigensha report 3).
+ * (2026-10-05, reported in a book layout).
  *
  * <p>
  * Previously, vertical-writing grids were ineligible for track layout and simply flowed items into

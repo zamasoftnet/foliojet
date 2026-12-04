@@ -22,9 +22,9 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
  * Verify warnings for documents using {@code target-counter()} while page references
- * ({@code processing.page-references}) are disabled (2026-10-04, TECH-20261003-004 item ⑩).
+ * ({@code processing.page-references}) are disabled (2026-10-04).
  * Previously this silently yielded empty output, leaving page numbers missing from the
- * Jigen Ango book's table of contents. Decimal numbers now work even in one-pass PDFs
+ * table of contents of a book. Decimal numbers now work even in one-pass PDFs
  * (OnePassTargetCounterTest), so check a format unsuitable for a field (lower-roman) here.
  *
  * <p>

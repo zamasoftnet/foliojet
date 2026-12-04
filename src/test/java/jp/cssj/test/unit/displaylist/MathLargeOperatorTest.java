@@ -16,8 +16,8 @@ import net.sourceforge.jeuclid.elements.presentation.token.Mo;
 import net.sourceforge.jeuclid.layout.JEuclidView;
 
 /**
- * An infix operator between two operands is not a large operator (2026-10-17, TECH-20261017-004, from the publishing
- * department's book). The MathML 2 dictionary of JEuclid gives the circled operators an infix entry and a largeop
+ * An infix operator between two operands is not a large operator (2026-10-17, found in a
+ * book layout). The MathML 2 dictionary of JEuclid gives the circled operators an infix entry and a largeop
  * prefix entry (the n-ary forms of the MathML 2 entities, {@code &bigoplus;} is U+2295), and the infix entry, which
  * leaves largeop out, borrowed the prefix value: a ⊕ b was drawn with an n-ary sized ⊕. These are changes to JEuclid
  * (third_party/jeuclid-core).
@@ -67,7 +67,7 @@ public class MathLargeOperatorTest extends TestCase {
 	}
 
 	/**
-	 * The n-ary operators stay large between other elements (codex review): the MathML 2 dictionary has an infix entry
+	 * The n-ary operators stay large between other elements: the MathML 2 dictionary has an infix entry
 	 * for the n-ary union and its kin too, but MathML 3 lists them as prefix only.
 	 */
 	public void testNaryOperatorsBetweenElementsStayLarge() throws Exception {

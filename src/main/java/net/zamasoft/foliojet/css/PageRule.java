@@ -90,7 +90,7 @@ public final class PageRule {
 	/** Returns CSS Page 3 (f,g,h) specificity encoded as a single integer. */
 	int specificity() {
 		final int f = this.name != null ? 1 : 0;
-		// Each component stays within its byte: many :nth() must not pass a page name (codex 2026-10-28)
+		// Each component stays within its byte: many :nth() must not pass a page name (2026-10-28)
 		final int g = Math.min(255, Integer.bitCount(this.pseudoMask & (PSEUDO_FIRST | PSEUDO_BLANK)) + this.nths.size());
 		final int h = Integer.bitCount(this.pseudoMask & (PSEUDO_LEFT | PSEUDO_RIGHT | PSEUDO_SINGLE));
 		return (f << 16) | (g << 8) | h;

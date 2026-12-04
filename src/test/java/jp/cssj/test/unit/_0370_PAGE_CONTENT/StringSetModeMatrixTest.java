@@ -172,7 +172,7 @@ public class StringSetModeMatrixTest extends TestCase {
 		}
 	}
 
-	/** Two-stage conversion helper requiring no external resources, also used by the R1a parsing tests. */
+	/** Two-stage conversion helper requiring no external resources, also used by the running value parsing tests. */
 	static Conversion convert(final String css, final String body) throws Exception {
 		final String html = "<!DOCTYPE html><html><head><meta charset='UTF-8'><style>"
 				+ "@page{size:240pt 180pt;margin:30pt}html,body{margin:0;font-size:10pt}"

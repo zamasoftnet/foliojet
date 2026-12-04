@@ -19,8 +19,8 @@ import net.zamasoft.foliojet.layout.draw.DisplayListDumper;
 import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
 
 /**
- * The body of a page starts below a full-width {@code float: top} figure (2026-10-17, TECH-20261017-004, from the
- * publishing department's book). Top floats were exclusions for line scanning only, so what does not lay out lines
+ * The body of a page starts below a full-width {@code float: top} figure (2026-10-17, reported in a
+ * book layout). Top floats were exclusions for line scanning only, so what does not lay out lines
  * at the page start ignored them: a table moved or continued to the page the figure was carried to, the continuation
  * of a bordered box, and a table right after a figure that opens the page were drawn over the figure. A table placed
  * below a page-float band also got its top margin twice, and one with a top margin escaped the band check altogether.
@@ -85,7 +85,7 @@ public class TopFloatBodyStartTest extends TestCase {
 
 	/**
 	 * A table that does not fit beside a narrow figure moves below it, and below the full-width figure stacked under
-	 * that one too (codex review: one margin below the first band reached into the second).
+	 * that one too (one margin below the first band reached into the second).
 	 */
 	public void testTableBelowStackedBands() throws Exception {
 		final List<List<Entry>> pages = layout("<div class=\"fig\" style=\"width: 150pt\"><div style=\"height: 100pt\"></div></div>"
@@ -99,7 +99,7 @@ public class TopFloatBodyStartTest extends TestCase {
 	/**
 	 * A figure carried with float: top and an illustration carried with float: bottom after it that do not fit on one
 	 * page together: the figure, first in the document, takes the page and the illustration waits for the next one
-	 * (2026-10-18, TECH-20261017-004 ④; both were put on the page and the illustration covered the figure's lower part
+	 * (2026-10-18; both were put on the page and the illustration covered the figure's lower part
 	 * and its caption).
 	 */
 	public void testCarriedIllustrationAfterFigureWaits() throws Exception {

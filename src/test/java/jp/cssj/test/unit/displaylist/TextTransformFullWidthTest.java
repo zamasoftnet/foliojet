@@ -22,7 +22,7 @@ import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
 import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
- * Pin down {@code text-transform: full-width} (css-text-3) (2026-10-06, jigensha report).
+ * Pin down {@code text-transform: full-width} (css-text-3) (2026-10-06, reported in a book layout).
  * Previously, the value was rejected and ignored with warning 2816.
  * It can combine with uppercase/lowercase conversion in either order.
  */
@@ -53,7 +53,7 @@ public class TextTransformFullWidthTest extends TestCase {
 		assertTrue(text, text.contains("gh"));
 	}
 
-	/** Digits converted to full-width remain upright in vertical writing (jigensha's "2倍を1回"). */
+	/** Digits converted to full-width remain upright in vertical writing (as in "2倍を1回"). */
 	public void testFullWidthDigitsInVerticalText() throws Exception {
 		final String text = text(convert("""
 				<!DOCTYPE html>

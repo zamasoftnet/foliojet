@@ -33,9 +33,8 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
  * This test instead puts multiple pages of content at the deepest level so the nested ancestor chain
  * stays **open** across page breaks ({@code OpenShape.OpenChain} is deeply nested, and mutual
  * recursion between {@code FlowContainer.restyle} and {@code RootBuilder.resumeFrame} actually
- * occurs for each level). As a regression foundation before making restyle iterative
- * (external consultation with codex/grok; see design consultation*.md), it measures and records the depth
- * the current recursive implementation can withstand.
+ * occurs for each level). As a regression foundation before making restyle iterative, it measures and
+ * records the depth the current recursive implementation can withstand.
  * </p>
  *
  * <p>
@@ -66,17 +65,17 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
  * </p>
  *
  * <p>
- * <b>Why {@code splitPageAxis} is not being addressed yet</b>: as already recorded in `開発メモ`,
- * "Box/Builderコア: FlowContainer.splitPageAxisの核心ループはM6d前提のまま",
+ * <b>Why {@code splitPageAxis} is not being addressed yet</b>: as already recorded in the development records,
+ * the core loop of FlowContainer.splitPageAxis still awaits the ConstraintSpace/write-once box design:
  * {@code splitPageAxis}/{@code .split()} calls directly mutate child boxes.
  * It was already judged difficult to refactor this mechanically and safely before the
- * ConstraintSpace/write-once box (M6d) design is in place.
+ * ConstraintSpace/write-once box design is in place.
  * Preserve that decision and fix the depth-1000/5000 tests as known limits until splitPageAxis
- * becomes iterative after M6d; they are no longer completion criteria for restyle iteration.
+ * becomes iterative after that design; they are no longer completion criteria for restyle iteration.
  * </p>
  *
  * <p>
- * <b>B0 (2026-07-20, after external consultation with codex/grok)</b>:
+ * <b>Restyle chain firings (2026-07-20)</b>:
  * measuring {@code ContinuationStats.RESTYLE_CHAIN_FIRINGS}
  * (the {@code OpenShape.OpenChain} branch count in `FlowContainer.restyle`) at depth 200 yielded 0.
  * What actually fired was {@code CHILD_FRAMES} (1206 times): simple deep nesting with one child per
@@ -85,7 +84,7 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
  * {@code OpenChain} branch. This recursion was the sole and final statement of the switch
  * (true tail recursion), so replacing it with a {@code while} loop made it iterative without
  * changing behavior (fixed and verified at three layers).
- * See `開発メモ`, "B0着手結果".
+ * The results are recorded in the development records.
  * </p>
  */
 public class DeepNestingRestyleTest extends TestCase {
@@ -99,8 +98,7 @@ public class DeepNestingRestyleTest extends TestCase {
 	 *
 	 * <p>
 	 * Also measures {@code ContinuationStats.RESTYLE_CHAIN_FIRINGS}
-	 * (B0 = activation visibility for converting M6b Phase B's "split block chains" to source replay,
-	 * 2026-07-20; external consultation with codex/grok, see design consultation*.md).
+	 * (activation visibility for converting "split block chains" to source replay, 2026-07-20).
 	 * Verifies the contract that box-restyle through open chains actually fires many times in this configuration.
 	 * The value should fall as source replay expands; record it here as a baseline for measuring future
 	 * reductions at each stage.
@@ -133,15 +131,15 @@ public class DeepNestingRestyleTest extends TestCase {
 	 * <b>Known current limit (measured on 2026-07-20, after making avoidBreakBefore/After iterative)</b>:
 	 * {@code FlowContainer.splitPageAxis}↔{@code AbstractBlockBox.splitForContinuation}
 	 * (box splitting at page breaks) actually reaches {@code StackOverflowError} at this depth
-	 * (see the class Javadoc). As recorded in `開発メモ`,
-	 * "splitPageAxisの核心ループはM6d前提のまま", this path directly mutates child boxes.
-	 * It was already judged difficult to make it iterative safely before the
-	 * ConstraintSpace/write-once box (M6d) design is in place.
+	 * (see the class Javadoc). As recorded in the development records,
+	 * the core loop of splitPageAxis still awaits the ConstraintSpace/write-once box design; this path
+	 * directly mutates child boxes. It was already judged difficult to make it iterative safely before
+	 * that design is in place.
 	 * This earlier barrier prevents even reaching the path for restyle iteration itself.
 	 * </p>
 	 *
 	 * <p>
-	 * Once splitPageAxis becomes iterative after the M6d design, change this test and
+	 * Once splitPageAxis becomes iterative after that design, change this test and
 	 * {@link #testDepth5000OpenChainAcrossPageBreaksCurrentlyOverflows} to assert success
 	 * (remove "CurrentlyOverflows" from this method name and return to checking success
 	 * with {@code runDeepOpenChain}). If {@code StackOverflowError} still occurs at another depth,
@@ -168,9 +166,8 @@ public class DeepNestingRestyleTest extends TestCase {
 
 	/**
 	 * Proof-of-concept experiment for an alternative to making {@code splitPageAxis} iterative
-	 * (the large refactor after M6d) (2026-07-23; see the "代替案" section of
-	 * `the development records
-	 * -investigation.md`).
+	 * (the large refactor after the ConstraintSpace/write-once box design) (2026-07-23; see the alternatives
+	 * section of the development records).
 	 *
 	 * <p>
 	 * The hypothesis was that {@code StackOverflowError} at depths 1000/5000 follows the typical pattern

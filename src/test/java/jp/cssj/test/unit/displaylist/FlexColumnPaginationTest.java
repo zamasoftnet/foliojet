@@ -27,18 +27,18 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
  * <p>
  * Previously, column flex ineligible under {@code FlexBuilderLifecycle.eligible}
  * (page axis not an absolute length; typically an app shell with {@code min-height:100vh})
- * fell back to F0 single-column normal flow but still asserted the {@code PageAtomicBox}
+ * fell back to single-column normal flow but still asserted the {@code PageAtomicBox}
  * atomic contract. As a result, all content became one atomic unit and fell into rescue splitting,
  * <b>slicing lines vertically at band boundaries</b> (87 of 235 real corpus documents, or 37%,
  * were flagged for "translation of a box larger than the paper"; bbc-japan and others).
  * </p>
  *
  * <p>
- * Two fixes: (1) Drop the atomic contract on F0 fallback
+ * Two fixes: (1) Drop the atomic contract on the single-column fallback
  * ({@code FlexBox.isPageAtomicNow}; the same design decision as {@code GridBox}'s trackLayout).
  * Since the content is normal flow, it paginates by lines as an ordinary block.
  * (2) For single-column placement of eligible columns (absolute-length main axis) and
- * the F4c fallback path, <b>synthesize page-axis bookkeeping with one item per line</b>
+ * the degraded fallback path ({@code bindFallback}), <b>synthesize page-axis bookkeeping with one item per line</b>
  * and apply the same {@code FlexBox.split} (line splitting mechanism) as in the row direction.
  * </p>
  */

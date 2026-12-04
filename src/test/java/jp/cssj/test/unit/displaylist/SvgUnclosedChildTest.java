@@ -75,7 +75,7 @@ public class SvgUnclosedChildTest extends TestCase {
 	}
 
 	/**
-	 * A math element after such an svg is a MathML one (codex, 2026-11-26): NekoHTML's binder gave it the SVG namespace
+	 * A math element after such an svg is a MathML one (2026-11-26): NekoHTML's binder gave it the SVG namespace
 	 * left in force, and it went to the SVG reader, which did not take it.
 	 */
 	public void testMathAfterSvgLeftOpenUnderAnXmlns() throws Exception {
@@ -88,8 +88,8 @@ public class SvgUnclosedChildTest extends TestCase {
 	}
 
 	/**
-	 * An svg in a document of {@code <html xmlns="http://www.w3.org/1999/xhtml">} is an SVG one and is drawn (codex,
-	 * 2026-11-26): NekoHTML gave it and its children the XHTML namespace of the html element. Before 2026-11-26 it was
+	 * An svg in a document of {@code <html xmlns="http://www.w3.org/1999/xhtml">} is an SVG one and is drawn
+	 * (2026-11-26): NekoHTML gave it and its children the XHTML namespace of the html element. Before 2026-11-26 it was
 	 * not drawn at all; when the svg alone was given the SVG namespace, its end event still had the XHTML one.
 	 */
 	public void testSvgUnderXhtmlNamespace() throws Exception {

@@ -35,7 +35,7 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
  * </p>
  *
  * <p>
- * Counted as auto, such a float showed what auto floats had always lacked (codex): their own min-width and max-width were
+ * Counted as auto, such a float showed what auto floats had always lacked: their own min-width and max-width were
  * not in the contribution, and the content of a float in a box of a definite width went out through its advance.
  * </p>
  */

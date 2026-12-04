@@ -502,7 +502,7 @@ public abstract class AbstractReplacedBox extends AbstractBox {
 
 		@Override
 		public String describe() {
-			// Emit the resolved number of a footnote label (F5) to the display list so the golden can lock down
+			// Emit the resolved number of a footnote label to the display list so the golden can lock down
 			// the number characters themselves as well as their coordinates.
 			if (this.image instanceof net.zamasoft.foliojet.layout.box.impl.FootnoteLabelImage label) {
 				return String.format(java.util.Locale.ROOT, "FootnoteLabel[\"%s\" w=%.2f h=%.2f]",

@@ -19,8 +19,8 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
  * values are abnormal (added 2026-07-25).
  *
  * <p>
- * Regression tests for two P0-level defects found by static analysis in an independent review
- * (codex, robustness fixture design). Negative, zero, and non-numeric values were already normalized,
+ * Regression tests for two severe defects found by static analysis in an independent review
+ * (robustness fixture design). Negative, zero, and non-numeric values were already normalized,
  * but <b>huge positive values alone passed through unchecked</b>.
  * </p>
  *

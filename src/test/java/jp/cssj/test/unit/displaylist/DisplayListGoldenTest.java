@@ -178,7 +178,7 @@ public class DisplayListGoldenTest extends TestCase {
 			// (2026-08-06). See the Javadoc in AbstractContainerBox.java.
 			// The second and subsequent items collapsed to the origin (x=0) and overlapped.
 			"0510-flex/row-position-static-offset.html", //
-			// Flex line splitting (2026-08-07, Bug C). Forced splits across lines left items
+			// Flex line splitting (2026-08-07). Forced splits across lines left items
 			// in the same line staggered instead of aligned on a common cut line.
 			"0510-flex/row-split-across-break.html", //
 			// Do not re-resolve item auto margins on continuation fragments (2026-08-27). During restyle
@@ -252,7 +252,7 @@ public class DisplayListGoldenTest extends TestCase {
 			// border-box, content overflow.
 			"3080-MODERN-CSS/aspect-ratio.html", //
 			"0470-margin-boxes/margin-boxes.html", //
-			// Left/right margin boxes in vertical writing (2026-09-06, user handoff §4). Through 19056,
+			// Left/right margin boxes in vertical writing (2026-09-06). Through 19056,
 			// flow was fixed to TB, wrapping running headers at the band width and overlapping them at one x.
 			// vertical-align uses y; x centers in the band; padding/margin do not wrap text (measured in Vivliostyle).
 			"0470-margin-boxes/vertical-side-boxes.html", //
@@ -388,7 +388,7 @@ public class DisplayListGoldenTest extends TestCase {
 			// Float avoidance for flex/grid containers (2026-08-27; independent formatting contexts
 			// do not overlap floats; overlapping labels in asahi.com's footer).
 			"0510-flex/container-avoids-float.html", //
-			// Visual rescue splitting (2026-07-25, increment 5). The only path that geometrically cuts
+			// Visual rescue splitting (2026-07-25). The only path that geometrically cuts
 			// replaced elements overflowing even at the page start and sends them to the next page.
 			// Verify fragment coordinates, artifact markers, and page counts here.
 			// SVG written directly in HTML (2026-08-06). Without xmlns, namespace declarations
@@ -400,7 +400,7 @@ public class DisplayListGoldenTest extends TestCase {
 			// object-fit/object-position(2026-08-27)。cover/contain/none/
 			// Verify actual drawing rectangles and clipping for scale-down, and object-position
 			// keywords, percentages, lengths, and single values (y=center).
-			// Regression for ignored cover stretching thumbnails on jigensha.info.
+			// Regression for ignored cover stretching thumbnails on a real site.
 			"3050-IMG/object-fit.html", //
 			"3050-IMG/inline-svg-implicit-ns.html", //
 			// Size inline SVG with only viewBox (no width/height attributes) via CSS classes/
@@ -418,33 +418,33 @@ public class DisplayListGoldenTest extends TestCase {
 			"3050-IMG/rescue-huge.html", //
 			"3050-IMG/rescue-absolute.html", //
 			"3050-IMG/rescue-column.html", //
-			// Visual rescue splitting (2026-07-25, increments 6/7). Cover the extended types:
+			// Visual rescue splitting (2026-07-25). Cover the extended types:
 			// oversized lines, writing-direction-mismatched blocks, table cells, multi-column layout,
 			// and floats; no extra page for an exactly divisible height.
 			"0480-rescue-split/huge-font-line.html", //
 			"0480-rescue-split/huge-font-exact.html", //
-			// Footnotes (F0–F5, 2026-07-31). Verify call/marker labels, footnote-area coordinates,
+			// Footnotes (2026-07-31). Verify call/marker labels, footnote-area coordinates,
 			// per-page numbering, body-text shortening, and retained carry-in numbers, including paint order.
 			"0125-footnote/footnote-f1.html", //
 			"0125-footnote/footnote-pagereset.html", //
 			"0125-footnote/footnote-pagelimit.html", //
 			"0125-footnote/footnote-carryin.html", //
 			"0125-footnote/footnote-vertical-rl.html", //
-			"0125-footnote/footnote-bottom-vertical-rl.html", // F-1: Carry-over notes into the horizontal bottom band.
-			"0125-footnote/footnote-bottom-columns.html", // F-4: Two vertical columns and the page-wide bottom band.
-			"0125-footnote/footnote-columns-block-end.html", // F-8: block-end footnotes within multi-column layout.
-			"0125-footnote/footnote-columns-block-end-horizontal.html", // F-8e: Horizontal writing also uses column ends.
-			"0125-footnote/footnote-columns-block-end-carry.html", // F-8e increment 5: Carry-over across pages in multi-column layout.
-			"0125-footnote/footnote-columns-block-end-balance.html", // F-8e increment 6: Collection before balancing.
-			"0125-footnote/footnote-bottom-fixed-height.html", // F-7: Fixed bands on all pages and FIFO forwarding.
+			"0125-footnote/footnote-bottom-vertical-rl.html", // Carry-over notes into the horizontal bottom band.
+			"0125-footnote/footnote-bottom-columns.html", // Two vertical columns and the page-wide bottom band.
+			"0125-footnote/footnote-columns-block-end.html", // block-end footnotes within multi-column layout.
+			"0125-footnote/footnote-columns-block-end-horizontal.html", // Horizontal writing also uses column ends.
+			"0125-footnote/footnote-columns-block-end-carry.html", // Carry-over across pages in multi-column layout.
+			"0125-footnote/footnote-columns-block-end-balance.html", // Collection before balancing.
+			"0125-footnote/footnote-bottom-fixed-height.html", // Fixed bands on all pages and FIFO forwarding.
 			// Page floats (2026-08-02). Verify coordinates: float: bottom sits at the type area's
 			// bottom edge (above any footnotes), float: top sits at the next page's start,
 			// and subsequent flow starts below it.
 			"0125-footnote/page-float.html", //
 			"0125-footnote/page-margin-note-horizontal.html", // JLREQ sidenotes in horizontal writing (logical line-end side).
 			"0125-footnote/page-margin-note-vertical.html", // JLREQ headnotes in vertical writing (logical line-start side).
-			// Grid G1 (2026-07-31). Verify column/row starts, gaps, total Grid height
-			// (the following block's position) for fixed tracks, and G0 fallback plus atomic
+			// Grid (2026-07-31). Verify column/row starts, gaps, total Grid height
+			// (the following block's position) for fixed tracks, and single-column fallback plus atomic
 			// page forwarding for ineligible Grid (1fr).
 			"0500-grid/fixed-2x2.html", //
 			"0500-twopass-range/t4b-cell-parent.html",
@@ -489,14 +489,14 @@ public class DisplayListGoldenTest extends TestCase {
 			"0500-twopass-range/t4b-table-float-in-fixed-cell.html",
 			"0500-twopass-range/t4b-table-float-in-table.html",
 			"0500-twopass-range/t4b-table-inline-table.html",
-			"0500-twopass-range/huge-grid.html", // T2: Retention and page breaks for oversized Grid.
+			"0500-twopass-range/huge-grid.html", // Retention and page breaks for oversized Grid.
 			"0500-twopass-range/t4b-ledger-owners.html",
-			"0500-twopass-range/anon-whitespace.html", // T3b: Synthetic events for anonymous items.
-			"0500-twopass-range/anon-text-absolute.html", // T3b: Synthetic events for anonymous items.
-			"0500-twopass-range/anon-float-text.html", // T3b: Synthetic events for anonymous items.
-			"0500-twopass-range/anon-generated.html", // T3b: Synthetic events for anonymous items.
-			"0500-twopass-range/anon-before.html", // T3b: Synthetic events for anonymous items.
-			"0500-twopass-range/anon-nested-in-range.html", // T3b: Synthetic events for anonymous items.
+			"0500-twopass-range/anon-whitespace.html", // Synthetic events for anonymous items.
+			"0500-twopass-range/anon-text-absolute.html", // Synthetic events for anonymous items.
+			"0500-twopass-range/anon-float-text.html", // Synthetic events for anonymous items.
+			"0500-twopass-range/anon-generated.html", // Synthetic events for anonymous items.
+			"0500-twopass-range/anon-before.html", // Synthetic events for anonymous items.
+			"0500-twopass-range/anon-nested-in-range.html", // Synthetic events for anonymous items.
 			// Nonstandard approximate support for minmax()/max()/min() (2026-08-06).
 			// See GridTemplateTracks.java's class Javadoc: use only the maximum and discard
 			// the minimum. Fill a support gap found in actual yahoo.co.jp CSS.
@@ -527,7 +527,7 @@ public class DisplayListGoldenTest extends TestCase {
 			// does not throw, and static positions are determined as for blocks.
 			// Regression for a crash on a real page (yahoo.co.jp).
 			"0500-grid/absolute-flex-grid.html", //
-			// Japanese text spacing A2 (2026-07-31). Verify text-autospace gaps (0.125em)
+			// Japanese text spacing (2026-07-31). Verify text-autospace gaps (0.125em)
 			// at run-boundary x coordinates (off/on/numeric-only/suppressed by explicit spaces).
 			"0510-text-spacing/autospace-horizontal.html", //
 			// Quarter-em spacing before Latin text/digits after proportional punctuation (IPAPGothic's "、"=0.5em) (2026-09-14).
@@ -547,11 +547,11 @@ public class DisplayListGoldenTest extends TestCase {
 			"0390-writing-mode/tcy-logical-margin.html", //
 			"0510-text-spacing/autospace-vertical.html", //
 			"0510-text-spacing/autospace-in-float.html", //
-			// Carry text-autospace into the M2c actual-measurement wrapper (2026-08-08).
+			// Carry text-autospace into the actual-layout measurement wrapper (2026-08-08).
 			// Verify that inline-block shrink-to-fit measurement fits on one line at a width
 			// including the Latin→CJK boundary gap (kabutan regression).
 			"0510-text-spacing/autospace-inline-block-measured.html", //
-			// Japanese text spacing T1b (2026-07-31/2026-08-23). Verify the contrast among normal/trim-start/
+			// Japanese text spacing (2026-07-31/2026-08-23). Verify the contrast among normal/trim-start/
 			// space-all at line starts and between consecutive punctuation marks.
 			"0510-text-spacing/trim-pairs.html", //
 			// Flow notes vertically into the bottom band of vertical writing (2026-09-11). Previously, notes missed page 1,
@@ -567,47 +567,47 @@ public class DisplayListGoldenTest extends TestCase {
 			// CSS Text 4 line-edge policy. Verify unconditional line-end trimming for trim-both/auto,
 			// and space-first differences among the first line, forced breaks, and automatic wrapping.
 			"0510-text-spacing/trim-line-edges.html", //
-			// Japanese text spacing T2/H1 (2026-07-31). Verify line compression for hanging
+			// Japanese text spacing (2026-07-31). Verify line compression for hanging
 			// punctuation at line ends (allow-end) and conditional half-width line-end trimming.
 			"0510-text-spacing/hanging-end.html", //
-			// JLREQ E/F: verify punctuation trimming across style-run boundaries, suppressed expansion
+			// JLREQ: verify punctuation trimming across style-run boundaries, suppressed expansion
 			// after middle dots, and flush starts of block-initial lines in horizontal/vertical writing.
 			"0510-text-spacing/jlreq-boundaries.html", //
-			// Named pages N1b (2026-07-31). Verify that the root's page name enables @page chapter's
+			// Named pages (2026-07-31). Verify that the root's page name enables @page chapter's
 			// running header, chapter:first wins on the first page by specificity,
 			// and unnamed @page margins are inherited and combined.
 			"0520-named-page/named-margin-box.html", //
-			// N2a: Verify forced page breaks on page-name transitions (no double forwarding
+			// Verify forced page breaks on page-name transitions (no double forwarding
 			// when combined with author breaks) and return to unnamed pages.
 			"0520-named-page/transition-no-double-break.html", //
-			// N3/N4: A landscape chapter using @page size (variable page sizes). Verify that
+			// A landscape chapter using @page size (variable page sizes). Verify that
 			// the running header's center (=page width/2) moves back and forth across
 			// portrait→landscape→portrait.
 			"0520-named-page/landscape-section.html", //
-			// N2b: Verify that transitions propagate even when a name changes deep inside an
+			// Verify that transitions propagate even when a name changes deep inside an
 			// unnamed wrapper, producing three sections for A→B→A.
 			"0520-named-page/nested-transition.html", //
-			// N2b: Name transition immediately after an explicit page break (at the page start).
+			// Name transition immediately after an explicit page break (at the page start).
 			// Verify that the blank page with the old name is dropped and rebuilt with
 			// the new name's running header and landscape dimensions.
 			"0520-named-page/head-transition.html", //
-			// N2b: Named content at the document start. Verify that the initial unnamed blank page
+			// Named content at the document start. Verify that the initial unnamed blank page
 			// is replaced, using the new name's running header and dimensions from page 1.
 			"0520-named-page/doc-head-transition.html", //
-			// leader() L1 (2026-07-31): verify dotted/solid/custom, allocation of remaining space,
+			// leader() (2026-07-31): verify dotted/solid/custom, allocation of remaining space,
 			// and phase alignment from the line end (dots align vertically on one-/two-digit lines).
 			"0530-leader/basic.html", //
-			// leader() H1: Verify wrapping of long chapter titles (leader only on the final line)
+			// leader(): Verify wrapping of long chapter titles (leader only on the final line)
 			// and the contrast with short lines.
 			"0530-leader/wrap.html", //
-			// leader() H1: Verify that multiple leaders on one line share the remaining space equally.
+			// leader(): Verify that multiple leaders on one line share the remaining space equally.
 			"0530-leader/multiple.html", //
-			// leader() H1: Leader lines have ≈0 justification expansion (they consume free space first);
+			// leader(): Leader lines have ≈0 justification expansion (they consume free space first);
 			// verify that justification on ordinary lines does not regress.
 			"0530-leader/justify.html", //
-			// leader() V1: Verify allocation (axis-neutral) and vertical drawing in vertical-rl.
+			// leader(): Verify allocation (axis-neutral) and vertical drawing in vertical-rl.
 			"0530-leader/vertical.html", //
-			// leader() H1: A table of contents across page breaks (small pages via @page size).
+			// leader(): A table of contents across page breaks (small pages via @page size).
 			// Verify that range replay re-drives Leader events without leaking width.
 			"0530-leader/replay.html", //
 			"0500-grid/atomic-move.html", //
@@ -701,9 +701,9 @@ public class DisplayListGoldenTest extends TestCase {
 
 	/**
 	 * Corpus measurement report and wiring verification for TwoPass ranges
-	 * (E-6 increment 4b, enabled by default in production). Golden equality alone can miss inactive
+	 * (enabled by default in production). Golden equality alone can miss inactive
 	 * range replay, so verify that range bind actually fires in this corpus.
-	 * Report seal/consume/subsume/discard balances since T1 to stderr and check for unterminated ranges.
+	 * Report seal/consume/subsume/discard balances to stderr and check for unterminated ranges.
 	 * RangeHandle's state machine prevents double termination.
 	 */
 	private static void reportTwoPassRangeBind(List<String> failures) {
@@ -731,27 +731,27 @@ public class DisplayListGoldenTest extends TestCase {
 		if (rangeBinds == 0) {
 			failures.add("TwoPass range bindがgoldenコーパスで一度も発火していません(空虚な緑)");
 		}
-		// DP increment 3: Child seals absorbed by parent ranges (SUBSUMED) release their leases
-		// without binding. Including T1 scratch disposal, seals == consumed + subsumed + abandoned.
+		// Child seals absorbed by parent ranges (SUBSUMED) release their leases
+		// without binding. Including scratch disposal, seals == consumed + subsumed + abandoned.
 		final long subsumed = net.zamasoft.foliojet.layout.fragment.ContinuationStats.TWO_PASS_SEALS_SUBSUMED.get();
 		System.err.println("  TWO_PASS_SEALS_SUBSUMED=" + subsumed);
 		final long consumed = ContinuationStats.TWO_PASS_RANGES_CONSUMED.get();
 		final long abandoned = ContinuationStats.TWO_PASS_SEALS_ABANDONED.get();
 		System.err.println("  TWO_PASS_RANGES_CONSUMED=" + consumed);
 		System.err.println("  TWO_PASS_SEALS_ABANDONED=" + abandoned);
-		// T1: Balance observation is a necessary condition. RangeHandle itself rejects double termination.
+		// Balance observation is a necessary condition. RangeHandle itself rejects double termination.
 		System.err.println("  RANGE_BALANCE_DELTA=" + (seals - consumed - subsumed - abandoned));
 		if (seals != consumed + subsumed + abandoned) {
 			failures.add("未終端のRangeHandle: seals=" + seals + " consumed=" + consumed
 					+ " subsumed=" + subsumed + " abandoned=" + abandoned);
 		}
 
-		// E-6 increment 5a: Verify table-cell range wiring and 1:1 leases. The corpus includes
+		// Verify table-cell range wiring and 1:1 leases. The corpus includes
 		// auto tables (0240/0242/0330, etc.), so cell seals actually fire.
 		if (cellSeals == 0) {
 			failures.add("表セルのrange seal(E-6増分5a)がgoldenコーパスで一度も発火していません(空虚な緑)");
 		}
-		// Table subsumption (codex increment 5): Cell seals absorbed by parent ranges (SUBSUMED)
+		// Table subsumption: Cell seals absorbed by parent ranges (SUBSUMED)
 		// release leases without binding, so completion requires seals == binds + subsumed.
 		final long cellSubsumed = net.zamasoft.foliojet.layout.fragment.ContinuationStats.CELL_RANGE_SEALS_SUBSUMED
 				.get();

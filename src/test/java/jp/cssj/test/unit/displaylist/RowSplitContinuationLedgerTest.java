@@ -174,8 +174,8 @@ public class RowSplitContinuationLedgerTest extends TestCase {
 			w.write(html.toString());
 		}
 		final int pages = convertFile("body-column-flex", dir, input);
-		// At the time, rescue splitting produced 35 pages (strips cut through lines). Since F0
-		// de-atomization on 2026-08-18 (FlexBox.isPageAtomicNow), normal line splitting handles layout,
+		// At the time, rescue splitting produced 35 pages (strips cut through lines). Since the
+		// fallback's de-atomization on 2026-08-18 (FlexBox.isPageAtomicNow), normal line splitting handles layout,
 		// increasing the page count further. Use a lower bound that holds for both paths.
 		assertTrue("bodyのcolumn flexが最後まで組まれていない(ページ数=" + pages + ")", pages >= 20);
 	}

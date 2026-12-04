@@ -63,7 +63,7 @@ public class FlowCutterTest extends TestCase {
 		assertNotNull(p);
 	}
 
-	// ---- stepFlags (flag calculation in the automatic page-break main loop, two-phase separation, increment 1) ----
+	// ---- stepFlags (flag calculation in the automatic page-break main loop, two-phase separation) ----
 
 	private static final byte FIRST = net.zamasoft.foliojet.layout.box.IPageBreakableBox.FLAGS_FIRST;
 	private static final byte LAST = net.zamasoft.foliojet.layout.box.IPageBreakableBox.FLAGS_LAST;
@@ -109,7 +109,7 @@ public class FlowCutterTest extends TestCase {
 		assertEquals(others, s.splitFlags());
 	}
 
-	// ---- resolveKeep (resolve Keep observations, two-phase separation, increment 3) ----
+	// ---- resolveKeep (resolve Keep observations, two-phase separation) ----
 
 	public void testResolveKeepAtPageTailKeepsAll() {
 		assertEquals(FlowCutter.KeepResolution.KEEP_ALL, FlowCutter.resolveKeep(2, 1, LAST));
@@ -125,7 +125,7 @@ public class FlowCutterTest extends TestCase {
 		assertEquals(FlowCutter.KeepResolution.TREAT_AS_MOVE, FlowCutter.resolveKeep(0, 2, (byte) 0));
 	}
 
-	// ---- resolveMove (resolve Move observations, two-phase separation, increment 4) ----
+	// ---- resolveMove (resolve Move observations, two-phase separation) ----
 
 	private static FlowCutter.MoveResolution resolveMove(final byte positionMask, final byte outerFlags,
 			final int index, final int lastOrphan, final boolean ignoreAvoid) {

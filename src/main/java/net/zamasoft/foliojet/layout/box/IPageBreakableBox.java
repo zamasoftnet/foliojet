@@ -65,7 +65,7 @@ public interface IPageBreakableBox extends IBox {
 	public static final byte FLAGS_AVOID_SPENT = 64;
 
 	/**
-	 * Splits the box along the page axis (M4-A3: native SplitResult).
+	 * Splits the box along the page axis.
 	 *
 	 * @param pageLimit the distance from the box's outer edge (page-axis start) to the split position.
 	 * @param mode      the split mode: AutoBreakMode for automatic page breaks, ForceBreakMode

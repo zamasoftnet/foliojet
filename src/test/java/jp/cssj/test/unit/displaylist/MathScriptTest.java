@@ -22,8 +22,8 @@ import net.sourceforge.jeuclid.layout.LayoutStage;
 import net.sourceforge.jeuclid.layout.LayoutableNode;
 
 /**
- * Verify that font MATH tables determine script positions and italic corrections (2026-10-04,
- * TECH-20261003-004 items ⑮⑯). JEuclid positioned scripts solely by base/script ink heights,
+ * Verify that font MATH tables determine script positions and italic corrections (2026-10-04).
+ * JEuclid positioned scripts solely by base/script ink heights,
  * so y₁ sat lower than x₁ and P³ higher than x³. With a MATH table, use TeX rule 18:
  * do not shift single-character bases based on height/depth. Shift superscripts right only
  * by the base character's italic correction.

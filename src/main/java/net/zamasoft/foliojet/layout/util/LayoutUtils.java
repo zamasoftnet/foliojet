@@ -891,7 +891,7 @@ public final class LayoutUtils {
 	private static boolean pageAxisDefinite(final AbstractContainerBox containerBox) {
 		if (containerBox.isSpecifiedPageSize()) {
 			// A length, or a percentage of a definite containing block (html, body { height: 100% } and what is in
-			// them); not one of an auto-high one (codex)
+			// them); not one of an auto-high one
 			return true;
 		}
 		if (containerBox instanceof net.zamasoft.foliojet.layout.box.impl.FlexItemBox item) {

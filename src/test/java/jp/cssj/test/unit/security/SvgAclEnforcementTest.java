@@ -11,8 +11,8 @@ import junit.framework.TestCase;
  * </p>
  *
  * <p>
- * <b>Before the countermeasure, these tests should fail.</b> Stage 1 of Design (third version) §8
- * defines completion as tests for known defects failing while positive cases pass.
+ * <b>Before the countermeasure, these tests should fail.</b> They were written first, so that the
+ * tests for known defects fail while the positive cases pass.
  * </p>
  *
  * <p>

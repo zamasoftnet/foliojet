@@ -18,8 +18,8 @@ public abstract class AbstractBlockLevelPos extends AbstractStaticPos {
 	public PageBreakMode pageBreakAfter = PageBreakMode.AUTO;
 
 	/**
-	 * Used value of the page name (named pages N1b; null = unnamed).
-	 * Resolved from the nearest non-auto ancestor; boundary decisions are in N2.
+	 * Used value of the page name (named pages; null = unnamed).
+	 * Resolved from the nearest non-auto ancestor; page-name transitions at boundaries are decided separately.
 	 */
 	public String pageName = null;
 

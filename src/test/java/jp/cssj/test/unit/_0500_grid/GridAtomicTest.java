@@ -8,11 +8,11 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * Grid G0 atomic contract test (consult-codex-2026-07-31-grid.txt §1.2).
+ * Grid atomic contract test.
  * A Grid container that does not fit in the remaining page space moves whole to page 2 without internal splitting.
  *
  * <p>
- * Since 2026-08-10 (G6 row splitting), this contract remains only for configurations without
+ * Since 2026-08-10 (grid row splitting), this contract remains only for configurations without
  * row-boundary bookkeeping (rowSpan&gt;1, etc.). The fixture was replaced with one containing rowSpan
  * to serve as a regression test for this gate. Splitting behavior for configurations with bookkeeping
  * is covered by the row-split-carry / row-split-force / min-height-slack goldens.

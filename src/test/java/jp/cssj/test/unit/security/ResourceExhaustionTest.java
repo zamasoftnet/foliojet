@@ -55,7 +55,7 @@ public class ResourceExhaustionTest extends TestCase {
 				+ " text-decoration-thickness: 0.0000001px\">T1</p></body></html>");
 	}
 
-	/** References that expand to nothing multiply the work just the same (codex review). */
+	/** References that expand to nothing multiply the work just the same. */
 	public void testEmptyVarExpansion() throws Exception {
 		final StringBuilder css = new StringBuilder(":root{--l0:var(--missing,);");
 		for (int level = 1; level <= 9; ++level) {
@@ -69,7 +69,7 @@ public class ResourceExhaustionTest extends TestCase {
 		assertDrawn(HEAD + css + "</style></head><body><p>T1</p></body></html>");
 	}
 
-	/** An unknown env() with a long fallback, expanded through var() (codex review). */
+	/** An unknown env() with a long fallback, expanded through var(). */
 	public void testEnvFallbackExpansion() throws Exception {
 		final StringBuilder css = new StringBuilder(":root{--l0:env(unknown,");
 		for (int i = 0; i < 1000; ++i) {
@@ -87,28 +87,28 @@ public class ResourceExhaustionTest extends TestCase {
 		assertDrawn(HEAD + css + "</style></head><body><p>T1</p></body></html>");
 	}
 
-	/** An unknown env() whose fallback is a function of 100,000 arguments, referenced 4,000 times (codex review). */
+	/** An unknown env() whose fallback is a function of 100,000 arguments, referenced 4,000 times. */
 	public void testNestedEnvFallback() throws Exception {
 		final String css = ":root{--a:env(unknown, foo(" + " 1px".repeat(100_000) + "))} p{box-shadow:"
 				+ " var(--a)".repeat(4_000) + "}";
 		assertDrawn(HEAD + css + "</style></head><body><p>T1</p></body></html>");
 	}
 
-	/** Dotted and dashed decorations of a vanishing thickness (codex review: Java2D's dasher could not get past them). */
+	/** Dotted and dashed decorations of a vanishing thickness (Java2D's dasher could not get past them). */
 	public void testVanishingDashedDecoration() throws Exception {
 		assertDrawn(HEAD + "</style></head><body><p style=\"text-decoration: underline dotted;"
 				+ " text-decoration-thickness: 1e-20px\">T1</p><p style=\"text-decoration: underline dashed;"
 				+ " text-decoration-thickness: 1e-20px\">T2</p></body></html>");
 	}
 
-	/** A counter symbol of 100,000 characters, padded and repeated (codex review: the cap counted repetitions only). */
+	/** A counter symbol of 100,000 characters, padded and repeated (the cap counted repetitions only). */
 	public void testHugeCounterSymbol() throws Exception {
 		final String symbol = "x".repeat(100_000);
 		assertDrawn(HEAD + "@counter-style p{system:symbolic;symbols:\"" + symbol + "\";pad:1000 \"" + symbol
 				+ "\"} li{list-style-type:p}</style></head><body><ol start=\"900\"><li>T1</li></ol></body></html>");
 	}
 
-	/** A wavy underline of an ordinary thickness under a huge letter-spacing (codex review). */
+	/** A wavy underline of an ordinary thickness under a huge letter-spacing. */
 	public void testWavyUnderHugeLetterSpacing() throws Exception {
 		assertDrawn(HEAD + "</style></head><body><p style=\"white-space: nowrap; letter-spacing: 100000000px;"
 				+ " text-decoration: underline wavy\">ab</p><p>T1</p></body></html>");

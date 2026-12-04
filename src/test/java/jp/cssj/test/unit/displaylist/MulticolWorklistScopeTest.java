@@ -28,7 +28,7 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
  * Production-routing regression guard for MULTICOL native worklist descent
- * (legacy recursion removal, increments 1–4, 2026-07-30). Convert each fixture once
+ * (legacy recursion removal, 2026-07-30). Convert each fixture once
  * with production routing and verify:
  *
  * <ol>
@@ -42,12 +42,12 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
  * </ol>
  *
  * <p>
- * <b>History</b>: at increment 1 (routing unchanged), this proved byte-for-byte display-list
+ * <b>History</b>: at first (routing unchanged), this proved byte-for-byte display-list
  * equivalence of legacy recursive and forced worklist drivers (foliojet4 67c2414).
- * Increment 2 switched the gate; increment 4 physically removed the old driver and override
- * mechanism, making driver comparison impossible and unnecessary. Redefine this as a production-routing
+ * Then the gate was switched, and the old driver and override mechanism were physically removed,
+ * making driver comparison impossible and unnecessary. Redefine this as a production-routing
  * regression guard (running the same implementation twice cannot detect deterministic order regressions;
- * tier1 goldens fix the display lists). codex consultation: design consultation §5.
+ * tier1 goldens fix the display lists).
  * </p>
  */
 public class MulticolWorklistScopeTest extends TestCase {

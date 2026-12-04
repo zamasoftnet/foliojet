@@ -4,13 +4,13 @@ import net.zamasoft.foliojet.layout.box.IPageBreakableBox;
 import net.zamasoft.foliojet.layout.util.LayoutUtils;
 
 /**
- * Split decisions for flow containers (M4-A2). Extracts the decisions from
+ * Split decisions for flow containers. Extracts the decisions from
  * FlowContainer.splitPageAxis as pure functions that do not touch boxes.
  *
  * <p>
  * Note: "attempt to split a child" in the main loop mutates the child on success.
  * Complete three-phase separation (a pure selection phase) requires side-effect-free child
- * splitting (M6 fragmentation). Here, only pre-loop and opportunity-scan decisions are made pure;
+ * splitting. Here, only pre-loop and opportunity-scan decisions are made pure;
  * the execution loop skeleton remains in FlowContainer.
  * </p>
  *
@@ -235,7 +235,7 @@ public final class FlowCutter {
 
 	/**
 	 * Calculated flags for one step of the automatic page-break main loop
-	 * (splitPageAxis two-phase separation, increment 1, 2026-08-01).
+	 * (splitPageAxis two-phase separation, 2026-08-01).
 	 *
 	 * @param splitLine    cut line in this flow's local coordinates (pageLimit - the flow's pageAxis)
 	 * @param positionMask mask derived from the flow's physical position (formerly lflags;
@@ -280,7 +280,7 @@ public final class FlowCutter {
 	}
 
 	/**
-	 * Resolution of a Keep observation (two-phase separation, increment 3, 2026-08-01).
+	 * Resolution of a Keep observation (two-phase separation, 2026-08-01).
 	 */
 	public enum KeepResolution {
 		/** End of the page: finalize with the entire container kept in this fragment. */
@@ -316,7 +316,7 @@ public final class FlowCutter {
 
 	/**
 	 * Resolution of a Move observation (unsplittable; move everything)
-	 * (two-phase separation, increment 4, 2026-08-01).
+	 * (two-phase separation, 2026-08-01).
 	 */
 	public sealed interface MoveResolution {
 		/**

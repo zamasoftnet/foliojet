@@ -304,7 +304,7 @@ public final class StyleSnapshot {
 		return this.baseURI;
 	}
 
-	/** R2 loads a fresh SVG image from this XML and base URI. Does not retain DOM/GVT. */
+	/** Expansion loads a fresh SVG image from this XML and base URI. Does not retain DOM/GVT. */
 	public CSSJImageValue.SvgSource svgSource() {
 		return this.svgSource;
 	}

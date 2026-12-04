@@ -14,11 +14,11 @@ import net.zamasoft.pdfg2d.gc.text.GlyphHandler;
 import net.zamasoft.pdfg2d.gc.text.TextControl;
 
 /**
- * An immutable slice of shaped-text events (M3b Phase 1 / C3).
+ * An immutable slice of shaped-text events.
  *
  * <p>
  * record captures the sequence delivered to GlyphHandler by restyling remainder lines,
- * and replay reproduces the identical call sequence. Phase 1 uses the box side
+ * and replay reproduces the identical call sequence. This uses the box side
  * (TextBlockBox's remainder lines) as the oracle, replacing only the carrier with an event sequence.
  * Capture and replay are identical by construction, so behavior is unchanged.
  * </p>
@@ -27,7 +27,7 @@ public final class TextReplaySlice {
 	private final List<TextReplayEvent> events;
 	private final BidiReplayPrefix bidiReplayPrefix;
 
-	/** consume-once: true if already replayed (same convention as P0 ranges). */
+	/** consume-once: true if already replayed (same convention as replay ranges). */
 	private boolean consumed;
 
 	private TextReplaySlice(final List<TextReplayEvent> events, final BidiReplayPrefix bidiReplayPrefix) {
@@ -94,7 +94,7 @@ public final class TextReplaySlice {
 	 * fields,
 	 * so carrying references is equivalent to carrying values.
 	 * Only InlineQuad (inline continuation) retains mutable references;
-	 * OpenChain recipes (Phase 3c) convert these to values.
+	 * OpenChain recipes convert these to values.
 	 */
 	public void replay(final GlyphHandler gh) {
 		if (this.consumed) {

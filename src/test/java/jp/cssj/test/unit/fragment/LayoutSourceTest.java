@@ -7,9 +7,9 @@ import junit.framework.TestCase;
 import net.zamasoft.foliojet.layout.fragment.LayoutSource;
 
 /**
- * Tests for LayoutSource (layout-source protocol log) (M6b v3).
+ * Tests for LayoutSource (layout-source protocol log).
  * Recipe contents are irrelevant to the logging mechanism, so use a minimal recipe with default values
- * (Start began retaining a recipe frozen at recording time in E-6 increment 3b-4).
+ * (Start retains a recipe frozen at recording time).
  */
 public class LayoutSourceTest extends TestCase {
 	private static LayoutSource.Event start() {
@@ -37,8 +37,7 @@ public class LayoutSourceTest extends TestCase {
 	}
 
 	/**
-	 * Protocol tests for caption recipes C1/C2
-	 * (the handling table by range in consult-codex-2026-08-01-caption-recipe.txt Q1).
+	 * Protocol tests for caption recipes (which ranges containing a caption are context-complete).
 	 */
 	public void testCaptionContextCompleteRange() {
 		final LayoutSource log = new LayoutSource();
@@ -58,7 +57,7 @@ public class LayoutSourceTest extends TestCase {
 		// TABLE→CAPTION / BLOCK→TABLE→CAPTION: eligible
 		assertTrue(log.isContextCompleteRange(table, tableEnd));
 		assertTrue(log.isContextCompleteRange(block, blockEnd));
-		// CAPTION-only range: ineligible (direct cause of G-1)
+		// CAPTION-only range: ineligible (the shape of the former standalone replay root crash)
 		assertFalse(log.isContextCompleteRange(caption, captionEnd));
 		// tableStart+1..tableEnd-1 (starts with CAPTION, no TABLE Start): ineligible
 		assertFalse(log.isContextCompleteRange(table + 1, tableEnd - 1));
@@ -141,7 +140,7 @@ public class LayoutSourceTest extends TestCase {
 		// A nested page break calls compact inside the replay visitor
 		// (the replayed content overflows the new page). Even if the backing list
 		// is rebuilt with clear+addAll, the range being replayed must complete
-		// (external review: scanning by numeric index silently skips entries).
+		// (scanning by numeric index silently skips entries).
 		final LayoutSource log = new LayoutSource();
 		final long[] ids = new long[7];
 		for (int i = 0; i < 7; ++i) {
@@ -160,7 +159,7 @@ public class LayoutSourceTest extends TestCase {
 	}
 
 	public void testReplaySurvivesNestedCompactionBeyondRange() {
-		// E-6 increment 3a: even if the watermark of nested compact during replay points beyond
+		// Even if the watermark of nested compact during replay points beyond
 		// the entire replay range, the slice's own lease clamps it at fromId,
 		// so the streaming scan completes (replaces the isolation guarantee
 		// previously provided by copying the entire range).

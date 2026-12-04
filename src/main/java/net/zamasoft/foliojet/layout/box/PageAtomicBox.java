@@ -16,11 +16,11 @@ package net.zamasoft.foliojet.layout.box;
 public interface PageAtomicBox {
 
 	/**
-	 * Returns whether the atomic contract is currently active (added 2026-08-10 for G6 row splitting).
+	 * Returns whether the atomic contract is currently active (added 2026-08-10 for grid row splitting).
 	 *
 	 * <p>
 	 * The default is true (always atomic). GridBox returns true only if track placement
-	 * (GridBuilder.bind) actually ran. A nested grid that falls back to G0 (single-column normal flow)
+	 * (GridBuilder.bind) actually ran. A nested grid that falls back to single-column normal flow
 	 * with TwoPass inactive has no track placement to protect; treating it as atomic merely
 	 * sinks all its content onto the next page (measured on an actual gigazine.net page:
 	 * the nested .content grid inside #main did this, leaving the head fragment empty even

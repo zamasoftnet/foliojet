@@ -42,7 +42,7 @@ public class FlexItemFloatContainmentTest extends TestCase {
 				+ "</div></div><div>T27</div></div><p>T40</p>", "T40")[1], 0.01);
 	}
 
-	/** Within the item's max-height, with box-sizing (codex 2026-10-27; Chrome 20 and 40). */
+	/** Within the item's max-height, with box-sizing (2026-10-27; Chrome 20 and 40). */
 	public void testMaxHeight() throws Exception {
 		assertEquals(20, pos("<div style=\"display: flex\"><div style=\"max-height: 20pt; overflow: hidden\">" + ITEM.substring(5)
 				+ "</div><p>T40</p>", "T40")[1], 0.01);
@@ -50,7 +50,7 @@ public class FlexItemFloatContainmentTest extends TestCase {
 				+ "5pt; border: 1pt solid\">" + ITEM.substring(5) + "</div><p>T40</p>", "T40")[1], 0.01);
 	}
 
-	/** A column flex measures the item with its float (codex 2026-10-27; Chrome 87.5). */
+	/** A column flex measures the item with its float (2026-10-27; Chrome 87.5). */
 	public void testColumn() throws Exception {
 		assertEquals(87.5, pos("<div style=\"display: flex; flex-direction: column-reverse\">" + ITEM + "</div><p>T40</p>",
 				"T40")[1], 0.01);

@@ -8,7 +8,7 @@ import net.zamasoft.foliojet.layout.box.params.Offset;
  * A template that freezes the contents of {@link InlinePos}
  * (positioning parameters used by {@link BoxKind#INLINE} )
  * and materializes an independent, fresh {@code InlinePos} on each call
- * (introduced 2026-07-22, M6d-A3b Stage1).
+ * (introduced 2026-07-22).
  *
  * <p>
  * Retains {@code offset} (from ancestor {@code AbstractStaticPos} , a confirmed immutable value class)
@@ -16,7 +16,7 @@ import net.zamasoft.foliojet.layout.box.params.Offset;
  * {@code verticalAlign} ({@code VerticalAlignPolicy}) is a stateless policy object representing behavior
  * (the {@code CSSVerticalAlignPolicy} implementation is used as shared singletons such as `BASELINE_POLICY`).
  * Treats it as a shareable immutable service, like {@code FontManager} , and retains the reference without
- * copying (replaced with an immutable record in Stage2, 2026-07-22).
+ * copying (replaced with an immutable record later on 2026-07-22).
  * </p>
  */
 public record InlinePosTemplate(Offset offset, VerticalAlignPolicy verticalAlign, double lineHeight) {

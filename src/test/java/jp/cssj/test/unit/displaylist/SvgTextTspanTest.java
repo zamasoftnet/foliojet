@@ -23,7 +23,7 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
  * Pin down {@code tspan} inside inline SVG {@code text}
- * (2026-10-04, item ③ of TECH-20261003-004; found in a figure in the Jigen Ango book).
+ * (2026-10-04; found in a figure in a book layout).
  *
  * <ul>
  * <li>The first and last tspan's fonts (italic, bold, size) were swapped: the painter

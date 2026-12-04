@@ -17,7 +17,7 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
  * Characterization tests for continuation (carrying content across page breaks)
- * (P4: quantitative basis for reducing OpenTailShape).
+ * (a quantitative basis for reducing OpenTailShape).
  * Counters fix the contracts that chained breaks go through Child frames
  * and Legacy-path activations do not increase.
  */
@@ -35,7 +35,7 @@ public class ContinuationCharacterizationTest extends TestCase {
 	public void testOpenParagraphHandoffGoesThroughSlice() throws Exception {
 		ContinuationStats.reset();
 		// Breaks in the middle of a paragraph: measure and fix the contract that open-paragraph handoff
-		// uses slice transport (M3b Phase 1).
+		// uses slice transport.
 		this.transcode(new File("files/unittest/0460-segment-restyle/mid-paragraph.html"), "cont-open-text");
 		assertTrue("open 段落の handoff が観測されていません", ContinuationStats.OPEN_TEXT_HANDOFFS.get() > 0);
 	}
@@ -43,7 +43,7 @@ public class ContinuationCharacterizationTest extends TestCase {
 	public void testLegacyDepthIsLoadBearing() throws Exception {
 		ContinuationStats.reset();
 		// OpenTailShape's depth contract is active (measured max=6: nested moved-open).
-		// This records that Phase 3 removal is substantial work requiring open-box chains
+		// This records that removing it is substantial work requiring open-box chains
 		// to become value recipes. Once removed, delete this test too.
 		this.transcode(new File("files/unittest/0460-segment-restyle/mid-paragraph.html"), "p1");
 		this.transcode(new File("files/unittest/0460-segment-restyle/float-split-in-chain.html"), "p2");
@@ -63,7 +63,7 @@ public class ContinuationCharacterizationTest extends TestCase {
 		// Page breaks through tables also chain via Child frames; only the tail becomes
 		// OpenTailShape (the existing contract for open text and moved-open).
 		// All unchained restyles (UNCHAINED_RESTYLES) are zero. Fix this current behavior
-		// as a preservation contract (P4 targets reducing OPEN_TAILS).
+		// as a preservation contract (the aim is to reduce OPEN_TAILS).
 		this.transcode(new File("files/unittest/0218-pagebreak-table-span/fixed-rowspan.html"), "cont-table");
 		assertTrue("表跨ぎ破断が Child フレームを通っていません", ContinuationStats.CHILD_FRAMES.get() > 0);
 		assertEquals("収集不能の Legacy 全 restyle が発火", 0, ContinuationStats.UNCHAINED_RESTYLES.get());

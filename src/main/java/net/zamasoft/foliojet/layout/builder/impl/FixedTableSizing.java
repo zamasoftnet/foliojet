@@ -6,7 +6,7 @@ import net.zamasoft.foliojet.layout.box.impl.TableColumnGroupBox;
 import net.zamasoft.foliojet.layout.sizing.FixedColumnWidths;
 
 /**
- * Column width resolution for {@code table-layout:fixed} (A-3, 2026-07-30).
+ * Column width resolution for {@code table-layout:fixed} (2026-07-30).
  * Shared pure function for the equivalent blocks in the Incremental/Retained builders.
  *
  * <p>

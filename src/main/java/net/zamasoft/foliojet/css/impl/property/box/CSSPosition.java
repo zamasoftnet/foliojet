@@ -21,7 +21,7 @@ public class CSSPosition extends AbstractPrimitivePropertyInfo {
 
 	public static byte get(CSSStyle style) {
 		final Value value = style.get(INFO);
-		// R1a retains the running value and treats it as static during layout.
+		// A running value is retained and treated as static during layout.
 		return value instanceof PositionValue position ? position.getPosition() : PositionValue.STATIC;
 	}
 

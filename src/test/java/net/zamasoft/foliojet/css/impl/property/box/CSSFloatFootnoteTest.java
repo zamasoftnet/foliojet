@@ -17,9 +17,7 @@ import net.zamasoft.foliojet.css.value.CSSFloatValue;
 import net.zamasoft.foliojet.css.value.Value;
 
 /**
- * Parsing tests for {@code float: footnote} (footnote F0,
- * consult-codex-2026-07-31-footnote.txt §5). Only the syntax layer until layout wiring (F3):
- * the StyleBoxEmitter branch ensures fallback to normal flow.
+ * Parsing tests for {@code float: footnote} (the syntax layer only).
  */
 public class CSSFloatFootnoteTest extends TestCase {
 

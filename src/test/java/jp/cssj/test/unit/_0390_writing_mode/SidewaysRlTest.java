@@ -48,7 +48,7 @@ import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
 import net.zamasoft.zstream.resolver.SourceMetadata;
 import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
-/** Stage 1 acceptance checks: draw sideways-rl as horizontal runs rotated +90 degrees. */
+/** Acceptance checks: draw sideways-rl as horizontal runs rotated +90 degrees. */
 public class SidewaysRlTest extends AbstractTestCase {
 	private static final URI COPPER_URI = URI.create("copper:direct:");
 	private static final File FIXTURE = new File("files/unittest/0390-writing-mode/sideways-rl.html");

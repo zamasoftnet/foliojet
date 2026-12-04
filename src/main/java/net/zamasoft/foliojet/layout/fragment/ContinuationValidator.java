@@ -7,12 +7,12 @@ import java.util.Set;
 
 /**
  * Directly validates the authoritative continuation inputs (PAGE/COLUMN inputs to
- * {@link Continuation}). Added 2026-07-24, E-3 increment 1; design consultation §3.
+ * {@link Continuation}). Added 2026-07-24.
  *
  * <p>
  * Ports the invariants previously enforced by the program subsystem
  * ({@code ResumeProgramCompiler}/{@code ColumnResumeProgramCompiler} and
- * {@code ContinuationVerifier}/{@code ColumnContinuationVerifier}, removed in E-3 increment 6):
+ * {@code ContinuationVerifier}/{@code ColumnContinuationVerifier}, since removed):
  * snapshot/continuation depth equations, bounded frame walks (rejecting cycles, nulls, and
  * snapshot overflow), valid prefix serial order and ranges, finite crossExtent, and correspondence
  * with snapshot levels. This is the sole validation layer after program removal.
@@ -38,8 +38,8 @@ public final class ContinuationValidator {
 	 * Summary of the validated open path shape (a byproduct of the validation walk).
 	 * Used in execution as the authoritative terminal open shape of COLUMN continuation
 	 * ({@code ColumnContinuation.pathShape()}). It also once directly derived the tail policy
-	 * ({@code WorklistTailGate}), but the gate was retired in the legacy recursion removal,
-	 * increment 4d, on 2026-07-30.
+	 * ({@code WorklistTailGate}), but the gate was retired in the legacy recursion removal
+	 * on 2026-07-30.
 	 *
 	 * @param firstOpenPathIndex first uncollected open path index (immediately after the frames
 	 *                           traversable as a first-class chain; equals {@code snapshot.depth()}
@@ -161,7 +161,7 @@ public final class ContinuationValidator {
 	/**
 	 * Directly checks the signature (class/writing-mode/column-count) of the actual fragment
 	 * immediately after instantiate against the corresponding level of the break snapshot.
-	 * E-3 increment 2: directly implements the sole independent value of the
+	 * This directly implements the sole independent value of the
 	 * {@code ResumeOp.Instantiate} check in the shadow ({@code ResumeProgramTrace}).
 	 * Call before builder state mutation (startFlowBlock/restyle).
 	 *

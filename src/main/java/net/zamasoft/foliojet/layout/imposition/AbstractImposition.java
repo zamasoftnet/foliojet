@@ -42,7 +42,7 @@ public abstract class AbstractImposition implements Imposition {
 
 	/**
 	 * Width of the band along the printable area's perimeter treated as bleed
-	 * (2026-08-29, user report B-3; default 0 means the printable area is the finished size).
+	 * (2026-08-29, a user report; default 0 means the printable area is the finished size).
 	 */
 	protected double trimInset = 0;
 

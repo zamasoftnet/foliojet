@@ -1,12 +1,12 @@
 package net.zamasoft.foliojet.css.value;
 
 /**
- * A {@code container-type} value (css-contain-3, 2026-08-15 stage 2;
+ * A {@code container-type} value (css-contain-3, 2026-08-15;
  * development record §5).
  *
  * <p>
  * Accepts {@code size} as syntax, but containing dimensions through the block axis
- * conflicts with page breaking, so stages 1–3 do not treat it as a query container
+ * conflicts with page breaking, so it is not treated as a query container
  * (design §4: do not include `container-type: size` initially).
  * Retains the value itself and warns at the stage that actually consults
  * the query containers ({@code CSSElement.QueryContainer}).

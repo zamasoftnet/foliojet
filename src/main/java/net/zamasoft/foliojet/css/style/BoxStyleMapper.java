@@ -170,8 +170,7 @@ import net.zamasoft.foliojet.ua.AbsoluteFontSize;
 
 /**
  * Maps computed CSS values to Params / Pos / RectFrame / Background / RectBorder
- * (extracted in increment 3 of the StyleBuilder decomposition, 2026-07-30.
- * Method bodies moved verbatim from StyleBuilder; behavior is unchanged).
+ * (split out of StyleBuilder on 2026-07-30).
  *
  * <p>
  * Holds no state (only ua/styleContext references). Receives the call-time context
@@ -185,7 +184,7 @@ final class BoxStyleMapper {
 	 * <p>
 	 * Without a bound, one cell with {@code colspan="2147483647"} makes
 	 * {@code IncrementalTableBuilder} add about 2.1 billion entries, exhausting memory
-	 * before completion (found in an independent review, 2026-07-25).
+	 * before completion (2026-07-25).
 	 * Negative, zero, and nonnumeric values were already normalized, but <b>huge positive
 	 * values alone passed through</b>. Align the bound with the HTML Standard under the
 	 * criterion of whether an equivalent exists in worldwide standards.
@@ -200,7 +199,7 @@ final class BoxStyleMapper {
 	 * Without a bound, {@code rowspan="2147483647"} makes
 	 * {@code borderRow + rowspan - 1} in {@code CollapsedBorderRules.streamSpacing}
 	 * <b>overflow int to a negative value</b>, causing {@code IndexOutOfBoundsException}
-	 * in {@code List.get(negative value)} (found in an independent review, 2026-07-25).
+	 * in {@code List.get(negative value)} (2026-07-25).
 	 * </p>
 	 */
 	private static final int MAX_ROWSPAN = 65534;
@@ -237,8 +236,8 @@ final class BoxStyleMapper {
 		} else if (position != PositionValue.STATIC) {
 			pos.offset = this.createRelativeOffset(style);
 		}
-		// Named pages N1b: carry the used value of page (nearest non-auto ancestor)
-		// to block-level positioning (input for boundary detection=N2).
+		// Named pages: carry the used value of page (nearest non-auto ancestor)
+		// to block-level positioning (input for page-name boundary detection).
 		if (pos instanceof net.zamasoft.foliojet.layout.box.params.AbstractBlockLevelPos blockLevel) {
 			blockLevel.pageName = net.zamasoft.foliojet.css.impl.property.page.PageProperty.getUsed(style);
 		}
@@ -343,7 +342,7 @@ final class BoxStyleMapper {
 		pos.pageBreakBefore = this.toPageBreak(PageBreakBefore.get(style), rightSide);
 		pos.pageBreakAfter = this.toPageBreak(PageBreakAfter.get(style), rightSide);
 		pos.columnSpan = ColumnSpan.get(style);
-		// Grid G4a/G5a: four explicit-placement longhands + two self-alignment values (read
+		// Grid: four explicit-placement longhands + two self-alignment values (read
 		// only when becoming a direct Grid item; share a singleton when all are auto).
 		pos.gridItem = net.zamasoft.foliojet.layout.box.params.GridItemSpec.of(
 				net.zamasoft.foliojet.css.impl.property.grid.GridPlacement.get(style,
@@ -358,9 +357,9 @@ final class BoxStyleMapper {
 						net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty.JUSTIFY_SELF)),
 				toBoxAlignment(net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty.get(style,
 						net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty.ALIGN_SELF)));
-		// Flex F1a: three flex values + whether min is declared, to restore automatic minimum
-		// size (read only when becoming a direct Flex item; share a singleton for all defaults.
-		// alignSelf is parsed in F3c, order in F5a).
+		// Flex: three flex values + whether min is declared, to restore automatic minimum
+		// size, plus align-self and order (read only when becoming a direct Flex item; share
+		// a singleton for all defaults).
 		pos.flexItem = net.zamasoft.foliojet.layout.box.params.FlexItemSpec.of(
 				net.zamasoft.foliojet.css.impl.property.flex.FlexFactor.get(style,
 						net.zamasoft.foliojet.css.impl.property.flex.FlexFactor.GROW),
@@ -376,7 +375,7 @@ final class BoxStyleMapper {
 
 	/**
 	 * Returns whether the author declares min-width (vertical=false) or min-height
-	 * (vertical=true) (Flex F1a: input to automatic minimum size §4.5 checks).
+	 * (vertical=true) (flex: input to automatic minimum size §4.5 checks).
 	 * As in {@code MinWidth.get}/{@code MinHeight.get}, physical properties take precedence,
 	 * and logical properties are mapped according to the writing direction. A declared {@code auto} is the automatic
 	 * minimum itself (2026-10-09): only its value tells it apart, since it lays out as 0 in normal flow.
@@ -425,7 +424,7 @@ final class BoxStyleMapper {
 	}
 
 	/**
-	 * Sets up Grid container parameters (Grid G0).
+	 * Sets up Grid container parameters.
 	 */
 	void setupGridParams(net.zamasoft.foliojet.layout.box.params.GridParams params, CSSStyle style,
 			CSSStyle parentStyle, boolean inBody, PageSequence pageSequence) {
@@ -456,7 +455,7 @@ final class BoxStyleMapper {
 		params.columnGap = net.zamasoft.foliojet.css.impl.property.column.ColumnGap.getForGrid(style);
 		params.columnGapRatio = net.zamasoft.foliojet.css.impl.property.column.ColumnGap.getRatio(style);
 		params.columnGapNormal = net.zamasoft.foliojet.css.impl.property.column.ColumnGap.isNormal(style);
-		// G5a: four container alignment values (resolve used values at bind time for replay determinism)
+		// Four container alignment values (resolve used values at bind time for replay determinism)
 		params.justifyItems = toBoxAlignment(net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty
 				.get(style, net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty.JUSTIFY_ITEMS));
 		params.alignItems = toBoxAlignment(net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty
@@ -470,7 +469,7 @@ final class BoxStyleMapper {
 	void setupFlexParams(net.zamasoft.foliojet.layout.box.params.FlexParams params, CSSStyle style,
 			CSSStyle parentStyle, boolean inBody, PageSequence pageSequence) {
 		this.setupBlockParams(params, style, parentStyle, inBody, pageSequence);
-		// Flex F1a: direction/wrap (alignment in F3a, gap in F2c)
+		// Direction/wrap
 		params.flexDirection = switch (net.zamasoft.foliojet.css.impl.property.flex.FlexDirectionProperty.get(style)) {
 		case ROW -> net.zamasoft.foliojet.layout.box.params.FlexDirection.ROW;
 		case ROW_REVERSE -> net.zamasoft.foliojet.layout.box.params.FlexDirection.ROW_REVERSE;
@@ -482,11 +481,11 @@ final class BoxStyleMapper {
 		case WRAP -> net.zamasoft.foliojet.layout.box.params.FlexWrap.WRAP;
 		case WRAP_REVERSE -> net.zamasoft.foliojet.layout.box.params.FlexWrap.WRAP_REVERSE;
 		};
-		// F2c: share row-gap/column-gap with Grid (including the gap shorthand)
+		// Share row-gap/column-gap with Grid (including the gap shorthand)
 		params.rowGap = net.zamasoft.foliojet.css.impl.property.grid.RowGap.get(style);
 		params.columnGap = net.zamasoft.foliojet.css.impl.property.column.ColumnGap.getForGrid(style);
 		params.columnGapRatio = net.zamasoft.foliojet.css.impl.property.column.ColumnGap.getRatio(style);
-		// F3a: alignment (properties shared with Grid; Flex defaults: align-items=stretch,
+		// Alignment (properties shared with Grid; Flex defaults: align-items=stretch,
 		// content properties=normal)
 		params.justifyContent = toFlexJustify(
 				net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty.get(style,
@@ -502,10 +501,10 @@ final class BoxStyleMapper {
 	}
 
 	/**
-	 * Flex mapping for justify-content (F5b). On a reversed main axis,
+	 * Flex mapping for justify-content. On a reversed main axis,
 	 * flex-start/flex-end/normal/stretch (all equivalent to flex-start) map to physical END.
-	 * Plain start/end follow the writing direction and are not reversed (F5b recommendation:
-	 * "start and flex-start cannot be treated as equivalent").
+	 * Plain start/end follow the writing direction and are not reversed (start and flex-start
+	 * cannot be treated as equivalent).
 	 */
 	private static net.zamasoft.foliojet.layout.box.params.FlexContentAlignment toFlexJustify(
 			final net.zamasoft.foliojet.css.value.BoxAlignmentValue value, final boolean reversed) {
@@ -527,7 +526,7 @@ final class BoxStyleMapper {
 
 	/**
 	 * Flex mapping for content-distribution values (for align-content; flex-* cross-axis
-	 * reversal is handled by wrap-reverse in F5c).
+	 * reversal is handled by wrap-reverse in FlexBuilder).
 	 */
 	private static net.zamasoft.foliojet.layout.box.params.FlexContentAlignment toFlexContentAlignment(
 			final net.zamasoft.foliojet.css.value.BoxAlignmentValue value) {
@@ -561,9 +560,9 @@ final class BoxStyleMapper {
 	/** CSS values to layout values (matching names). */
 	private static net.zamasoft.foliojet.layout.box.params.BoxAlignment toBoxAlignment(
 			final net.zamasoft.foliojet.css.value.BoxAlignmentValue value) {
-		// Grid fallback for values added in Flex F3a: flex-start/end map to start/end;
-		// space-* falls back to NORMAL because Grid does not support it (risk handling from
-		// the F3a recommendation: CSS properties are display-independent and also reach Grid).
+		// Grid fallback for the flex values: flex-start/end map to start/end;
+		// space-* falls back to NORMAL because Grid does not support it (CSS properties
+		// are display-independent and also reach Grid).
 		return switch (value) {
 		case FLEX_START -> net.zamasoft.foliojet.layout.box.params.BoxAlignment.START;
 		case FLEX_END -> net.zamasoft.foliojet.layout.box.params.BoxAlignment.END;
@@ -732,9 +731,9 @@ final class BoxStyleMapper {
 		params.letterSpacing = LetterSpacing.get(style);
 		params.wordSpacing = WordSpacing.get(style);
 		params.textTransform = TextTransform.get(style);
-		// Japanese text spacing A1: effective flags (geometry wired in A2)
+		// Japanese text spacing (text-autospace): effective flags
 		params.textAutospace = net.zamasoft.foliojet.css.impl.property.text.TextAutospace.getFlags(style);
-		// Japanese text spacing T1b: space-all disables punctuation trimming; trim-start removes line-start spacing
+		// Japanese text spacing (text-spacing-trim): space-all disables punctuation trimming; trim-start removes line-start spacing
 		params.textSpacingTrimOff = net.zamasoft.foliojet.css.impl.property.text.TextSpacingTrim.isSpaceAll(style);
 		params.textSpacingTrimStart = net.zamasoft.foliojet.css.impl.property.text.TextSpacingTrim
 				.trimsLineStart(style);
@@ -743,7 +742,7 @@ final class BoxStyleMapper {
 				.spacesFirstLine(style);
 		// Tate-chu-yoko type (only all is compressed to 1em width; 2026-08-11)
 		params.textCombine = net.zamasoft.foliojet.css.impl.property.text.TextCombineMode.get(style);
-		// Japanese text spacing H1: hanging punctuation at line ends
+		// Japanese text spacing: hanging punctuation at line ends
 		params.hangingPunctuationEnd = net.zamasoft.foliojet.css.impl.property.text.HangingPunctuation
 				.isAllowEnd(style);
 		params.hangingPunctuationFirst = net.zamasoft.foliojet.css.impl.property.text.HangingPunctuation
@@ -1402,7 +1401,7 @@ final class BoxStyleMapper {
 		}
 		{
 			// The document's page group, for @page :nth(An+B of name) (2026-10-28). Outside the check above: an html::before
-			// laid out before the body already put the builder in the body (codex)
+			// laid out before the body already put the builder in the body
 			final CSSElement ce = style.getCSSElement();
 			if (pageSequence != null && (XHTML.HTML_ELEM.equalsElement(ce) || XHTML.BODY_ELEM.equalsElement(ce))) {
 				pageSequence.setDocumentPageGroup(XHTML.BODY_ELEM.equalsElement(ce),

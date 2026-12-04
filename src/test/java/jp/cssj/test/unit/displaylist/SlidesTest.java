@@ -161,7 +161,7 @@ public class SlidesTest extends TestCase {
 
 	/**
 	 * A slide whose paragraph runs past the page asks for a break at its end. The refusal must leave the next slide's
-	 * break-before and a pending break-after in place (2026-10-24, TECH-20261024-005: every later slide went onto the
+	 * break-before and a pending break-after in place (2026-10-24: every later slide went onto the
 	 * long one, past its end).
 	 */
 	public void testBreaksAfterAnOverflowingSlide() throws Exception {
@@ -179,7 +179,7 @@ public class SlidesTest extends TestCase {
 
 	/**
 	 * The lines of a paragraph that runs past a slide are those of the same paragraph on a page tall enough, greedy or
-	 * {@code text-wrap-style: pretty} (2026-10-24, TECH-20261024-005). Each line past the least page asked for a refused
+	 * {@code text-wrap-style: pretty} (2026-10-24). Each line past the least page asked for a refused
 	 * break that closed the text block: a greedy paragraph lost words from the line before (a line of one word), and
 	 * the replay of a pretty paragraph met the closed block (NullPointerException).
 	 */
@@ -207,7 +207,7 @@ public class SlidesTest extends TestCase {
 
 	/**
 	 * A single-item flex streams in the page's flow, so forced breaks inside it still part the slides, also after one
-	 * that runs past the page (codex review 2026-10-24: asking whether automatic breaks can come made it a plain box).
+	 * that runs past the page (2026-10-24: asking whether automatic breaks can come made it a plain box).
 	 */
 	public void testForcedBreaksInsideSingleItemFlex() throws Exception {
 		final List<String> slides = convert("flex-sections", single("<div style=\"display:flex\"><div style=\"flex:1\">"
@@ -220,10 +220,10 @@ public class SlidesTest extends TestCase {
 
 	/**
 	 * Floats cleared past a float taller than the slide are placed one after another: no later fragment comes to defer
-	 * them to (codex review 2026-10-24: they overlapped).
+	 * them to (2026-10-24: they overlapped).
 	 */
 	public void testClearingFloatsAfterATallFloat() throws Exception {
-		// The tall float paints its whole height (a background), so it waits for a split (codex review)
+		// The tall float paints its whole height (a background), so it waits for a split
 		final List<String> slides = convert("clearing-floats", single(".f { float: left; width: 80pt }",
 				"<div class=\"f\" style=\"height:400pt;background:#ccc\">TALL</div><div style=\"clear:both\"></div>"
 						+ "<div class=\"f\" style=\"clear:both\">F1</div><div class=\"f\" style=\"clear:both\">F2</div>"
@@ -234,7 +234,7 @@ public class SlidesTest extends TestCase {
 		assertTrue("F2はF1の下: " + f1 + " " + f2, f2 > f1 + 15);
 		assertTrue("ENDはfloatの横", text(slides.get(0), "END")[0] >= 80);
 
-		// Within one paragraph that runs past the slide (codex review: no refused break between its lines drops the wait)
+		// Within one paragraph that runs past the slide (no refused break between its lines drops the wait)
 		final List<String> inline = convert("clearing-floats-inline", single(
 				".f { float: left; width: 80pt } .s { float: left; clear: both; width: 60pt }",
 				"<div class=\"f\" style=\"height:400pt;background:#ccc\">TALL</div><p>" + words(300)
@@ -244,7 +244,7 @@ public class SlidesTest extends TestCase {
 		final double g2 = text(inline.get(0), "G2")[1];
 		assertTrue("G2はG1の下: " + g1 + " " + g2, g2 > g1 + 15);
 
-		// Right after the tall float, with no block between (codex review; since 19147)
+		// Right after the tall float, with no block between (since 19147)
 		final List<String> adjacent = convert("clearing-floats-adjacent", single(".f { float: left; width: 80pt }",
 				"<div class=\"f\" style=\"height:400pt;background:#ccc\">TALL</div>"
 						+ "<div class=\"f\" style=\"clear:both\">H1</div><div class=\"f\" style=\"clear:both\">H2</div>"));
@@ -256,7 +256,7 @@ public class SlidesTest extends TestCase {
 
 	/**
 	 * A column break refused inside a multicol on a slide leaves the next slide's break-before in place, as a refused
-	 * page break does (codex review 2026-10-24: the next slide went onto the multicol's).
+	 * page break does (2026-10-24: the next slide went onto the multicol's).
 	 */
 	public void testRefusedColumnBreakKeepsTheNextSlide() throws Exception {
 		final String block = "<div style=\"break-inside:avoid\"><p>" + words(150) + "</p></div>";
@@ -299,7 +299,7 @@ public class SlidesTest extends TestCase {
 		assertEquals("行は下のfloatを避けて縮まない", 0.0, n5, 0.01);
 	}
 
-	/** A fixed table cuts itself before asking for a break; on slides it stays whole (codex review). */
+	/** A fixed table cuts itself before asking for a break; on slides it stays whole. */
 	public void testFixedTableStaysWhole() throws Exception {
 		final StringBuilder rows = new StringBuilder();
 		for (int i = 1; i <= 30; ++i) {
@@ -312,7 +312,7 @@ public class SlidesTest extends TestCase {
 		text(slides.get(1), "NEXT");
 	}
 
-	/** Notes more than the least page holds stay with their calls (codex review). */
+	/** Notes more than the least page holds stay with their calls. */
 	public void testAllFootnotesStayOnTheirSlide() throws Exception {
 		final StringBuilder lines = new StringBuilder();
 		for (int i = 1; i <= 30; ++i) {
@@ -325,7 +325,7 @@ public class SlidesTest extends TestCase {
 		assertFalse("次のスライドに脚注を送らない", slides.get(1).contains("Text[\"F"));
 	}
 
-	/** Lines beside a top float taller than the least page keep avoiding it (codex review). */
+	/** Lines beside a top float taller than the least page keep avoiding it. */
 	public void testTallTopFloatKeepsLinesBeside() throws Exception {
 		final StringBuilder lines = new StringBuilder("<div class=\"tf\">TF</div>");
 		for (int i = 1; i <= 20; ++i) {
@@ -337,7 +337,7 @@ public class SlidesTest extends TestCase {
 		assertTrue("最後の行もfloatの横", text(slides.get(0), "W20")[0] >= 60);
 	}
 
-	/** Notes inside balanced columns stay on their slide, after the content (codex review). */
+	/** Notes inside balanced columns stay on their slide, after the content. */
 	public void testColumnFootnotesStayOnTheirSlide() throws Exception {
 		final StringBuilder lines = new StringBuilder();
 		for (int i = 1; i <= 20; ++i) {
@@ -352,7 +352,7 @@ public class SlidesTest extends TestCase {
 		assertTrue("頁は脚注まで伸びる", text(slides.get(1), "N20")[1] < pageSize(slides.get(1))[1]);
 	}
 
-	/** Parallel notes stay beside their calls past the least page size, and the page grows by them (codex review). */
+	/** Parallel notes stay beside their calls past the least page size, and the page grows by them. */
 	public void testMarginNotesBesideTheirCalls() throws Exception {
 		final StringBuilder lines = new StringBuilder();
 		for (int i = 1; i <= 30; ++i) {
@@ -369,7 +369,7 @@ public class SlidesTest extends TestCase {
 		assertEquals("並列注は呼び出しの行の横", l30, m30, 10);
 	}
 
-	/** The first slide, opened before any content, reserves a footnote min-height like the others (codex review). */
+	/** The first slide, opened before any content, reserves a footnote min-height like the others. */
 	public void testFootnoteMinHeightOnEverySlide() throws Exception {
 		final List<String> slides = convert("footnote-min-height", single("@footnote { min-height: 300pt }",
 				"<section><p>A<span class=\"fn\">FA</span></p></section><section><p>B<span class=\"fn\">FB</span></p></section>"));
@@ -379,7 +379,7 @@ public class SlidesTest extends TestCase {
 		assertEquals("1枚目も2枚目と同じ", pageSize(slides.get(1))[1], first, 0.01);
 	}
 
-	/** A fixed @footnote height is a least height on slides: no note-only slides (codex review). */
+	/** A fixed @footnote height is a least height on slides: no note-only slides. */
 	public void testFixedFootnoteHeightGrows() throws Exception {
 		final StringBuilder lines = new StringBuilder();
 		for (int i = 1; i <= 20; ++i) {

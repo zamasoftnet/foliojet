@@ -9,12 +9,12 @@ public enum BoxType {
 	/**
 	 * A visual rescue split fragment
 	 * ({@code net.zamasoft.foliojet.layout.rescue.VisualRescueBox};
-	 * added 2026-07-25, increment 3. <b>Not yet wired into the production path</b>).
+	 * added 2026-07-25).
 	 *
 	 * <p>
 	 * Uses a distinct type rather than impersonating an existing one (especially {@code REPLACED}).
 	 * Impersonation would leave ClassCastExceptions, such as casting {@code getParams()} to
-	 * {@code ReplacedParams}, undetected until runtime (recommendation §2).
+	 * {@code ReplacedParams}, undetected until runtime.
 	 * This type is short-lived pagination state derived from an already laid-out box
 	 * and does not enter the recipe (LayoutSource).
 	 * </p>

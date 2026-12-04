@@ -93,7 +93,7 @@ public class OutputPdfProfileTest extends AbstractTestCase {
 	}
 
 	/**
-	 * Tests tagged output across page breaks (E-6 increment 3b-4, 2026-07-24).
+	 * Tests tagged output across page breaks (2026-07-24).
 	 * Boxes created by source replay of page-break remainders have a {@code StructureToken}
 	 * (not a CSSElement) as {@code Params.element}. Verifies that structure roles and link annotations
 	 * (both readers of element) continue to be emitted for lists split across multiple pages.
@@ -191,8 +191,8 @@ public class OutputPdfProfileTest extends AbstractTestCase {
 	}
 
 	/**
-	 * Dedicated regression test for tagged-PDF defect ① (a separate Drawer due to z-index made
-	 * child structure elements siblings of their parent). Fixed in B-3; test added in task #22
+	 * Dedicated regression test for a tagged-PDF defect (a separate Drawer due to z-index made
+	 * child structure elements siblings of their parent). Test added after the fix
 	 * (2026-07-31). Uses StructElem /P references to verify that the inner Div with z-index:1
 	 * remains a child of the outer Div (Document has only one direct Div child).
 	 */
@@ -215,7 +215,7 @@ public class OutputPdfProfileTest extends AbstractTestCase {
 				.filter(e -> e.getValue().equals("Div") && documentElem.equals(parents.get(e.getKey()))).count();
 		final long nestedDivs = roles.entrySet().stream().filter(e -> e.getValue().equals("Div")
 				&& "Div".equals(roles.get(parents.get(e.getKey())))).count();
-		// If defect ① recurs, the z-index Div becomes a sibling directly under Document (=2/0).
+		// If the defect recurs, the z-index Div becomes a sibling directly under Document (=2/0).
 		assertEquals("only the outer Div may sit under Document", 1, divsUnderDocument);
 		assertEquals("the z-index Div must stay nested in the outer Div", 1, nestedDivs);
 	}

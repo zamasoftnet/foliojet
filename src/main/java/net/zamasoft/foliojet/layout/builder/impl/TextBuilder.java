@@ -167,10 +167,10 @@ public class TextBuilder {
 	private BreakOpportunity opportunity = BreakOpportunity.NONE;
 
 	/**
-	 * Selected breakpoint sequence for Knuth-Plass line breaking ({@code text-wrap-style: pretty}) (2026-07-23, M3c
-	 * increment 3). Non-null only during optimized replay by {@link TotalFitSession}. Bound to this instance; not
-	 * carried over if a page break between lines replaces it with a new TextBuilder (the remainder uses the legacy
-	 * greedy algorithm). Always null on the default legacy path, leaving behavior unchanged.
+	 * Selected breakpoint sequence for Knuth-Plass line breaking ({@code text-wrap-style: pretty}) (2026-07-23).
+	 * Non-null only during optimized replay by {@link TotalFitSession}. Bound to this instance; not carried over if a
+	 * page break between lines replaces it with a new TextBuilder (the remainder uses the legacy greedy algorithm).
+	 * Always null on the default legacy path, leaving behavior unchanged.
 	 */
 	TotalFitProjection.Plan totalFitPlan = null;
 
@@ -246,12 +246,12 @@ public class TextBuilder {
 			this.breakWord = AbstractTextParams.WORD_WRAP_NORMAL;
 		}
 		this.letterSpacing = LayoutUtils.computeLength(params.letterSpacing, this.builder.getFlowBox().getLineSize());
-		// Japanese spacing compression A2/A3/T1b: follow effective flags and trim policy across inline
+		// Japanese spacing (text-autospace, text-spacing-trim): follow effective flags and trim policy across inline
 		// boundaries. Keep pair state; pairs across a boundary use the current element's values.
-		// Vertical writing uses the same mechanism (gap is xadvance on the logical inline axis; A3).
+		// Vertical writing uses the same mechanism (gap is xadvance on the logical inline axis).
 		this.autospace.setFlags(params.textAutospace);
 		this.autospace.setTrimOff(params.textSpacingTrimOff);
-		// Japanese spacing compression H1: hang line-end punctuation (hanging-punctuation: allow-end).
+		// Hang line-end punctuation (hanging-punctuation: allow-end).
 		this.hangingEnd = params.hangingPunctuationEnd;
 
 	}
@@ -596,10 +596,10 @@ public class TextBuilder {
 	}
 
 	/**
-	 * Recomputes pair adjustment at an intra-run split boundary (autospace gap minus punctuation compression) (T1a: to
+	 * Recomputes pair adjustment at an intra-run split boundary (autospace gap minus punctuation compression) (to
 	 * undo an applied adjustment when splitting moves the boundary across lines). The adjustment is pure and can be
 	 * recomputed without recording. Approximate autospace flags with current values; inaccurate only when an inline
-	 * switch combines with a split inside an old run (recorded in consultations).
+	 * switch combines with a split inside an old run.
 	 */
 	private double boundaryAdjustment(final TextImpl head, final TextImpl tail) {
 		final char[] headChars = head.getChars();
@@ -765,7 +765,7 @@ public class TextBuilder {
 		assert !LayoutUtils.isNone(this.pageAxis);
 		this.minLineAxis = lineStart - this.builder.lineAxis;
 
-		// Flush-start punctuation (Japanese spacing compression S1/JLREQ cl-01). In horizontal and vertical writing,
+		// Flush-start punctuation (JLREQ cl-01). In horizontal and vertical writing,
 		// move the leading half-em space of a fullwidth-equivalent opening bracket outside the line. Per CSS Text 4,
 		// apply flush-start only for trim-start; normal/space-all retain the leading half-em space,
 		// the other JLREQ option.
@@ -1028,7 +1028,7 @@ public class TextBuilder {
 			assert !LayoutUtils.isNone(ascent + descent);
 			this.lineHasText = true;
 		} else if (e instanceof net.zamasoft.foliojet.layout.text.LeaderQuad leader) {
-			// leader() L1: contribute to line height using pattern dimensions.
+			// leader(): contribute to line height using pattern dimensions.
 			textBox.addLeader(leader);
 			ascent = leader.runs[0].getAscent();
 			descent = leader.runs[0].getDescent();
@@ -1135,9 +1135,9 @@ public class TextBuilder {
 	 * @param last
 	 */
 	private boolean newLine(boolean last) {
-		// Japanese spacing compression A2: an actual line break severs the pair (no gap across lines).
+		// text-autospace: an actual line break severs the pair (no gap across lines).
 		this.autospace.reset();
-		// Japanese spacing compression T2/H1: line-end compression/hanging extent for this line (set before align).
+		// Line-end compression/hanging extent for this line (set before align).
 		if (this.pendingEndHang != 0) {
 			this.lineBox.setEndHangAdvance(this.pendingEndHang);
 			this.pendingEndHang = 0;
@@ -1354,7 +1354,7 @@ public class TextBuilder {
 							// The run object keeps the tail: its lead adjustment belongs to the head on this line
 							this.runLeadAdjustments.remove(text);
 							// Undo kerning at the split and calculate the position
-							// (T1a: font-layer kern is GPOS only; punctuation compression/autospace
+							// (font-layer kern is GPOS only; punctuation compression/autospace
 							// adjustments are undone below).
 							this.lineAxis += this.fontMetrics.getKerning(prevText.glyphIds[prevText.glyphCount - 1],
 									text.glyphIds[0]);
@@ -1444,7 +1444,7 @@ public class TextBuilder {
 	 * pushed the padding out. The spaces after the last such edge go as before, by {@code lastSpaceAdvance}. Only
 	 * collapsible spaces, inline starts and ends, absolute placeholders and soft hyphens may follow them: anything else,
 	 * even without width (text, a preserved space or tab, a leader, an inline-block, a replaced element), ends them, as
-	 * Chrome keeps the space before it (codex, 2026-10-11).
+	 * Chrome keeps the space before it (2026-10-11).
 	 *
 	 * @param count the number of elements of the line in the buffer
 	 */
@@ -1553,7 +1553,7 @@ public class TextBuilder {
 	FontStyle fontStyle;
 	FontMetrics fontMetrics;
 
-	/** Japanese spacing compression A2: text-autospace pair tracking. */
+	/** text-autospace pair tracking. */
 	private final net.zamasoft.foliojet.layout.text.spacing.AutospaceTracker autospace = new net.zamasoft.foliojet.layout.text.spacing.AutospaceTracker();
 
 	/**
@@ -1564,12 +1564,11 @@ public class TextBuilder {
 	 */
 	private final java.util.Map<TextImpl, Double> runLeadAdjustments = new java.util.IdentityHashMap<>();
 
-	/** Japanese spacing compression H1: flag enabling hanging-punctuation: allow-end. */
+	/** Flag enabling hanging-punctuation: allow-end. */
 	private boolean hangingEnd;
 
 	/**
-	 * Japanese spacing compression T2/H1: line-end compression/hanging extent for the line completed by the next
-	 * newLine.
+	 * Line-end compression/hanging extent for the line completed by the next newLine.
 	 */
 	private double pendingEndHang;
 
@@ -1795,7 +1794,7 @@ public class TextBuilder {
 			final Control control = (Control) quad;
 			this.addElement(control);
 		} else if (quad instanceof net.zamasoft.foliojet.layout.text.LeaderQuad leaderQuad) {
-			// leader() L1: store in the line with the allocated width.
+			// leader(): store in the line with the allocated width.
 			this.addElement(leaderQuad);
 		} else {
 			throw new IllegalStateException();
@@ -1994,7 +1993,7 @@ public class TextBuilder {
 		// }
 		// this.flush();
 		// }
-		// Japanese spacing compression A2/T1a: adjust the boundary with the preceding cluster: autospace gap
+		// Japanese spacing: adjust the boundary with the preceding cluster: autospace gap
 		// (positive) and punctuation compression (negative, same run only, as in the original font-layer kern).
 		final double fontSize = this.fontStyle == null ? 0 : this.fontStyle.getSize();
 		double autospaceGap = this.autospace.gapBefore(ch, coff, fontSize);
@@ -2041,7 +2040,7 @@ public class TextBuilder {
 		final double adjustment = step.adjustment();
 		if (adjustment != 0) {
 			// Embed in the current glyph's xadvance (= space before that glyph, same convention as CIDKeyedFont/
-			// ruby distribute) and add to line accounting (A2/T1a).
+			// ruby distribute) and add to line accounting.
 			this.text.addXAdvance(this.text.getGlyphCount() - 1, adjustment);
 			this.unitAdvance += adjustment;
 			this.lineAxis += adjustment;
@@ -2081,7 +2080,7 @@ public class TextBuilder {
 
 	public void control(TextControl quad) {
 		assert this.text == null;
-		// Japanese spacing compression A2: controls (spaces, line breaks, replaced elements, etc.) sever pairs
+		// text-autospace: controls (spaces, line breaks, replaced elements, etc.) sever pairs
 		// (no autospace for pairs with explicit whitespace). Zero-width inline starts/ends, however,
 		// are merely boundaries and preserve pairs (Japanese/Latin boundaries across spans also receive
 		// autospace, as specified).
@@ -2109,15 +2108,15 @@ public class TextBuilder {
 				// Tab stops are integer multiples of tab width from line start (fixed at 24 pt until 2026-08-29).
 				Tab tab = (Tab) control;
 				tab.advance = tabAdvance(this.currentTextParams(), this.lineAxis);
-				// The spaces before it are not at the end of the line (codex, 2026-10-11)
+				// The spaces before it are not at the end of the line (2026-10-11)
 				this.lastSpaceAdvance = 0;
 				break;
 
 			case '\u0020':
 				// Space.
 				if (!this.collapseSpaces) {
-					// A preserved space: the collapsible ones before it are not at the end of the line (codex,
-					// 2026-10-11; a padded inline start no longer resets this)
+					// A preserved space: the collapsible ones before it are not at the end of the line
+					// (2026-10-11; a padded inline start no longer resets this)
 					this.lastSpaceAdvance = 0;
 					break;
 				}
@@ -2136,7 +2135,7 @@ public class TextBuilder {
 				throw new IllegalStateException();
 			}
 		} else if (quad instanceof net.zamasoft.foliojet.layout.text.LeaderQuad) {
-			// leader() L1: participate in line-break decisions at minimum width (one pattern period).
+			// leader(): participate in line-break decisions at minimum width (one pattern period).
 			// Allocate widths at the start of drawLine.
 			this.lineHead = false;
 		} else {
@@ -2200,7 +2199,7 @@ public class TextBuilder {
 					// An outside marker takes no room: the spaces after it still lead the line (2026-10-30)
 					this.lineHead = false;
 				}
-				// The spaces before it are not at the end of the line (codex, 2026-10-11)
+				// The spaces before it are not at the end of the line (2026-10-11)
 				this.lastSpaceAdvance = 0;
 				break;
 
@@ -2223,7 +2222,7 @@ public class TextBuilder {
 	 */
 	public boolean flush() {
 		if (this.totalFitPlan != null) {
-			// M3c: during optimized replay, break lines only at flushes selected by K-P.
+			// During optimized replay (text-wrap-style: pretty), break lines only at flushes selected by K-P.
 			return this.plannedFlush();
 		}
 		this.unitAdvance = 0;
@@ -2308,7 +2307,7 @@ public class TextBuilder {
 	}
 
 	/**
-	 * Flushes according to the K-P selected plan (M3c; only when {@link #totalFitPlan} is non-null). K-P has already
+	 * Flushes according to the K-P selected plan (only when {@link #totalFitPlan} is non-null). K-P has already
 	 * checked overflow and soft-hyphen fit, so skip those checks and finalize the whole buffer as one line at a
 	 * selected flush (consume-once prevents another break on reentry through {@code while(flush())}). The existing
 	 * {@link #newLine} family handles physical generation: turning the buffer, already processed for kinsoku

@@ -13,7 +13,7 @@ import java.util.logging.Logger;
  * 2026-07-24; wired into production for text payload spilling through {@link TextSpill}).
  *
  * <p>
- * The minimal component from the codex design consultation (design consultation §2.2–§2.4):
+ * The minimal component:
  * appending byte records (append→recordId), a fixed-length disk index mapping recordId→file offset
  * (kept on disk because an on-heap index would return to O(E)), range cursors (one record at a time),
  * and temporary-file deletion on close. Has no codec or layout semantics; handles only {@code byte[]}.

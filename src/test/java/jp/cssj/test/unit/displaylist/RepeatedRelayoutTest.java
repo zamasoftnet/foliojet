@@ -124,7 +124,7 @@ public class RepeatedRelayoutTest extends TestCase {
 
 	/**
 	 * A table in a row before them breaks the page during the restyle, on a first page tall enough for the rows to wait.
-	 * They go on after the break with the rest of the items (codex, 2026-11-01): put back into the box of the page already
+	 * They go on after the break with the rest of the items (2026-11-01): put back into the box of the page already
 	 * finished, every one of them was lost, with the tests above and 170,000 documents of the sweep green.
 	 */
 	public void testRowsThatWaitFollowABreakDuringTheRestyle() throws Exception {
@@ -179,7 +179,7 @@ public class RepeatedRelayoutTest extends TestCase {
 		assertOrder(pages, 40);
 	}
 
-	/** The lines past a line clamp are gone from the box, and with them what told it to end in an ellipsis (codex, 2026-11-01). */
+	/** The lines past a line clamp are gone from the box, and with them what told it to end in an ellipsis (2026-11-01). */
 	public void testRowItemKeepsTheEllipsisOfALineClamp() throws Exception {
 		final String clamped = "<p class=\"c\">" + "clamped words past the end of the second line ".repeat(6) + "</p>";
 		final List<String> pages = convertPages("row-item-clamp",
@@ -189,7 +189,7 @@ public class RepeatedRelayoutTest extends TestCase {
 		assertTrue("省略記号が無い", String.join("", pages).contains("…"));
 	}
 
-	/** A block without text has no lines that tell of a replay, and a replay measures one sized by its content (codex, 2026-11-01). */
+	/** A block without text has no lines that tell of a replay, and a replay measures one sized by its content (2026-11-01). */
 	public void testRowItemMeasuresABlockSizedByItsContentAgain() throws Exception {
 		final String body = paragraphs(30, "") + "<div class=\"i\"></div>" + "<p>T30Z</p>";
 		final List<String> fit = convertPages("row-item-fit",
@@ -293,7 +293,7 @@ public class RepeatedRelayoutTest extends TestCase {
 		assertOrder(pages, 40);
 	}
 
-	/** A hyphen made for the end of a line is not in the text that string() repeats: "ab-" and "cd" are "abcd" (codex, 2026-11-01). */
+	/** A hyphen made for the end of a line is not in the text that string() repeats: "ab-" and "cd" are "abcd" (2026-11-01). */
 	public void testStringLeavesTheLineEndHyphenOut() throws Exception {
 		final List<String> pages = convertPages("hyphen-string", document(
 				"@page { size: 200pt 100pt; margin: 0 } body { font: 10pt/12pt monospace; hyphens: manual }"

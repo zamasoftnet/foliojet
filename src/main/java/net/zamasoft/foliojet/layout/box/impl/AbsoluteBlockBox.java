@@ -95,7 +95,7 @@ public class AbsoluteBlockBox extends AbstractBlockBox implements IAbsoluteBox {
 
 	/**
 	 * Returns whether this box is not anchored to any context builder and has no pending bind
-	 * (DeferredBind) (absolute absorption = codex increment 9, 2026-07-30).
+	 * (DeferredBind) (absolute absorption, 2026-07-30).
 	 * An absolute box recorded in TwoPass always has this state: its context is TwoPass,
 	 * so it never goes through prepareBind/addBound/inline registration.
 	 * The parent may absorb the box into a range only with this proof
@@ -474,7 +474,7 @@ public class AbsoluteBlockBox extends AbstractBlockBox implements IAbsoluteBox {
 	 * <p>
 	 * <b>Fixing the cause would still be better</b>: the mechanism that omits containers from traversal
 	 * is unidentified. Measurements ruled out three hypotheses (continuation fragments, registration
-	 * after traversal, and C1c absorption). Fixing it would stop static-position fallbacks.
+	 * after traversal, and absorption of closed subtrees). Fixing it would stop static-position fallbacks.
 	 * However, <b>retain this fallback after fixing it</b>; it is the last safeguard against stopping
 	 * conversion if another path causes the same situation.
 	 * </p>

@@ -2,8 +2,7 @@ package net.zamasoft.foliojet.layout.constraint;
 
 /**
  * Interval on an axis (line or page direction; added 2026-07-23 when making exclusion spaces ConstraintSpace
- * inputs, based on the design in `design consultation
- * -exclusion-zone-codex.txt`).
+ * inputs).
  *
  * <p>
  * Retains values on the formatting context's logical line/page axes, not physical x/y (same coordinate system as
@@ -15,8 +14,7 @@ package net.zamasoft.foliojet.layout.constraint;
  * <p>
  * Deliberately does not validate {@code start <= end}: existing exclusion calculations (such as multicol avoidance
  * in `BlockBuilder.startFlowBlock`) permit negative line sizes when floats overlap heavily and pass them
- * downstream. This value type must faithfully reproduce that behavior (behavior changes are outside this P0 stage's
- * scope).
+ * downstream. This value type must faithfully reproduce that behavior rather than change it.
  * </p>
  */
 public record AxisSpan(double start, double end) {

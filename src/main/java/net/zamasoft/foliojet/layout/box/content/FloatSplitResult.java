@@ -1,12 +1,11 @@
 package net.zamasoft.foliojet.layout.box.content;
 
 /**
- * The typed pagination result for {@link Floatings} (added 2026-07-24, exclusion area P2,
- * P2-3; the type from design consultation §2.2). Replaces the old sentinels
+ * The typed pagination result for {@link Floatings} (added 2026-07-24). Replaces the old sentinels
  * (null=KeepAll / this=MoveAll / new=Partition).
  *
  * <p>
- * <b>Terminology map (E-4)</b>: The {@code All} suffix means the entire ledger
+ * <b>Terminology map</b>: The {@code All} suffix means the entire ledger
  * ({@link Floatings}), intentionally distinct from {@code SplitResult.Keep}/{@code Move}
  * for one box and {@link FloatSplitPlan.FloatItemPlan} for one float.
  * {@code Partition} divides the ledger into a retained side and a moved side ({@code remainder});

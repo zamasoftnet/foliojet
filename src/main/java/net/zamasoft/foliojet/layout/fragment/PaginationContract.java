@@ -78,7 +78,7 @@ public final class PaginationContract {
 	}
 
 	/**
-	 * Variant that examines the box itself (Grid G0, 2026-07-31).
+	 * Variant that examines the box itself (added for grid, 2026-07-31).
 	 * Boxes marked with {@link net.zamasoft.foliojet.layout.box.PageAtomicBox}
 	 * (always unsplittable, such as Grid) form atomic boundaries regardless of writing direction.
 	 *
@@ -88,7 +88,7 @@ public final class PaginationContract {
 	public static boolean isChainAtomicBoundary(final WritingMode outer,
 			final net.zamasoft.foliojet.layout.box.AbstractContainerBox box) {
 		if (box instanceof net.zamasoft.foliojet.layout.box.PageAtomicBox atomic && atomic.isPageAtomicNow()) {
-			// **This remains true even for flex row splitting (2026-08-07, Bug C)**:
+			// **This remains true even for flex row splitting (2026-08-07)**:
 			// isChainAtomicBoundary and splitsInPageAxis intentionally differ in strength
 			// (see the comment at the top of this file). Also treating a row-splittable FlexBox
 			// as non-atomic here would allow the open-chain continuation's
@@ -107,7 +107,7 @@ public final class PaginationContract {
 	}
 
 	/**
-	 * A limited escape from PageAtomicBox (2026-08-07, Bug C, flex row splitting;
+	 * A limited escape from PageAtomicBox (2026-08-07, flex row splitting;
 	 * generalized to {@link net.zamasoft.foliojet.layout.box.RowSplitBox} for grid row splitting on
 	 * 2026-08-10).
 	 *
@@ -142,7 +142,7 @@ public final class PaginationContract {
 	}
 
 	/**
-	 * Variant that examines the box itself (Grid G0). {@code PageAtomicBox} also skips geometric cutting
+	 * Variant that examines the box itself (added for grid). {@code PageAtomicBox} also skips geometric cutting
 	 * in place (move entirely → visual rescue).
 	 */
 	public static boolean splitsInPageAxis(final WritingMode outer,

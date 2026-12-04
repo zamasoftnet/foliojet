@@ -19,11 +19,11 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
  * Verify that a {@code float: bottom} box is not placed on a page before its anchor
- * (2026-10-04, TECH-20261003-004 item ⑱). If body text already reached the placement band
+ * (2026-10-04). If body text already reached the placement band
  * (the image's height above the page bottom) when the anchor arrived, remaining page space
  * shrank in one dimension, pushing text below the band, including the anchor paragraph, to the next page.
  * Only the image stayed at that page's bottom, preceding its anchor (an illustration appeared before
- * its section heading's page in chapter 1 of the Jigen Ango book). Now defer it to the next page's bottom.
+ * its section heading's page in chapter 1 of a book). Now defer it to the next page's bottom.
  */
 public class PageFloatBottomAnchorTest extends TestCase {
 	public void testBottomFloatIsNotBeforeItsAnchor() throws Exception {

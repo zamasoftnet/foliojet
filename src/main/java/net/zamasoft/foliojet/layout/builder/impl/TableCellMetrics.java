@@ -8,7 +8,7 @@ import net.zamasoft.foliojet.layout.sizing.IntrinsicSizes;
 import net.zamasoft.foliojet.layout.util.LayoutUtils;
 
 /**
- * Shared calculation of cell axis sizes (A-3, 2026-07-30). Consolidates equivalent blocks
+ * Shared calculation of cell axis sizes (2026-07-30). Consolidates equivalent blocks
  * from the Incremental/Retained builders. Preserves the old order of operations.
  */
 final class TableCellMetrics {

@@ -1,13 +1,12 @@
 package net.zamasoft.foliojet.layout.box.content;
 
 /**
- * The typed result of {@code Container.splitFloatings} (added 2026-07-24, exclusion area P2,
- * P2-4; the type from design consultation §2.2). Replaces the old API's return sentinels
- * (nextBox unchanged / this / new container). The authoritative branch table is the
- * "public three-argument version" table in the development log.
+ * The typed result of {@code Container.splitFloatings} (added 2026-07-24). Replaces the old API's
+ * return sentinels (nextBox unchanged / this / new container). The authoritative branch table is
+ * the "public three-argument version" table in the development log.
  *
  * <p>
- * <b>Terminology map (E-4)</b>: The {@code Owner} suffix refers to the called owner container itself:
+ * <b>Terminology map</b>: The {@code Owner} suffix refers to the called owner container itself:
  * {@code KeepOwner} means no floats move (nothing happens to the owner),
  * and {@code MoveOwner} means the entire owner moves to the next fragment.
  * These are intentionally distinct from KeepAll/MoveAll in {@link FloatSplitResult}

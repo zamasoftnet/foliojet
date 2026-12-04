@@ -4,8 +4,7 @@ import net.zamasoft.foliojet.layout.box.params.FloatSide;
 
 /**
  * Exclusion band from one placed floating box (added 2026-07-23 when making exclusion spaces ConstraintSpace
- * inputs, based on the design in `design consultation
- * -exclusion-zone-codex.txt`).
+ * inputs).
  *
  * <p>
  * Deliberately retains no {@code IFloatBox} (live box), so constraint inputs cannot keep referring to old boxes

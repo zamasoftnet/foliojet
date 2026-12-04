@@ -22,7 +22,7 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
  * Regression tests for collectable-prefix trimming in {@code RootBuilder.pageBreak()}
- * (M6b Phase B, 2026-07-20).
+ * (2026-07-20).
  *
  * <p>
  * <b>Proven activation conditions</b>: {@code FlowContainer.restyle}'s
@@ -51,14 +51,14 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
  * (the {@code BreakPlan} construction in {@code RootBuilder.pageBreak()}).
  * Keep {@code BreakPlan.depth} at {@code flowStack.size()}; reducing it would make
  * {@code OpenShape} nesting disagree with the real box tree's open structure, risking premature
- * closure of still-open boxes (confirmed in independent review; see {@code design consultation*.md}).
+ * closure of still-open boxes (confirmed in independent review).
  * {@code BreakPlan.openTailDepth() = depth - index - 1} remains computable without traversing
  * {@code depth}, so prefix trimming alone naturally reduces the remaining {@code OpenChain}
  * depth to the violating level and its descendants.
  * </p>
  *
  * <p>
- * <b>Depth-guard retirement (2026-07-30, legacy recursion removal, increment 4c)</b>:
+ * <b>Depth-guard retirement (2026-07-30, legacy recursion removal)</b>:
  * deep nesting <i>inside the multi-column box itself</i> previously stopped with a typed
  * exception at the safety threshold (64). With the worklist executor as the sole driver
  * and nonrecursive OpenChain descent, the guard, exception, and alarm were retired.
@@ -83,18 +83,18 @@ public class OpenChainCollectablePrefixTest extends TestCase {
 
 	/**
 	 * With columns partway through the ancestor chain, even 100 outer wrapper levels do not
-	 * cause PAGE-side {@code OpenChain}: B3a (allowing PAGE split-through for columns) compiles
+	 * cause PAGE-side {@code OpenChain}: allowing PAGE split-through for columns compiles
 	 * the multi-column level itself as first-class. Regardless of outer depth,
 	 * {@code MAX_PAGE_OPEN_TAIL_DEPTH} is always 1 (only open text).
 	 *
 	 * <p>
-	 * <b>Added 2026-07-21 (B3a)</b>: previously (B0.5–B2), MULTICOL stopped prefix scanning,
+	 * <b>Added 2026-07-21</b>: previously, MULTICOL stopped prefix scanning,
 	 * and only the columns and descendants entered OpenChain (box-restyle)
-	 * (measured depth about 12). B3a made MULTICOL collectable on automatic page breaks via
+	 * (measured depth about 12). MULTICOL then became collectable on automatic page breaks via
 	 * `ContinuationCapability.supportsPageSplitThrough()`, making the multi-column level
 	 * a first-class `ResumeProgram` level and eliminating PAGE-side OpenChain
-	 * (`PAGE_RESTYLE_CHAIN_FIRINGS==0`). Remaining `RESTYLE_CHAIN_FIRINGS` (40 in this fixture)
-	 * all come from the COLUMN path (internal column breaks, the B4 target).
+	 * (`PAGE_RESTYLE_CHAIN_FIRINGS==0`). The `RESTYLE_CHAIN_FIRINGS` left then (40 in this fixture)
+	 * all came from the COLUMN path (internal column breaks, removed next; see below).
 	 * </p>
 	 */
 	public void testDeepOuterWrapperAroundMulticolStaysShallow() throws Exception {
@@ -105,11 +105,11 @@ public class OpenChainCollectablePrefixTest extends TestCase {
 		assertEquals("B3a後はMULTICOLがプレフィックススキャンを止めないはずです", 0,
 				ContinuationStats.capabilityScanStops(ContinuationCapability.MULTICOL));
 		assertEquals("PAGE側のOpenChainは完全に消えるはずです", 0, ContinuationStats.PAGE_RESTYLE_CHAIN_FIRINGS.get());
-		// E-3 increment 7: replace old pageCompiledLevels(MULTICOL)>0 (compiled-program counter)
+		// Replaces the old pageCompiledLevels(MULTICOL)>0 (compiled-program counter)
 		// with an actual-behavior counter proving first-class chain-frame execution
 		// (consumption of the ancestor chain including the multi-column level).
 		assertTrue("継続チェーンが実際にfirst-class実行されたはずです", ContinuationStats.CHILD_FRAMES.get() > 0);
-		// 2026-07-21 (B4-Step4): the COLUMN path now also compiles PLAIN_FLOW descendants
+		// 2026-07-21: the COLUMN path now also compiles PLAIN_FLOW descendants
 		// as first-class levels on automatic column breaks, so RESTYLE_CHAIN_FIRINGS
 		// (old OpenChain recursion) should be zero on both PAGE and COLUMN paths
 		// (this fixture has only ten PLAIN_FLOW wrappers inside the columns,
@@ -118,7 +118,7 @@ public class OpenChainCollectablePrefixTest extends TestCase {
 				ContinuationStats.COLUMN_RESTYLE_CHAIN_FIRINGS.get());
 		assertEquals("RESTYLE_CHAIN_FIRINGSはPAGE・COLUMN双方でゼロになるはずです", 0,
 				ContinuationStats.RESTYLE_CHAIN_FIRINGS.get());
-		// E-3 increment 7: replace old columnCompiledLevels(PLAIN_FLOW)>0 with an actual-behavior
+		// Replaces the old columnCompiledLevels(PLAIN_FLOW)>0 with an actual-behavior
 		// counter proving the COLUMN continuation path ran (passed the depth guard at column break).
 		// Together with COLUMN_RESTYLE_CHAIN_FIRINGS==0, this means a column break occurred
 		// without legacy recursion, i.e. first-class execution.
@@ -127,7 +127,7 @@ public class OpenChainCollectablePrefixTest extends TestCase {
 	}
 
 	/**
-	 * M6b Phase B4 remaining work: characterization test verifying that the
+	 * Characterization test verifying that the
 	 * {@code ReplayLeaseSession} stack, {@code resumeScopes}, {@code ResumeTrace},
 	 * and leases do not interfere when PAGE breaks nest inside COLUMN resume
 	 * (conversely, COLUMN resume nests inside PAGE resume) (introduced 2026-07-21).
@@ -162,7 +162,7 @@ public class OpenChainCollectablePrefixTest extends TestCase {
 		}
 		// Verify that both multiple pages and multiple columns actually occur
 		// (otherwise nested resumption has not been tested at all).
-		// E-3 increment 7: replace old pageCompiledLevels/columnCompiledLevels
+		// Replaces the old pageCompiledLevels/columnCompiledLevels
 		// (compiled-program counters) with actual-behavior counters proving PAGE/COLUMN continuation
 		// execution itself (maximum open depth when passing the depth guard).
 		assertTrue("複数ページにまたがる改ページが実際に発生したはずです",
@@ -199,9 +199,9 @@ public class OpenChainCollectablePrefixTest extends TestCase {
 	}
 
 	/**
-	 * M6b Phase B4/B5 remaining work: verify that, in nested multi-column layout,
+	 * Verify that, in nested multi-column layout,
 	 * {@code BreakableBuilder.findColumnBreak()} still selects the innermost owner with
-	 * {@code canColumnBreak()} after B4 introduced typed COLUMN continuations
+	 * {@code canColumnBreak()} now that COLUMN continuations are typed
 	 * (introduced 2026-07-21).
 	 *
 	 * <p>
@@ -231,7 +231,7 @@ public class OpenChainCollectablePrefixTest extends TestCase {
 				session.close();
 			}
 		}
-		// E-3 increment 7: replace old columnCompiledLevels (compiled-program counter).
+		// Replaces the old columnCompiledLevels (compiled-program counter).
 		assertTrue("段組内部の改段が実際に発生したはずです(でなければownerを検証できていない)",
 				ContinuationStats.MAX_COLUMN_OPEN_TAIL_DEPTH.get() > 0);
 		assertEquals("最内側(段数3)のmulticolがownerとして選ばれ続けるはずです(外側の段数2ではない)", 3,
@@ -266,10 +266,10 @@ public class OpenChainCollectablePrefixTest extends TestCase {
 	}
 
 	/**
-	 * M6b Phase B3b-1 (2026-07-21): verify safe completion without exceptions for forced page breaks
+	 * 2026-07-21: verify safe completion without exceptions for forced page breaks
 	 * ({@code page-break-before: always}) inside a multi-column ancestor (two columns, AUTO height,
 	 * spanning multiple pages), since {@code ContinuationCapability.supportsPageSplitThrough}
-	 * became mode-independent (the restriction was removed because B3b-2 made KEEP/MOVE normal paths).
+	 * became mode-independent (the restriction was removed once KEEP/MOVE became normal paths).
 	 * The multi-column level must actually be collected and compiled as first-class,
 	 * rather than becoming {@code CapabilityBarrier(MULTICOL)}.
 	 *
@@ -308,7 +308,7 @@ public class OpenChainCollectablePrefixTest extends TestCase {
 		}
 		assertEquals("MULTICOLは強制改ページでもbarrierにならないはずです(B3b-1)", 0,
 				ContinuationStats.capabilityScanStops(ContinuationCapability.MULTICOL));
-		// E-3 increment 7: replace old pageCompiledLevels(MULTICOL)>0 with actual-behavior
+		// Replaces the old pageCompiledLevels(MULTICOL)>0 with actual-behavior
 		// counters proving first-class chain execution, including multi-column levels,
 		// even through forced page breaks (read together with the zero-barrier check above).
 		assertTrue("継続チェーンが強制改ページ経由でも実際にfirst-class実行されたはずです",
@@ -350,7 +350,7 @@ public class OpenChainCollectablePrefixTest extends TestCase {
 	 * (on 2026-07-21, this test verified the newly added COLUMN-path guard).
 	 *
 	 * <p>
-	 * 2026-07-30 (legacy recursion removal, increment 4c): the worklist executor became the sole
+	 * 2026-07-30 (legacy recursion removal): the worklist executor became the sole
 	 * driver and OpenChain descent became nonrecursive, retiring the depth guard.
 	 * Verify that the same document <b>completes without exceptions</b> and actually exhibits
 	 * COLUMN open-tail depth beyond the old threshold (proof that coverage is not vacuous).
@@ -373,12 +373,12 @@ public class OpenChainCollectablePrefixTest extends TestCase {
 	 * Only an emergency `ContinuationInvariantViolationException` guard protected it then.
 	 *
 	 * <p>
-	 * M6b Phase B5e (2026-07-21) added {@code TableRetentionReason.ORTHOGONAL_WRITING_MODE}
+	 * A fix of 2026-07-21 added {@code TableRetentionReason.ORTHOGONAL_WRITING_MODE}
 	 * to `TableBuildPlanner.plan()`, unconditionally routing tables whose writing axis differs
 	 * from the currently open flow to RETAINED (`RetainedTableBuilder`).
 	 * Blocking the invalid entry itself means this document should complete without
 	 * `ContinuationInvariantViolationException` or any other exception.
-	 * This test verifies post-B5e behavior: completion without ever reaching legacy OpenChain.
+	 * This test verifies the behavior since that fix: completion without ever reaching legacy OpenChain.
 	 * </p>
 	 */
 	public void testOrthogonalWritingModeTableRoutesToRetainedAndCompletes() throws Exception {
@@ -428,10 +428,10 @@ public class OpenChainCollectablePrefixTest extends TestCase {
 	}
 
 	/**
-	 * The 2026-07-22 pagination contract (see development record -contract-consultation.md)
+	 * The 2026-07-22 pagination contract
 	 * intentionally made {@code vertical-lr} inside {@code vertical-rl} ancestors atomic:
 	 * this ancestor chain does not split, but either fits intact or moves intact to the next page.
-	 * B5 (2026-07-21) temporarily made it collectable because actual internal splitting checked
+	 * A change of 2026-07-21 temporarily made it collectable because actual internal splitting checked
 	 * only isVertical() equality; the policy change withdrew that decision.
 	 * At the same time, {@code BreakableBuilder.startFlowBlock()}'s {@code breakDepth} barrier
 	 * expanded from {@code isVertical()} equality to exact {@code WritingMode} equality.
@@ -479,7 +479,7 @@ public class OpenChainCollectablePrefixTest extends TestCase {
 		// This RL/LR ancestor chain is truly atomic in that it is never
 		// continued while still open.
 		// The old pageCompiledLevels(SAME_AXIS_DIRECTION_CHANGE)==0 check was removed
-		// with compiled-program counters in E-3 increment 7.
+		// with the compiled-program counters.
 		assertEquals("SAME_AXIS_DIRECTION_CHANGEの祖先はスキャン自体の対象にならないはずです", 0,
 				ContinuationStats.capabilityScanStops(ContinuationCapability.SAME_AXIS_DIRECTION_CHANGE));
 		assertEquals("legacy OpenChainの深い再帰も発生しないはずです", 0,

@@ -35,9 +35,9 @@
     "ja": "このセッションがローカル資源({@code file:}など)を取得してよいかを決めます。\n\n<p>\n<b>入出力プロパティではありません。</b> クライアントからは変更できず、\nサーバー(デーモン)が認証済みの利用者ごとに決めます。既定は許可なので、\n組み込み利用とコマンドラインの動作は変わりません——それらを動かす主体は\n元々そのプロセスのファイルを読めるためです。\n</p>\n\n<p>\n遠隔の利用者に許すと、変換対象として任意のローカルファイルを指定でき、\nサーバーの設定・鍵・{@code /proc}が読み出せます。公開するサーバーでは\n許可しないでください。クライアント自身が資源を送る経路(CTIPの\nリソース送信・要求時送信)は、この指定に関わらず使えます。\n</p>"
   },
   "net.zamasoft.foliojet.driver.OperatorLimits": {
-    "hash": "a78fc05273f1f75e",
-    "en": "Operator-defined limits that users <b>cannot relax</b> (2026-10-03, shared-service resource limits increment 2;\n{@code copperpdf4/docs/design/shared-service-limits-design.md} §3-2).\n\n<p>\nProfile ({@code jp.cssj.driver.default}) values are merely defaults when clients supply none,\nand clients or document processing instructions can remove them. The limits here take\n<b>the smaller value</b> regardless of where a setting originates: it can be tightened but never relaxed.\n</p>\n\n<p>\nStored in the {@code .properties} file named by {@value #FILE_KEY} (a system property). Only\nthe numeric limits in the table below are allowed; unknown names or unreadable values cause\n{@link IOException} (the server does not start). Since each property represents unlimited differently,\nthe table also defines comparison rules:\n</p>\n<ul>\n<li>Input, resources, pixel count, output size, page count: negative=unlimited; zero means a limit of zero</li>\n<li>{@code processing.time-limit} and {@code processing.retained-text-limit}: zero or less=unlimited</li>\n<li>{@code processing.concurrency}: zero or less=automatic (min(core count, 4))</li>\n</ul>",
-    "ja": "運用者が決めた、利用者が<b>緩められない</b>上限です(2026-10-03、共有サービスの資源の上限 増分2。\n{@code copperpdf4/docs/design/shared-service-limits-design.md} §3-2)。\n\n<p>\nプロファイル({@code jp.cssj.driver.default})の値は「クライアントが送らなかったときの既定」にすぎず、\nクライアントの指定や文書中の処理命令で外せる。ここに書いた上限は、どこで設定された値に対しても\n<b>小さい方</b>を取る——厳しくすることはできるが、緩めることはできない。\n</p>\n\n<p>\n置き場所は{@value #FILE_KEY}(システムプロパティ)で指す{@code .properties}ファイル。書けるのは\n下の表の数値の上限だけで、表に無い名前・読めない値は{@link IOException}(サーバーは起動しない)。\n「無制限」の表し方はプロパティごとに違うので、比較の規則も表で決める:\n</p>\n<ul>\n<li>入力・資源・画素数・出力の大きさ・頁数: 負=無制限、0 は「0 まで」</li>\n<li>{@code processing.time-limit}・{@code processing.retained-text-limit}: 0 以下=無制限</li>\n<li>{@code processing.concurrency}: 0 以下=自動(min(コア数, 4))</li>\n</ul>"
+    "hash": "e94a5ecb82d5d416",
+    "en": "Operator-defined limits that users <b>cannot relax</b> (2026-10-03,\n{@code copperpdf4/docs/design/shared-service-limits-design.md} §3-2).\n\n<p>\nProfile ({@code jp.cssj.driver.default}) values are merely defaults when clients supply none,\nand clients or document processing instructions can remove them. The limits here take\n<b>the smaller value</b> regardless of where a setting originates: it can be tightened but never relaxed.\n</p>\n\n<p>\nStored in the {@code .properties} file named by {@value #FILE_KEY} (a system property). Only\nthe numeric limits in the table below are allowed; unknown names or unreadable values cause\n{@link IOException} (the server does not start). Since each property represents unlimited differently,\nthe table also defines comparison rules:\n</p>\n<ul>\n<li>Input, resources, pixel count, output size, page count: negative=unlimited; zero means a limit of zero</li>\n<li>{@code processing.time-limit} and {@code processing.retained-text-limit}: zero or less=unlimited</li>\n<li>{@code processing.concurrency}: zero or less=automatic (min(core count, 4))</li>\n</ul>",
+    "ja": "運用者が決めた、利用者が<b>緩められない</b>上限です(2026-10-03、\n{@code copperpdf4/docs/design/shared-service-limits-design.md} §3-2)。\n\n<p>\nプロファイル({@code jp.cssj.driver.default})の値は「クライアントが送らなかったときの既定」にすぎず、\nクライアントの指定や文書中の処理命令で外せる。ここに書いた上限は、どこで設定された値に対しても\n<b>小さい方</b>を取る——厳しくすることはできるが、緩めることはできない。\n</p>\n\n<p>\n置き場所は{@value #FILE_KEY}(システムプロパティ)で指す{@code .properties}ファイル。書けるのは\n下の表の数値の上限だけで、表に無い名前・読めない値は{@link IOException}(サーバーは起動しない)。\n「無制限」の表し方はプロパティごとに違うので、比較の規則も表で決める:\n</p>\n<ul>\n<li>入力・資源・画素数・出力の大きさ・頁数: 負=無制限、0 は「0 まで」</li>\n<li>{@code processing.time-limit}・{@code processing.retained-text-limit}: 0 以下=無制限</li>\n<li>{@code processing.concurrency}: 0 以下=自動(min(コア数, 4))</li>\n</ul>"
   },
   "net.zamasoft.foliojet.driver.OperatorLimits#FILE_KEY": {
     "hash": "7ab34de362b67efc",
@@ -360,9 +360,9 @@
     "ja": "デフォルトのプロパティ設定を返します。"
   },
   "net.zamasoft.foliojet.ua.props.SvgTextMode": {
-    "hash": "c62deda563d866ee",
-    "en": "How to write text in single SVG output (B-1, user request on 2026-08-29).\n\n<p>\nPage-split SVG already uses {@code <text>} plus WOFF2 subsets.\nThis makes the same mechanism selectable for self-contained SVG.\n</p>",
-    "ja": "単一SVG出力で文字をどう書くかです(B-1、2026-08-29の利用者要望)。\n\n<p>\nページ分割SVGは以前から{@code <text>}＋WOFF2サブセットで書いています。\n同じ仕組みを、1枚で完結するSVGでも選べるようにしたものです。\n</p>"
+    "hash": "67492ed999c56b2e",
+    "en": "How to write text in single SVG output (user request on 2026-08-29).\n\n<p>\nPage-split SVG already uses {@code <text>} plus WOFF2 subsets.\nThis makes the same mechanism selectable for self-contained SVG.\n</p>",
+    "ja": "単一SVG出力で文字をどう書くかです(2026-08-29の利用者要望)。\n\n<p>\nページ分割SVGは以前から{@code <text>}＋WOFF2サブセットで書いています。\n同じ仕組みを、1枚で完結するSVGでも選べるようにしたものです。\n</p>"
   },
   "net.zamasoft.foliojet.ua.props.SvgTextMode#KEEP": {
     "hash": "99efeb33f62c067d",
@@ -985,9 +985,9 @@
     "ja": "ファイルサイズの限界値です。"
   },
   "net.zamasoft.foliojet.ua.props.UAProps#OUTPUT_SVG_TEXT": {
-    "hash": "4d35510cd79e9182",
-    "en": "How to write text in single SVG output ({@code image/svg+xml})\n(B-1, 2026-08-29). The default remains outlines.\nWith {@code keep}, text stays as {@code <text>}, and subsetted WOFF2 and images are embedded\nin the SVG using {@code data:}, making the single file self-contained.",
-    "ja": "単一SVG出力({@code image/svg+xml})で文字をどう書くかです\n(B-1、2026-08-29)。既定は従来どおりアウトライン。\n{@code keep}にすると{@code <text>}のまま残し、サブセットした\nWOFF2と画像を{@code data:}でSVGへ埋め込んで1枚で完結させます。"
+    "hash": "49c02cef5a34a650",
+    "en": "How to write text in single SVG output ({@code image/svg+xml})\n(2026-08-29). The default remains outlines.\nWith {@code keep}, text stays as {@code <text>}, and subsetted WOFF2 and images are embedded\nin the SVG using {@code data:}, making the single file self-contained.",
+    "ja": "単一SVG出力({@code image/svg+xml})で文字をどう書くかです\n(2026-08-29)。既定は従来どおりアウトライン。\n{@code keep}にすると{@code <text>}のまま残し、サブセットした\nWOFF2と画像を{@code data:}でSVGへ埋め込んで1枚で完結させます。"
   },
   "net.zamasoft.foliojet.ua.props.UAProps#OUTPUT_TEXT_SIZE": {
     "hash": "c67c228b64406420",

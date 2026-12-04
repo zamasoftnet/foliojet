@@ -25,7 +25,7 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
  * Verifies that grid/table boxes (which lay out their inner lines separately) do not overlap
- * illustrations when entering a bottom page-float band (2026-10-05, jigensha report:
+ * illustrations when entering a bottom page-float band (2026-10-05, reported in a book layout:
  * text in a speech-bubble grid after a figure overlapped the figure in a vertical-writing book).
  *
  * <p>
@@ -86,7 +86,7 @@ public class BottomFloatBesideBoxesTest extends TestCase {
 
 	private static final String HORIZONTAL_FIG = "width:70mm;height:100mm;background:#88c";
 
-	/** jigensha reproduction: vertical writing, a grid after body text following a figure (starts within the band). */
+	/** Reproduction of the report: vertical writing, a grid after body text following a figure (starts within the band). */
 	public void testVerticalGridInBand() throws Exception {
 		assertNoOverlap(convert("v-grid-in", document("vertical-rl", VERTICAL_FIG, false, grid())), true);
 	}
@@ -109,7 +109,7 @@ public class BottomFloatBesideBoxesTest extends TestCase {
 	}
 
 	/**
-	 * A flow-root immediately after an illustration (no intervening paragraph; jigensha's second case,
+	 * A flow-root immediately after an illustration (no intervening paragraph; the report's second case,
 	 * 19105). The box started just before the band; only its inner lines shortened, while background
 	 * and borders extended under the illustration. The whole box now shortens before the illustration.
 	 */

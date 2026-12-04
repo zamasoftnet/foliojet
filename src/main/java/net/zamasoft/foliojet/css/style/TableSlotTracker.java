@@ -28,7 +28,7 @@ import java.util.Arrays;
  * the column count set by the first row (an existing limitation that also loses their content).
  * This class does not know about that truncation, so it may add anonymous cells before
  * rowspans of discarded cells. The only effect is one extra invisible empty cell in that
- * row (an empty row gains {@code border-spacing} height; codex review, 2026-09-29).
+ * row (an empty row gains {@code border-spacing} height; 2026-09-29).
  * </p>
  */
 final class TableSlotTracker {

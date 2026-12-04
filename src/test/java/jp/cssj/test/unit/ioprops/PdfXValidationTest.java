@@ -8,7 +8,7 @@ import net.zamasoft.pdfg2d.pdf.preflight.PdfXPreflight.Flavour;
 
 /**
  * Validate PDF/X-1a, PDF/X-3, and PDF/X-4 output against every rule in pdfg2d's regression preflight,
- * {@link PdfXPreflight} (2026-09-05, color management I4).
+ * {@link PdfXPreflight} (2026-09-05, color management).
  *
  * <p>
  * veraPDF cannot validate PDF/X, so fix positive cases using our own rules (R1–R13).

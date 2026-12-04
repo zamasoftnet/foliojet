@@ -8,9 +8,9 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * Flex F0a (consult-codex-2026-08-02-flexbox.txt): regression test that display:flex parses and
- * degrades to a normal block without losing content while layout is not yet wired up.
- * Even after F0b makes it atomic, "all items are output" remains an invariant.
+ * Regression test that display:flex parses and its items come out without losing content.
+ * It was written when flex still degraded to a normal block; "all items are output" remains an
+ * invariant whatever the layout path.
  */
 public class F0ParseTest extends AbstractTestCase {
 	public F0ParseTest(String name) {

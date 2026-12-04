@@ -10,8 +10,8 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * The main-axis gap of a column flex container with an indefinite main size laid out in normal flow (F0+,
- * 2026-10-08; the streamed path ignored {@code gap}, while retained columns honored it). Expected distances are
+ * The main-axis gap of a column flex container with an indefinite main size laid out in normal flow (2026-10-08;
+ * the streamed path ignored {@code gap}, while retained columns honored it). Expected distances are
  * Chrome's (measured on the same document, 12pt/20pt text).
  *
  * <ul>
@@ -19,7 +19,7 @@ import net.zamasoft.foliojet.layout.box.IBox;
  * <li>l: {@code row-gap: 10pt} goes before a table item too (l2 is a block in its cell).</li>
  * <li>o: vertical-rl, the gap runs along the horizontal main axis.</li>
  * <li>p: text directly in the container is an anonymous item, with a gap on each side: 60pt between the blocks around
- * one line of it (codex review 2026-10-08).</li>
+ * one line of it (2026-10-08).</li>
  * <li>q: a {@code br} in that text breaks its line inside the item: two lines, 80pt between the blocks around them (it
  * was blockified into an item of its own).</li>
  * </ul>

@@ -32,7 +32,7 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
  * ({@code Container.getBalanceCutPointBelow}) now tells when a column cannot hold even the line that starts it, and
  * the balancer takes that column as not fitting. Where the oracle does not see the boundaries (inside a table, a float
  * or a flex item next to an empty one) it still answers with the proposed position, so such content is still spread
- * over the columns (the first version of the fix put it all in the first column; found by codex review).
+ * over the columns (the first version of the fix put it all in the first column).
  * </p>
  */
 public class MulticolShortContentTest extends TestCase {
@@ -65,7 +65,7 @@ public class MulticolShortContentTest extends TestCase {
 				""".formatted(bodyWritingMode, body);
 	}
 
-	/** Two columns 125 pt wide on 280x220 pt paper, lines 20 pt high (the documents of the codex review). */
+	/** Two columns 125 pt wide on 280x220 pt paper, lines 20 pt high. */
 	private static String twoColumns(final String style, final String body) {
 		return """
 				<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN">
@@ -201,7 +201,7 @@ public class MulticolShortContentTest extends TestCase {
 	}
 
 	/**
-	 * The first piece of a row is still small enough to spread the table (2026-10-28, codex review of the fix above): a
+	 * The first piece of a row is still small enough to spread the table (2026-10-28, review of the fix above): a
 	 * bottom-aligned cell beside a cell of six lines (the space above it is given up at a cut), a nested table at the
 	 * start of the only cell (its first row, not the whole table), and a table with a footer, which every fragment
 	 * keeps (the first column must hold it besides the first row).

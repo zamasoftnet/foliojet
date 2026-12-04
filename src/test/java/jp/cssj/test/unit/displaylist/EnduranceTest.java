@@ -39,7 +39,7 @@ import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
 import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
- * Endurance tests for E-6 (spillable tape infrastructure) (2026-07-24;
+ * Endurance tests for the spillable tape infrastructure (2026-07-24;
  * "Endurance tests (acceptance criteria for proposal A)" in the development record;
  * scope adjusted by the adaptation decision).
  *
@@ -65,7 +65,7 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
  * otherwise MOVE; the next page starts with KEEP, so termination is guaranteed).</li>
  * <li>Separate JVM with -Xmx128m (perf gate): measure the scale at which a huge single-cell auto table
 	 * and a 100,000-row short-cell auto table complete.</li>
- * <li>Visual rescue splitting (2026-07-25, increment 8): a fixture combines a 20,000 pt float,
+ * <li>Visual rescue splitting (2026-07-25): a fixture combines a 20,000 pt float,
  * a 20,000 pt block with a mismatched writing direction, and a 3,000 pt line.
  * Verify no crashes, infinite loops, or stalls; finite, reasonable page counts; and no
  * unintended blank pages (always in CI).</li>
@@ -90,7 +90,7 @@ public class EnduranceTest extends TestCase {
 	/**
 	 * Transcode two documents with identical CSS and an 8× difference in body size under a tiny budget (4 KB).
 	 * Verify (1) both inline retention high-water marks stay within "budget + at most one record"
-	 * (independent of body size, the central E-6 guarantee), and
+	 * (independent of body size, the central guarantee of spilling), and
 	 * (2) spilled bytes increase roughly in proportion to body size (4–12× for the 8× document).
 	 */
 	public void testTextPayloadHighWaterBoundedByBudgetPlusOneRecord() throws Exception {
@@ -319,7 +319,7 @@ public class EnduranceTest extends TestCase {
 	}
 
 	// ------------------------------------------------------------------
-	// 5. Visual rescue splitting endurance (always in CI; 2026-07-25, increment 8).
+	// 5. Visual rescue splitting endurance (always in CI; 2026-07-25).
 	// ------------------------------------------------------------------
 
 	/**
@@ -465,12 +465,12 @@ public class EnduranceTest extends TestCase {
 
 	/**
 	 * Transcode (a) a huge single-cell auto table and (b) a short-cell auto table with many rows
-	 * in a separate JVM with {@code -Xmx128m}, empirically characterizing the E-6 guarantees
+	 * in a separate JVM with {@code -Xmx128m}, empirically characterizing the spilling guarantees
 	 * ({@code ./gradlew test --tests "*.EnduranceTest" -Dfoliojet.perf= }).
 	 *
 	 * <p>
 	 * Assert only guaranteed lower bounds: (a) completion with 4 MB of cell body text
-	 * (UTF-16 payload) via E-6, and (b) completion of 8,000 rows. Report larger reachable
+	 * (UTF-16 payload) via spilling, and (b) completion of 8,000 rows. Report larger reachable
 	 * scales and retention during range replay as measurements (stderr).
 	 * The upper bound for (b) is dominated by retention of the completed TableBox's entire row box tree
 	 * (a known limitation; row-by-row parent commits belong to a future Incremental integration step),

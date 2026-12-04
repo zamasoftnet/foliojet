@@ -43,13 +43,13 @@ public class OrthogonalFloatInCellTest extends TestCase {
 				0.01);
 	}
 
-	/** The float's page-axis size within its max (codex 2026-10-27; it counted 300pt and put the table off the paper). */
+	/** The float's page-axis size within its max (2026-10-27; it counted 300pt and put the table off the paper). */
 	public void testMaxSize() throws Exception {
 		assertEquals(200 - 80, x("<div style=\"display: table; float: right\"><div style=\"writing-mode: vertical-lr\">"
 				+ "<div style=\"float: right; width: 300pt; max-width: 80pt\"><p>T0</p></div></div></div>"), 0.01);
 	}
 
-	/** An inline-block of a length thick is that thick, whatever floats it holds (codex 2026-10-27). */
+	/** An inline-block of a length thick is that thick, whatever floats it holds (2026-10-27). */
 	public void testInlineBlockOfLength() throws Exception {
 		assertEquals(200 - 20, x("<div style=\"display: table; float: right\"><div style=\"writing-mode: vertical-lr\">"
 				+ "<span style=\"display: inline-block; width: 20pt; overflow: hidden\">T0<div style=\"float: left; "

@@ -17,14 +17,14 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
  * A census of reachable forms in the worklist executor (the sole OpenChain driver)
- * (2026-07-30, removal of legacy recursion = PLAN §2 "新旧2経路の一本化").
+ * (2026-07-30, removal of legacy recursion).
  *
  * <p>
- * <b>History</b>: the former {@code LegacyRecursiveDescentCensusTest} (increment 0) cataloged
+ * <b>History</b>: the former {@code LegacyRecursiveDescentCensusTest} cataloged
  * which fixtures triggered the old recursive driver
- * (columns-float=2, page-first=2, nested multi-column layout=3). The gate switch in increment 2
- * changed all fixtures to legacy 0. Increment 4 physically removed the old driver and its
- * observation counter ({@code LEGACY_RECURSIVE_DESCENTS}), so this test was redefined to fix
+ * (columns-float=2, page-first=2, nested multi-column layout=3). A gate switch then
+ * changed all fixtures to legacy 0, and the old driver and its observation counter
+ * ({@code LEGACY_RECURSIVE_DESCENTS}) were later physically removed, so this test was redefined to fix
  * zero/nonzero counts at the remaining observation points (compatibility fallback, native descent,
  * and rootless entry).
  * </p>
@@ -57,7 +57,7 @@ public class WorklistDescentCensusTest extends TestCase {
 	 * <p>
 	 * Note: {@code 0400-column-count/nest.html} completes within one page and never triggers a chain,
 	 * so it provides no evidence of reachability (measured with a probe on 2026-07-30.
-	 * The fixture assumed in the codex consultation was replaced based on actual measurements).
+	 * The originally assumed fixture was replaced based on actual measurements).
 	 * </p>
 	 */
 	public void testNestedMulticolUsesNativeDescent() throws Exception {
@@ -94,9 +94,9 @@ public class WorklistDescentCensusTest extends TestCase {
 	}
 
 	/**
-	 * Check that column-balancing fixtures complete (2026-07-30, increment 5). Previously,
+	 * Check that column-balancing fixtures complete (2026-07-30). Previously,
 	 * a counter here fixed the requirement that the rootless COLUMN path (the root==null branch in
-	 * columnBreak) never fired. A user decision in increment 5 physically removed the branch;
+	 * columnBreak) never fired. The branch has since been physically removed;
 	 * reaching it now stops immediately with {@code ContinuationInvariantViolationException}.
 	 * If an unknown rootless context appears, these fixtures (or any conversion) fail with an exception,
 	 * which serves as the detector.

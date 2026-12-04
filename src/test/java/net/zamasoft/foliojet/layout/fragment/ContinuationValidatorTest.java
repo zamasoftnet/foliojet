@@ -12,7 +12,7 @@ import net.zamasoft.foliojet.layout.box.impl.MulticolumnBlockBox;
 import net.zamasoft.foliojet.layout.box.params.WritingMode;
 
 /**
- * Direct unit tests for {@link ContinuationValidator} (added 2026-07-24, E-3 increment 1).
+ * Direct unit tests for {@link ContinuationValidator} (added 2026-07-24).
  * Ports the depth and invariant tests from the old {@code ResumeProgramCompilerTest} to direct
  * validation of the source of truth (Continuation/COLUMN inputs), validating synthetic inputs
  * without going through a program. Every test locks down that {@code FragmentRecipe.instantiate()}
@@ -135,7 +135,7 @@ public class ContinuationValidatorTest extends TestCase {
 
 	/**
 	 * A chain containing a multi-column (MULTICOL) level is fully collected through to open text
-	 * (ported from the B3a test in the old {@code ResumeProgramCompilerTest}; multi-column levels
+	 * (ported from the old {@code ResumeProgramCompilerTest}; multi-column levels
 	 * can be traversed as first-class members).
 	 *
 	 * <pre>
@@ -310,7 +310,7 @@ public class ContinuationValidatorTest extends TestCase {
 		assertEquals(0, recipeCalls.get());
 	}
 
-	/** Direct actual-fragment signature check (E-3 increment 2): matches pass; mismatches throw a typed exception. */
+	/** Direct actual-fragment signature check: matches pass; mismatches throw a typed exception. */
 	public void testFragmentSignatureCheck() {
 		final OpenPathSnapshot snapshot = plainSnapshot(2, OpenPathSnapshot.AnchorKind.PAGE_ROOT);
 

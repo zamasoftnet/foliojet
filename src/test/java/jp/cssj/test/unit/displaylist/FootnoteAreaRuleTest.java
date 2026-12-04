@@ -37,7 +37,7 @@ import net.zamasoft.pdfg2d.pdf.gc.PDFGC;
 import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
 import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
-/** Check footnote-area rules, carry-over, fixed bands (F-7), and preservation of the default path. */
+/** Check footnote-area rules, carry-over, fixed bands, and preservation of the default path. */
 public class FootnoteAreaRuleTest extends TestCase {
 	private static final String AREA = "@footnote { float: bottom; writing-mode: horizontal-tb }";
 	private static final double EPSILON = 0.01;
@@ -339,7 +339,7 @@ public class FootnoteAreaRuleTest extends TestCase {
 		}
 	}
 
-	/** Nonsquare pages and notes with author-specified padding/margin (optional item from codex F-1 review). */
+	/** Nonsquare pages and notes with author-specified padding/margin. */
 	public void testNotePaddingOnNonSquarePage() throws Exception {
 		final String html = fixture().replace("output.page-height\" value=\"300pt\"", "output.page-height\" value=\"320pt\"")
 				.replace(".note { float: footnote;", ".note { float: footnote; padding: 0 10pt; margin: 0 30pt;");

@@ -10,7 +10,7 @@ import net.zamasoft.foliojet.layout.box.params.WritingModeVariant;
 
 /**
  * The result of scanning the collectable prefix of {@code flowStack}
- * (introduced 2026-07-21, M6b Phase B B2). {@link #capture} has no side effects:
+ * (introduced 2026-07-21). {@link #capture} has no side effects:
  * callers are responsible for updating statistics counters, separating construction of
  * {@link OpenPathSnapshot} and execution of the scan from observation (statistics).
  *
@@ -34,7 +34,7 @@ public record OpenPathScan(OpenPathSnapshot snapshot, List<AbstractContainerBox>
 	 * Each level is classified once (a call to {@code ContinuationCapability
 	 * .classify}), regardless of mode, but permission to collect it
 	 * ({@code capability.supportsPageSplitThrough(mode)}) depends on mode
-	 * (2026-07-21, M6b Phase B B3; forced page breaks do not collect {@code
+	 * (2026-07-21; forced page breaks do not collect {@code
 	 * MULTICOL}; see {@link ContinuationCapability
 	 * #supportsPageSplitThrough}).
 	 *
@@ -48,11 +48,10 @@ public record OpenPathScan(OpenPathSnapshot snapshot, List<AbstractContainerBox>
 
 	/**
 	 * For COLUMN continuations: classifies the open path relative to the multi-column owner
-	 * (introduced 2026-07-21, M6b Phase B B4; used by {@code BreakableBuilder} as of 2026-07-25).
+	 * (introduced 2026-07-21; used by {@code BreakableBuilder} as of 2026-07-25).
 	 * Index 0 is the owner itself and does not call {@link ContinuationCapability#classify}
 	 * (the owner itself is not classified as {@code MULTICOL} ; only further multi-column layouts inside it
-	 * become {@code MULTICOL} ). Uses the owner's own writing direction for the anchor
-	 * (ChatGPT Pro consultation; see the design consultation).
+	 * become {@code MULTICOL} ). Uses the owner's own writing direction for the anchor.
 	 *
 	 * @param boxes owner (index 0) plus its currently open descendants; must not be empty
 	 * @param mode BreakMode for this break

@@ -131,7 +131,7 @@ public class IncrementalTableBuilder implements TableBuilder {
 	private List<CellContent> cells = null;
 
 	/**
-	 * Cell most recently opened by {@link #newContext} (DP increment 1, 2026-07-30;
+	 * Cell most recently opened by {@link #newContext} (2026-07-30;
 	 * same structure as in Retained). {@link #sealCellContext} consumes it
 	 * as the seal-on-close target. Cells are processed sequentially within a row
 	 * (only one is open at a time), so a single field suffices.
@@ -180,7 +180,7 @@ public class IncrementalTableBuilder implements TableBuilder {
 			// a rowspan at the end of thead occupied the first columns of tbody.
 			// With table-layout:fixed, cells landing in those occupied columns
 			// were considered "beyond the column count" and **disappeared with all their content**
-			// (found by independent review, 2026-07-25).
+			// (2026-07-25).
 			this.rowGroupBoundary = true;
 		}
 			break;
@@ -199,7 +199,7 @@ public class IncrementalTableBuilder implements TableBuilder {
 	}
 
 	private double getSpecificRowSize(TableRowBox rowBox) {
-		// Use the shared core for derivation (P2-5 (c)). The old implementation always treated % as 0;
+		// Use the shared core for derivation. The old implementation always treated % as 0;
 		// rowSpec returns 0 even for %>0, so this is equivalent.
 		return RowLayoutEngine.rowSpec(rowBox.getInnerTableParams()).size();
 	}
@@ -333,7 +333,7 @@ public class IncrementalTableBuilder implements TableBuilder {
 			this.rowsUnit.add(this.rowBox);
 			// The first row of the row group has ended (subsequent rows carry over from rows in the same group).
 			this.rowGroupBoundary = false;
-			// Observe the retention bound of fixed streaming (P2-1 preservation contract).
+			// Observe the retention bound of fixed streaming.
 			TableBuildStats.reportRowRetention(this.rowsUnit.size());
 		}
 			break;
@@ -463,7 +463,7 @@ public class IncrementalTableBuilder implements TableBuilder {
 					continue;
 				}
 				final TableCellBox cellBox = cell.getCellBox();
-				// Cell spacing (shared core — P2-5 (c))
+				// Cell spacing (shared core)
 				final AbsoluteInsets cellSpacing;
 				if (tableParams.borderCollapse == TableParams.BORDER_SEPARATE) {
 					cellSpacing = CollapsedBorderRules.separateSpacing(tableParams);
@@ -495,7 +495,7 @@ public class IncrementalTableBuilder implements TableBuilder {
 				// (the same convention as TwoPass; see the shared TableCellMetrics core).
 				final double size = TableCellMetrics.spannedLineSize(this.columnSizes, i, span);
 				i += span - 1;
-				// DP increment 1: unify access through CellContent to also support sealed cells
+				// Unify access through CellContent to also support sealed cells
 				// (RangeContent), using the same entry as Retained’s shared bind core.
 				// CellContent handles replay source branching and the 1:1 seal:bind counter.
 				TableCellMetrics.applyLineAxis(cellBox, () -> cell.getIntrinsicSizes(), size,
@@ -571,7 +571,7 @@ public class IncrementalTableBuilder implements TableBuilder {
 					final TableCellBox cellBox = cell.getCellBox();
 					cellBox.baseline(rowAscent);
 					final BlockParams cellParams = cellBox.getBlockParams();
-					// Use the shared core for requested sizes (A-4). In vertical writing, the page axis is physical width.
+					// Use the shared core for requested sizes. In vertical writing, the page axis is physical width.
 					final double cellSize = RowLayoutEngine.demandPageSize(
 							RowLayoutEngine.measuredRowspanPageSize(cellBox, this.vertical), cellParams, cellBox,
 							this.vertical);
@@ -582,7 +582,7 @@ public class IncrementalTableBuilder implements TableBuilder {
 						noAdjRows[row] = true;
 						rowSize = Math.max(rowSize, cellSize);
 					} else {
-						// Spanning rows (registration uses the shared core — A-4)
+						// Spanning rows (registration uses the shared core)
 						RowLayoutEngine.addSpannedDemand(rowspans, rowspanList, row, cellRowspan, cellSize);
 					}
 					i += cell.colspan - 1;
@@ -590,7 +590,7 @@ public class IncrementalTableBuilder implements TableBuilder {
 				rowBox.setPageSize(rowSize);
 			}
 
-			// Calculate heights of rows joined by rowspan (shared engine — P2-2).
+			// Calculate heights of rows joined by rowspan (shared engine).
 			Collections.sort(rowspanList, Rowspan.SPAN_COMPARATOR);
 			{
 				final double[] rowSizes = new double[this.rowsUnit.size()];
@@ -608,7 +608,7 @@ public class IncrementalTableBuilder implements TableBuilder {
 				}
 			}
 
-			// Row group height (shared engine — P2-4)
+			// Row group height (shared engine)
 			if (rowGroupParams.size.getType() == LengthType.ABSOLUTE) {
 				final double[] rowSizes = new double[this.rowsUnit.size()];
 				for (int row = 0; row < this.rowsUnit.size(); ++row) {
@@ -628,7 +628,7 @@ public class IncrementalTableBuilder implements TableBuilder {
 				this.noteTableProgress();
 			}
 
-			// Set cell heights (shared core — P2-5 (c); baseline already applied during size collection).
+			// Set cell heights (shared core; baseline already applied during size collection).
 			{
 				final double[] unitRowSizes = new double[this.rowsUnit.size()];
 				for (int i = 0; i < this.rowsUnit.size(); ++i) {
@@ -934,7 +934,7 @@ public class IncrementalTableBuilder implements TableBuilder {
 	 * the boundary). Completion runs not only at row start but on each cell addition, so keep
 	 * the flag until row end (2026-09-29). Previously, clearing it after the first call at row
 	 * start let completion after the first cell import rowspan from the previous group's last
-	 * row. In fixed layout, later cells disappeared as beyond the column count. Found by codex review.
+	 * row. In fixed layout, later cells disappeared as beyond the column count.
 	 */
 	private boolean rowGroupBoundary = false;
 
@@ -946,13 +946,13 @@ public class IncrementalTableBuilder implements TableBuilder {
 			return;
 		}
 		if (!this.cellsUnit.isEmpty()) {
-			// Fill in cells joined by rowspan (shared core — P2-2).
+			// Fill in cells joined by rowspan (shared core).
 			CellContent.complementRowspan(this.cells, this.cellsUnit.get(this.cellsUnit.size() - 1));
 		}
 	}
 
 	/**
-	 * Seals the range at cell close (recording completion point) (DP increment 1, 2026-07-30;
+	 * Seals the range at cell close (recording completion point) (2026-07-30;
 	 * same structure as {@code RetainedTableBuilder.sealCellContext}
 	 * in Retained; replaces TableBuilder's default no-op). Eligibility fails closed in the same
 	 * way as {@code TwoPassBlockBuilder.sealBodyForRangeBind}. Incremental cells bind exactly
@@ -1016,7 +1016,7 @@ public class IncrementalTableBuilder implements TableBuilder {
 			CellContent cell = new CellContent((TwoPassBlockBuilder) builder, colspan);
 			CellContent.addSpanning(this.cells, cell);
 			this.complementRowspan();
-			// DP increment 1: remember the seal-on-close target. Cells discarded for exceeding the
+			// Remember the seal-on-close target. Cells discarded for exceeding the
 			// column count (the remainder<=0 break above) never become CellContent,
 			// so they never reach here and are not sealed. Sealing a builder that will not bind
 			// would leave its lease unreleased, so this asymmetry is correct.
@@ -1094,7 +1094,7 @@ public class IncrementalTableBuilder implements TableBuilder {
 	 * Incremental constructs cells using the same streaming mechanism as the outer
 	 * DocumentBuilder, so it must close the inline context before calling newContext.
 	 * This brackets "crossing a flow boundary", like startColumnSpan/endColumnSpan at
-	 * multi-column span boundaries (C4-C deepening, 2026-07-19).
+	 * multi-column span boundaries (2026-07-19).
 	 */
 	@Override
 	public void prepareEnterCell(final TableBuilderHost host) {
@@ -1143,7 +1143,7 @@ public class IncrementalTableBuilder implements TableBuilder {
 					: new AbsoluteInsets(0, space, 0, space);
 			cellBox.prepareLayout(containerBox.getLineSize(), this.tableBox, cellSpacing);
 		}
-		// Specification derivation is unified in FixedColumnWidths (P2-2).
+		// Specification derivation is unified in FixedColumnWidths.
 		return FixedColumnWidths.cellSpec(cellBox, cell.colspan, tableFlow, refSize);
 	}
 

@@ -9,8 +9,7 @@ import jp.cssj.test.unit.AbstractTestCase;
 
 /**
  * Integration test for the standard table-of-contents pattern
- * {@code leader(dotted) target-counter(attr(href), page)}
- * (leader() L1/T1, consult-codex-2026-07-31-leader.txt).
+ * {@code leader(dotted) target-counter(attr(href), page)}.
  * Repeated leader dots must not enter logical text (only a single space),
  * and page numbers must resolve through the pass-count mechanism.
  */

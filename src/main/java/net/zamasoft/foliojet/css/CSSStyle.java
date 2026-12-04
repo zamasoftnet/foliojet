@@ -101,7 +101,7 @@ public class CSSStyle {
 	private FontStyle fontStyle = null;
 
 	/**
-	 * The logical footnote identifier (footnotes F4, an engine-owned side channel not exposed through CSS;
+	 * The logical footnote identifier (footnotes, an engine-owned side channel not exposed through CSS;
 	 * see {@code Params.footnoteId}). StyleEventMachine sets the same ID
 	 * on the source footnote element's style and its ::footnote-call pseudo-style;
 	 * {@code BoxStyleMapper.setupParams} copies it to the box params. Defaults to -1.
@@ -136,7 +136,7 @@ public class CSSStyle {
 
 	/**
 	 * The source of custom properties for parentless styles (page and margin boxes): the root element's style.
-	 * On 2026-10-06, jigensha reported that variables declared on {@code :root} failed to resolve in {@code @page}
+	 * On 2026-10-06, a book layout showed that variables declared on {@code :root} failed to resolve in {@code @page}
 	 * margin boxes, so page numbers used the default font. css-page-3 §6 makes the page context inherit from the root.
 	 * As before, other inherited properties use initial values (allowed by that section); only variables are looked up.
 	 */
@@ -476,7 +476,7 @@ public class CSSStyle {
 	 * If an ancestor declares {@code --y: calc(var(--x) + 1px)} and a child changes
 	 * only {@code --x}, the inherited {@code --y} retains the value computed
 	 * with the <b>ancestor's</b> {@code --x}. Chrome, Firefox, and Safari all follow
-	 * the specification (confirmed in an independent consultation on 2026-08-03).
+	 * the specification (confirmed on 2026-08-03).
 	 * </p>
 	 */
 	public CSSStyle getCustomPropertyOwner(String name) {

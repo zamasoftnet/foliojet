@@ -26,8 +26,8 @@ import net.zamasoft.pdfg2d.gc.font.FontStyleImpl;
 
 /**
  * Tests for the page-coordinate translation API ({@code FlowContainer.shiftPageAxis} and its underlying
- * {@code Floatings}/{@code Absolutes}) (2026-09-05, stage 1 of placing `float: top` on the current page
- * via translation). Locks down preservation of serial, line-axis position, {@code moveToNext}, and list
+ * {@code Floatings}/{@code Absolutes}) (2026-09-05; used to place `float: top` on the current page
+ * by translation). Locks down preservation of serial, line-axis position, {@code moveToNext}, and list
  * order; verifies that {@code keep} boxes, explicit offsets ({@code NONE}), and fixed boxes do not move;
  * and checks that static positions of absolutely positioned boxes move along the physical axis for
  * each writing direction.

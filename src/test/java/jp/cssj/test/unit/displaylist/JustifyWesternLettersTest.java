@@ -23,7 +23,7 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
  * Verify that justification of Japanese text ({@code text-justify: auto}) does not space out letters within Latin words
- * (2026-10-06, jigensha report: a line ending early due to a long Latin word expanded "T o r B r o w s e r").
+ * (2026-10-06, reported in a book layout: a line ending early due to a long Latin word expanded "T o r B r o w s e r").
  * JLREQ 3.8.4 d distributes space equally between characters where breaking is allowed. JIS X 4051 leaves inclusion
  * of gaps between Latin characters to the implementation; Copper uses them only when the line has no other
  * distribution points, such as Japanese character gaps or word spaces. {@code inter-character} still distributes

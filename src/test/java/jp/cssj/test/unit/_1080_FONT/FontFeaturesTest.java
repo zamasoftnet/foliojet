@@ -9,8 +9,7 @@ import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
  * Integration test for {@code font-feature-settings}/{@code font-variant-east-asian}
- * (through increment ④: GSUB single substitution and GPOS palt advance;
- * consult-codex-2026-07-31-font-features.txt §5.3).
+ * (GSUB single substitution and GPOS palt advance).
  * Uses pdfg2d's test CJK font (U+3001 palt: xAdvance=-500/1000em) on the embedded path
  * to verify that palt halves the inline width of ten fullwidth Japanese commas.
  */

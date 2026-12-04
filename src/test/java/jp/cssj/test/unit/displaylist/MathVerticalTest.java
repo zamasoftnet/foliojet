@@ -24,7 +24,7 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
  * Verify that inline MathML in vertical writing is laid out sideways, like Latin text
- * (2026-10-05, jigensha report 2).
+ * (2026-10-05, reported in a book layout).
  *
  * <p>
  * Previously it remained an upright horizontal box, advancing along the line by only its height

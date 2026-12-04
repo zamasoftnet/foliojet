@@ -29,7 +29,7 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
  * Verify that inline SVG within an EPUB item can reference images through relative URIs
- * (2026-10-04, TECH-20261003-004, item ⑲).
+ * (2026-10-04).
  *
  * <p>
  * The item's document URI is a relative archive path (EPUB/text/book.xhtml). Inline SVG is passed

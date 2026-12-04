@@ -8,7 +8,7 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * Tests justify-content main-axis distribution (Flex F3b, §9.5).
+ * Tests justify-content main-axis distribution (css-flexbox-1 §9.5).
  * Two 40 pt items in a 200 pt container leave 120 pt free:
  * end=+120, center=+60, space-between=0/+160, space-evenly=+40/+120.
  */

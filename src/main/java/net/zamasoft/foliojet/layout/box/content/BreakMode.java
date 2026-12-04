@@ -220,7 +220,7 @@ public abstract class BreakMode {
 		public final PageBreakMode breakType;
 
 		/**
-		 * Whether this break comes from a page-name transition (named pages N2b). If the closing
+		 * Whether this break comes from a page-name transition (named pages). If the closing
 		 * page is blank, omit it from output (unlike an explicit author-requested break,
 		 * this is not a reason to preserve a blank page).
 		 */

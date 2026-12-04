@@ -15,7 +15,7 @@ import net.zamasoft.foliojet.css.value.Value;
 import net.zamasoft.foliojet.ua.UserAgent;
 
 /**
- * {@code flex-basis} (Flex F1a, 2026-08-02).
+ * {@code flex-basis} (2026-08-02).
  * {@code auto | content | <nonnegative length-percentage>} (§7.2.3).
  *
  * @author MIYABE Tatsuhiko

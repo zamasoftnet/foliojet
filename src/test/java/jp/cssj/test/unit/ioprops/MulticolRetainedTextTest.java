@@ -49,7 +49,7 @@ public class MulticolRetainedTextTest extends TestCase {
 
 	/**
 	 * The fragment the multicol still holds after a page break counts: 40 paragraphs of no height, all on the second
-	 * page (about 4,800 bytes), exceed the limit (codex review: counting stopped at the first page break let the last
+	 * page (about 4,800 bytes), exceed the limit (counting stopped at the first page break let the last
 	 * fragment hold any amount of text).
 	 */
 	public void testLastFragmentCounts() throws Exception {
@@ -58,7 +58,7 @@ public class MulticolRetainedTextTest extends TestCase {
 	}
 
 	/**
-	 * The same after a table inside the multicol broke across the page (codex review): a scope reopened for the
+	 * The same after a table inside the multicol broke across the page: a scope reopened for the
 	 * multicol after the table's was closed together with the table's, and the paragraphs went uncounted.
 	 */
 	public void testLastFragmentCountsAfterTable() throws Exception {

@@ -95,7 +95,7 @@ public class DirectSession extends AbstractCTISession
 	private static final URI FONTS_INFO_URI = URI.create("http://www.cssj.jp/ns/ctip/fonts");
 
 	/**
-	 * <b>A lightweight font list</b> (B-4, 2026-08-29). {@link #FONTS_INFO_URI} lists
+	 * <b>A lightweight font list</b> (2026-08-29). {@link #FONTS_INFO_URI} lists
 	 * aliases for every font face, making it too heavy for a font-selection UI
 	 * (over 4 MB with the bundled fonts). This list groups entries by each <b>name users
 	 * can specify in {@code font-family}</b> (primary names and aliases),
@@ -317,7 +317,7 @@ public class DirectSession extends AbstractCTISession
 	}
 
 	/**
-	 * Writes the font list grouped by family (B-4, 2026-08-29).
+	 * Writes the font list grouped by family (2026-08-29).
 	 *
 	 * <p>
 	 * Groups by <b>names users can specify in {@code font-family}</b>: both primary names
@@ -553,7 +553,7 @@ public class DirectSession extends AbstractCTISession
 
 	public void setUserAgent(UserAgent ua) {
 		assert ua != null;
-		// Checked before it is installed: a refused UA must not stay for the next conversion (codex review).
+		// Checked before it is installed: a refused UA must not stay for the next conversion.
 		final RandomResultUserAgent checked = asResultUserAgent(ua);
 		this.applyOperatorLimits(checked);
 		this.ua = checked;
@@ -1192,7 +1192,7 @@ public class DirectSession extends AbstractCTISession
 	 * for both: {@code FlowContainer.splitPageAxis}↔{@code AbstractBlockBox
 	 * .splitForContinuation} (investigated on 2026-07-22), and the cycle
 	 * {@code RootBuilder.restyleFrame} → replay → {@code pageBreak} → resume →
-	 * {@code restyleFrame}. Two independent consultations on 2026-07-26 agreed that this would
+	 * {@code restyleFrame}. An investigation on 2026-07-26 found that this would
 	 * require rewriting all layout construction and event replay as a cooperative state machine,
 	 * which was harder than the already-deferred {@code splitPageAxis} change.
 	 * </p>
@@ -1414,7 +1414,7 @@ public class DirectSession extends AbstractCTISession
 						}
 					}
 					// Generate the output.
-					// The count is set and reported once the temporary file is open, as before (codex review).
+					// The count is set and reported once the temporary file is open, as before.
 					this.beginPass(PrepareMode.LAST_PASS, source, 0);
 					try (final InputStream in = new FileInputStream(tmpFile)) {
 						final Source fileSource = new StreamSource(source.getURI(), in, source.getMimeType(),
@@ -1432,7 +1432,7 @@ public class DirectSession extends AbstractCTISession
 					}
 				} finally {
 					if (tmpFile != null) {
-						// Do not silently ignore deletion failures (2026-07-24 architecture review E-1).
+						// Do not silently ignore deletion failures (2026-07-24 architecture review).
 						// Main processing is complete, so only WARN; do not propagate the exception.
 						try {
 							java.nio.file.Files.deleteIfExists(tmpFile.toPath());

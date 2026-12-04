@@ -6,8 +6,8 @@ import net.zamasoft.foliojet.layout.box.params.Offset;
 
 public abstract class AbstractBox implements IBox {
 	/**
-	 * The LayoutSource event ID that produced this content (SourceAnchor; P0: separates provenance
-	 * from style params, as noted in external review). Assigned once during recording and immutable
+	 * The LayoutSource event ID that produced this content (SourceAnchor; separates provenance
+	 * from style params). Assigned once during recording and immutable
 	 * thereafter. Fragments and unrecorded content retain -1. Since recipe-built fragments have no
 	 * anchor from the outset, the old params.sourceEventId protocol of invalidating by writing -1
 	 * is unnecessary. The driver reattaches anchors to replay instances from event IDs

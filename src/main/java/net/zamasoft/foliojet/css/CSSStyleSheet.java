@@ -56,7 +56,7 @@ public class CSSStyleSheet {
 	private final List<Condition> hasConditions = new ArrayList<Condition>();
 
 	/**
-	 * The sequence of structured {@code @page} rules (named pages N1a,
+	 * The sequence of structured {@code @page} rules (named pages,
 	 * 2026-07-31; replaced the old four buckets: unnamed/first/left/right).
 	 * StyleContext applies them by merging in ascending specificity (f,g,h), then source order.
 	 */
@@ -251,7 +251,7 @@ public class CSSStyleSheet {
 	}
 
 	/**
-	 * Adds a rule (inside {@code @container}, 2026-08-15 stage 4).
+	 * Adds a rule (inside {@code @container}, 2026-08-15).
 	 *
 	 * @param containerQuery the enclosing {@code @container} for this rule (null if none)
 	 */
@@ -459,7 +459,7 @@ public class CSSStyleSheet {
 	}
 
 	/**
-	 * Adds a structured {@code @page} rule (named pages N1a).
+	 * Adds a structured {@code @page} rule (named pages).
 	 * One entry per rule; declarations and margin boxes share the same specificity and source order.
 	 *
 	 * @param name        page name (null=unnamed)

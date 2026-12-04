@@ -70,10 +70,10 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 	/** Number of empty anonymous items discarded. */
 	public static final AtomicLong FLEX_ITEM_EMPTY_ANON_DROPS = new AtomicLong();
 
-	/** Container fallbacks due to column basis:content (F4c: permanently outside the subset). */
+	/** Container fallbacks due to column basis:content. */
 	public static final AtomicLong FLEX_COLUMN_FALLBACKS_CONTENT_BASIS = new AtomicLong();
 
-	/** Fallbacks due to column basis:auto + auto main size (requires content height) (F4c). */
+	/** Fallbacks due to column basis:auto + auto main size (requires content height). */
 	public static final AtomicLong FLEX_COLUMN_FALLBACKS_AUTO_MAIN = new AtomicLong();
 
 	private final Builder host;
@@ -150,8 +150,7 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 
 	/**
 	 * Opens an element item for a plain block direct child (takeover: the item box itself
-	 * inherits the authored child's params/pos; the original outer box is not constructed.
-	 * This is the recommendation's most important prototype requirement).
+	 * inherits the authored child's params/pos; the original outer box is not constructed).
 	 * The caller pushes the returned builder.
 	 */
 	public TwoPassBlockBuilder startElementItem(final FlowBlockBox source, final FlexItemSpec spec) {
@@ -375,7 +374,7 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 	 * or flexed along it in a column.
 	 */
 	private boolean contentPageDefinite(final FlexItemSpec spec) {
-		// An absolute length, or a percentage of a definite containing block (codex: a flex container of height: 100%
+		// An absolute length, or a percentage of a definite containing block (a flex container of height: 100%
 		// in a box of 200pt)
 		if (!(this.definiteInnerPage() > 0) && !this.flexBox.isSpecifiedPageSize()) {
 			return false;
@@ -644,7 +643,7 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 	}
 
 	/**
-	 * Flex end (F1f): passes the execution plan to the host. BlockBuilder calls
+	 * Flex end: passes the execution plan to the host. BlockBuilder calls
 	 * {@link #bind} immediately; TwoPass retains it in the ownership ledger and binds
 	 * after width resolution.
 	 */
@@ -656,7 +655,7 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 	// ------------------------------------------------------------------
 	// Logical axes
 
-	/** Container writing mode (basis for logical axis mapping — F6). */
+	/** Container writing mode (basis for logical axis mapping). */
 	private WritingMode flow() {
 		return this.flexBox.getFlexParams().flow;
 	}
@@ -758,14 +757,14 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 		if (!mainIsLine && !this.columnMainResolvable(target)) {
 			return; // Container fallback already applied (an item that cannot be measured)
 		}
-		// A column's main size is its specified height when absolute (the G5e technique); otherwise (stage 2 of
+		// A column's main size is its specified height when absolute; otherwise (stage 2 of
 		// docs/design/column-flex-indefinite-main-design.md) it follows from the items below.
 		final boolean definiteMain = mainIsLine || this.flexBox.hasDefinitePageSize();
 		MainAxis axis = new MainAxis(mainIsLine,
 				mainIsLine ? innerLine : definiteMain ? this.flexBox.getInnerPageExtent(params.flow) : Double.NaN,
 				innerLine);
 		// Column: the cross sizes come first, then the items whose main size depends on their content are measured
-		// at them (2026-10-08; F4c had stacked such containers in one column).
+		// at them (2026-10-08; before that such containers were stacked in one column).
 		final double[] crossWidths = mainIsLine ? null : new double[this.items.size()];
 		final double[] crossExtras = mainIsLine ? null : new double[this.items.size()];
 		final double[] measuredMain = mainIsLine ? null
@@ -836,7 +835,7 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 
 	/**
 	 * Pre-scans whether every item whose column main-axis size depends on its content can be measured (2026-10-08).
-	 * Until then any such item made the whole container fall back to one stacked column (F4c); now
+	 * Until then any such item made the whole container fall back to one stacked column; now
 	 * {@link FlexItemContent#measureMain} measures them, and only an item that cannot be replicated (a multi-column
 	 * item) still falls back, for the entire container, without binding any body.
 	 * Check the logical page axis: the main axis of a vertical-writing column is physical width.
@@ -860,7 +859,7 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 	/**
 	 * Whether a column item's main size comes from its content: {@link FlexItemContent#hasContentMain}, or, in a
 	 * container whose main size is indefinite, a percentage basis, which then behaves as {@code content} whatever the
-	 * height (css-flexbox-1 §7.2.3; {@code flex: 1; height: 100pt} used the 100pt, codex review 2026-10-08), or an
+	 * height (css-flexbox-1 §7.2.3; {@code flex: 1; height: 100pt} used the 100pt, 2026-10-08), or an
 	 * {@code auto} basis with a percentage height, which behaves as {@code auto} (an aspect-ratio thumbnail with
 	 * {@code height: 100%} took no room, ourworldindata 2026-10-08).
 	 */
@@ -947,7 +946,8 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 	/**
 	 * Clamps a column item's cross size (its content-box width) by its own min/max width (2026-10-08): a stretched or
 	 * fit-content item stays within {@code max-width} (css-flexbox-1 §9.4 step 11). Until then bulma's launch banner
-	 * text ({@code max-width: 20rem}, centered) ran across the whole container once column-flex stage 2 retained it.
+	 * text ({@code max-width: 20rem}, centered) ran across the whole container once a column with an indefinite main
+	 * size was retained.
 	 *
 	 * @param borderBoxAdjust the line-axis padding and border when the item is border-box (min/max are border-box)
 	 */
@@ -1003,7 +1003,7 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 	}
 
 	/**
-	 * The used main size of a column whose own main size is indefinite (stage 2, 2026-10-08): the items' hypothetical
+	 * The used main size of a column whose own main size is indefinite (2026-10-08): the items' hypothetical
 	 * outer main sizes and gaps, clamped by the container's absolute min/max main size. With wrap, a max lets lines
 	 * break at it (Chrome does); without wrap, the items shrink to it (§9.7).
 	 */
@@ -1036,7 +1036,7 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 			final FlexItemContent item = this.items.get(oi);
 			final BlockParams p = item.itemBox.getBlockParams();
 			// For column, the intrinsic main size is the content height measured at the item's cross size
-			// (2026-10-08); items that were not measured keep the simulated minPage (an F4b approximation).
+			// (2026-10-08); items that were not measured keep the simulated minPage (an approximation).
 			final double measured = measuredMain == null ? Double.NaN : measuredMain[oi];
 			double minContent = axis.mainIsLine ? item.sizes.minContent()
 					: Double.isNaN(measured) ? item.sizes.minPage() : measured;
@@ -1251,7 +1251,7 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 	 * (the default of {@code row-reverse} is END): a line packed at the far end starts {@code free} before the box.
 	 * Until 2026-11-12 the offset was 0 whenever the line did not fit, which on a reversed axis put the <i>first</i>
 	 * item of the document past the far edge (sweep fit seed 90416903: the table of a row-reverse flex in vertical
-	 * writing lay 800pt below the page, where 19124 and Chrome print it). What stays at 0, on purpose (codex review):
+	 * writing lay 800pt below the page, where 19124 and Chrome print it). What stays at 0, on purpose:
 	 * </p>
 	 * <ul>
 	 * <li>center, space-around and space-evenly: packed at the start, the safe fallback (Chrome centers the overflow
@@ -1355,7 +1355,7 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 		this.flexBox.markFlexLayout();
 		// Whether an item higher than the line overflows above it (centered and end-aligned items, 2026-12-01)
 		final boolean unsafeCross = !params.flexWrap.isWrap() && this.definiteInnerPage() > 0;
-		// Bind in source order (F5a: preserve source order for Tagged PDF reading order and structure).
+		// Bind in source order (preserve source order for Tagged PDF reading order and structure).
 		for (int i = 0; i < this.items.size(); ++i) {
 			final FlexItemContent item = this.items.get(i);
 			item.bind(target, this.wrapperMain(item, mainSizeByOriginal[i], axis.marginBase), axis.marginBase);
@@ -1391,9 +1391,9 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 						+ (k < line.to() - 1 ? dist.between() : 0);
 			}
 		}
-		// Cross-axis line distribution (F3d). Provisionally resolve the total content cross size,
+		// Cross-axis line distribution. Provisionally resolve the total content cross size,
 		// then obtain free space as the difference from the definite cross size
-		// (getInnerPageExtent returns the specified height if present — the G5e technique).
+		// (getInnerPageExtent returns the specified height if present).
 		double content = lines.size() > 1 ? axis.crossGap() * (lines.size() - 1) : 0;
 		for (final double extent : lineExtents) {
 			content += extent;
@@ -1412,11 +1412,11 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 			// §9.4: single line (nowrap) + definite cross size uses the container inner cross size as line height.
 			lineExtents[0] = innerCross;
 		}
-		// Cross alignment (F3c: use line heights after distribution). wrap-reverse (F5c)
+		// Cross alignment (use line heights after distribution). wrap-reverse
 		// reverses the visual order of lines.
 		final boolean crossReversed = params.flexWrap == FlexWrap.WRAP_REVERSE;
 		double crossCursor = dist.leading();
-		// **Record line boundaries for page breaks** (2026-08-07, Bug C). Store items in the same
+		// **Record line boundaries for page breaks** (2026-08-07). Store items in the same
 		// order as addFlow so FlexBox.split can directly look up "which item belongs to which line"
 		// without searching across containers (the same role as the
 		// rows/cells lists in TableRowGroupBox).
@@ -1432,7 +1432,7 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 			for (int k = line.from(); k < line.to(); ++k) {
 				final FlexItemContent item = this.items.get(seq[k]);
 				final BoxAlignment align = this.resolveAlign(item, crossReversed);
-				// Cross-axis auto margins precede align-self/stretch (§8.1, F3e):
+				// Cross-axis auto margins precede align-self/stretch (§8.1):
 				// auto at start aligns to the end; auto on both sides centers.
 				final boolean crossStartAuto = this.crossMarginAuto(item, false);
 				final boolean crossEndAuto = this.crossMarginAuto(item, true);
@@ -1444,7 +1444,7 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 							: crossStartAuto ? freeCross : 0;
 				} else if (align == BoxAlignment.STRETCH) {
 					// Stretch only items with auto cross size to line height. The takeover design
-					// makes authored backgrounds and frames follow unchanged (the F1d goal).
+					// makes authored backgrounds and frames follow unchanged.
 					if (item.itemBox.getBlockParams().size.getPageType(params.flow) == LengthType.AUTO) {
 						final double deficit = lineExtent - item.itemBox.getPageExtent(params.flow);
 						if (deficit > 0) {
@@ -1477,8 +1477,8 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 	}
 
 	/**
-	 * Places column items. Cross sizes are computed in advance (the F4c recommendation's
-	 * processing order): without reading body height, resolve column cross size as the
+	 * Places column items. Cross sizes are computed in advance, in this
+	 * processing order: without reading body height, resolve column cross size as the
 	 * maximum item explicit width/fit-content, align-content distribution, and stretch items
 	 * following column width, then bind. After bind, impose the main size with setPageAxis
 	 * (the §9.7 result takes precedence over specified height). Auto margins are outside
@@ -1529,7 +1529,7 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 				}
 			}
 		}
-		// Bind in source order (F5a: preserve source order for Tagged PDF reading order and structure).
+		// Bind in source order (preserve source order for Tagged PDF reading order and structure).
 		for (int i = 0; i < count; ++i) {
 			final FlexItemContent item = this.items.get(i);
 			// A main size from the content is no basis for the percentages in it, measured without one
@@ -1618,7 +1618,7 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 	}
 
 	/**
-	 * Single-column fallback (F4c, for content-dependent column basis).
+	 * Single-column fallback (for content-dependent column basis).
 	 * Stack items vertically as blocks filling the container inner size.
 	 * Do not collapse margins.
 	 */
@@ -1654,7 +1654,7 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 	// RetainedFlex (TwoPass host, absorption into parent range)
 
 	/**
-	 * Intrinsic content-box size contribution of the entire Flex (F1f: single-row
+	 * Intrinsic content-box size contribution of the entire Flex (single-row
 	 * approximation of §9.9). Line axis: min=Σ(item min-content + absolute frame portion),
 	 * max=Σ(item max-content + same). For % frames, only the absolute portion counts because
 	 * the basis is unresolved (a conservative approximation; bind resolves the width exactly).
@@ -1711,7 +1711,8 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 	 * with wrap too, as Chrome sizes a column-wrap container by its largest item), counting the item's own width but
 	 * not its flex-basis (a main-axis length). The page-axis min stacks the items and the gaps. Until 2026-10-08 the
 	 * row sum applied: a column holding an image and a few lines measured as wide as all of them side by side, and a
-	 * grid track sized by it pushed the card past the paper (frontiers-art, once column-flex stage 2 retained it).
+	 * grid track sized by it pushed the card past the paper (frontiers-art, once a column with an indefinite main
+	 * size was retained).
 	 */
 	private IntrinsicSizes columnIntrinsicSizes() {
 		double min = 0, max = 0, minPage = 0, maxPage = 0;
@@ -1885,7 +1886,7 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 	}
 
 	/**
-	 * Validation phase for converting the parent to a range (F1f; same structure as
+	 * Validation phase for converting the parent to a range (same structure as
 	 * GridBuilder.collectAbsorbableItems, no side effects). Validate and list all item bodies
 	 * as ordinary nested builders. Already bound items cannot be absorbed (fail closed).
 	 */
@@ -2010,7 +2011,7 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 	}
 
 	/**
-	 * Returns whether a main-axis (line-axis) margin is auto (F3e; end = trailing; top/bottom in vertical writing). The
+	 * Returns whether a main-axis (line-axis) margin is auto (end = trailing; top/bottom in vertical writing). The
 	 * start is the right one in horizontal rtl ({@link #lineAxisRtl}).
 	 */
 	private boolean mainMarginAuto(final FlexItemContent item, final boolean end) {
@@ -2048,7 +2049,7 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 	}
 
 	/**
-	 * Returns whether a page-axis margin is auto at the start or the end side (F3e: a row's cross axis; a column's main
+	 * Returns whether a page-axis margin is auto at the start or the end side (a row's cross axis; a column's main
 	 * axis since 2026-10-11): right/left in vertical-rl, left/right in vertical-lr. vertical-rl read the left margin as
 	 * the start until 2026-10-11, so margin-left: auto put an item at the left of a row (Chrome at the right).
 	 */
@@ -2063,9 +2064,9 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 
 	/**
 	 * Returns item indexes in order-modified document order (ascending {@code order}, ties kept in recording
-	 * order, §5.4) (F5a). Line breaking uses this order; a reverse main axis (F5b) then mirrors the items within
+	 * order, §5.4). Line breaking uses this order; a reverse main axis then mirrors the items within
 	 * each line ({@link #reverseWithinLines}), and the justify side is mirrored by the mapper's toFlexJustify.
-	 * Binding stays in source order (keeps the Tagged PDF reading order and structure in source order, F5a).
+	 * Binding stays in source order (keeps the Tagged PDF reading order and structure in source order).
 	 */
 	private int[] visualOrder() {
 		final Integer[] seq = new Integer[this.items.size()];

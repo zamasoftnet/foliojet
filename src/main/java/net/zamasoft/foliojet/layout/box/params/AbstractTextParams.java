@@ -216,16 +216,15 @@ public abstract class AbstractTextParams extends Params {
 	public Length letterSpacing = Length.ZERO_LENGTH;
 
 	/**
-	 * Effective flags for spacing between Japanese and Latin text (text-autospace) (Japanese spacing A1).
+	 * Effective flags for spacing between Japanese and Latin text (text-autospace).
 	 * Bits of {@code TextAutospaceValue.ALPHA}|{@code NUMERIC}; 0 = none.
-	 * Geometry is wired in A2.
 	 */
 	public byte textAutospace = 0;
 
 	/**
-	 * Disables compression of consecutive punctuation (text-spacing-trim) (Japanese spacing T1b).
-	 * {@code true} = space-all = no compression. Default false = normal = compression moved
-	 * from the font layer in T1a.
+	 * Disables compression of consecutive punctuation (text-spacing-trim).
+	 * {@code true} = space-all = no compression. Default false = normal = compression (moved here
+	 * from the font layer).
 	 */
 	public boolean textSpacingTrimOff = false;
 
@@ -252,7 +251,7 @@ public abstract class AbstractTextParams extends Params {
 
 	/**
 	 * Hanging punctuation at line end (hanging-punctuation: allow-end)
-	 * (Japanese spacing H1; default false = none).
+	 * (default false = none).
 	 */
 	public boolean hangingPunctuationEnd = false;
 

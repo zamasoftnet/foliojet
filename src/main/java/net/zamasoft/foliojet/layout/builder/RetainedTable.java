@@ -3,7 +3,7 @@ package net.zamasoft.foliojet.layout.builder;
 /**
  * Contract for a table retained execution plan (retains the entire table before committing,
  * equivalent to {@code table-layout:auto}) to incorporate itself into the host builder
- * (A-2, 2026-07-30).
+ * (2026-07-30).
  *
  * <p>
  * Previously, every implementation of {@code Builder.addTable(TableBuilder)} hard-cast to

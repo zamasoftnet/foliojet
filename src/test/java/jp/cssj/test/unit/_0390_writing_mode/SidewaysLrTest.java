@@ -67,7 +67,7 @@ import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
 import net.zamasoft.zstream.resolver.SourceMetadata;
 import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
-/** Stage 2 acceptance checks: reverse only the physical inline axis of sideways-lr while preserving logical order. */
+/** Acceptance checks: reverse only the physical inline axis of sideways-lr while preserving logical order. */
 public class SidewaysLrTest extends AbstractTestCase {
 	private static final URI COPPER_URI = URI.create("copper:direct:");
 	private static final File FIXTURE = new File("files/unittest/0390-writing-mode/sideways-lr.html");

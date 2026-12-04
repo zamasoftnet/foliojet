@@ -22,8 +22,8 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
  * Verifies that kinsoku (line-breaking rules) prohibitions at line start apply even immediately after
- * atomic inlines (formulas, images) (2026-10-04, item ⑧ of TECH-20261003-004).
- * In the book Time-Lock Encryption (時限暗号), a break immediately after a formula left the next line
+ * atomic inlines (formulas, images) (2026-10-04).
+ * In a book layout, a break immediately after a formula left the next line
  * starting with "、".
  *
  * <p>

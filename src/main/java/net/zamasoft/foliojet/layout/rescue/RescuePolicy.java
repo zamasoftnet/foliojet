@@ -2,22 +2,22 @@ package net.zamasoft.foliojet.layout.rescue;
 
 /**
  * A <b>test-only injection point</b> controlling whether visual rescue splitting actually runs
- * (introduced 2026-07-25, increments 4/5; its role was finalized in increment 8).
+ * (introduced 2026-07-25; its role was finalized the same day).
  *
  * <h2>Not a public setting</h2>
  *
  * <p>
- * <b>No permanent UA property or CSS property is provided</b> (decision in recommendation §6).
+ * <b>No permanent UA property or CSS property is provided</b>.
  * The final trigger is only the existing overflow terminal path, so there is no benefit in leaving a
  * permanent branch setting for normal documents. Production always defaults to {@link #ENABLED} ;
  * only test code can select {@link #DISABLED} (through {@link #scoped()} alone).
  * </p>
  *
- * <h2>Why this remains (2026-07-25, increment 8 decision)</h2>
+ * <h2>Why this remains (2026-07-25)</h2>
  *
  * <p>
- * Recommendation §6-8 called for enabling production by default and removing the temporary switch.
- * Increment 5 completed the default enablement. The switch <b>is not removed</b>:
+ * The original plan was to enable rescue in production by default and remove the temporary switch.
+ * Production enables it by default, but the switch <b>is not removed</b>:
  * doing so would also lose the following verification, central to the rescue-splitting agreement.
  * </p>
  *
@@ -66,8 +66,7 @@ public enum RescuePolicy {
 	ENABLED;
 
 	/**
-	 * The default value. Enabled in increment 5, extended to all paths in increments 6/7,
-	 * and finalized in increment 8. No configuration can change it.
+	 * The default value, applied on all paths (2026-07-25). No configuration can change it.
 	 */
 	public static final RescuePolicy DEFAULT = ENABLED;
 

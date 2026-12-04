@@ -11,9 +11,9 @@ import net.zamasoft.pdfg2d.gc.font.FontStyle;
 
 /**
  * Direct unit tests for {@link ContinuationCapability#classify}
- * (added 2026-07-21, M6b Phase B B1). Construct target boxes directly, without real documents, to verify
+ * (added 2026-07-21). Construct target boxes directly, without real documents, to verify
  * each classification branch. The classification logic alone locks down the basis (RL/LR mismatch and
- * horizontal/vertical orthogonality) for the correction raised in the ChatGPT Pro consultation that
+ * horizontal/vertical orthogonality) for the correction that
  * "multi-column layout is not the only trigger." The previously tested {@code RubyBodyBox} subtype =
  * {@code FLOW_SUBTYPE} classification was removed when ruby became annotated text (specification decision
  * on 2026-07-25), eliminating the target.
@@ -119,12 +119,12 @@ public class ContinuationCapabilityTest extends TestCase {
 	}
 
 	/**
-	 * In B3a (2026-07-21), {@code MULTICOL} became collectable only for automatic PAGE breaks.
+	 * On 2026-07-21, {@code MULTICOL} first became collectable only for automatic PAGE breaks.
 	 * Forced breaks ({@code ForceBreakMode}) were deferred because the forced-break branch of
 	 * {@code FlowContainer.splitPageAxis} unconditionally turned {@code KEEP}/{@code MOVE} from a selected
 	 * chain member into {@code AssertionError("force break failed")}.
-	 * B3b-2 (2026-07-21) replaced this raw {@code AssertionError} with normal KEEP/MOVE handling, so
-	 * B3b-1 (2026-07-21) made collection independent of mode: both automatic and forced page breaks
+	 * The same day, this raw {@code AssertionError} was replaced with normal KEEP/MOVE handling, so
+	 * collection was made independent of mode: both automatic and forced page breaks
 	 * follow the same {@code splitForContinuation} path.
 	 */
 	public void testMulticolSupportsPageSplitThroughRegardlessOfMode() {
@@ -150,7 +150,7 @@ public class ContinuationCapabilityTest extends TestCase {
 	 * {@code ORTHOGONAL_FLOW}/{@code UNSUPPORTED_BOX}/
 	 * {@code SAME_AXIS_DIRECTION_CHANGE} are never collectable, regardless of mode
 	 * (designated atomic by the page-break contract of 2026-07-22; see the development record).
-	 * B5b temporarily made {@code SAME_AXIS_DIRECTION_CHANGE} collectable, but that was withdrawn.
+	 * {@code SAME_AXIS_DIRECTION_CHANGE} was temporarily made collectable, but that was withdrawn.
 	 * {@code MULTICOL} remains collectable regardless of mode.
 	 */
 	public void testOrthogonalAndUnsupportedNeverSupportPageSplitThrough() {
@@ -167,10 +167,10 @@ public class ContinuationCapabilityTest extends TestCase {
 	}
 
 	/**
-	 * B5 (2026-07-21): {@code classify()} checks the axis before the subtype, so a
+	 * {@code classify()} checks the axis before the subtype (2026-07-21), so a
 	 * {@code MulticolumnBlockBox} with an orthogonal writing-mode is classified as
 	 * {@code ORTHOGONAL_FLOW}, not {@code MULTICOL}
-	 * (fixed misclassification in the old implementation, found during a design consultation with codex).
+	 * (fixed misclassification in the old implementation).
 	 */
 	public void testOrthogonalMulticolClassifiesAsOrthogonalFlowNotSubtype() {
 		final AbstractContainerBox orthogonalMulticol = multicolumnBlockBox(WritingMode.RL);
@@ -183,7 +183,7 @@ public class ContinuationCapabilityTest extends TestCase {
 	}
 
 	/**
-	 * M6b Phase B4/B5 remaining work (task #73): directly verify that when another multi-column layout
+	 * Directly verify that when another multi-column layout
 	 * appears inside the selected COLUMN owner (a multi-column layout), {@link OpenPathScan#captureColumn}
 	 * detects the descendant as a {@code MULTICOL} barrier and excludes it from collection (approvedBoxes).
 	 *

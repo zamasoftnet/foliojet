@@ -33,7 +33,7 @@ import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
 import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
- * What belongs to one spine item of an EPUB, and where links and destinations land (2026-10-08, the codex review of the
+ * What belongs to one spine item of an EPUB, and where links and destinations land (2026-10-08, a review of the
  * day's EPUB work; each case was reproduced with the 19124 release before the fix).
  *
  * <ul>

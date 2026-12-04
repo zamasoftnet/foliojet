@@ -66,7 +66,7 @@ public interface Imposition {
 
 	/**
 	 * The <b>width of the band treated as bleed</b> along the printable area's perimeter
-	 * (2026-08-29, user report B-3). When nonzero, the trim line is considered inset from the printable area's
+	 * (2026-08-29, a user report). When nonzero, the trim line is considered inset from the printable area's
 	 * perimeter by this width. This lets existing data created with bleed be output with crop marks
 	 * without changing the CSS.
 	 */

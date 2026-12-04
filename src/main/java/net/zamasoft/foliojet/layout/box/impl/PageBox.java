@@ -360,7 +360,7 @@ public class PageBox extends AbstractBlockBox {
 	private final java.util.Set<Long> openStructKeys = new java.util.HashSet<>();
 
 	/**
-	 * The declaration target for tagged-PDF structure (B-3, 2026-07-30).
+	 * The declaration target for tagged-PDF structure (2026-07-30).
 	 * PageSequence.drawPage sets it before display-list construction.
 	 * Remains null for untagged or non-PDF output (declare is not called and null references
 	 * propagate, equivalent to the previous no-op).
@@ -368,7 +368,7 @@ public class PageBox extends AbstractBlockBox {
 	private net.zamasoft.pdfg2d.pdf.PDFPageOutput structOut = null;
 
 	/**
-	 * The cross-page structure-element registry (fix for defect ②, 2026-07-30).
+	 * The cross-page structure-element registry (2026-07-30).
 	 * {@code PageSequence} holds it per document and passes it here for each page.
 	 * Null for untagged output.
 	 */
@@ -376,11 +376,11 @@ public class PageBox extends AbstractBlockBox {
 
 	/**
 	 * The depth while drawing repeated content (repeated table headers/footers;
-	 * fix for defect ②, 2026-07-30). While positive, {@link #beginStruct} bypasses the cross-page
+	 * 2026-07-30). While positive, {@link #beginStruct} bypasses the cross-page
 	 * registry: repetition redisplays the same element rather than continuing it, so merging
 	 * would duplicate the same content in one StructElem for every page.
-	 * Keep independent per-page declarations as before (consider making repetitions artifacts
-	 * in a separate increment).
+	 * Keep independent per-page declarations as before (making repetitions artifacts instead
+	 * remains an option).
 	 */
 	private int structRepetitionDepth = 0;
 
@@ -479,7 +479,7 @@ public class PageBox extends AbstractBlockBox {
 	 */
 	public int beginStruct(final Drawer drawer, final Object element, final double x, final double y) {
 		if (drawer.isArtifact()) {
-			// 2026-07-25 (rescue splitting, increment 5, recommendation §3): An artifact drawer
+			// 2026-07-25 (rescue splitting): An artifact drawer
 			// (a continuation fragment of rescue splitting) is visually content but semantically belongs
 			// to the head fragment. Only the head fragment opens structure elements once,
 			// so bypass this here (elementKey dedup uses a separate set per page
@@ -490,7 +490,7 @@ public class PageBox extends AbstractBlockBox {
 		if (role == null || !this.openStruct(element)) {
 			return 0;
 		}
-		// Fix for defect ② (2026-07-30): Continuation fragments reuse the StructureRef declared
+		// 2026-07-30: Continuation fragments reuse the StructureRef declared
 		// at first occurrence, giving one StructElem per logical element (content MCIDs
 		// span pages via pdfg2d's /Type /MCR /Pg). Repetitions
 		// (structRepetitionDepth>0) and anonymous/pseudo-elements (elementKey<0) are excluded;
@@ -511,8 +511,8 @@ public class PageBox extends AbstractBlockBox {
 					drawer.setCurrentStructRef(binding.contentRef());
 					return binding.refs().length;
 				}
-				// A role/scope/parent mismatch: Redeclaring a changed structure repeats defect ②
-				// and should be an invariant violation. However, the absolute no-crash requirement
+				// A role/scope/parent mismatch: Redeclaring a changed structure splits one element into
+				// several StructElems again and should be an invariant violation. However, the absolute no-crash requirement
 				// takes precedence, so warn and fall back to a new declaration as before (old behavior).
 				java.util.logging.Logger.getLogger(PageBox.class.getName())
 						.warning("tagged-PDF continuation mismatch for elementKey=" + elementKey + ": declared=("
@@ -520,7 +520,7 @@ public class PageBox extends AbstractBlockBox {
 								+ "); falling back to a fresh StructElem (element split across pages)");
 			}
 		}
-		// B-3 (2026-07-30): Declare structure immediately in this document-order traversal, and route drawing
+		// 2026-07-30: Declare structure immediately in this document-order traversal, and route drawing
 		// to the reference held by PaintCommand. Even if z-index puts it in a different
 		// stacking context, the logical /K order is already settled here.
 		final var parent = this.structParent();
@@ -598,7 +598,7 @@ public class PageBox extends AbstractBlockBox {
 	}
 
 	/**
-	 * Marks closure due to a page-name transition at page start (named pages N2b).
+	 * Marks closure due to a page-name transition at page start (named pages).
 	 * If marked and nothing is painted, omit the page regardless of running-header declarations
 	 * or {@link #isForcedBreakOrigin()}. This is equivalent to replacing an unfinalized page:
 	 * discard the page with the old name and recreate it with the new one.
@@ -619,7 +619,7 @@ public class PageBox extends AbstractBlockBox {
 	}
 
 	/**
-	 * Whether a page-name transition only renames this page (N2b), so it is not output: it paints nothing, or nothing
+	 * Whether a page-name transition only renames this page, so it is not output: it paints nothing, or nothing
 	 * had been placed on it and only its own decoration (the {@code @page} background and frame of the old name)
 	 * paints (2026-10-24: a named first element under an {@code @page} background gave a blank first page). A page
 	 * that holds a placed box keeps its decoration: an empty block of definite height under {@code @page :first}
@@ -774,7 +774,7 @@ public class PageBox extends AbstractBlockBox {
 	}
 
 	/**
-	 * The page-axis position of the footnote separator rule (footnote F6/F7 recommendation ①, 2026-07-31).
+	 * The page-axis position of the footnote separator rule (2026-07-31).
 	 * Uses logical container coordinates originating at the type area's inner edge, the same coordinate
 	 * system as (0,pageAxis) passed by RootBuilder to addFloating. -1 on pages without footnotes.
 	 */
@@ -789,7 +789,7 @@ public class PageBox extends AbstractBlockBox {
 		this.columnFootnoteSeparators.add(new ColumnFootnoteSeparator(owner, flow, lineOrigin, pageOrigin, lineSize, pageAxis));
 	}
 
-	/** Removes rules of multi-column layouts whose column footnotes were collected before balancing (increment 6). */
+	/** Removes rules of multi-column layouts whose column footnotes were collected before balancing. */
 	public void removeColumnFootnoteSeparators(final Object owner) {
 		if (this.columnFootnoteSeparators != null) this.columnFootnoteSeparators.removeIf(separator -> separator.owner() == owner);
 	}
@@ -819,8 +819,7 @@ public class PageBox extends AbstractBlockBox {
 	/**
 	 * Draws footnote separator rules (after flow and before fixed in {@code PageSequence.drawPage}).
 	 * They are decoration, so use artifacts (exclude them from tagged-PDF structure elements).
-	 * The page frame contains only margins, so the body container origin is (0,0)
-	 * (the recommendation's coordinate mapping).
+	 * The page frame contains only margins, so the body container origin is (0,0).
 	 */
 	public void drawFootnoteSeparator(final Drawer drawer) {
 		// @footnote border-top (2026-10-04): If specified, span the area's full width using its thickness

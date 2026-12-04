@@ -8,7 +8,7 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * Grid G4d row-span test. p=grid-row:1/span2 (actual height 50),
+ * Grid row-span test. p=grid-row:1/span2 (actual height 50),
  * q/r=auto (actual heights 20/15). Starting with q/r's row heights of 20/15,
  * p's shortfall of 50-35=15 adds 7.5 to each row: row 0=27.5, row 1=22.5,
  * row 1 starts at 27.5; total height=50.

@@ -69,19 +69,19 @@ public class BreakAfterBeforeRoomyBlockTest extends TestCase {
 		at(p, "T3", 3, 10);
 	}
 
-	/** A block moved to the new page takes room there: a break-before after it breaks again (codex). */
+	/** A block moved to the new page takes room there: a break-before after it breaks again. */
 	public void testBreakBeforeAfterAMovedBlock() throws Exception {
 		at(pages("moved-then-before", "", "<div class='a'>T1</div><div style='height:40pt;background:red'></div>"
 				+ "<div style='break-before:page'>T2</div>"), "T2", 3, 0);
 	}
 
-	/** The same break point: the later value decides the side, one break (css-break-3 3.1; codex). */
+	/** The same break point: the later value decides the side, one break (css-break-3 3.1). */
 	public void testBreakAfterAndBeforeCombine() throws Exception {
 		at(pages("recto-verso", "", "<div style='break-after:recto'>T1</div>"
 				+ "<div style='padding-top:1pt;break-before:verso'>T2</div>"), "T2", 2, 1);
 	}
 
-	/** No room taken, no page: an empty block, or a margin that calc() makes 0 (codex). */
+	/** No room taken, no page: an empty block, or a margin that calc() makes 0. */
 	public void testEmptyBlockMakesNoPage() throws Exception {
 		assertEquals(1, pages("trailing-empty", "", "<div class='a'>T1</div><div></div>").size());
 		assertEquals(1, pages("calc-zero", " body{width:200pt}",

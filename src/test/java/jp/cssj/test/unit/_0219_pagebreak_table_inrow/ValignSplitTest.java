@@ -9,7 +9,7 @@ import jp.cssj.test.unit.AbstractTestCase;
 
 /**
  * Checks physical coordinates for intra-row (intra-cell) splitting and vertical-align (horizontal writing).
- * Protects the A-3b physical alignment contract (development record):
+ * Protects the physical alignment contract (development record):
  * <ul>
  * <li>All cells in a row split at the same physical split line (page bottom).</li>
  * <li>middle/bottom/baseline verticalAlign is computed from measured differences.</li>

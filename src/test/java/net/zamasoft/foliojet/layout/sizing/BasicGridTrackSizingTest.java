@@ -8,8 +8,7 @@ import net.zamasoft.foliojet.css.value.GridTrackListValue;
 import net.zamasoft.foliojet.layout.sizing.BasicGridTrackSizing.ItemContribution;
 
 /**
- * Pure calculation tests for {@link BasicGridTrackSizing} (Grid G3b/c, span support added in G4d)
- * (required cases in consult-codex-2026-07-31-grid-g3.txt Q2 and -grid-g4.txt Q2).
+ * Pure calculation tests for {@link BasicGridTrackSizing}, including spanning items.
  */
 public class BasicGridTrackSizingTest extends TestCase {
 
@@ -140,14 +139,14 @@ public class BasicGridTrackSizingTest extends TestCase {
 		assertEquals(100.0, w2[1], 0.001);
 	}
 
-	/** Fixed only: leave the remainder at the end without distributing it (same as G1). */
+	/** Fixed only: leave the remainder at the end without distributing it (same as FixedGridLayout). */
 	public void testFixedOnlyLeavesRemainder() {
 		final double[] w = BasicGridTrackSizing.resolve(List.of(fixed(100), fixed(100)), List.of(), 300, 20);
 		assertEquals(100.0, w[0], 0.001);
 		assertEquals(100.0, w[1], 0.001);
 	}
 
-	/** Proportional fr distribution and coexistence with fixed/auto (G3c). */
+	/** Proportional fr distribution and coexistence with fixed/auto. */
 	public void testFrProportionalAndMixed() {
 		final double[] w = BasicGridTrackSizing.resolve(
 				List.of(new GridTrackListValue.Fr(1), new GridTrackListValue.Fr(2)), List.of(), 300, 0);
@@ -208,7 +207,7 @@ public class BasicGridTrackSizingTest extends TestCase {
 		assertEquals(25.0, w[1], 0.001);
 	}
 
-	/** G5c: positional justify-content stops stretching auto columns with the remainder. */
+	/** Positional justify-content stops stretching auto columns with the remainder. */
 	public void testPositionalNoAutoStretch() {
 		final double[] w = BasicGridTrackSizing.resolve(List.of(fixed(80), AUTO),
 				perColumn(new double[] { 0, 30 }, new double[] { 0, 70 }), 300, 10, false);
@@ -216,7 +215,7 @@ public class BasicGridTrackSizingTest extends TestCase {
 		assertEquals(70.0, w[1], 0.001); // Up to the max-content limit. The remaining 140 goes to the offset.
 	}
 
-	/** Span deficit distribution (G4d): for a span across fixed+auto, only the auto side grows. */
+	/** Span deficit distribution: for a span across fixed+auto, only the auto side grows. */
 	public void testSpanDeficitToAuto() {
 		// [40pt auto], span1 auto contribution 20, span2 item min=max=100.
 		// → Deficit 100-(40+20)=40 goes to auto → base 60. Intrinsics min=max=100.

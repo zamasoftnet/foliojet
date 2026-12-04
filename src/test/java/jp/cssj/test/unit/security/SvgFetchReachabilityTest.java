@@ -208,7 +208,7 @@ public class SvgFetchReachabilityTest extends TestCase {
 	 * Whether {@code <?xml-stylesheet?>} in a standalone SVG document is fetched.
 	 *
 	 * <p>
-	 * This is a separate entry point from {@code @import} inside {@code <style>} (noted by grok).
+	 * This is a separate entry point from {@code @import} inside {@code <style>}.
 	 * </p>
 	 */
 	public void testXmlStylesheetPiIsFetched() throws Exception {
@@ -229,12 +229,12 @@ public class SvgFetchReachabilityTest extends TestCase {
 	 * Whether paint from another host ({@code fill="url(…#id)"}) is fetched.
 	 *
 	 * <p>
-	 * This references an external paint server, a separate entry point from {@code <use>} (noted by grok).
+	 * This references an external paint server, a separate entry point from {@code <use>}.
 	 * </p>
 	 */
 	public void testExternalPaintIsFetched() throws Exception {
 		// Use **a genuinely separate server**. Reusing the same ProbeServer
-		// does not prove that a different host can be fetched (noted by codex).
+		// does not prove that a different host can be fetched.
 		try (ProbeServer other = new ProbeServer()) {
 			this.paintProbe = other;
 			this.doTestExternalPaint();
@@ -265,7 +265,7 @@ public class SvgFetchReachabilityTest extends TestCase {
 	}
 
 	/**
-	 * Measure the remaining paths identified by grok together.
+	 * Measure the remaining paths together.
 	 *
 	 * <p>
 	 * All are <b>expected not to activate</b>, but measure them rather than asserting unreachability

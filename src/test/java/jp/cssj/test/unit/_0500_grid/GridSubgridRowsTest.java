@@ -12,7 +12,7 @@ import net.zamasoft.foliojet.message.MessageCodeUtils;
 import net.zamasoft.foliojet.message.MessageCodes;
 
 /**
- * Verifies Stage 2 {@code grid-template-rows: subgrid} behavior using coordinates.
+ * Verifies {@code grid-template-rows: subgrid} behavior using coordinates.
  * One fixture checks descendant contributions, delayed finalization, frame/gap, clamping,
  * three-level nesting, row splitting, and equivalence to a flattened Grid.
  */

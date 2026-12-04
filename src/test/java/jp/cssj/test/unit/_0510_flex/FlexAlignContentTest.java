@@ -9,7 +9,7 @@ import net.zamasoft.foliojet.layout.box.IBox;
 import net.zamasoft.foliojet.layout.box.params.WritingMode;
 
 /**
- * Tests align-content (definite cross size) (Flex F3d, §9.6).
+ * Tests align-content (definite cross size) (css-flexbox-1 §9.6).
  * A 100 pt-high wrap container with two 20 pt rows has 60 pt free:
  * center puts row 1 at +30; space-between puts row 2 at +80.
  * For a single line (nowrap) with definite cross size, line height equals the container's inner

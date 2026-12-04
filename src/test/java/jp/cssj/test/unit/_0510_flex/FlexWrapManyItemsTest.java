@@ -9,7 +9,7 @@ import net.zamasoft.foliojet.layout.box.IBox;
 import net.zamasoft.foliojet.layout.builder.impl.FlexBuilder;
 
 /**
- * Comprehensive regression test with many items (120) (Flex F2d).
+ * Comprehensive regression test with many items (120).
  * Record count = bind count; exact-fit line breaking (40 pt×5=200 pt) holds for all 24 lines.
  * Verifies coordinates of the last item and the following block.
  */

@@ -12,7 +12,7 @@ import net.zamasoft.foliojet.layout.box.params.RectFrame;
  * Freeze/materialize processing for the fields {@code BlockParams} adds to {@code AbstractLineParams}
  * ({@code frame}, {@code firstLineStyle} , {@code pageBreakInside} , {@code orphans} /{@code widows},
  * the {@code size} family, {@code boxSizing} , {@code overflow} , and {@code columns} ).
- * Introduced 2026-07-22, M6d-A3b; package-private and used by {@link BlockParamsTemplate} .
+ * Introduced 2026-07-22; package-private and used by {@link BlockParamsTemplate} .
  * Delegates ancestor ({@code Params}/{@code AbstractTextParams}/{@code AbstractLineParams}) fields to
  * {@link LineParamsFields} (composition, the same pattern as
  * {@code TextParamsFields} /{@code LineParamsFields}).

@@ -8,9 +8,9 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * Tests visual order from order (Flex F5a, §5.4). Source order a,b(-1),c(1),d becomes visual order
+ * Tests visual order from order (css-flexbox-1 §5.4). Source order a,b(-1),c(1),d becomes visual order
  * b,a,d,c. Equal order values use a stable sort by recording order. Binding stays in source order,
- * so Tagged PDF reading order and structure remain unchanged (recommendation F5a).
+ * so Tagged PDF reading order and structure remain unchanged.
  */
 public class FlexOrderTest extends AbstractTestCase {
 	public FlexOrderTest(String name) {

@@ -27,7 +27,7 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
  * Page numbers of the whole book in an EPUB laid out to Paged SVG with two or more passes (2026-10-21, a report from
- * the paperback proofs, TECH-20261020-006): the table of contents had a number only on the line pointing into its own
+ * the paperback proofs): the table of contents had a number only on the line pointing into its own
  * spine item, because each item is laid out as its own document. The items now end each pass together and share
  * their page numbers and targets, so {@code target-counter()} into another item, {@code counter(page)} and
  * {@code counter(pages)} give the numbers of the book, as in PDF ({@code firstPage} of {@code index.json}).

@@ -78,7 +78,7 @@ public enum DisplayValue implements Value {
 
 	public static final byte TABLE_CAPTION = 15;
 
-	/** CSS Grid (G0, 2026-07-31: subset without fragmentation). */
+	/** CSS Grid (2026-07-31; rows split across pages since 2026-08-10). */
 	public static final byte GRID = 16;
 
 	public static final byte FLEX = 17;

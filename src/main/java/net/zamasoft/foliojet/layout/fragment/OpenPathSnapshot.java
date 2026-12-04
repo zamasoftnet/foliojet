@@ -10,11 +10,10 @@ import net.zamasoft.foliojet.layout.box.params.WritingModeVariant;
 /**
  * A snapshot of {@code flowStack} at the break (the open ancestor chain, or the path relative to the
  * owner of a COLUMN continuation), observed independently of mutable box identity
- * (introduced 2026-07-21, M6b Phase B B2; generalized to {@link OpenLevelRole.Anchor} in B4 to represent
+ * (introduced 2026-07-21; later generalized to {@link OpenLevelRole.Anchor} to represent
  * COLUMN owners as well as PAGE roots). Classification by {@link ContinuationCapability#classify}
  * occurs only once here (no reclassification after the break or resume);
- * {@link ContinuationValidator} and execution paths carry this result unchanged
- * (confirmed in the ChatGPT Pro consultation; design consultation).
+ * {@link ContinuationValidator} and execution paths carry this result unchanged.
  *
  * @param anchorFlow writing direction of index 0 (anchor): document root for PAGE, multi-column owner for
  * COLUMN

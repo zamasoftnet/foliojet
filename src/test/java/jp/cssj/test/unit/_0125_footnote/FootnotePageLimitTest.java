@@ -8,7 +8,7 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * Tests footnote F3 (reducing body space). A footnote reservation (height + gap) reduces effective
+ * Tests footnotes reducing body space. A footnote reservation (height + gap) reduces effective
  * page capacity ({@code RootBuilder.getPageLimit()}), splitting body text across two pages that would
  * fit on one without the footnote. 53 lines × 14.4 pt = 763.2 pt fits in the A4 type area (≈775.9 pt),
  * but not in the capacity remaining after reserving one footnote (≈21 pt).

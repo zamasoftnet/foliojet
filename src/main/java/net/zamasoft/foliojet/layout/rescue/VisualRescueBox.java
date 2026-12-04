@@ -27,8 +27,7 @@ import net.zamasoft.foliojet.layout.visitor.Visitor;
 
 /**
  * A fragment for visual rescue splitting
- * (introduced 2026-07-25, increment 3; design consultation §2;
- * <b>not yet wired into production paths</b>).
+ * (introduced 2026-07-25).
  *
  * <p>
  * A short-lived drawing decorator that draws the same box shifted by the consumed extent and clips
@@ -74,7 +73,7 @@ import net.zamasoft.foliojet.layout.visitor.Visitor;
  * Intermediate fragments include neither, and no new line is drawn on a cut surface.
  * <b>Does not use</b> {@code AbsoluteRectFrame.cut()} :
  * clipping while preserving the original geometry is more accurate, including background images
- * and transforms (recommendation §2).
+ * and transforms.
  * </p>
  *
  * <h2>Semantics</h2>
@@ -205,7 +204,7 @@ public class VisualRescueBox extends AbstractBox {
 
 	/**
 	 * Returns true for a continuation fragment (emitted as a PDF artifact).
-	 * As specified in recommendation §3, {@code offset > 0} is the sole criterion.
+	 * {@code offset > 0} is the sole criterion.
 	 */
 	public final boolean isContinuation() {
 		return !this.isFirstFragment();
@@ -216,7 +215,7 @@ public class VisualRescueBox extends AbstractBox {
 	}
 
 	/**
-	 * The margin on the original box's <b>end side</b> in the page direction (2026-07-25, increment 5).
+	 * The margin on the original box's <b>end side</b> in the page direction (2026-07-25).
 	 *
 	 * <p>
 	 * Used to resume margin collapsing immediately after the fragment.
@@ -347,7 +346,7 @@ public class VisualRescueBox extends AbstractBox {
 			final AffineTransform transform, final double contextX, final double contextY, final double x,
 			final double y, final Deque<DrawStep> worklist) {
 		final Shape sliceClip = this.clip(clip, x, y);
-		// Emit continuation fragments ({@code offset > 0}) as artifacts (recommendation §3).
+		// Emit continuation fragments ({@code offset > 0}) as artifacts.
 		// The sole criterion is offset>0, which switches both (a) the display-list artifact flag
 		// and (b) a side-effect-free Visitor. The first fragment uses
 		// the real Visitor and real content as usual.
@@ -359,7 +358,7 @@ public class VisualRescueBox extends AbstractBox {
 
 	/**
 	 * Pushes drawing steps for the original box's frame (background/borders) using the fragment's clip
-	 * and coordinates (2026-07-25, increment 6).
+	 * and coordinates (2026-07-25).
 	 *
 	 * <p>
 	 * Block frames are drawn in a <b>frame pass separate from the drawing pass</b>

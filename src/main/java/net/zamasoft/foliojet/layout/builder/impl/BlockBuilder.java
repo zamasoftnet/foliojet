@@ -131,7 +131,7 @@ public class BlockBuilder implements Builder, LayoutContext {
 
 	/**
 	 * Accumulation session for Knuth-Plass line breaking ({@code text-wrap-style: pretty})
-	 * (2026-07-23, M3c increment 3). Started by {@link #requireTextBlock()} only when opted in and the
+	 * (2026-07-23). Started by {@link #requireTextBlock()} only when opted in and the
 	 * paragraph is eligible. During recording, accumulates text events instead of delivering them to
 	 * {@link #textBuilder}. Always null in the default (legacy) mode, preserving behavior.
 	 */
@@ -170,8 +170,8 @@ public class BlockBuilder implements Builder, LayoutContext {
 	private boolean multicolFlows = false;
 
 	/**
-	 * Generation counter for the {@link #floatings} registry (2026-07-24, E-5: eliminates the O(N)
-	 * snapshot rebuild per query identified in the codex architecture review). Every registry mutation
+	 * Generation counter for the {@link #floatings} registry (2026-07-24: eliminates the O(N)
+	 * snapshot rebuild per query). Every registry mutation
 	 * entry point calls {@link #noteFloatingsChanged()} to increment it:
 	 * <ul>
 	 * <li>{@link #addFloating(LayoutContext.Floating)}: adds an entry</li>
@@ -201,7 +201,7 @@ public class BlockBuilder implements Builder, LayoutContext {
 	private int cachedExclusionsGeneration = -1;
 
 	/**
-	 * Records a change to the {@link #floatings} registry (E-5, generation-cache invalidation).
+	 * Records a change to the {@link #floatings} registry (generation-cache invalidation).
 	 * Always call this when adding a mutation operation: a missed call creates a stale snapshot and
 	 * an actual behavior bug. When in doubt, err on the safe side (an extra increment only causes
 	 * more rebuilds; correctness is preserved).
@@ -458,7 +458,7 @@ public class BlockBuilder implements Builder, LayoutContext {
 			}
 		}
 		// Use the context's inner size (2026-10-05). getWidth included page margins, so horizontal tables in vertical writing
-		// used paper width and overflowed the type area (jigensha report). Height/TwoPassBlockBuilder already used inner sizes.
+		// used paper width and overflowed the type area. Height/TwoPassBlockBuilder already used inner sizes.
 		AbstractContainerBox box = this.getFixedWidthContextBox();
 		return box == null ? 0 : box.getInnerWidth() - frameWidth;
 	}
@@ -766,7 +766,7 @@ public class BlockBuilder implements Builder, LayoutContext {
 		this.requireNoOpenTextBuilder("(no context)");
 		AbstractContainerBox containerBox = this.getFlowBox();
 		final BlockParams cParams = containerBox.getBlockParams();
-		// An item of a column flex container laid out in normal flow (F0+). With an indefinite main size the free space
+		// An item of a column flex container laid out in normal flow. With an indefinite main size the free space
 		// is zero, so the item's own flex-basis decides its main size; it seals its margins and floats (a flex item
 		// establishes an independent formatting context).
 		final boolean columnItem = isStreamedColumnFlex(containerBox)
@@ -782,7 +782,7 @@ public class BlockBuilder implements Builder, LayoutContext {
 		final boolean avoidsFloats = avoidsFloats(flowBox, cParams);
 		if (avoidsFloats) {
 			// Boxes with independent formatting contexts avoid floating boxes (CSS 2.1 §9.5: the border box must not
-			// overlap a float's margin box. Exclusions are unified through ExclusionSpace queries; 2026-07-23, P0 complete).
+			// overlap a float's margin box. Exclusions are unified through ExclusionSpace queries; 2026-07-23).
 			// Includes multi-column layout, flex/grid (2026-08-27: an adjacent flex list overlapped a float label in asahi.com's footer),
 			// flow-root, and non-visible overflow boxes (2026-10-05: backgrounds and borders extended under floats;
 			// Chrome narrows the whole box). The band is determined by the exclusion area at container start.
@@ -853,7 +853,7 @@ public class BlockBuilder implements Builder, LayoutContext {
 
 		if (avoidsFloats) {
 			// Also avoid page-float bands (2026-10-05). Inner lines were laid out without page exclusions (e.g., grid),
-			// or un-narrowed boxes' backgrounds/borders overlapped figures (flow-root; speech balloons/columns in jigensha's vertical books).
+			// or un-narrowed boxes' backgrounds/borders overlapped figures (flow-root; speech balloons/columns in vertical books).
 			// Narrow using bands intersecting the minimum occupied extent: from the frame start after margin collapse
 			// through block-direction borders, padding, and one line (boxes just after figures began slightly before
 			// the band and escaped checks based only on their start). For tables/grid/flex entering the band farther on,
@@ -980,15 +980,15 @@ public class BlockBuilder implements Builder, LayoutContext {
 
 			/**
 	 * Returns a snapshot converting the current {@link #floatings} to {@link ExclusionSpace}
-	 * (added 2026-07-23; used for actual layout since P0 Step4, and shared by {@code TextBuilder}).
+	 * (added 2026-07-23; used for actual layout, and shared by {@code TextBuilder}).
 	 * {@code this.floatings} is already sorted by {@code FLOAT_COMP} (ascending pageEnd, insertion order
 	 * for ties), so O(N) batch construction suffices by passing the order unchanged to
-	 * {@link ExclusionSpace#copyOfSorted} (2026-07-23, removed the O(N²) cost noted in codex review).
+	 * {@link ExclusionSpace#copyOfSorted} (2026-07-23, removed an O(N²) cost).
 	 *
 	 * <p>
 	 * If the registry has not changed since construction (matching {@link #floatingsGeneration}),
 	 * returns the cached immutable snapshot without rebuilding
-	 * (2026-07-24, E-5: eliminates O(N) rebuilding per query).
+	 * (2026-07-24: eliminates O(N) rebuilding per query).
 	 * </p>
 	 */
 	ExclusionSpace snapshotExclusions() {
@@ -1169,7 +1169,7 @@ public class BlockBuilder implements Builder, LayoutContext {
 	 * what it held before it, and balancing at its end lays out only its last fragment again, yet it counted all its
 	 * text until it closed: a multicol of seven pages failed a limit of about four pages' text, and
 	 * {@code body { column-count: 2 }} failed the default 16 MiB at about 8 million characters. Its scope stays open, so
-	 * what its last fragment holds still counts (codex review: with the scope dropped, paragraphs of no height could pile
+	 * what its last fragment holds still counts (with the scope dropped, paragraphs of no height could pile
 	 * up uncounted on the last page). Only an outermost retaining element restarts (Scope#restartCount).
 	 */
 	final void restartRetainedMulticols() {
@@ -1218,7 +1218,7 @@ public class BlockBuilder implements Builder, LayoutContext {
 			// (150 pt) via overflow:hidden (a real Yahoo! News example).
 			// The placement registry's pageEnd uses this builder's page-axis coordinates, so before
 			// removing the scope, extend the auto box's cursor and dimensions to the float bottom.
-			// A streamed flex item (F0+) only needs this when it holds floats: setPageAxis with the cursor would undo the
+			// A streamed flex item only needs this when it holds floats: setPageAxis with the cursor would undo the
 			// remaining min-height of its continuation fragment (everylayout's Cover in a column flex, 2026-10-08).
 			if (!flowBox.isSpecifiedPageSize() && (!flow.flexItem && !isContainerItem(flowBox) || !floatings.isEmpty())) {
 				for (int i = 0; i < floatings.size(); ++i) {
@@ -1389,7 +1389,7 @@ public class BlockBuilder implements Builder, LayoutContext {
 	java.util.function.Consumer<net.zamasoft.pdfg2d.gc.text.GlyphHandler> pendingText = measurement -> { };
 
 	public void addBound(IBox box) {
-		// M3c: Floats and absolute positioning read TextBuilder's live state (lineAxis/pageAxis),
+		// Floats and absolute positioning read TextBuilder's live state (lineAxis/pageAxis),
 		// so finalize into legacy mode first if K-P accumulation is active.
 		if (this.textSession != null) {
 			this.textSession.abortToLegacy();
@@ -1478,7 +1478,7 @@ public class BlockBuilder implements Builder, LayoutContext {
 		final ExclusionSpace pageSpace = this.pageFloatExclusionsForLineLayout();
 		if (!pageSpace.isEmpty()) {
 			// Also avoid page-float bands (2026-10-05). Tables/replaced elements do not lay out their contents with page
-			// exclusions, so starting in a bottom-figure band caused overlap (jigensha's vertical book). Place beside
+			// exclusions, so starting in a bottom-figure band caused overlap (in a vertical book). Place beside
 			// the figure if it fits; otherwise, move to the band end (page edge) and carry over to the next page.
 			// The cursor is where the margin box starts once the preceding margin collapses with this one, so the border
 			// box starts one collapsed margin further on. Until 2026-10-17 the margin was subtracted instead: a table with
@@ -1500,7 +1500,7 @@ public class BlockBuilder implements Builder, LayoutContext {
 					break;
 				}
 				// Below the band, keeping the box's own margin from the figure; the margin may reach the next band of
-				// figures stacked there, so look again from the new start (codex review)
+				// figures stacked there, so look again from the new start
 				this.poLastMargin = this.neLastMargin = 0;
 				this.pageAxis = bandEnd;
 				final double next = bandEnd + marginAdjust;
@@ -1524,13 +1524,13 @@ public class BlockBuilder implements Builder, LayoutContext {
 					align);
 		}
 		if (isStreamedColumnFlex(flow.box)) {
-			// A table or replaced flex item does not collapse its margin with the preceding item's (F0+).
+			// A table or replaced flex item does not collapse its margin with the preceding item's.
 			this.poLastMargin = this.neLastMargin = 0;
 			this.advanceStreamedFlexGap(flow);
 		}
 		// Collapse the block-start margin with the preceding one (2026-10-27: the top margin was taken in vertical writing
 		// too, so a table or block image added its margin-block-start to the paragraph's, and a margin: 10pt 0 written for
-		// horizontal writing took the paragraph's away; found by review, seen by the sweep's writing-mode mirror check)
+		// horizontal writing took the paragraph's away; seen by the sweep's writing-mode mirror check)
 		final double marginStart = frame.getMarginPageStart(params.flow);
 		if (marginStart >= 0) {
 			if (marginStart > this.poLastMargin) {
@@ -1620,7 +1620,7 @@ public class BlockBuilder implements Builder, LayoutContext {
 
 	/**
 	 * Adds a visual rescue split remainder fragment to the flow
-	 * (added 2026-07-25, increment 5; design consultation §5).
+	 * (added 2026-07-25).
 	 *
 	 * <p>
 	 * Does <b>not</b> disguise the BoxType and send it through ordinary
@@ -1692,7 +1692,7 @@ public class BlockBuilder implements Builder, LayoutContext {
 
 	/**
 	 * Searches for a new float's placement without side effects and returns a placement plan
-	 * (2026-07-23, exclusion areas P1 increment 3: unifies the search loops duplicated in
+	 * (2026-07-23: unifies the search loops duplicated in
 	 * addStartFloat/addEndFloat; behavior unchanged). All inputs are measured physical values
 	 * (the {@code exclusions} snapshot and current cursor). Changes no builder state;
 	 * discarding the plan rolls back the attempt.
@@ -1814,7 +1814,7 @@ public class BlockBuilder implements Builder, LayoutContext {
 	}
 
 	/**
-	 * Applies a placement plan to layout state (2026-07-23, exclusion areas P1 increment 3).
+	 * Applies a placement plan to layout state (2026-07-23).
 	 * Side effects retain the old code's order: record breakFloats → add to container (update serial) →
 	 * exclusion registry (+hidden registry, stable FLOAT_COMP sort) → extend the parent box's page extent.
 	 */
@@ -1850,7 +1850,7 @@ public class BlockBuilder implements Builder, LayoutContext {
 		if (delta.kind() == FloatCommitKind.MOVE_BY_CLEAR) {
 			// Deferring clear preserves the current root-only extent rule (unlike ordinary extendParents,
 			// it does not update parent extents while nested).
-			// codex design: Do not silently normalize this asymmetry in P1.
+			// Do not silently normalize this asymmetry.
 			if (this.flowStack == null || this.flowStack.isEmpty()) {
 				this.getRootBox().setPageAxis(delta.pageSpan().end());
 			}
@@ -2050,7 +2050,7 @@ public class BlockBuilder implements Builder, LayoutContext {
 	/**
 	 * Rebuilds the overflow:hidden float registries ({@link #noOverflowFloatings}) from active hidden
 	 * flows on the current flowStack after crossing a fragment boundary (page/column break)
-	 * (2026-07-23, exclusion areas P1 increment 1).
+	 * (2026-07-23).
 	 *
 	 * <p>
 	 * Previously, {@code resetFragmentCursor()} reset only {@code floatings} to null without touching
@@ -2058,7 +2058,7 @@ public class BlockBuilder implements Builder, LayoutContext {
 	 * pushes registries again for hidden flows), the old fragment's scope entries remained without
 	 * being popped. This did not affect layout results (pop always took the newest last entry,
 	 * and removeAll did nothing), but old Floating/IFloatBox references could not be garbage-collected
-	 * until document end, at a cost of page count × hidden depth × float count (noted in codex review).
+	 * until document end, at a cost of page count × hidden depth × float count.
 	 * </p>
 	 *
 	 * <p>
@@ -2096,7 +2096,7 @@ public class BlockBuilder implements Builder, LayoutContext {
 	}
 
 	/**
-	 * Whether {@code box} is a column flex container whose items are laid out here in normal flow (F0+, 2026-10-08).
+	 * Whether {@code box} is a column flex container whose items are laid out here in normal flow (2026-10-08).
 	 * Eligible flex containers place {@code FlexItemBox}es through {@code FlexBuilder} and never open their items with
 	 * {@link #startFlowBlock}, so a flex container reaching this builder as a flow parent is one that
 	 * {@code FlexBuilderLifecycle.eligible} turned down: in the column direction, one whose main size is not a definite
@@ -2302,12 +2302,12 @@ public class BlockBuilder implements Builder, LayoutContext {
 	}
 
 	public void addGrid(final net.zamasoft.foliojet.layout.builder.RetainedGrid gridBuilder) {
-		// Grid G3d1: Bind immediately in normal flow (track resolution → item bind → placement).
+		// Bind immediately in normal flow (track resolution → item bind → placement).
 		gridBuilder.bind(this);
 	}
 
 	public void addFlex(final net.zamasoft.foliojet.layout.builder.RetainedFlex flexBuilder) {
-		// Flex F1f: Bind immediately in normal flow (§9.7 resolution → item bind → row placement).
+		// Bind immediately in normal flow (§9.7 resolution → item bind → row placement).
 		flexBuilder.bind(this);
 	}
 
@@ -2437,7 +2437,7 @@ public class BlockBuilder implements Builder, LayoutContext {
 		final Flow flow = this.getFlow();
 		if (isStreamedColumnFlex(flow.box) && !flow.flexTextPlaced) {
 			// Text directly in a streamed column is an anonymous item: the gap separates it from the item before it
-			// (codex review 2026-10-08). A later text block of the same run continues it.
+			// (2026-10-08). A later text block of the same run continues it.
 			this.advanceStreamedFlexGap(flow);
 			flow.flexTextPlaced = true;
 		}
@@ -2447,7 +2447,7 @@ public class BlockBuilder implements Builder, LayoutContext {
 		double localPageAxis = this.pageAxis - flow.pageAxis;
 		flow.box.addFlow(this.textBuilder.textBlockBox, localPageAxis);
 
-		// M3c: Start a K-P accumulation session for an eligible paragraph
+		// Start a K-P accumulation session for an eligible paragraph
 		// only when opted in (text-wrap-style: pretty).
 		if (this.textSession == null && this.optimizedTextEnabled()) {
 			this.textSession = TotalFitSession.tryBegin(this, this.textBuilder, breakToken);
@@ -2455,7 +2455,7 @@ public class BlockBuilder implements Builder, LayoutContext {
 	}
 
 	/**
-	 * Returns the delivery boundary of source characters that have physically reached TextBuilder (M3c).
+	 * Returns the delivery boundary of source characters that have physically reached TextBuilder.
 	 * When a K-P session is accumulating or replaying, clamps to the first undelivered event's source
 	 * position to prevent duplicate delivery from split-paragraph tail replay and the session's remaining
 	 * events. Returns unchanged if no session exists.
@@ -2469,7 +2469,7 @@ public class BlockBuilder implements Builder, LayoutContext {
 	}
 
 	/**
-	 * Returns whether this context can start a Knuth-Plass line-breaking accumulation session (M3c).
+	 * Returns whether this context can start a Knuth-Plass line-breaking accumulation session.
 	 * Opt-in itself depends on the paragraph's computed value ({@code text-wrap-style: pretty}) and is
 	 * checked by {@link TotalFitSession#tryBegin} (2026-07-25, unified under CSS instead of the proprietary
 	 * {@code text.line-breaker} property). This checks only context conditions: conservatively disables
@@ -2661,7 +2661,7 @@ public class BlockBuilder implements Builder, LayoutContext {
 		this.closedTextBlock = null;
 		if (this.textBuilder != null) {
 			if (this.textSession != null) {
-				// M3c: Choose breakpoints for the accumulated content and replay it (verbatim replay
+				// Choose breakpoints for the accumulated content and replay it (verbatim replay
 				// identical to legacy if ineligible). Do nothing on reentry during replay.
 				this.textSession.finishSession();
 			}
@@ -2738,8 +2738,8 @@ public class BlockBuilder implements Builder, LayoutContext {
 	}
 
 	/**
-	 * Classifies a new float's placement commit without side effects (2026-07-23, exclusion areas
-	 * P1 increment 2: splits the former {@code transferFloatToNextPage} into pure classification and
+	 * Classifies a new float's placement commit without side effects (2026-07-23: splits the
+	 * former {@code transferFloatToNextPage} into pure classification and
 	 * {@link #recordBreakFloat}). The base implementation always returns {@link FloatCommitKind#PLACED}
 	 * (builders without page-break context do not defer floats).
 	 */
@@ -2748,7 +2748,7 @@ public class BlockBuilder implements Builder, LayoutContext {
 	}
 
 	/**
-	 * Hook for recording a float crossing a fragment boundary (2026-07-23, exclusion areas P1 increment 2).
+	 * Hook for recording a float crossing a fragment boundary (2026-07-23).
 	 * The base implementation does nothing. {@code BreakableBuilder} implements this by adding to
 	 * {@code breakFloats}.
 	 */

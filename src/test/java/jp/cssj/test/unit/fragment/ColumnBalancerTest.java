@@ -6,7 +6,7 @@ import junit.framework.TestCase;
 import net.zamasoft.foliojet.layout.fragment.ColumnBalancer;
 
 /**
- * Tests for ColumnBalancer (capacity search for column balancing) (M5-B).
+ * Tests for ColumnBalancer (capacity search for column balancing).
  */
 public class ColumnBalancerTest extends TestCase {
 	/** Create a round-down oracle from a sequence of boundaries. */

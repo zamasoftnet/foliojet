@@ -2,8 +2,7 @@ package net.zamasoft.foliojet.layout.box.content;
 
 /**
  * The destination of a moved-float ledger specified by the caller of
- * {@code Container.splitFloatings} (added 2026-07-24, exclusion area P2, P2-4;
- * the type from design consultation §2.2).
+ * {@code Container.splitFloatings} (added 2026-07-24).
  * Replaces the sentinels in the old API's nullable {@code Container nextBox} argument
  * (null / this / existing container).
  *

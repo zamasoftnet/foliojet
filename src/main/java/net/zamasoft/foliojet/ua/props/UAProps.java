@@ -980,7 +980,7 @@ public final class UAProps {
 
 	/**
 	 * How to write text in single SVG output ({@code image/svg+xml})
-	 * (B-1, 2026-08-29). The default remains outlines.
+	 * (2026-08-29). The default remains outlines.
 	 * With {@code keep}, text stays as {@code <text>}, and subsetted WOFF2 and images are embedded
 	 * in the SVG using {@code data:}, making the single file self-contained.
 	 */

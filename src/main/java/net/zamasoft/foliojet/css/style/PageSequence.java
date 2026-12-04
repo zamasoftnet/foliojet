@@ -52,9 +52,8 @@ import net.zamasoft.pdfg2d.gc.GraphicsException;
 
 /**
  * Page lifecycle: page creation, {@code @page} styles and counters, blank-page checks
- * and rollback, drawing, and completion of imposition (extracted in increment 2 of
- * StyleBuilder decomposition, 2026-07-30. Method bodies moved verbatim from StyleBuilder;
- * behavior is unchanged).
+ * and rollback, drawing, and completion of imposition (split out of StyleBuilder on
+ * 2026-07-30).
  *
  * <p>
  * <b>Order is the contract</b>: {@code nextPage} runs
@@ -122,8 +121,8 @@ final class PageSequence {
 	private int emittedPages = 0;
 
 	/**
-	 * Cross-page registry of tagged PDF structure elements (fix for defect ②,
-	 * 2026-07-30). One per document (this PageSequence), wired to each page's PageBox.
+	 * Cross-page registry of tagged PDF structure elements
+	 * (2026-07-30). One per document (this PageSequence), wired to each page's PageBox.
 	 * Harmless for untagged/non-PDF output, where no lookup occurs.
 	 */
 	private final net.zamasoft.foliojet.layout.box.impl.TaggedStructureContext structContext = new net.zamasoft.foliojet.layout.box.impl.TaggedStructureContext();
@@ -237,7 +236,7 @@ final class PageSequence {
 	}
 
 	/**
-	 * Page name from the next generated page onward (named pages N2a; null=unnamed).
+	 * Page name from the next generated page onward (named pages; null=unnamed).
 	 * Boundary resolution (BreakableBuilder) sets it before a page break. Capture the
 	 * finalized value in {@link #pageName} at nextPage() so it does not affect resolution
 	 * for a page already generated.
@@ -247,7 +246,7 @@ final class PageSequence {
 	/** Name of the current (already generated) page (for declarations, running headers, and blank-page checks). */
 	private String pageName;
 
-	/** Document default size for size:auto (N3/N4: captured at the first nextPage). */
+	/** Document default size for size:auto (captured at the first nextPage). */
 	private double defaultPageWidth = -1, defaultPageHeight = -1;
 
 	void setPageName(final String pageName) {
@@ -402,7 +401,7 @@ final class PageSequence {
 	}
 
 	PageBox nextPage() {
-		// Named pages N2a: finalize this page's name
+		// Named pages: finalize this page's name
 		this.pageName = this.pendingPageName;
 		// Page style
 		// nextPageSide() advances the side (recto/verso). Discarded pages do not consume
@@ -472,7 +471,7 @@ final class PageSequence {
 
 		final BlockParams params = this.pageParams(pageStyle);
 
-		// Page size (N3/N4: @page size overrides output defaults). Always restore size:auto
+		// Page size (@page size overrides output defaults). Always restore size:auto
 		// to the document defaults captured initially: drawPage rewrites the current imposition
 		// values to the previous page's size, so using them would leak state.
 		if (this.defaultPageWidth <= 0) {
@@ -496,8 +495,8 @@ final class PageSequence {
 			}
 		}
 		final double bleed = PageBleed.get(pageStyle);
-		// When output.trim-inset is specified, the bleed already lies within the print area
-		// (B-3). Expanding the cutting margin again with CSS bleed would double it.
+		// When output.trim-inset is specified, the bleed already lies within the print area.
+		// Expanding the cutting margin again with CSS bleed would double it.
 		if (bleed >= 0 && this.imposition.getTrimInset() == 0) {
 			// Declaring bleed in CSS expresses an intent to draw that far beyond the trim line
 			// (user report, 2026-08-29). Set the bleed allowance to the same width so content
@@ -556,7 +555,7 @@ final class PageSequence {
 	 */
 	private boolean paintsNothing(final PageBox pageBox, final boolean lastPage, final boolean closedByForcedBreak) {
 		if (pageBox.isRenamedByNamedTransition()) {
-			// Blank page closed by a page-name transition at page start (N2b).
+			// Blank page closed by a page-name transition at page start.
 			// Discard even with running header declarations or a forced-break origin: equivalent
 			// to replacing an unfinalized page with the old name by one with the new name
 			// (destination content always follows a transition break, so the PDF cannot have zero pages).
@@ -710,9 +709,9 @@ final class PageSequence {
 			marginT = null;
 		}
 
-		// B-3 (2026-07-30): wire the structure declaration destination before building the display list
+		// Wire the structure declaration destination before building the display list (2026-07-30)
 		// (declare during document-order traversal, preserving structure even when drawing follows z-order).
-		// Fix for defect ② (2026-07-30): also pass the cross-page registry (this.structContext)
+		// Also pass the cross-page registry (this.structContext)
 		// so continuation fragments can append content to the StructElem from the first occurrence.
 		if (gc instanceof net.zamasoft.pdfg2d.pdf.gc.PDFGC pdfgc
 				&& pdfgc.getPDFGraphicsOutput() instanceof net.zamasoft.pdfg2d.pdf.PDFPageOutput structOut) {
@@ -764,7 +763,7 @@ final class PageSequence {
 				marginState.close();
 			}
 		}
-		// Fix for defect ②: clean up the cross-page registry (discard declarations for elements
+		// Clean up the cross-page registry (discard declarations for elements
 		// not continued on this page, bounding retained data by the page's element count).
 		this.structContext.endPage();
 		this.imposition.closePage();

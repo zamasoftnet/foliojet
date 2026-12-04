@@ -34,7 +34,7 @@ import net.zamasoft.foliojet.ua.UserAgent;
  * Since this product outputs PDF, every specified color space is converted to sRGB (or CMYK).
  * Thus, check <b>the converted sRGB components</b>. Expected values were taken from fill operators
  * in actual converted PDFs and verified against hand calculations using CSS Color 4 conversion
- * matrices ([[the development records]]).
+ * matrices (see the development records).
  *
  * <p>
  * This implementation <b>simply clamps out-of-gamut values</b> and does no gamut mapping

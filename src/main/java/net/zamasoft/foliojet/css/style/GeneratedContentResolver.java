@@ -16,8 +16,8 @@ import net.zamasoft.foliojet.ua.PassContext;
 import net.zamasoft.foliojet.ua.UserAgent;
 
 /**
- * Resolves generated-content references (2026-08-01, increment 14 of the 85-point plan:
- * separated string-set/target-* resolution logic from StyleEventMachine).
+ * Resolves generated-content references (2026-08-01: string-set/target-* resolution logic,
+ * split out of StyleEventMachine).
  * Handles only resolution across passes: counter scopes, cross-document references
  * (PageRef), and convergence warnings. StyleEventMachine retains emission to the sink.
  * Resolution rules can be unit-tested without a sink.

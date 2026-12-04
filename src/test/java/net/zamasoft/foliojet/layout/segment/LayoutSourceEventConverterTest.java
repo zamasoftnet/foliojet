@@ -25,13 +25,12 @@ import net.zamasoft.pdfg2d.gc.GC;
 import net.zamasoft.pdfg2d.gc.image.Image;
 
 /**
- * M6d-A3c (added 2026-07-22): unit tests for the adapter that converts {@code LayoutSource.Event}
- * to {@link SegmentEvent}. Actual wiring into {@code LayoutSource} itself and {@code SourceReplayer}
- * (calls from the production path) is not done yet.
+ * Unit tests for the adapter that converts {@code LayoutSource.Event} to {@link SegmentEvent}
+ * (added 2026-07-22).
  */
 public class LayoutSourceEventConverterTest extends TestCase {
 	/**
-	 * E-6 increment 3b-4: Start now holds a recipe frozen at recording time.
+	 * Start holds a recipe frozen at recording time.
 	 * {@code BoxRecipe.freeze} handles the freeze mapping from kind to variant/template (formerly
 	 * conversion-time freezing in convertStart), so this test constructs Start through the same path
 	 * as recording to verify conversion.
@@ -43,8 +42,8 @@ public class LayoutSourceEventConverterTest extends TestCase {
 	}
 
 	/**
-	 * Event counts are one-to-one (preserve ordinal correspondence, consistent with M6d-A2).
-	 * E-6 increment 3b-5: the full-List convert overload was removed; convert each event of the streaming
+	 * Event counts are one-to-one (preserve ordinal correspondence).
+	 * The full-List convert overload was removed; convert each event of the streaming
 	 * view on the fly with the single-event overload (one event = one SegmentEvent).
 	 */
 	public void testEventCountIsPreserved1to1() {
@@ -182,7 +181,7 @@ public class LayoutSourceEventConverterTest extends TestCase {
 	/**
 	 * A replaced element in normal flow (FlowReplacedBox) is frozen at recording time
 	 * ({@code ReplacedRecipe.freeze}) into ReplacedRecipe.Flow without losing content;
-	 * conversion wraps it directly in SegmentEvent.Replaced (E-6 increment 3b-3).
+	 * conversion wraps it directly in SegmentEvent.Replaced.
 	 */
 	public void testFlowReplacedConvertsToReplacedWithFlowRecipe() {
 		final ReplacedParams params = new ReplacedParams();
@@ -219,8 +218,8 @@ public class LayoutSourceEventConverterTest extends TestCase {
 
 	/**
 	 * Replaced elements referencing a {@link ReplacedBoxImage} implementation (unshareable because it
-	 * holds a back-reference to a live box) can also freeze at recording time, thanks to E-6 increment
-	 * 3b-6 making freeze a total function through duplication, and do not become Barriers
+	 * holds a back-reference to a live box) can also freeze at recording time, because freeze is
+	 * a total function through duplication, and do not become Barriers
 	 * (the live type {@code ReplacedLive} was removed). Images in frozen and materialized values are
 	 * copies independent of the live image.
 	 */
@@ -254,7 +253,7 @@ public class LayoutSourceEventConverterTest extends TestCase {
 		unsafeParams.image = liveImage;
 		final AbstractReplacedBox unsafe = new FlowReplacedBox(unsafeParams, new FlowPos());
 
-		// Recording-time freeze is a total function (3b-6): it succeeds even for ReplacedBoxImage,
+		// Recording-time freeze is a total function: it succeeds even for ReplacedBoxImage,
 		// and conversion yields Replaced rather than Barrier.
 		final ReplacedRecipe recipe = ReplacedRecipe.freeze(unsafe).orElseThrow();
 		final SegmentEvent converted = LayoutSourceEventConverter.convert(new LayoutSource.Replaced(recipe));
@@ -269,7 +268,7 @@ public class LayoutSourceEventConverterTest extends TestCase {
 		assertTrue(m1 instanceof ReplacedBoxImage);
 	}
 
-	/** Opaque (the non-replayable marker) remains the sole source of Barrier after 3b-6 removed the live types. */
+	/** Opaque (the non-replayable marker) remains the sole source of Barrier since the live types were removed. */
 	public void testOpaqueRemainsSoleBarrierSource() {
 		assertTrue(LayoutSourceEventConverter.convertsToBarrier(new LayoutSource.Opaque()));
 		assertFalse(LayoutSourceEventConverter

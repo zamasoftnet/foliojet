@@ -8,7 +8,7 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * Tests auto margins (Flex F3e, §8.1). Main axis: margin-left:auto consumes all 120 pt of free space,
+ * Tests auto margins (css-flexbox-1 §8.1). Main axis: margin-left:auto consumes all 120 pt of free space,
  * so justify-content:center has no effect (a=+0, b=+160).
  * Cross axis: for a 40 pt line height, top+bottom auto centers (+10);
  * top auto alone aligns to the end (+20).

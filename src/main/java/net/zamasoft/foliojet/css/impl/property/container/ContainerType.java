@@ -12,7 +12,7 @@ import net.zamasoft.foliojet.css.value.Value;
 import net.zamasoft.foliojet.ua.UserAgent;
 
 /**
- * {@code container-type} property (css-contain-3, 2026-08-15 stage 2:
+ * {@code container-type} property (css-contain-3, 2026-08-15;
  * development record §5).
  * {@code normal | inline-size | size}. See {@link ContainerTypeValue} for value semantics.
  *

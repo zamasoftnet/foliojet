@@ -65,7 +65,7 @@ public class PercentPageSizeBasisTest extends TestCase {
 				0.01);
 	}
 
-	/** A main size from the content is no basis: it was measured with the percentage auto (codex 2026-11-02). */
+	/** A main size from the content is no basis: it was measured with the percentage auto (2026-11-02). */
 	public void testContentBasisOfAColumnItem() throws Exception {
 		final String body = "<div style=\"display: flex; flex-direction: column-reverse\"><div style=\"flex: 0 0 content; "
 				+ "height: 100pt; min-height: 0\"><div style=\"height: 100%\"></div><div style=\"height: 20pt\">T1</div></div>"
@@ -84,7 +84,7 @@ public class PercentPageSizeBasisTest extends TestCase {
 		assertEquals(66, pos("", absolute("", "height: 66pt; max-height: 90%"), "T2")[1], 0.01);
 	}
 
-	/** max-width: 100% of an auto width clipped all the text to nothing (codex 2026-11-02; Chrome shows it). */
+	/** max-width: 100% of an auto width clipped all the text to nothing (2026-11-02; Chrome shows it). */
 	public void testMaxWidthInAnAbsoluteBoxOfAutoWidth() throws Exception {
 		final String page = page("writing-mode: vertical-rl", "<div style=\"position: absolute; top: 0; right: 0; height: "
 				+ "100pt\"><div style=\"max-width: 100%; overflow: hidden\">T1<br>T2</div></div>");
@@ -93,7 +93,7 @@ public class PercentPageSizeBasisTest extends TestCase {
 		assertTrue(page, Double.parseDouble(m.group(1)) > 0);
 	}
 
-	/** The root box keeps the page as its basis (codex 2026-11-02: the footer at the bottom of the page). */
+	/** The root box keeps the page as its basis (2026-11-02: the footer at the bottom of the page). */
 	public void testMinHeightOfTheRootBox() throws Exception {
 		final File dir = dump("<!DOCTYPE html><html style=\"height: 20pt; min-height: 100%; position: relative\"><head>"
 				+ "<meta charset=\"utf-8\"><style>@page { size: 200pt 200pt; margin: 0 } body { margin: 0; font: 7pt/10pt serif }"
@@ -116,7 +116,7 @@ public class PercentPageSizeBasisTest extends TestCase {
 		assertEquals(8.5, pos("", absolute("", "height: 50%"), "T2")[1], 0.01);
 	}
 
-	/** A float grows an auto height, which is no basis for what follows it (codex's prediction, triage §154). */
+	/** A float grows an auto height, which is no basis for what follows it (triage §154). */
 	public void testHeightAfterAFloatInAnAbsoluteBoxOfAutoHeight() throws Exception {
 		assertEquals(88.5, pos("", "<div style=\"position: absolute; top: 0; left: 0; width: 100pt\"><div style=\"float: left; "
 				+ "width: 20pt; height: 80pt\"></div><div style=\"clear: left; height: 50%\">T1</div>" + AFTER + "</div>", "T2")[1],
@@ -169,21 +169,21 @@ public class PercentPageSizeBasisTest extends TestCase {
 		assertEquals(15, pos("", overlay("", "top: 0; left: 0; width: 100pt; height: 50%"), "T2")[1], 0.01);
 	}
 
-	/** A limit is as unknown as a size while the parent is empty: the box came out 0 high and clipped its text (codex). */
+	/** A limit is as unknown as a size while the parent is empty: the box came out 0 high and clipped its text. */
 	public void testPercentageLimitOfAParentOfAutoHeight() throws Exception {
 		assertEquals(20, clipHeight(page("", "<div style=\"position: relative\"><div style=\"position: absolute; top: 0; left: 0; "
 				+ "width: 100pt; height: 100pt; max-height: 100%\"><div style=\"height: 20pt; max-height: 100%; overflow: hidden\">"
 				+ "T1</div></div><div style=\"height: 100pt\"></div></div>"), "T1"), 0.01);
 	}
 
-	/** The table is built with the parent still empty, and its wrapper takes no size from the insets (codex). */
+	/** The table is built with the parent still empty, and its wrapper takes no size from the insets. */
 	public void testCaptionOfAnAbsoluteTableBetweenInsets() throws Exception {
 		assertEquals(20, clipHeight(page("", "<div style=\"position: relative\"><div style=\"height: 10pt\"></div><table style=\""
 				+ "position: absolute; top: 0; bottom: 0; left: 0; width: 100pt\"><caption style=\"height: 20pt; max-height: 100%; "
 				+ "overflow: hidden\">T1</caption><tr><td>T2</td></tr></table><div style=\"height: 100pt\"></div></div>"), "T1"), 0.01);
 	}
 
-	/** The scan for footnote calls binds the body before the page ends: against the block between, 0 high (codex). */
+	/** The scan for footnote calls binds the body before the page ends: against the block between, 0 high. */
 	public void testBodyBoundByTheFootnoteScan() throws Exception {
 		final String page = page("", "<p>T0<span style=\"float: footnote\">T9</span></p><div style=\"position: relative; height: "
 				+ "100pt\"><div><div style=\"position: absolute; top: 0; left: 0; width: 100pt; height: 100%\"><div style=\"height: "
@@ -191,7 +191,7 @@ public class PercentPageSizeBasisTest extends TestCase {
 		assertEquals(pos(page, "T1")[1] + 50, pos(page, "T2")[1], 0.01);
 	}
 
-	/** The scan comes before the outer box takes its min-height: a size of 0 said nothing (codex). */
+	/** The scan comes before the outer box takes its min-height: a size of 0 said nothing. */
 	public void testContainingBlockOfNoSizeYet() throws Exception {
 		assertEquals(20, clipHeight(page("", "<p>T0<span style=\"float: footnote\">T9</span></p><div style=\"position: absolute; "
 				+ "top: 40pt; left: 0; width: 100pt; min-height: 100pt\"><div style=\"position: absolute; top: 0; left: 0; width: "
@@ -199,7 +199,7 @@ public class PercentPageSizeBasisTest extends TestCase {
 				"T1"), 0.01);
 	}
 
-	/** The scan of a column took the multicol for the containing block: 100% of the page, and the text off the paper (codex). */
+	/** The scan of a column took the multicol for the containing block: 100% of the page, and the text off the paper. */
 	public void testBodyBoundByTheFootnoteScanOfAColumn() throws Exception {
 		final String page = page("", "<div style=\"position: relative; height: 100pt\"><div style=\"column-count: 2; column-gap: "
 				+ "0; column-fill: auto\"><div style=\"position: absolute; top: 0; left: 150pt; width: 40pt; height: 100%\"><div "
@@ -208,14 +208,14 @@ public class PercentPageSizeBasisTest extends TestCase {
 		assertEquals(100, pos(page, "T1")[1], 0.01);
 	}
 
-	/** A length stays a basis in a block of no height: only a size from that block has none (codex). */
+	/** A length stays a basis in a block of no height: only a size from that block has none. */
 	public void testLengthWithAPercentageLimitInABlockOfNoHeight() throws Exception {
 		assertEquals(20, pos("", "<div style=\"position: relative; height: 0\"><div style=\"position: absolute; top: 0; left: 0; "
 				+ "width: 100pt; height: 40pt; min-height: 100%\"><div style=\"height: 50%\"></div><div>T1</div></div></div>",
 				"T1")[1], 0.01);
 	}
 
-	/** Not a box still open in the column as the next one starts: 20pt wide, it clipped the line (codex). */
+	/** Not a box still open in the column as the next one starts: 20pt wide, it clipped the line. */
 	public void testContainingBlockOfAColumnWithABoxOpenAcrossIt() throws Exception {
 		final Matcher m = Pattern.compile("Text\\[\"T3\".*clip=\\[-?[\\d.]+ -?[\\d.]+ ([\\d.]+) ").matcher(page("", "<div style=\""
 				+ "position: relative; width: 150pt; column-count: 3; column-gap: 0; column-fill: auto\"><div style=\"position: "
@@ -252,7 +252,7 @@ public class PercentPageSizeBasisTest extends TestCase {
 		assertEquals(0, pos(page, "T2")[1], 0.01);
 	}
 
-	/** On the first child it broke an empty column away, and the rest went off the box (codex). */
+	/** On the first child it broke an empty column away, and the rest went off the box. */
 	public void testForcedColumnBreakOnTheFirstChild() throws Exception {
 		final String page = page("", "<div style=\"width: 100pt; height: 40pt; column-count: 2; column-gap: 0\"><div style=\""
 				+ "break-before: column\">T1</div><div style=\"break-before: column\">T2</div></div>");

@@ -3,12 +3,11 @@ package net.zamasoft.foliojet.layout.sizing;
 import junit.framework.TestCase;
 
 /**
- * Pure calculation tests for {@link FixedGridLayout} (Grid G1a)
- * (locks down the expected values in consult-codex-2026-07-31-grid-g1.txt §4 as-is).
+ * Pure calculation tests for {@link FixedGridLayout}.
  */
 public class FixedGridLayoutTest extends TestCase {
 
-	/** fixed-2x2 from recommendation §4: columns [100,100], gaps 20/10, heights [30,50,20,40]. */
+	/** fixed-2x2: columns [100,100], gaps 20/10, heights [30,50,20,40]. */
 	public void testFixed2x2() {
 		final FixedGridLayout layout = new FixedGridLayout(new double[] { 100, 100 }, 20, 10);
 		assertEquals(2, layout.columnCount());

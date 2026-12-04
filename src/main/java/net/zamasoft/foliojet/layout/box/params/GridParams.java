@@ -69,15 +69,15 @@ public class GridParams extends BlockParams {
 	/** Whether {@code column-gap} is {@code normal} or unspecified (2026-09-03). */
 	public boolean columnGapNormal = true;
 
-	/** Default item alignment in the line direction (G5a; normal is stretch in Grid). */
+	/** Default item alignment in the line direction (normal is stretch in Grid). */
 	public BoxAlignment justifyItems = BoxAlignment.NORMAL;
 
-	/** Default item alignment in the page direction (G5a). */
+	/** Default item alignment in the page direction. */
 	public BoxAlignment alignItems = BoxAlignment.NORMAL;
 
-	/** Track-group alignment in the line direction (G5a). */
+	/** Track-group alignment in the line direction. */
 	public BoxAlignment justifyContent = BoxAlignment.NORMAL;
 
-	/** Row-group alignment in the page direction (G5a; meaningful for Grids with explicit height). */
+	/** Row-group alignment in the page direction (meaningful for Grids with explicit height). */
 	public BoxAlignment alignContent = BoxAlignment.NORMAL;
 }

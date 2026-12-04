@@ -125,8 +125,7 @@ public abstract class BreakableBuilder extends BlockBuilder {
 	/**
 	 * Nesting depth of relayout (resuming the remainder after a break).
 	 * When replayed content overflows the new page, another page break occurs inside resume.
-	 * With a boolean, completion of the inner resume would clear the outer resume context
-	 * (external review finding).
+	 * With a boolean, completion of the inner resume would clear the outer resume context.
 	 */
 	private int restyleNesting = 0;
 
@@ -192,7 +191,7 @@ public abstract class BreakableBuilder extends BlockBuilder {
 		if (tableBox.getTableFooter() != null) {
 			last += tableBox.getTableFooter().getPageSize();
 		}
-		// Scan extracted into pure TableCutter logic (C4-T3). It stops at the first row past the cut line, so it gets the
+		// The scan is pure TableCutter logic. It stops at the first row past the cut line, so it gets the
 		// rows up to that one: this runs once a page, and all the remaining rows of a 64,000-row table took 36% of the
 		// conversion (2026-10-31).
 		final double pageLimit = this.getPageLimit();
@@ -234,7 +233,7 @@ public abstract class BreakableBuilder extends BlockBuilder {
 	}
 
 	/**
-	 * Whether named page transitions are supported (N2a: true only for {@code RootBuilder},
+	 * Whether named page transitions are supported (true only for {@code RootBuilder},
 	 * which owns page context). {@code ColumnBuilder} for column splitting, etc. does not
 	 * participate in page-name decisions.
 	 */
@@ -242,17 +241,17 @@ public abstract class BreakableBuilder extends BlockBuilder {
 		return false;
 	}
 
-	/** Current page name (N2a; only when {@link #supportsNamedPages} is true). */
+	/** Current page name (only when {@link #supportsNamedPages} is true). */
 	protected String currentPageName() {
 		return null;
 	}
 
-	/** Sets the page name starting with the next generated page (N2a). */
+	/** Sets the page name starting with the next generated page. */
 	protected void setNextPageName(final String pageName) {
 	}
 
 	/**
-	 * Issues a page break for a page-name transition (N2b). The {@code namedTransition} flag
+	 * Issues a page break for a page-name transition. The {@code namedTransition} flag
 	 * omits the closing page from output if it is blank.
 	 */
 	private void namedTransitionBreak() {
@@ -402,7 +401,7 @@ public abstract class BreakableBuilder extends BlockBuilder {
 
 			// Check forced page break immediately before.
 			if (this.mode == MODE_PAGE_BREAK) {
-				// Named pages N2a: switch the name first (all subsequent breaks
+				// Named pages: switch the name first (all subsequent breaks
 				// create pages with the new name).
 				final boolean namedTransition = this.resolveNamedPageTransition(flowBox);
 				boolean forcedBreak = false;
@@ -434,8 +433,8 @@ public abstract class BreakableBuilder extends BlockBuilder {
 					// If no explicit break occurs, the transition issues one itself, even at page start
 					// (canBreakBefore=false). If the old page is blank, drawPage’s namedTransition check
 					// drops it without consuming a page side or counter.
-					// This is equivalent to replacing the unresolved old-name page with a new-name page
-					// (N2b). If it already has visible ink, retain it as a page.
+					// This is equivalent to replacing the unresolved old-name page with a new-name page.
+					// If it already has visible ink, retain it as a page.
 					this.namedTransitionBreak();
 				}
 			} else {
@@ -444,8 +443,7 @@ public abstract class BreakableBuilder extends BlockBuilder {
 		}
 
 		if (this.breakDepth == -1) {
-			// Pagination contract (2026-07-22, development record
-			// -contract-consultation.md): both axis changes (TB⇄RL/LR) and
+			// Pagination contract (2026-07-22): both axis changes (TB⇄RL/LR) and
 			// direction changes on the same axis (RL⇄LR) make this ancestor chain atomic.
 			// Generalize the treatment of orthogonal-writing-mode tables to normal-flow
 			// blocks as well. PaginationContract is the authoritative decision point.
@@ -607,7 +605,7 @@ public abstract class BreakableBuilder extends BlockBuilder {
 	}
 
 	private void placeBound(final IBox box, final boolean selfBreakingTable) {
-		// M3c: prevent page break checks (forceBreak, etc.) from interleaving with K-P accumulation;
+		// Prevent page break checks (forceBreak, etc.) from interleaving with K-P accumulation;
 		// if accumulating, finalize via legacy before checking.
 		if (this.textSession != null) {
 			this.textSession.abortToLegacy();
@@ -654,7 +652,7 @@ public abstract class BreakableBuilder extends BlockBuilder {
 
 		// Check forced page break immediately before.
 		if (this.mode == MODE_PAGE_BREAK) {
-			// Named pages N2a: same decision as startFlowBlock (floats/tables/replaced elements).
+			// Named pages: same decision as startFlowBlock (floats/tables/replaced elements).
 			final boolean namedTransition = this.resolveNamedPageTransition(box);
 			boolean forcedBreak = false;
 			if (this.breakAfter != null) {
@@ -692,7 +690,7 @@ public abstract class BreakableBuilder extends BlockBuilder {
 				}
 				break;
 			case RESCUE:
-				// 2026-07-25 (rescue splitting, increment 7): rescue fragments pass through addBound
+				// 2026-07-25 (rescue splitting): rescue fragments pass through addBound
 				// <b>only for float remainders</b> (normal-flow remainders
 				// use the dedicated addRescueBound() entry point). Floats do not advance
 				// the page-axis cursor, so no automatic page break check is needed here.
@@ -788,7 +786,7 @@ public abstract class BreakableBuilder extends BlockBuilder {
 
 	/**
 	 * Places a visual rescue split remainder in the flow and breaks the page if it still
-	 * overflows (introduced 2026-07-25, increment 5).
+	 * overflows (introduced 2026-07-25).
 	 *
 	 * <p>
 	 * The loop has the same structure as {@code case REPLACED} in {@code addBound()}.
@@ -866,7 +864,7 @@ public abstract class BreakableBuilder extends BlockBuilder {
 	}
 
 	public final void flush() {
-		// M3c: while K-P accumulates, only record flush events (inter-line page break checks
+		// While K-P accumulates, only record flush events (inter-line page break checks
 		// run when replay at session end passes through this method).
 		if (this.textSession != null && this.textSession.recordFlush()) {
 			return;
@@ -1058,7 +1056,7 @@ public abstract class BreakableBuilder extends BlockBuilder {
 		boolean canBreakAfter = false;
 		switch (flow.box.getType()) {
 		case RESCUE:
-			// 2026-07-25 (confirmed in rescue splitting, increment 5): this checks
+			// 2026-07-25 (confirmed in rescue splitting): this checks
 			// the first box in flowStack, the "container box" currently being closed.
 			// Rescue fragments structurally cannot be pushed onto flowStack
 			// (fragments are only placed in flows as indivisible leaves; they are never opened).
@@ -1159,10 +1157,10 @@ public abstract class BreakableBuilder extends BlockBuilder {
 		if (tookRoom) {
 			// A block that took room on this page may be followed by a forced break, as a line may: a break-after
 			// moves an empty block of a height to a new page (startFlowBlock), and a break-before after it did nothing
-			// (2026-11-26, codex). Natural breaks (interflowBreak) stay as they were.
+			// (2026-11-26). Natural breaks (interflowBreak) stay as they were.
 			this.canBreakBefore = true;
 		}
-		// After balance resolves the multi-column height, check whether the collected column notes fit (increment 6).
+		// After balance resolves the multi-column height, check whether the collected column notes fit.
 		if (footnoteRoot != null && closesColumnOwner) footnoteRoot.settleRecoveredFootnotes(this.pageAxis);
 		if (this.breakDepth != -1) {
 			--this.breakDepth;
@@ -1265,7 +1263,7 @@ public abstract class BreakableBuilder extends BlockBuilder {
 	}
 
 	/**
-	 * Checks deferral due to clear (2026-07-23, exclusion area P1 increment 4: unifies the
+	 * Checks deferral due to clear (2026-07-23: unifies the
 	 * switches duplicated in the old addStartFloat/addEndFloat). A float that clears
 	 * an already deferred float is deferred to the next fragment without searching.
 	 * No side effects.
@@ -1286,8 +1284,8 @@ public abstract class BreakableBuilder extends BlockBuilder {
 	}
 
 	/**
-	 * Creates a placement plan for deferral due to clear (2026-07-23, exclusion area P1
-	 * increment 4). Place at the fragment boundary (pageLimit) and send to the next fragment.
+	 * Creates a placement plan for deferral due to clear (2026-07-23). Place at the fragment
+	 * boundary (pageLimit) and send to the next fragment.
 	 * No side effects; {@code commitFloatPlacement}'s {@code MOVE_BY_CLEAR} branch commits it.
 	 */
 	private FloatPlacementDelta deferByClear(final IFloatBox box, final FloatSide side) {
@@ -1343,7 +1341,7 @@ public abstract class BreakableBuilder extends BlockBuilder {
 	 * {@inheritDoc}
 	 *
 	 * <p>
-	 * 2026-07-23 (exclusion area P1 increment 2): split the former
+	 * 2026-07-23: split the former
 	 * {@code transferFloatToNextPage} (named as a predicate but with the side effect
 	 * {@code breakFloats.add}) into this side-effect-free classification and
 	 * {@link #recordBreakFloat}. Classification depends only on measured physical position
@@ -1599,8 +1597,7 @@ public abstract class BreakableBuilder extends BlockBuilder {
 				// 2026-07-21: previously ignored the boolean returned by columnBreak()
 				// and returned unconditionally. When newColumn() returned no-cut (null),
 				// no column break occurred and, unlike autoBreak(), there was no PAGE fallback,
-				// causing a silent no-op (found and verified in a ChatGPT Pro consultation,
-				// design consultation).
+				// causing a silent no-op.
 				// Use the same fallback rules as {@link #autoBreak()}.
 				if (this.columnBreak(columnBreak.flow(), breakMode, IPageBreakableBox.FLAGS_FIRST, lastFrame,
 						columnBreak.depth())) {
@@ -1644,14 +1641,14 @@ public abstract class BreakableBuilder extends BlockBuilder {
 
 	/**
 	 * Breaks the column anyway when the automatic column break was refused, the page floats leave no room in it for
-	 * the first line and the column paints nothing yet (2026-10-26, tech report: a float: top filling the upper column
+	 * the first line and the column paints nothing yet (2026-10-26: a float: top filling the upper column
 	 * of a vertical two-column page sent the text to the next page and left the lower column empty; the empty column
 	 * had nothing to cut, so the automatic break was refused). Only then: elsewhere a refused break falls back to the
 	 * page as before (a column holding a float went on to the next page in fuzz-repro/first-line-break-reopens-closed-
 	 * text.html, and breaking it moved the footnotes and a bottom float off their page).
 	 */
 	protected final boolean breakEmptyColumn(final Flow flow, final double lastFrame, final int depth) {
-		// canColumnBreak() lets a multicol with a specified page-axis size add columns past column-count (codex review);
+		// canColumnBreak() lets a multicol with a specified page-axis size add columns past column-count;
 		// a column skipped only for the page floats must not.
 		if (!this.firstLineBlockedByPageFloats || flow.box.getActualColumnCount() >= flow.box.getColumnCount()) {
 			return false;
@@ -1706,7 +1703,7 @@ public abstract class BreakableBuilder extends BlockBuilder {
 			}
 			if (!this.makesAutomaticPageBreaks()) {
 				// A refused column break on a slide has no page break to fall back on: undo what its beginBreak() cleared,
-				// as a refused page break leaves it (codex review, 2026-10-24)
+				// as a refused page break leaves it (2026-10-24)
 				this.interflowBreak = interflow;
 				this.canBreakBefore = canBreak;
 				this.breakAfter = pendingAfter;
@@ -1727,7 +1724,7 @@ public abstract class BreakableBuilder extends BlockBuilder {
 	 * On a slide, where content past the page area is not cut (no column break can take it), drops the floats waiting
 	 * for a split, which never comes (2026-10-24). Asked between lines and before a first line, where the refused break
 	 * used to drop them, and before a float is placed: kept, they deferred later clearing floats to the same place past
-	 * the page limit (codex review: two {@code float:left; clear:both} spans in a paragraph, and two clearing floats right
+	 * the page limit (two {@code float:left; clear:both} spans in a paragraph, and two clearing floats right
 	 * after a float taller than the slide, overlapped; the latter since 19147). Exhausted columns keep their behavior.
 	 */
 	private void dropFloatsWaitingOnSlide() {
@@ -1772,7 +1769,7 @@ public abstract class BreakableBuilder extends BlockBuilder {
 
 	/**
 	 * Shared preparation for page/column breaks. Initializes pending split state that
-	 * resets when crossing a fragment (page/column) boundary (M5).
+	 * resets when crossing a fragment (page/column) boundary.
 	 */
 	protected final void beginBreak() {
 		this.requireNoOpenTextBuilder("(no context)");
@@ -1787,7 +1784,7 @@ public abstract class BreakableBuilder extends BlockBuilder {
 	/**
 	 * Resets cursor state when advancing to the next fragment. Page and column breaks
 	 * are the same operation: "the fragment container (fragmentainer) overflowed, so advance
-	 * to the next fragment" (ARCHITECTURE.md §5). Centralize their reset here too (M5).
+	 * to the next fragment" (ARCHITECTURE.md §5). Centralize their reset here too.
 	 *
 	 * @param pageAxis page-axis cursor position in the new fragment
 	 * @param lineAxis line-axis cursor position in the new fragment
@@ -1803,7 +1800,7 @@ public abstract class BreakableBuilder extends BlockBuilder {
 	}
 
 	/**
-	 * Innermost flow allowing column breaks, and its depth (M5).
+	 * Innermost flow allowing column breaks, and its depth.
 	 */
 	protected record ColumnBreakPoint(Flow flow, int depth) {
 	}
@@ -1828,11 +1825,10 @@ public abstract class BreakableBuilder extends BlockBuilder {
 
 	/**
 	 * Captures the relative open path for a COLUMN continuation (index 0 = owner)
-	 * (introduced 2026-07-21, M6b Phase B4-Step3; wired as of 2026-07-25).
+	 * (introduced 2026-07-21; wired as of 2026-07-25).
 	 * Handles both the normal path where the owner itself is in flowStack
 	 * ({@link #findColumnBreak()}) and the path where {@code ColumnBuilder.contextFlow}
-	 * is outside flowStack (see ChatGPT Pro consultation,
-	 * design consultation).
+	 * is outside flowStack.
 	 */
 	private java.util.List<AbstractContainerBox> captureColumnOpenPath(final Flow breakFlow) {
 		if (this.flowStack != null) {
@@ -1893,17 +1889,15 @@ public abstract class BreakableBuilder extends BlockBuilder {
 			return false;
 		}
 		// 2026-07-21: this COLUMN break path is independent of and bypasses
-		// the BreakPlan mechanism in RootBuilder.pageBreak() (found in a ChatGPT Pro consultation,
-		// design consultation).
-		// 2026-07-30 (increment 4c): worklist unification retired the depth-64 exception guard;
+		// the BreakPlan mechanism in RootBuilder.pageBreak().
+		// 2026-07-30: worklist unification retired the depth-64 exception guard;
 		// only maximum-depth recording for observation remains.
 		net.zamasoft.foliojet.layout.fragment.ContinuationStats.recordOpenDepth(depth, true);
 		net.zamasoft.foliojet.layout.fragment.ContinuationStats.recordLastColumnOwnerColumnCount(breakFlow.box.getColumnCount());
 		this.beginBreak();
 
-		// 2026-07-21 (M6b Phase B4): capture the relative open path and verify that its depth
-		// matches the depth parameter (introduced for observation in Step3; wired in Step4
-		// to also pass it to the actual split, prepareColumnCut).
+		// 2026-07-21: capture the relative open path and verify that its depth
+		// matches the depth parameter (it is also passed to the actual split, prepareColumnCut).
 		final net.zamasoft.foliojet.layout.fragment.OpenPathScan columnScan;
 		{
 			final java.util.List<AbstractContainerBox> columnOpenPath = this.captureColumnOpenPath(breakFlow);
@@ -1952,7 +1946,7 @@ public abstract class BreakableBuilder extends BlockBuilder {
 
 		final RootBuilder root = this.getPageContext();
 
-		// 2026-07-21 (M6b Phase B4-Step4): split the collectable prefix of the relative open path
+		// 2026-07-21: split the collectable prefix of the relative open path
 		// (PLAIN_FLOW only for automatic column breaks; always empty for forced breaks —
 		// see ContinuationCapability.supportsColumnSplitThrough) as a typed
 		// continuation. Forced column breaks always have an empty chain,
@@ -1988,15 +1982,15 @@ public abstract class BreakableBuilder extends BlockBuilder {
 		final int ownerStackIndex = this.flowStack == null ? -1 : this.flowStack.indexOf(breakFlow);
 		this.pruneFlowStackTo(breakFlow);
 		this.resetFragmentCursor(breakFlow.pageAxis, breakFlow.lineAxis);
-		// 2026-07-23 (exclusion area P1 increment 1): restack empty ledgers for retained
+		// 2026-07-23: restack empty ledgers for retained
 		// hidden flows (same as the rootless path).
 		this.rebuildNoOverflowFloatingScopes();
 		root.resumeColumn(this, continuation);
 		// **Check relative open depth after resume** (2026-09-16). The PAGE path checks
 		// "flowStack depth ≠ continuation depth" in `RootBuilder.pageBreak`, but column breaks
 		// lacked the same check. Even when an open box became a closed remainder (rescue split)
-		// and was not restacked, it returned true and continued (missing check
-		// confirmed by codex review). If the pre-break relative depth is not restored, content ownership
+		// and was not restacked, it returned true and continued. If the pre-break relative depth
+		// is not restored, content ownership
 		// and end-event correspondence are broken, so stop by failing closed.
 		// Resume recreates the owner Flow, so identity lookup cannot find it
 		// (calling `captureColumnOpenPath` again fails with "owner is in neither flowStack nor

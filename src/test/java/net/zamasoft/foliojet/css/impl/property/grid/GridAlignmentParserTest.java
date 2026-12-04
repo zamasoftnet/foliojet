@@ -20,7 +20,7 @@ import net.zamasoft.foliojet.layout.box.params.GridItemSpec;
 import net.zamasoft.foliojet.css.value.GridLineValue;
 
 /**
- * Alignment parsing tests for Grid G5a (consult-codex-2026-07-31-grid-g5.txt Q1/Q4).
+ * Alignment parsing tests for grid.
  * Fix accepted sets (items/content: five normal-family values; self: auto plus those five)
  * and declaration invalidation for baseline, space-*, and safe/unsafe prefixes.
  */
@@ -60,7 +60,7 @@ public class GridAlignmentParserTest extends TestCase {
 		// baseline and safe/unsafe are accepted as of 2026-08-29 (normalized to flex-start, etc.).
 		// See ModernCssValuesTest.
 		assertSame(BoxAlignmentValue.FLEX_START, parse(GridAlignmentProperty.ALIGN_ITEMS, "baseline"));
-		// space-* became accepted for content properties in Flex F3a (the Grid mapper reduces them to NORMAL).
+		// space-* is accepted for content properties, for flexbox (the Grid mapper reduces them to NORMAL).
 		// It still invalidates self/items declarations.
 		assertTrue(parse(GridAlignmentProperty.JUSTIFY_ITEMS, "space-between") instanceof PropertyException);
 		assertTrue(parse(GridAlignmentProperty.ALIGN_SELF, "space-evenly") instanceof PropertyException);
@@ -70,7 +70,7 @@ public class GridAlignmentParserTest extends TestCase {
 		assertTrue(parse(GridAlignmentProperty.ALIGN_ITEMS, "center extra") instanceof PropertyException);
 	}
 
-	/** Used-value resolution (recommendation Q2) and exclusion of the AUTO singleton. */
+	/** Used-value resolution and exclusion of the AUTO singleton. */
 	public void testUsedValueAndSpecSingleton() {
 		assertEquals(BoxAlignment.STRETCH, BoxAlignment.resolve(BoxAlignment.AUTO, BoxAlignment.NORMAL));
 		assertEquals(BoxAlignment.CENTER, BoxAlignment.resolve(BoxAlignment.AUTO, BoxAlignment.CENTER));

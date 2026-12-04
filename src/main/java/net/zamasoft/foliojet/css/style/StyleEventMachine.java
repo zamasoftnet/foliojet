@@ -113,8 +113,7 @@ import net.zamasoft.foliojet.css.impl.property.box.Inset;
 
 /**
  * State machine for style events (startStyle/characters/endStyle)
- * (StyleBuilder decomposition, increment 5, 2026-07-30; bodies moved verbatim from
- * StyleBuilder, with unchanged behavior). Owns state for counters, named strings,
+ * (split out of StyleBuilder on 2026-07-30). Owns state for counters, named strings,
  * target references, list markers, quotes, generated content, and ::first-letter.
  *
  * <p>
@@ -141,7 +140,7 @@ final class StyleEventMachine {
 	private final PageSequence pageSequence;
 	private final UserAgent ua;
 
-	/** Generated-content reference resolution (string-set/target-* family, separated in increment 14). */
+	/** Generated-content reference resolution (string-set/target-* family). */
 	private final GeneratedContentResolver generated;
 	private final StyleContext styleContext;
 
@@ -227,7 +226,7 @@ final class StyleEventMachine {
 
 		this.emitGeneratedContent(style, ce, depth);
 
-		// Footnotes F1: synthesize ::footnote-marker (number) at the start of the body text.
+		// Footnotes: synthesize ::footnote-marker (number) at the start of the body text.
 		// Order at body text start: list marker → footnote-marker → ::before.
 		if (footnote) {
 			this.footnotePseudo(style, CSSElement.FOOTNOTE_MARKER);
@@ -388,9 +387,8 @@ final class StyleEventMachine {
 		// Footnotes (2026-07-31):
 		// At the start of a float:footnote element, advance the footnote number
 		// (engine-owned document sequence, global "footnote" counter) and synthesize
-		// ::footnote-call at the call site in the parent's inline flow. Per-page reset
-		// is deferred until the page-local replay increment (F5). Moving body text to the
-		// page bottom is wired in F3; until then, it is drawn in place.
+		// ::footnote-call at the call site in the parent's inline flow. Page-local
+		// numbers and moving the body text to the page's footnote area belong to layout.
 		// display:contents creates no box, so float does not apply either (CSS Display 3)
 		boolean footnote = !ce.isPseudoElement() && explDisplay != DisplayValue.NONE
 				&& explDisplay != DisplayValue.CONTENTS
@@ -426,7 +424,7 @@ final class StyleEventMachine {
 					break;
 				}
 			}
-			// F4: attach a logical ID (independent of the displayed number) to both the original element and ::footnote-call.
+			// Attach a logical ID (independent of the displayed number) to both the original element and ::footnote-call.
 			// Used for set membership checks at page finalization: did the call remain on this page?
 			style.footnoteId = this.nextFootnoteId++;
 			this.ua.getPassContext().getCounterScope(0, true).increment("footnote", 1);
@@ -440,7 +438,7 @@ final class StyleEventMachine {
 			// fell back to document sequence. The footnote area belongs to the page, so the note
 			// follows the page's direction, not its original position (the call was already synthesized
 			// above and keeps the original direction). Ignore even an author's writing-mode on the note.
-			// Only when @footnote specifies the area's direction does that direction replace the page's (F-1).
+			// Only when @footnote specifies the area's direction does that direction replace the page's.
 			final WritingMode page = area.flow == null ? this.pageSequence.getProgression() : area.flow;
 			if (BlockFlow.get(style) != page) {
 				style.set(BlockFlow.INFO, switch (page) {
@@ -457,8 +455,8 @@ final class StyleEventMachine {
 				// the axis from page box flow would select the vertical inner dimension on the first
 				// page box (TB), created before progression direction is finalized.
 				// Supply width as the note's border-box and set left/right margins to 0 (the band spans
-				// the sheet width, so adding author padding/borders must not overflow it:
-				// codex F-1 review). Even if the carryover page has a different width
+				// the sheet width, so adding author padding/borders must not overflow it).
+				// Even if the carryover page has a different width
 				// (named pages), retain the width of the call's page.
 				// For named pages with input ahead, use B's current width; do not freeze delayed C's width.
 				final PageBox pageBox = this.pageSequence.getCurrentPage();
@@ -660,7 +658,7 @@ final class StyleEventMachine {
 	}
 
 	/**
-	 * Fills in the bookmark-label items BoxStyleMapper could not (2026-10-23, reported by tech): counters, read after
+	 * Fills in the bookmark-label items BoxStyleMapper could not (2026-10-23): counters, read after
 	 * the element's counter-increment as string-set reads them, and the parts of {@code content()}, which take the
 	 * element's own ::before and ::after text. The box, if already made (the root's comes later), and the recording
 	 * that froze its params share the array ({@link CSSStyle#bookmarkLabel}), which is filled in place.
@@ -830,8 +828,8 @@ final class StyleEventMachine {
 				}
 			}
 		}
-		// Generate content (footnote call/marker moved to footnotePseudo label compilation
-		// in F5 to avoid baking numbers into text).
+		// Generate content (footnote call/marker are compiled as labels in footnotePseudo
+		// to avoid baking numbers into text).
 		if (ce == CSSElement.AFTER || ce == CSSElement.BEFORE) {
 			if (contents != null) {
 				for (int i = 0; i < contents.length; ++i) {
@@ -998,7 +996,7 @@ final class StyleEventMachine {
 					}
 						break;
 					case net.zamasoft.foliojet.css.value.LeaderValue leader: {
-						// leader() L1: carry the normalized pattern unchanged
+						// leader(): carry the normalized pattern unchanged
 						// (shaping and width allocation belong to layout).
 						this.checkMarker();
 						this.sink.leader(leader.getPattern());
@@ -1018,7 +1016,7 @@ final class StyleEventMachine {
 	/**
 	 * Returns whether a pseudo-element's {@code content} can be generated. {@code element()}
 	 * is for margin boxes only, so warn and omit the entire pseudo-element when a declaration
-	 * contains it (leave no box/counter/string-set side effects; codex review 2026-09-05 R1a #4).
+	 * contains it (leave no box/counter/string-set side effects; 2026-09-05).
 	 */
 	private boolean usableGeneratedContent(final CSSStyle pseudoStyle) {
 		final Value[] contents = Content.get(pseudoStyle);
@@ -1540,7 +1538,7 @@ final class StyleEventMachine {
 		this.sink.end();
 	}
 
-	/** Assigns logical footnote IDs (F4; independent of the display-number counter "footnote"). */
+	/** Assigns logical footnote IDs (independent of the display-number counter "footnote"). */
 	private long nextFootnoteId = 0;
 
 	/**
@@ -1644,8 +1642,8 @@ final class StyleEventMachine {
 						&& cv.getStyle() == net.zamasoft.foliojet.css.value.ListStyleTypeValue.DECIMAL) {
 					seenCounter = true;
 				} else if (!this.warnedFootnoteLabelContent) {
-					// Treat specification limitations as warnings, not conversion failures (design review 2026-09-02
-					// §1-6). Ignore unsupported content and lay out only numbers and strings.
+					// Treat specification limitations as warnings, not conversion failures (2026-09-02).
+					// Ignore unsupported content and lay out only numbers and strings.
 					this.warnedFootnoteLabelContent = true;
 					this.ua.message(MessageCodes.WARN_INEFFECTIVE_CSS_COMBINATION, "::footnote-call content",
 							net.zamasoft.foliojet.message.MessageCodeUtils.detail("2823.footnote-label"));
@@ -1700,8 +1698,8 @@ final class StyleEventMachine {
 		final CSSElement ce = style.getCSSElement();
 		if (!ce.isPseudoElement()
 				&& CSSJInternalImage.getImage(style) == null) {
-			// :after (do not create for synthetic pseudo-elements themselves: footnotes F1
-			// generalized the ce check from separate AFTER/BEFORE checks to isPseudoElement)
+			// :after (do not create for synthetic pseudo-elements themselves: the ce check is
+			// isPseudoElement rather than separate AFTER/BEFORE checks, so footnote pseudo-elements are covered)
 			boolean br = XHTML.BR_ELEM.equalsElement(ce);
 			CSSElement afterCe = CSSElement.AFTER;
 			this.styleContext.startElement(afterCe);

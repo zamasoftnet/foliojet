@@ -102,7 +102,7 @@ public class SvgVerticalUnderFilterTest extends TestCase {
 
 	/**
 	 * A fullwidth full stop (．, without a Unicode vertical form) moves to the upper right of its em box, where a vertical
-	 * font has it (codex 2026-11-26: only 、。， were moved).
+	 * font has it (2026-11-26: only 、。， were moved).
 	 */
 	public void testFullStopToTheUpperRight() throws Exception {
 		final BufferedImage image = render("<feGaussianBlur stdDeviation=\"0.2\"/>",
@@ -140,7 +140,7 @@ public class SvgVerticalUnderFilterTest extends TestCase {
 
 	/**
 	 * Bold under a filter is made as the PDF makes it (the outline widened by a stroke), in the text's own colour
-	 * (codex 2026-11-26: the stroke took the GC's stroke paint, black, not the fill's red).
+	 * (2026-11-26: the stroke took the GC's stroke paint, black, not the fill's red).
 	 */
 	public void testBoldUnderFilter() throws Exception {
 		final BufferedImage image = render("<feGaussianBlur stdDeviation=\"0.2\"/>",

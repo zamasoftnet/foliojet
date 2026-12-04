@@ -1,7 +1,7 @@
 package net.zamasoft.foliojet.layout.fragment;
 
 /**
- * Page-axis split result dedicated to block floats (added 2026-07-24, exclusion area A-3a).
+ * Page-axis split result dedicated to block floats (added 2026-07-24).
  * Differs from {@link SplitResult} only in the Split case: instead of constructing the remainder
  * box immediately, returns its construction material ({@link PreparedFloatFragment}).
  * Keep/Move have the same meanings as in {@link SplitResult}. There is no Frame (chain continuation)

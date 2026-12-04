@@ -38,17 +38,15 @@ import net.zamasoft.foliojet.layout.util.LayoutUtils;
  * {@link TwoPassBlockBuilder}, then assemble them at Grid end in the order
  * "resolve widths → bind → measure row heights → place".
  * For fixed columns, widths remain unchanged from construction, so results match
- * G1 (direct construction). Intrinsic size snapshots prepare for auto/fr columns (G3b/c).
- * Side effect: Grid is inactive within TwoPass, so a Grid nested in an item falls back
- * to G0 (single column), to be restored by GridEvent in G3d1.
+ * direct construction. Intrinsic size snapshots serve auto/fr columns.
  * </p>
  *
  * <p>
- * G3d1 (RetainedGrid): with a BlockBuilder host, {@code finish()} →
+ * RetainedGrid: with a BlockBuilder host, {@code finish()} →
  * {@code addGrid} immediately calls {@link #bind}. With a TwoPass host
  * (such as a float without width), the recording's {@code GridEvent} retains it.
  * Range replay after width resolution reconstructs the plan and uses the same
- * {@link #bind}. Intrinsic size contributions ({@link #getIntrinsicSizes}) are G3d2.
+ * {@link #bind}. {@link #getIntrinsicSizes} gives the intrinsic size contributions.
  * </p>
  *
  * <p>
@@ -73,10 +71,10 @@ import net.zamasoft.foliojet.layout.util.LayoutUtils;
  * (b) the child grid is not directly under an item (wrapped in a div, anonymous item =
  * direct text, made inline, etc.: the host builder's context flow at bind time is not
  * GridItemBox, or another flow intervenes),
- * (c) the parent grid has not run track placement (G0 fallback for vertical writing),
+ * (c) the parent grid has not run track placement (single-column fallback for vertical writing),
  * (d) paths without parent column resolution ({@code subgrid} specified when the parent
  * is not {@code display:grid}; equivalent to {@code none} in the spec as well).
- * Vertical writing is excluded because eligibility falls back to G0. Parallel notes
+ * Vertical writing is excluded because eligibility falls back to a single column. Parallel notes
  * inside a row subgrid cannot move from their page positions at bind time, so detect
  * them with 2823 and leave them at their original positions.
  * </p>
@@ -95,7 +93,7 @@ public final class GridBuilder
 
 	/**
 	 * Number of containers reverted to source-order placement due to unsupported explicit
-	 * placement (G4b: no silent cap; do not make just one item auto — recommendation Q5).
+	 * placement (no silent cap; do not make just one item auto).
 	 */
 	public static final AtomicLong GRID_PLACEMENT_FALLBACKS = new AtomicLong();
 
@@ -177,7 +175,7 @@ public final class GridBuilder
 	/** Whether the open item is anonymous (direct text). */
 	private boolean openItemAnonymous;
 
-	/** Explicit placement specification of the open item (G4a). */
+	/** Explicit placement specification of the open item. */
 	private GridItemSpec openItemSpec = GridItemSpec.AUTO;
 
 	GridBuilder(final Builder host, final GridBox gridBox) {
@@ -214,7 +212,7 @@ public final class GridBuilder
 	/**
 	 * Params for a synthetic item ({@link NeutralItemParams}); inherit Grid text attributes
 	 * and reset frame, etc. to neutral.
-	 * G3a addendum (recommendation Q1): also neutralize size properties so Grid's own
+	 * Size properties are neutralized too, so Grid's own
 	 * width/min/max-width do not leak into item intrinsic sizes.
 	 */
 	private BlockParams itemParams() {
@@ -227,21 +225,21 @@ public final class GridBuilder
 
 	/**
 	 * Returns whether a takeover element item sourced from {@code box} is open
-	 * (2026-08-29, G7; same structure as FlexBuilder.isElementItemSource).
+	 * (2026-08-29; same structure as FlexBuilder.isElementItemSource).
 	 */
 	public boolean isElementItemSource(final net.zamasoft.foliojet.layout.box.IBox box) {
 		return this.openItemSource != null && this.openItemSource == box;
 	}
 
 	/**
-	 * Opens an element item through <b>takeover</b> (2026-08-29, G7).
+	 * Opens an element item through <b>takeover</b> (2026-08-29).
 	 *
 	 * <p>
 	 * Transfer the authored block's params/pos to {@link GridItemBox} and
 	 * <b>do not construct the original outer box</b>. The item becomes the authored box itself,
 	 * so backgrounds and frames follow stretching to row height. With a wrapper, stretch
 	 * did not reach the inner child, making {@code grid-template-rows} and
-	 * {@code grid-row: span} appear ineffective (user report A-7).
+	 * {@code grid-row: span} appear ineffective (user report).
 	 * Flex already solves this in the same way ({@link FlexBuilder#startElementItem}).
 	 * </p>
 	 */
@@ -281,7 +279,7 @@ public final class GridBuilder
 	private TwoPassBlockBuilder startItem(final boolean anonymous, final GridItemSpec spec,
 			final double minContributionCap) {
 		// The width is provisional (auto columns are unresolved). Recording and measurement are width-independent;
-		// setTrackWidth supplies the resolved width just before bind in finish() (G3b).
+		// setTrackWidth supplies the resolved width just before bind in finish().
 		return this.startItem(new GridItemBox(this.itemParams(), new FlowPos(), 0), anonymous, spec,
 				minContributionCap);
 	}
@@ -356,15 +354,15 @@ public final class GridBuilder
 		return this.gridBox;
 	}
 
-	/** Resolved placement plan (G4b: always shared by getIntrinsicSizes and bind). */
+	/** Resolved placement plan (always shared by getIntrinsicSizes and bind). */
 	private GridPlacementResolver.Plan placementPlan;
 
 	/**
-	 * Resolves the placement plan exactly once (G4b, recommendation Q3). For unsupported
-	 * explicit placement (implicit columns, negative rows, exceeding limits) or rowSpan&gt;1
-	 * (planned for G4d), revert the entire container to G3 source-order placement
-	 * (col=i%n, row=i/n). Making just one item auto would shift every subsequent item
-	 * through occupancy/cursor state (the most important rule in recommendation Q5).
+	 * Resolves the placement plan exactly once. For unsupported
+	 * explicit placement (implicit columns, negative rows, exceeding limits),
+	 * revert the entire container to source-order placement
+	 * (col=i%n, row=i/n). Never make just one item auto: that would shift every subsequent item
+	 * through occupancy/cursor state.
 	 */
 	private GridPlacementResolver.Plan placementPlan() {
 		if (this.placementPlan != null) {
@@ -442,7 +440,7 @@ public final class GridBuilder
 				: GridPlacementResolver.resolve(specs, cols.size(), this.explicitRows, params.autoFlowColumn,
 						params.autoFlowDense, this.rowSubgridLink.span());
 		if (placement instanceof GridPlacementResolver.Result.Resolved resolved) {
-			plan = resolved.plan(); // Handle rowSpan with GridRowSizing deficit distribution (G4d).
+			plan = resolved.plan(); // Handle rowSpan with GridRowSizing deficit distribution.
 			// Implicit columns created by column flow
 			while (cols.size() < plan.columnCount()) {
 				this.addImplicitColumn(cols, lines);
@@ -655,7 +653,7 @@ public final class GridBuilder
 		}
 		if (item.isTakeover()) {
 			// A takeover item is the authored element itself. A grid inside it is
-			// **not directly under the item**, so it cannot inherit parent columns (G7, 2026-08-29).
+			// **not directly under the item**, so it cannot inherit parent columns (2026-08-29).
 			// When items were wrappers, flow depth alone distinguished these cases.
 			// Regression: #s3 in files/unittest/0500-grid/subgrid.html.
 			return false;
@@ -828,7 +826,7 @@ public final class GridBuilder
 	}
 
 	/**
-	 * Item's authored line-axis size (content-box); auto/unspecified is NaN (G7, 2026-08-29).
+	 * Item's authored line-axis size (content-box); auto/unspecified is NaN (2026-08-29).
 	 * For {@code box-sizing: border-box}, subtract the frame to obtain the inner size.
 	 */
 	private static double authoredLineSize(final GridItemBox itemBox,
@@ -880,7 +878,7 @@ public final class GridBuilder
 		return heights;
 	}
 
-	/** Whether every item has rowSpan=1 (G6 row splitting eligibility). */
+	/** Whether every item has rowSpan=1 (row splitting eligibility). */
 	private static boolean allSingleRowSpan(final GridPlacementResolver.Plan plan, final int count) {
 		for (int i = 0; i < count; ++i) {
 			if (plan.areas().get(i).rowSpan() != 1) {
@@ -890,7 +888,7 @@ public final class GridBuilder
 		return true;
 	}
 
-	/** Whether row numbers are nondecreasing in source order (G6). */
+	/** Whether row numbers are nondecreasing in source order (for row splitting). */
 	private static boolean isRowMajor(final GridPlacementResolver.Plan plan, final int count) {
 		int prevRow = -1;
 		for (int i = 0; i < count; ++i) {
@@ -904,7 +902,7 @@ public final class GridBuilder
 	}
 
 	/**
-	 * Whether any items overlap in grid areas (G6: exclude overlaps because reordering flow
+	 * Whether any items overlap in grid areas (row splitting excludes overlaps because reordering flow
 	 * registration would violate the specified paint order = document order).
 	 */
 	private static boolean hasOverlap(final GridPlacementResolver.Plan plan, final int count) {
@@ -923,7 +921,7 @@ public final class GridBuilder
 		return false;
 	}
 
-	/** Column contribution of each item based on the plan (G4d, including spans). */
+	/** Column contribution of each item based on the plan (including spans). */
 	private List<BasicGridTrackSizing.ItemContribution> columnContributions(
 			final GridPlacementResolver.Plan plan) {
 		return this.columnContributions(plan, -1);
@@ -972,7 +970,7 @@ public final class GridBuilder
 		double itemMax = item.sizes.maxContent();
 		if (item.takeover) {
 			// In takeover, the authored root's frame and declared width lie outside the recorded body
-			// (G7, 2026-08-29). Unless added back, a sized item has its track resolved
+			// (2026-08-29). Unless added back, a sized item has its track resolved
 			// to the narrow content-only size (observed in D of place-shorthand).
 			final net.zamasoft.foliojet.layout.box.params.WritingMode flow = this.gridBox.getGridParams().flow;
 			final BlockParams ip = item.itemBox.getBlockParams();
@@ -1113,7 +1111,7 @@ public final class GridBuilder
 	}
 
 	/**
-	 * Intrinsic content-box size contribution of the entire Grid (G3d2, recommendation Q2/G3d2).
+	 * Intrinsic content-box size contribution of the entire Grid.
 	 * Line axis: min=gap+Σ(fixed length|maximum item min-content in the column),
 	 * max=gap+Σ(fixed length|maximum item max-content in the column) (for both auto/fr;
 	 * the fr max-content contribution comes from content). Page-axis min is the sum of
@@ -1134,7 +1132,7 @@ public final class GridBuilder
 			// Approximate rowSpan by equal distribution to each row (a rough equivalent of deficit distribution;
 			// GridRowSizing resolves actual heights precisely after bind).
 			final double perRow = item.sizes.minPage() / area.rowSpan();
-			// Less the gaps it spans, which the rows' sum adds back (codex 2026-11-03: 20pt over two rows and a gap of 20pt
+			// Less the gaps it spans, which the rows' sum adds back (2026-11-03: 20pt over two rows and a gap of 20pt
 			// came to 40pt, GridRowSizing makes it 20pt)
 			final double perRowMax = Math.max(0, item.sizes.maxContentPage() - this.rowGap * (area.rowSpan() - 1))
 					/ area.rowSpan();
@@ -1379,25 +1377,25 @@ public final class GridBuilder
 	private boolean bound;
 
 	/**
-	 * Assembles Grid (G3a: resolve widths → bind → measure row heights → place).
+	 * Assembles Grid (resolve widths → bind → measure row heights → place).
 	 * Add all items to the Grid container at track coordinates, and synchronize the Grid
 	 * inner height and host flow cursor (independent item builders do not advance the parent
-	 * cursor; without synchronization, subsequent blocks overlap — a correction in the
-	 * G1 recommendation). Call while the host's active flow is this GridBox (at DocumentBuilder
+	 * cursor; without synchronization, subsequent blocks overlap). Call while the host's active
+	 * flow is this GridBox (at DocumentBuilder
 	 * FLOW end for live processing; likewise between StartFlow(GridBox) and EndFlow for range replay).
 	 */
 	@Override
 	public void bind(final Builder hostBuilder) {
 		assert !this.bound : "Gridの二重bind";
 		this.bound = true;
-		// Enable the atomic contract (G6): a G0 fallback grid that does not run track placement
+		// Enable the atomic contract: a single-column fallback grid that does not run track placement
 		// is not treated as atomic (see PageAtomicBox.isPageAtomicNow).
 		this.gridBox.markTrackLayout();
 		final BlockBuilder target = (BlockBuilder) hostBuilder;
 		final GridParams params = this.gridBox.getGridParams();
 		if (this.resolveSubgrid(target)) {
 			// Discard the single-auto plan made during intrinsic measurement and place using parent lines
-			// (2026-08-29; G4b plan sharing applies only within the same set of tracks).
+			// (2026-08-29; plan sharing applies only within the same set of tracks).
 			this.placementPlan = null;
 		}
 		if (this.placementPlan != null && this.planAvailable != Math.max(0, this.gridBox.getLineSize())
@@ -1405,16 +1403,16 @@ public final class GridBuilder
 			// The auto-repeat count depends on container width (2026-08-29). Rebuild the plan made during
 			// intrinsic measurement (unresolved width = one repetition) at bind after width resolution.
 			// The spec also uses distinct counts: once for measurement at indefinite width, as many as fit
-			// at definite width. The plan sharing rule (G4b) applies only within the same width.
+			// at definite width. The plan sharing rule applies only within the same width.
 			this.placementPlan = null;
 		}
 		final GridPlacementResolver.Plan plan = this.placementPlan();
 		final double[] preResolvedRowHeights = this.preResolvedRowHeights(plan);
-		// Track width resolution (G3b/c): use plan-based column contributions (G4b),
+		// Track width resolution: use plan-based column contributions,
 		// resolving fixed=specified length, auto=base/growth limit+stretch, fr=find-fr.
 		// The reference width is the Grid container content-box line width
 		// (after shrink-to-fit resolution on the TwoPass path).
-		// G5c: justify-content used value. Positional values (start/center/end)
+		// justify-content used value. Positional values (start/center/end)
 		// disable leftover stretch for auto columns and use that space as the track-group offset.
 		final BoxAlignment justifyContent = BoxAlignment.resolve(BoxAlignment.AUTO, params.justifyContent);
 		final double[] widths = BasicGridTrackSizing.resolve(this.sizingTracks(this.gridBox.getLineSize()),
@@ -1428,9 +1426,9 @@ public final class GridBuilder
 		final double freeLine = Math.max(0, this.gridBox.getLineSize() - trackLineExtent);
 		final double contentX = justifyContent == BoxAlignment.CENTER ? freeLine / 2
 				: justifyContent == BoxAlignment.END ? freeLine : 0;
-		// G5b: resolve each item’s justify used value, bind width, and line-axis offset
-		// for all items before bind (fallback after binding some items is impossible —
-		// recommendation Q3). stretch=area width (current); start/center/end=fit-content width
+		// Resolve each item’s justify used value, bind width, and line-axis offset
+		// for all items before bind (fallback after binding some items is impossible).
+		// stretch=area width (current); start/center/end=fit-content width
 		// (min-content floor: max(min, min(area, max))) + free space × {0,0.5,1}.
 		// Clamp negative free space to 0 (safe for print: overflow on the start side).
 		final int count = this.items.size();
@@ -1446,7 +1444,7 @@ public final class GridBuilder
 			}
 			final BoxAlignment justify = BoxAlignment.resolve(item.spec.justifySelf(), params.justifyItems);
 			aligns[i] = BoxAlignment.resolve(item.spec.alignSelf(), params.alignItems);
-			// A takeover item (G7, 2026-08-29) has **its own frame**. areaWidth is the margin-box
+			// A takeover item (2026-08-29) has **its own frame**. areaWidth is the margin-box
 			// width, while setTrackWidth takes the inner size, so subtract the frame before
 			// passing it. Resolve frame %/em to used sizes here too (using the grid area as the basis).
 			double lineExtras = 0;
@@ -1556,7 +1554,7 @@ public final class GridBuilder
 			assert active.box == this.gridBox : "Grid bindでactive flowがGridではない: " + active.box;
 			return;
 		}
-		// Row height resolution (G4d: includes rowSpan deficit distribution via GridRowSizing).
+		// Row height resolution (includes rowSpan deficit distribution via GridRowSizing).
 		// Empty rows have height 0 but retain adjacent rowGap, as required by the spec for gutters.
 		List<GridPlacementResolver.GridArea> sizingAreas = plan.areas();
 		double[] sizingExtents = extents;
@@ -1593,7 +1591,7 @@ public final class GridBuilder
 				fixedRow[r] = true;
 			}
 		}
-		// G5e: align-content, free space in a Grid with explicit height. Distribute content first,
+		// align-content, free space in a Grid with explicit height. Distribute content first,
 		// then apply item self alignment (using adjusted row heights).
 		double trackPageExtent = plan.rowCount() > 1 ? this.rowGap * (plan.rowCount() - 1) : 0;
 		for (final double h : rowHeights) {
@@ -1640,10 +1638,10 @@ public final class GridBuilder
 		for (int i = 0; i < count; ++i) {
 			extents[i] = this.items.get(i).itemBox.getPageExtent(params.flow);
 		}
-		// G5d: page-axis offset from the align used value (area = spanned rows + inner gaps).
+		// Page-axis offset from the align used value (area = spanned rows + inner gaps).
 		// stretch uses a top-aligned approximation compatible with current behavior;
 		// true used-height stretch follows later. Clamp negative free space to 0.
-		// Check row splitting eligibility (G6) and reorder flow registration to row-major order if needed.
+		// Check row splitting eligibility and reorder flow registration to row-major order if needed.
 		// The ledger (GridBox.Row) represents rows as contiguous ranges in the flow list,
 		// so registration must be row-major. For explicit placement whose source order is not row-major
 		// (gigazine.net .content: an item pinned to the first row by grid-row appears later
@@ -1677,12 +1675,12 @@ public final class GridBuilder
 				areaHeight += rowHeights[r];
 			}
 			// Default stretch: stretch the item to the height of its row (the spanned range for spanning items)
-			// (G7, user report A-7 on 2026-08-29). Takeover makes the item the authored box
+			// (user report, 2026-08-29). Takeover makes the item the authored box
 			// itself, so its background/frame stretch here. This is symmetric with column-side
 			// justify: stretch setting itemWidths=areaWidth.
 			if (aligns[i] == BoxAlignment.STRETCH && areaHeight > extents[i]
 					&& itemBox.getBlockParams().size.getPageType(params.flow) == LengthType.AUTO) {
-				// Add the deficit to the **inner size** (codex finding). Using areaHeight directly
+				// Add the deficit to the **inner size**. Using areaHeight directly
 				// as content height would add padding/borders on top for framed items.
 				final double deficit = areaHeight - itemBox.getPageExtent(params.flow);
 				itemBox.setPageAxis(itemBox.getInnerPageExtent(params.flow) + deficit);
@@ -1692,8 +1690,8 @@ public final class GridBuilder
 					: aligns[i] == BoxAlignment.END ? free : 0;
 			yOffsets[i] = yOffset;
 			this.gridBox.getContainer().addFlow(itemBox, rowStarts[area.row()] + yOffset);
-			// For the row splitting (G6) slack check: the end **actually painted** by an item relative to row start
-			// (2026-08-29, G7). Without a background/frame, use the content end; otherwise use
+			// For the row splitting slack check: the end **actually painted** by an item relative to row start
+			// (2026-08-29). Without a background/frame, use the content end; otherwise use
 			// the whole stretched box. Splitting the latter as whitespace loses the continued background.
 			itemPageEnds[i] = yOffset + itemBox.paintedPageExtent(params.flow);
 		}
@@ -1708,7 +1706,7 @@ public final class GridBuilder
 			}
 		}
 		this.gridBox.setPageAxis(pageExtent);
-		// **Record row boundaries for page breaks** (2026-08-10, G6 row splitting;
+		// **Record row boundaries for page breaks** (2026-08-10, row splitting;
 		// same structure as FlexBuilder.placeRow). Only applies when flow order (= source order) is
 		// contiguous row-major, all items have rowSpan=1, and align-content has no leading space
 		// (includes vertical writing — 2026-10-05. Previously excluded, which caused a vertical-writing

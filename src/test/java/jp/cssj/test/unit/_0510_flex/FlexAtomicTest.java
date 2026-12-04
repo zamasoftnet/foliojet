@@ -9,12 +9,12 @@ import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
  * Contract test for flex row splitting ({@code page-break-inside: avoid})
- * (2026-08-07, since Bug C).
+ * (2026-08-07).
  *
  * <p>
- * At F0b, flex was always atomic (fragmentation in css-flexbox-1 §10 was unsupported because it is
- * informative), and this document checked that default behavior. After Bug C introduced row splitting
- * like table rows (see {@code FlexBox.split}), flex rows also split forcibly by default.
+ * Originally, flex was always atomic (fragmentation in css-flexbox-1 §10 was unsupported because it is
+ * informative), and this document checked that default behavior. Since row splitting like table rows
+ * was introduced (see {@code FlexBox.split}), flex rows also split forcibly by default.
  * The test was therefore updated to verify that explicit {@code page-break-inside: avoid}
  * correctly forces "move whole to the next page"
  * ({@code page-break-inside: avoid} was added to the fixture).

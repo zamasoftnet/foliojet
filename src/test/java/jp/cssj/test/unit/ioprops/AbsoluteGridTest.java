@@ -20,7 +20,7 @@ import net.zamasoft.zstream.resolver.SourceMetadata;
 import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
- * Tests for absolutely positioned grid/Flex containers (E-3, 2026-09-02).
+ * Tests for absolutely positioned grid/Flex containers (2026-09-02).
  *
  * <p>
  * User report (2026-08-30): a grid with {@code position:absolute} fell back to a normal block

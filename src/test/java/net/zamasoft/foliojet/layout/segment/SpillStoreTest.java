@@ -14,9 +14,8 @@ import java.util.logging.Logger;
 import junit.framework.TestCase;
 
 /**
- * Unit tests for {@link SpillStore} (E-6 increment 2, added 2026-07-24).
+ * Unit tests for {@link SpillStore} (added 2026-07-24).
  * Verifies append, range cursors, cleanup on close, invalid-data checks, and WARN on deletion failure.
- * The production path is not wired in yet.
  */
 public class SpillStoreTest extends TestCase {
 	/** append followed by a full-range cursor preserves payload order and content (including empty records). */

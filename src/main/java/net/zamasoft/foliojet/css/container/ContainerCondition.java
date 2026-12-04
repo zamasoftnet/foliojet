@@ -4,13 +4,13 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * A {@code @container} condition (2026-08-15 stage 3;
+ * A {@code @container} condition (2026-08-15;
  * development record §5).
  *
  * <p>
  * Grammatically, {@code not} applies only to the entire condition (one parenthesized term),
  * and multiple parenthesized terms can join only with {@code and} (the specification
- * prohibits mixing {@code and} and {@code or} at the same level). {@code or} is outside phase 1 (§5).
+ * prohibits mixing {@code and} and {@code or} at the same level). {@code or} is not supported (§5).
  * Conservatively treat unsupported syntax, features, and units as {@link #never()} (always non-matching),
  * following the existing policy for unsupported {@code @media} features
  * ({@link net.zamasoft.foliojet.css.CSSStyleSheetBuilder}

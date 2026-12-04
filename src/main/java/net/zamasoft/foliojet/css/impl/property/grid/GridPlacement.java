@@ -13,7 +13,7 @@ import net.zamasoft.foliojet.css.value.Value;
 import net.zamasoft.foliojet.ua.UserAgent;
 
 /**
- * {@code grid-column-start/end} and {@code grid-row-start/end} (Grid G0).
+ * {@code grid-column-start/end} and {@code grid-row-start/end}.
  * {@code auto | <custom-ident> | [ <integer> && <custom-ident>? ] |
  * [ span && [ <integer> || <custom-ident> ] ]} (css-grid-1 §8.3).
  * Line names have been accepted since 2026-08-29 (converted to numbers during layout).

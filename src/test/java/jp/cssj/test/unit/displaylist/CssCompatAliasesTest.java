@@ -26,7 +26,7 @@ import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
 import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
- * CSS that other formatters and EPUB 3 accept (2026-10-08, EPUB brush-up D-3, D-17, D-18).
+ * CSS that other formatters and EPUB 3 accept (2026-10-08).
  *
  * <p>
  * The EPUB 3 {@code -epub-} names of text-orientation, line-break, word-break, hyphens, text-transform,

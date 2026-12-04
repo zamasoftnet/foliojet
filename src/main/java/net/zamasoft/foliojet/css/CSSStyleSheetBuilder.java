@@ -408,7 +408,7 @@ public class CSSStyleSheetBuilder {
 		// Ignore others (@keyframes, @namespace, and unknown at-rules).
 	}
 
-	/** Applies supported @footnote descriptors to the document-wide area (F-1). */
+	/** Applies supported @footnote descriptors to the document-wide area. */
 	private void footnoteArea(final List<CSSDeclaration> declarations, final URI uri) {
 		net.zamasoft.foliojet.ua.FootnoteArea area = this.ua.getUAContext().getFootnoteArea();
 		final List<CSSDeclaration> separator = new ArrayList<CSSDeclaration>();
@@ -847,7 +847,7 @@ public class CSSStyleSheetBuilder {
 	}
 
 	/**
-	 * A {@code @container} query (wired to condition evaluation in 2026-08-15 stage 4;
+	 * A {@code @container} query (2026-08-15;
 	 * development record §6).
 	 *
 	 * <p>
@@ -861,12 +861,10 @@ public class CSSStyleSheetBuilder {
 	 * </p>
 	 *
 	 * <p>
-	 * Stages 1-3 had no mechanism to record or look up dimension facts, so they only
-	 * registered queries as always non-matching. From stage 4, {@link net.zamasoft.foliojet.css.container.ContainerQuery}
-	 * (the stage 3 parser) parses the conditions and stores them on the rule
+	 * {@link net.zamasoft.foliojet.css.container.ContainerQuery} parses the conditions and stores them on the rule
 	 * as {@link Rule#getContainerQuery}. {@code StyleContext.merge} performs the actual match
 	 * (ancestor container lookup, {@code CSSElement.getQueryContainer()}). Here, always pass {@code mediaOk}
-	 * through unchanged and <b>only register</b> the rules (stage 1's "always false" was removed).
+	 * through unchanged and <b>only register</b> the rules.
 	 * </p>
 	 *
 	 * <p>

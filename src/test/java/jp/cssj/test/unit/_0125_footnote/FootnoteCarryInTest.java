@@ -8,8 +8,7 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * Tests footnote F4 (capacity-based deferral = carry-in)
- * (consult-codex-2026-07-31-footnote-f4.txt validation fixture 3).
+ * Tests capacity-based footnote deferral (carry-in).
  * Two 400 pt footnotes exceed the maximum footnote area (≈755.9 pt) in total, so note 2 moves to page 2
  * in FIFO order even though both calls are on page 1. It is placed with top priority even without a call
  * on page 2 (establishing that "attach from the front only as many notes as there are calls" is wrong).
@@ -40,8 +39,8 @@ public class FootnoteCarryInTest extends AbstractTestCase {
 	public boolean check_n2(IBox box, int pageNumber, double x, double y) {
 		if (box.getType() == BoxType.BLOCK) {
 			assertEquals("note 2 must be carried to the next page", 2, pageNumber);
-			// F5: The carry-in number is not reassigned on the note's placement page; it keeps number 2
-			// from the call page (page 1) (the most important fixture: F5 recommendation F5-e).
+			// The carry-in number is not reassigned on the note's placement page; it keeps number 2
+			// from the call page (page 1) (the most important fixture for page-local numbering).
 			final StringBuilder buff = new StringBuilder();
 			box.getText(buff);
 			assertTrue("carried marker must keep the call-page number 2: " + buff,

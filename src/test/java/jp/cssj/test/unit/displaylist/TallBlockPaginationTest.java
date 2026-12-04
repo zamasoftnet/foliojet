@@ -111,7 +111,7 @@ public class TallBlockPaginationTest extends TestCase {
 	 * In a real document (w3c-jlreq), the abandoned `TextBuilder` received `INLINE_END`
 	 * without a start and characters without a font, causing `NullPointerException`
 	 * and failing the entire conversion. A synthetic document does not yet reproduce
-	 * the same crash; reproduction steps are recorded in `the development records`.
+	 * the same crash; reproduction steps are recorded in the development records.
 	 * </p>
 	 */
 	public void testLivelockDegradesWithoutFailing() throws Exception {

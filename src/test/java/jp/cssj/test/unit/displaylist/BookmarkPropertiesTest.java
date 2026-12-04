@@ -23,7 +23,7 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
  * Verifies CSS {@code bookmark-level} and {@code bookmark-label} behavior (css-gcpm-3)
- * (2026-10-04, item ⑤ of TECH-20261003-004).
+ * (2026-10-04).
  * Previously, they warned as unsupported properties, and bookmarks (PDF outline) could only be
  * created from h1–h6 levels and text.
  */
@@ -83,12 +83,12 @@ public class BookmarkPropertiesTest extends TestCase {
 				<div style="columns: 2"><h2 class="g">Juliett</h2><p>Kilo</p></div>
 				</body></html>
 				""";
-		// The heading in balanced columns is laid out again from the recording (codex review).
+		// The heading in balanced columns is laid out again from the recording.
 		assertEquals("しおり", List.of("1:1Alpha!", "1:2", "1:Charlie", "1:4", "1:5 Foxtrot", "1:6. Golf", "1:!", "1:8",
 				"1:9. Juliett"), outline(convert(html)));
 	}
 
-	/** The root's box is made after its counters are set; its label still takes them (codex review). */
+	/** The root's box is made after its counters are set; its label still takes them. */
 	public void testRootLabelWithCounter() throws Exception {
 		final String html = """
 				<!DOCTYPE html>
@@ -99,7 +99,7 @@ public class BookmarkPropertiesTest extends TestCase {
 	}
 
 	/**
-	 * A section split across pages starts its bookmark once (2026-10-08, EPUB brush-up D-14). Each page's fragment of
+	 * A section split across pages starts its bookmark once (2026-10-08). Each page's fragment of
 	 * the section was taken as a new section start, so a chapter got a level-1 bookmark on every page it spans and its
 	 * subsections were hung under the copies.
 	 */

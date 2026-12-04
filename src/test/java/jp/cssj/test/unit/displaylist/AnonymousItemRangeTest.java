@@ -63,7 +63,7 @@ import net.zamasoft.pdfg2d.pdf.font.FontManagerImpl;
 import net.zamasoft.foliojet.ua.impl.pdf.PDFUserAgent;
 
 /**
- * TwoPass T3b: synthetic events for anonymous items (two-stage protocol)
+ * TwoPass synthetic events for anonymous items (two-stage protocol)
  * and range replay of ANONYMOUS_CHILDREN.
  */
 public final class AnonymousItemRangeTest extends TestCase {
@@ -371,7 +371,7 @@ public final class AnonymousItemRangeTest extends TestCase {
 	}
 
 	/**
-	 * Exercises B1's semantic emptiness check directly, independent of earlier whitespace removal by
+	 * Exercises the semantic emptiness check of anonymous items directly, independent of earlier whitespace removal by
 	 * StyleEventMachine.
 	 */
 	public void testWhitespaceBodyDoesNotCreateAnItem() throws Exception {

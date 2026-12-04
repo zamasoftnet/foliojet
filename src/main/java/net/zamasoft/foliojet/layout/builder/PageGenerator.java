@@ -18,14 +18,14 @@ public interface PageGenerator {
 	}
 
 	/**
-	 * Current page name (named pages N2; null = unnamed).
+	 * Current page name (named pages; null = unnamed).
 	 */
 	public default String getPageName() {
 		return null;
 	}
 
 	/**
-	 * Sets the page name from the next generated page onward (named pages N2).
+	 * Sets the page name from the next generated page onward (named pages).
 	 * A no-op for implementations without a page concept, such as scratch measurement.
 	 */
 	public default void setPageName(String pageName) {
@@ -53,7 +53,7 @@ public interface PageGenerator {
 	public boolean drawPage(PageBox page, boolean lastPage, boolean closedByForcedBreak) throws GraphicsException;
 
 	/**
-	 * Returns the layout source log (M6b v3). null for implementations without one.
+	 * Returns the layout source log. null for implementations without one.
 	 */
 	public default net.zamasoft.foliojet.layout.fragment.LayoutSource getLayoutSource() {
 		return null;
@@ -80,7 +80,7 @@ public interface PageGenerator {
 	}
 
 	/**
-	 * Prunes the layout source log at the watermark (M6b v3).
+	 * Prunes the layout source log at the watermark.
 	 * Long.MAX_VALUE as the watermark means everything except open StartBlock entries may be discarded.
 	 */
 	public default void compactLayoutSource(long watermark) {

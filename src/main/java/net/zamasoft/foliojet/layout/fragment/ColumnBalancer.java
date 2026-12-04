@@ -3,7 +3,7 @@ package net.zamasoft.foliojet.layout.fragment;
 import net.zamasoft.foliojet.layout.util.LayoutUtils;
 
 /**
- * Capacity calculation for column balancing (column-fill: balance) (M5-B).
+ * Capacity calculation for column balancing (column-fill: balance).
  *
  * <p>
  * Balancing selects the minimum fragment capacity that distributes all content as evenly as possible over N

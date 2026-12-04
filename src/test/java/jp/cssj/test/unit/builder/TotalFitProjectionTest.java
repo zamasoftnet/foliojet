@@ -11,7 +11,7 @@ import net.zamasoft.foliojet.layout.builder.impl.TotalFitProjection.Plan;
 import net.zamasoft.pdfg2d.gc.text.pipeline.TotalFit;
 
 /**
- * Unit tests for Knuth-Plass projection ({@code TotalFitProjection}, M3c increment 3).
+ * Unit tests for Knuth-Plass projection ({@code TotalFitProjection}).
  * Checks breakpoint selection and fallback decisions using only synthetic measured event sequences
  * (Piece sequences), without starting TextBuilder.
  */

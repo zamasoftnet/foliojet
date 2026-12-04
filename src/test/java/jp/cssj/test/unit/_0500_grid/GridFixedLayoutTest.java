@@ -8,7 +8,7 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * Grid G1 track placement test (consult-codex-2026-07-31-grid-g1.txt §4).
+ * Grid track placement test.
  * Places four items (heights 30/50/20/40) in source order in two fixed columns
  * (100pt 100pt, gap 20/10). Relative to #a as the origin, checks column starts (0/120),
  * row starts (0/60=50+rowGap 10), and total Grid height (100=50+10+40).
@@ -25,7 +25,7 @@ public class GridFixedLayoutTest extends AbstractTestCase {
 		final long binds = net.zamasoft.foliojet.layout.builder.impl.GridBuilder.GRID_ITEM_BINDS.get();
 		File file = new File("files/unittest/0500-grid/fixed-2x2.html");
 		CTISessionHelper.transcodeFile(this.session, file, "text/html", null);
-		// G3a (consult-codex-2026-07-31-grid-g3.txt Q3): Every recorded item
+		// Every recorded item
 		// is bound exactly once (upstream white-space processing absorbs whitespace
 		// between elements without opening anonymous items; measured on 2026-07-31).
 		final long dRecords = net.zamasoft.foliojet.layout.builder.impl.GridBuilder.GRID_ITEM_RECORDS.get() - records;

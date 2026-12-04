@@ -4,7 +4,7 @@ import net.zamasoft.foliojet.layout.box.impl.GridBox;
 import net.zamasoft.foliojet.layout.builder.Builder;
 
 /**
- * Entry point for the Grid build lifecycle (Grid G1b: the same thin structure as TableBuilderLifecycle.
+ * Entry point for the Grid build lifecycle (the same thin structure as TableBuilderLifecycle.
  * It handles only symmetric start/end operations, not execution plan selection).
  */
 public final class GridBuilderLifecycle {

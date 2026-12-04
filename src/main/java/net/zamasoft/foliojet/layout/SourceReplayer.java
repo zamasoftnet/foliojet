@@ -25,7 +25,7 @@ import net.zamasoft.foliojet.layout.segment.SegmentExecutor;
 import net.zamasoft.foliojet.layout.util.DebugFlags;
 
 /**
- * A layout-source replay driver (M6b v3).
+ * A layout-source replay driver.
  *
  * <p>
  * Relays out closed subtrees moved wholly to the next page among page-break remainders,
@@ -62,13 +62,13 @@ public final class SourceReplayer {
 	public static final AtomicLong SUBTREE_REPLAYS = new AtomicLong();
 
 	/**
-	 * Counts activations through absorbed replay ranges (C1c prefixItems).
+	 * Counts activations through absorbed replay ranges (prefixItems).
 	 * A subset of SUBTREE_REPLAYS, providing migration coverage that the path without box transport
 	 * is actually exercised.
 	 */
 	public static final AtomicLong PREFIX_REPLAYS = new AtomicLong();
 
-	/** Counts activations of source replay for column balancing (M6c). */
+	/** Counts activations of source replay for column balancing. */
 	public static final AtomicLong BALANCE_REPLAYS = new AtomicLong();
 
 	/**
@@ -110,14 +110,14 @@ public final class SourceReplayer {
 	private static void drive(final DocumentBuilder doc, final LayoutSource.ReplaySlice slice) {
 		// Slice EventIds are consecutive from fromId (validated by capture).
 		// Reattach SourceAnchor to replay instances from event IDs
-		// (P0: anchors belong to individual boxes, providing the lineage
+		// (anchors belong to individual boxes, providing the lineage
 		// needed to make them replayable again at the next break).
 		final SegmentExecutor executor = new SegmentExecutor(doc, slice.fromId());
 		slice.replay(event -> executor.execute(LayoutSourceEventConverter.convert(event)));
 	}
 
 	/**
-	 * Replays a log range into scratch pages and measures through actual layout (M2c).
+	 * Replays a log range into scratch pages and measures through actual layout.
 	 * Creates and measures a fresh box tree without touching live state, so it can be called
 	 * repeatedly with arbitrary dimensions.
 	 *
@@ -216,8 +216,8 @@ public final class SourceReplayer {
 		wrapperParams.whiteSpace = template.whiteSpace;
 		wrapperParams.wordWrap = template.wordWrap;
 		wrapperParams.textWrapStyle = template.textWrapStyle;
-		// T5b (2026-09-06): also copy the strut convention; otherwise, atomic lines directly under the wrapper
-		// measure at a different height from MAIN (codex review P2).
+		// Also copy the strut convention (2026-09-06); otherwise, atomic lines directly under the wrapper
+		// measure at a different height from MAIN.
 		wrapperParams.strictLineBox = template.strictLineBox;
 		wrapperParams.tabSize = template.tabSize;
 		wrapperParams.tabSizeIsMultiple = template.tabSizeIsMultiple;
@@ -248,7 +248,7 @@ public final class SourceReplayer {
 
 	/**
 	 * Determines whether child-range replay ({@link #replayChildren}) is possible.
-	 * Extracted on 2026-07-24, M6c-2 of exclusion area P2, so actual balancing probes
+	 * Extracted on 2026-07-24 so actual balancing probes
 	 * can check once before iteration. Conditions are exactly the same as the former
 	 * checks at the beginning of {@code replayChildren}.
 	 *
@@ -272,16 +272,16 @@ public final class SourceReplayer {
 			return false;
 		}
 		// Fall back because float/absolute anchoring, nested multi-column layout,
-		// and mixed writing directions are unverified (before increment 4e, absolute positioning
+		// and mixed writing directions are unverified (earlier, absolute positioning
 		// was recorded as Opaque and caught by containsOpaque; separate the gate to preserve behavior).
 		// Tables (table set, 2026-07-30): before recipe recording, they were recorded as Opaque
 		// and caught by containsOpaque. Rebuilding entire tables during balancing replay,
 		// including recalculating auto column widths, is unverified, so a table-specific gate
 		// preserves previous behavior (the same form as MeasuredIntrinsics).
-		// containsCaption (caption recipes C1): captions can appear in a table root's contents
+		// containsCaption (caption recipes): captions can appear in a table root's contents
 		// (direct replay in restyleItem case TABLE). containsTable sees only nested tables,
 		// so explicitly reject them here after recipe conversion (routing remains unchanged
-		// until C2's context-complete validation permits them).
+		// until context-complete validation permits them).
 		return !(log.containsOpaque(selfId + 1, endId - 1) || log.containsCaption(selfId + 1, endId - 1)
 				|| log.containsTable(selfId + 1, endId - 1)
 				|| log.containsFloat(selfId + 1, endId - 1) || log.containsAbsolute(selfId + 1, endId - 1)
@@ -290,7 +290,7 @@ public final class SourceReplayer {
 
 	/**
 	 * Replays a closed block's child-event range into the specified builder
-	 * (M6c: column balancing; multicol is a closed subtree at endFlowBlock, so its contents
+	 * (column balancing; multicol is a closed subtree at endFlowBlock, so its contents
 	 * can be rebuilt from source into ColumnBuilder).
 	 *
 	 * @param log        the source log
@@ -372,7 +372,7 @@ public final class SourceReplayer {
 	 * @param pageGenerator the page generator
 	 * @return true if replay occurs; false before execution if the range is incomplete
 	 *         (caller contract: paths with a box fallback route false to it;
-	 *         paths without one (C1c prefix) treat false as a failure)
+	 *         paths without one (prefixItems) treat false as a failure)
 	 */
 	public static boolean replay(final LayoutSource log, final long fromId, final long toId,
 			final BlockBuilder rootBuilder, final PageGenerator pageGenerator) {

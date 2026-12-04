@@ -48,7 +48,7 @@ public class OrthogonalTableInCellTest extends TestCase {
 				+ "solid\">T1</td></tr></table></div></div>"), 0.01);
 	}
 
-	/** A length for a row's size, and a caption with its length (codex 2026-10-27; Chrome 144 and 188). */
+	/** A length for a row's size, and a caption with its length (2026-10-27; Chrome 144 and 188). */
 	public void testRowSizeAndCaption() throws Exception {
 		assertEquals(144, x("horizontal-tb", String.format(FLOATED, "vertical-lr") + "<table style=\"border-spacing: 0\">"
 				+ "<tr style=\"block-size: 100pt\"><td>T0</td></tr></table></div></div>"), 0.01);
@@ -57,7 +57,7 @@ public class OrthogonalTableInCellTest extends TestCase {
 	}
 
 	/**
-	 * Staggered row spans add what their rows lack to the last row: 100pt, not 300pt (codex 2026-10-27; Chrome 144, T0
+	 * Staggered row spans add what their rows lack to the last row: 100pt, not 300pt (2026-10-27; Chrome 144, T0
 	 * in the middle of the 100pt).
 	 */
 	public void testStaggeredRowSpans() throws Exception {

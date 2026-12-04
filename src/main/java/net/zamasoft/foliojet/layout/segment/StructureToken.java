@@ -14,7 +14,7 @@ import net.zamasoft.foliojet.css.StructureElement;
  * is safe). Freezing at recording time therefore detaches it into this lightweight token, holding
  * only the four fields needed by readers after layout (see the Javadoc of {@link StructureElement}).
  * The {@code atts} reference is acceptable as lightweight metadata linear in event count
- * (codex decision: {@code CSSElement} already holds the same reference for reading during rendering,
+ * ({@code CSSElement} already holds the same reference for reading during rendering,
  * so this adds no retention).
  * </p>
  *

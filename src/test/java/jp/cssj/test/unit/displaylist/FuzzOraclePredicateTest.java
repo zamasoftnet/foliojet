@@ -562,7 +562,7 @@ public class FuzzOraclePredicateTest extends TestCase {
 				"<div style=\"width:30pt;min-width:8em\"><div style=\"min-width:8em\">T0</div></div>")));
 	}
 
-	// --- Do not classify fitting documents as unfittable (counterexamples from codex review on 2026-09-17). ---
+	// --- Do not classify fitting documents as unfittable (counterexamples of 2026-09-17). ---
 
 	private static String wide(final String body) {
 		return shrinkerDoc(body).replace("name=\"output.page-width\" value=\"60pt\"",
@@ -803,7 +803,7 @@ public class FuzzOraclePredicateTest extends TestCase {
 
 	/**
 	 * Even if summed box sizes exceed the paper edge, do not exclude when the last text-bearing item starts
-	 * on the paper (second counterexample from codex review on 2026-09-28). Item 3 starts at 24+2×2 = 28 pt,
+	 * on the paper (second counterexample of 2026-09-28). Item 3 starts at 24+2×2 = 28 pt,
 	 * so its text fits. The sum 24+48+4 = 76 pt includes empty space.
 	 */
 	public void testTrailingEmptyBoxOverflowIsNotUnfittable() {
@@ -814,7 +814,7 @@ public class FuzzOraclePredicateTest extends TestCase {
 	}
 
 	/**
-	 * Counterexamples from codex review on 2026-09-28. Inside tables, containers expand to fit content;
+	 * Counterexamples of 2026-09-28. Inside tables, containers expand to fit content;
 	 * absolute/relative offsets can return text to the paper; display:none, floats, or container dimensions
 	 * make line length indeterminate. Exclude none of these.
 	 */
@@ -911,7 +911,7 @@ public class FuzzOraclePredicateTest extends TestCase {
 	}
 
 	/**
-	 * Counterexample from codex review on 2026-09-29: a 4×4 table with 7 pt text on 120 pt paper (zero margin).
+	 * Counterexample of 2026-09-29: a 4×4 table with 7 pt text on 120 pt paper (zero margin).
 	 * T7 starts in column 10, but column 7 can have zero width because only T3 (colspan 3) covers it.
 	 * The 131.0 pt lower-bound sum is within 120 pt×1.1=132 pt; Copper shrinks the columns to fit the paper.
 	 */
@@ -931,7 +931,7 @@ public class FuzzOraclePredicateTest extends TestCase {
 	}
 
 	/**
-	 * Second counterexample from codex review on 2026-09-29: T7 (rowspan 3) at row 2's right edge was not
+	 * Second counterexample of 2026-09-29: T7 (rowspan 3) at row 2's right edge was not
 	 * carried into row 3 onward by Copper at the time, because there was no rowspan just before the end
 	 * of the short row 3 (T6's second column). Thus row 4's T15 fit on paper in column 6. Since c803652d
 	 * that day (fill vacant slots with anonymous cells), Copper follows the grid and puts T15 in column 7
@@ -1236,7 +1236,7 @@ public class FuzzOraclePredicateTest extends TestCase {
 				"<div style=\"display:inline-block;column-count:2\"><div style=\"float:right;width:30pt\">T0</div></div>")));
 		assertTrue(RandomDocumentFuzzTest.hasOverwideFloat(shrinkerDoc(
 				"<div style=\"display:inline-block;width:50pt;column-count:2\"><div style=\"float:right;width:30pt\">T0</div></div>")));
-		// column-count applies only to block containers (codex review 2026-10-08): not to flex/grid containers or
+		// column-count applies only to block containers (2026-10-08): not to flex/grid containers or
 		// non-replaced inline boxes, whose floats fit the 50 pt paper.
 		final String float48 = "<div style=\"float:left;width:8em;min-width:8em;max-width:90%\">T0</div>";
 		assertFalse(RandomDocumentFuzzTest.hasOverwideFloat(
@@ -1254,7 +1254,7 @@ public class FuzzOraclePredicateTest extends TestCase {
 				"<span><div style=\"column-count:2;column-gap:0pt\">" + float48 + "</div></span>")));
 	}
 
-	/** Boxes that are not generated, or are positioned out of flow, have other containing blocks (codex review 2026-10-08). */
+	/** Boxes that are not generated, or are positioned out of flow, have other containing blocks (2026-10-08). */
 	public void testOverwideFloatIgnoresBoxesOutOfFlow() {
 		assertFalse(RandomDocumentFuzzTest.hasOverwideFloat(shrinkerDoc(
 				"<div style=\"display:contents;width:8em\"><div style=\"float:right;width:49pt\">T0</div></div>")));
@@ -1322,8 +1322,8 @@ public class FuzzOraclePredicateTest extends TestCase {
 				true));
 		assertFalse(RandomDocumentFuzzTest.isPlainWrapper("div", " style=\"display:inline-table\"", true, true));
 		assertFalse(RandomDocumentFuzzTest.isPlainWrapper("div", " style=\"display:table-cell\"", true, true));
-		// Auto margins center a table div; in vertical writing a negative remainder moves the table backward (codex
-		// review). A block div fills its line, so its auto margins are zero.
+		// Auto margins center a table div; in vertical writing a negative remainder moves the table backward.
+		// A block div fills its line, so its auto margins are zero.
 		assertFalse(RandomDocumentFuzzTest.isPlainWrapper("div", " style=\"display:table;margin:auto\"", true, true));
 		assertFalse(RandomDocumentFuzzTest.isPlainWrapper("div", " style=\"margin-top:auto;display:table\"", true, true));
 		assertTrue(RandomDocumentFuzzTest.isPlainWrapper("div", " style=\"display:block;margin:auto\"", true, true));
@@ -1359,7 +1359,7 @@ public class FuzzOraclePredicateTest extends TestCase {
 	 * at x=290.82.
 	 */
 	public void testSeedTableInRelativeWrapperIsUnfittable() {
-		// The standard document of the seed, whatever profile the test JVM runs (codex review).
+		// The standard document of the seed, whatever profile the test JVM runs.
 		final String html = RandomDocumentFuzzTest.generate(35_141_826, true, false, false).html();
 		assertTrue(html.contains("<div style=\"display:block;position:relative;\">"));
 		assertEquals(RandomDocumentFuzzTest.UNFITTABLE_TABLE_COLUMN, RandomDocumentFuzzTest.findUnfittableContent(html));
@@ -1369,7 +1369,7 @@ public class FuzzOraclePredicateTest extends TestCase {
 				RandomDocumentFuzzTest.findUnfittableContent(shrinkerDoc(relative + TABLE_OVER + "</div>")));
 		assertNull(RandomDocumentFuzzTest
 				.findUnfittableContent(shrinkerDoc(relative + TABLE_OVER.replace("<td>T15</td>", "") + "</div>")));
-		// Also between an accepted float and the table (codex review): horizontal and vertical floats on either side.
+		// Also between an accepted float and the table: horizontal and vertical floats on either side.
 		for (final String floated : new String[] { "float:left", "float:right", "float:left;writing-mode:vertical-rl",
 				"float:right;writing-mode:vertical-rl" }) {
 			final String open = "<div style=\"" + floated + "\">" + relative;
@@ -1431,7 +1431,7 @@ public class FuzzOraclePredicateTest extends TestCase {
 			assertNull(open, RandomDocumentFuzzTest
 					.findUnfittableContent(shrinkerDoc(open + TABLE_OVER.replace("<td>T15</td>", "") + "</div>")));
 		}
-		// Also nested with other plain wrappers and floats, and with a block-axis size (codex review); Copper started each
+		// Also nested with other plain wrappers and floats, and with a block-axis size; Copper started each
 		// table at the content start, after the T0 line (triage §124).
 		for (final String open : new String[] { "<div style=\"display:inline\"><div style=\"display:inline\">",
 				"<div style=\"display:inline\"><div style=\"display:inline-block\">",
@@ -1488,7 +1488,7 @@ public class FuzzOraclePredicateTest extends TestCase {
 		assertEquals(RandomDocumentFuzzTest.UNFITTABLE_TABLE_COLUMN, RandomDocumentFuzzTest.findUnfittableContent(html));
 		// Vertical paper anchors the table at the block start (the right edge on vertical-rl paper, where only end-side
 		// evidence counts), and horizontal paper at the top; after text it moves later, never before the content start.
-		// T10 is the only end-side evidence and T15 the only start-side one (codex review).
+		// T10 is the only end-side evidence and T15 the only start-side one.
 		final String noEndEvidence = TABLE_OVER.replace("<td>T10</td>", "<td><b>T10</b></td>");
 		final String noStartEvidence = TABLE_OVER.replace("<td>T15</td>", "<td><b>T15</b></td>");
 		final String[][] cases = { { "vertical-lr", "horizontal-tb" }, { "vertical-rl", "horizontal-tb" },
@@ -1506,7 +1506,7 @@ public class FuzzOraclePredicateTest extends TestCase {
 					verticalShrinkerDoc(c[0], open + (endAnchored ? noEndEvidence : noStartEvidence) + "</div>")));
 			assertNull(label, RandomDocumentFuzzTest.findUnfittableContent(
 					verticalShrinkerDoc(c[0], open + TABLE_OVER.replace("<td>T15</td>", "") + "</div>")));
-			// An ancestor's block size beyond the paper widens the box's line (codex review), for floats too; a
+			// An ancestor's block size beyond the paper widens the box's line, for floats too; a
 			// smaller one does not.
 			final String size = c[0].startsWith("vertical") ? "width" : "height";
 			assertNull(label, RandomDocumentFuzzTest.findUnfittableContent(verticalShrinkerDoc(c[0],
@@ -1517,8 +1517,8 @@ public class FuzzOraclePredicateTest extends TestCase {
 					.findUnfittableContent(verticalShrinkerDoc(c[0], "<div style=\"" + size + ":30pt\">" + open + TABLE_OVER
 							+ "</div></div>")));
 		}
-		// A multicol clamps a shrink-to-fit box to the line, so an end-anchored table may overflow it toward the end
-		// (codex review). Called directly: on this paper the columns alone are unfittable.
+		// A multicol clamps a shrink-to-fit box to the line, so an end-anchored table may overflow it toward the end.
+		// Called directly: on this paper the columns alone are unfittable.
 		final String columns = verticalShrinkerDoc("vertical-rl", "<div style=\"display:inline-block;writing-mode:horizontal-tb\">"
 				+ "<div style=\"column-count:2\">T0 T1</div>" + TABLE_OVER + "</div>");
 		final int from = columns.indexOf("<table>") + "<table>".length();
@@ -1563,7 +1563,7 @@ public class FuzzOraclePredicateTest extends TestCase {
 		assertTrue(doc.html().contains("display:list-item;writing-mode:vertical-rl;"));
 		assertEquals("[直交フローの行軸]", offPageFailure(doc, "  x=68.40 y=-4.20 AbsoluteRectFrame[w=6.00 h=4.20]\n"
 				+ "  x=-60.40 y=0.00 Text[\"T0\" asc=3.00 desc=3.00] w=6.00 h=6.67\n"));
-		// Any drawing beyond the page axis keeps it failing (codex review): a token beyond it with a frame beyond the
+		// Any drawing beyond the page axis keeps it failing: a token beyond it with a frame beyond the
 		// line axis, a token beyond both axes with a frame beyond the page axis, and a frame beyond the page axis with
 		// a token beyond the line axis.
 		assertEquals("", offPageFailure(doc, "  x=-20.00 y=10.00 AbsoluteRectFrame[w=6.00 h=4.20]\n"
@@ -1573,14 +1573,14 @@ public class FuzzOraclePredicateTest extends TestCase {
 		assertEquals("", offPageFailure(doc, "  x=10.00 y=843.00 AbsoluteRectFrame[w=6.00 h=4.00]\n"
 				+ "  x=-20.00 y=30.00 Text[\"T0\" asc=3.00 desc=3.00] w=6.00 h=6.00\n"));
 		// A token, or a fragment of a split one, touching the paper's bottom edge from below is lost in the page axis
-		// too (codex review). An ordered-list marker touching it is not.
+		// too. An ordered-list marker touching it is not.
 		assertEquals("", offPageFailure(doc, "  x=10.00 y=842.00 Text[\"T0\" asc=3.00 desc=3.00] w=6.00 h=6.00\n"
 				+ "  x=-20.00 y=10.00 Text[\"T1\" asc=3.00 desc=3.00] w=6.00 h=6.00\n"));
 		assertEquals("", offPageFailure(doc, "  x=-20.00 y=10.00 Text[\"T1\" asc=3.00 desc=3.00] w=6.00 h=6.00\n"
 				+ "  x=10.00 y=842.00 Text[\"2\" asc=3.00 desc=3.00] w=3.00 h=6.00\n"));
 		assertEquals("[直交フローの行軸]", offPageFailure(doc, "  x=-20.00 y=10.00 Text[\"T1\" asc=3.00 desc=3.00] w=6.00 h=6.00\n"
 				+ "  x=10.00 y=-6.00 Text[\"1.\" asc=3.00 desc=3.00] w=6.00 h=6.00\n"));
-		// Artifact copies of a box spanning pages and drawings outside their clip are no evidence (codex review).
+		// Artifact copies of a box spanning pages and drawings outside their clip are no evidence.
 		assertEquals("[直交フローの行軸]", offPageFailure(doc, "  x=-20.00 y=10.00 Text[\"T0\" asc=3.00 desc=3.00] w=6.00 h=6.00\n"
 				+ "  x=-20.00 y=-50.00 artifact Text[\"T0\" asc=3.00 desc=3.00] w=6.00 h=6.00\n"
 				+ "  x=-20.00 y=900.00 Text[\"T1\" asc=3.00 desc=3.00] clip=[0.00 0.00 100.00 50.00] w=6.00 h=6.00\n"));
@@ -1852,7 +1852,7 @@ public class FuzzOraclePredicateTest extends TestCase {
 		// An ancestor with the reversed block progression anchors the float on the other side.
 		assertNull(RandomDocumentFuzzTest.findUnfittableContent(verticalShrinkerDoc("vertical-rl",
 				"<div style=\"writing-mode:vertical-lr\">" + floated + TABLE_OVER + "</div></div>")));
-		// A negative table margin lets the table pass the float's edge (codex review 2026-10-08).
+		// A negative table margin lets the table pass the float's edge (2026-10-08).
 		assertNull(RandomDocumentFuzzTest.findUnfittableContent(verticalShrinkerDoc("vertical-rl", floated + TABLE_OVER + "</div>")
 				.replace("</style>", "table{margin-right:-40pt}</style>")));
 	}
@@ -1911,7 +1911,7 @@ public class FuzzOraclePredicateTest extends TestCase {
 	}
 
 	/**
-	 * Documents for codex soundness counterexamples (2026-10-07): paper, margins, body font size, writing direction,
+	 * Documents for soundness counterexamples (2026-10-07): paper, margins, body font size, writing direction,
 	 * extra rules/body.
 	 */
 	private static String paperDoc(final int paper, final int margin, final int font, final String mode, final String css,
@@ -1924,7 +1924,7 @@ public class FuzzOraclePredicateTest extends TestCase {
 	}
 
 	/**
-	 * codex counterexamples 1–3: reverse-area mismatch within margins, default inline/table tags, em based on
+	 * Counterexamples 1–3: reverse-area mismatch within margins, default inline/table tags, em based on
 	 * inherited font size.
 	 */
 	public void testReversedRegionCodexCounterexamples() {
@@ -1943,7 +1943,7 @@ public class FuzzOraclePredicateTest extends TestCase {
 						+ "<div style=\"width:58pt\">T0</div></div></div>")));
 	}
 
-	/** codex counterexamples 4–6: width in table rules (fixed layout), zero-width borders, row font size. */
+	/** Counterexamples 4–6: width in table rules (fixed layout), zero-width borders, row font size. */
 	public void testTableColumnCodexCounterexamples() {
 		final StringBuilder twelve = new StringBuilder("<table><tbody><tr>");
 		for (int i = 10; i < 16; ++i) {

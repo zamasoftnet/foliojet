@@ -6,11 +6,11 @@ import net.zamasoft.foliojet.layout.box.content.Container;
 
 /**
  * Materials for the continuation fragment of a split block float
- * (introduced 2026-07-24, exclusion area A-3a; the type in design consultation §3).
+ * (introduced 2026-07-24).
  *
  * <p>
  * Previously, {@code containerBox.split} immediately constructed the remainder box
- * ({@code splitPage} → {@code recipe.instantiate} ). In A-3a, the cut mutates the preceding fragment
+ * ({@code splitPage} → {@code recipe.instantiate} ). Now the cut mutates the preceding fragment
  * ({@code splitPageState}) exactly once, and this type carries the remainder box's construction materials
  * (recipe, state, remainder container, crossExtent). It calls {@link #materialize()} exactly once when
  * attaching to the receiving {@code Floatings} .

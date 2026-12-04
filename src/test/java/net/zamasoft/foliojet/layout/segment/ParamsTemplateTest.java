@@ -22,11 +22,9 @@ import net.zamasoft.foliojet.layout.box.params.TextShadow;
 import net.zamasoft.pdfg2d.gc.paint.RGBColor;
 
 /**
- * Unit tests that lock down the freeze/materialize contract for M6d-A3b Stage1 (added 2026-07-22).
- * Not wired in yet (conversion adapters for the existing {@code LayoutSource}/
- * {@code SegmentEvent} come in A3c and later). At this stage, directly verify that repeated
- * materialization of a template produces results that do not affect each other
- * (M6d-A's most important contract).
+ * Unit tests that lock down the freeze/materialize contract of params templates (added 2026-07-22).
+ * Directly verify that repeated materialization of a template produces results that do not affect
+ * each other (the most important contract).
  */
 public class ParamsTemplateTest extends TestCase {
 	/** Two materializations have equal values but distinct references for mutable fields. */

@@ -8,7 +8,7 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * Tests column wrap (Flex F4d, limited to definite main (100 pt) and cross (200 pt) sizes).
+ * Tests column wrap (limited to definite main (100 pt) and cross (200 pt) sizes).
  * Uses align-content: flex-start for tight placement, since the default normal=stretch adds free
  * space equally to column widths. Three items with basis 40 pt fit two per column
  * (40+40≦100; the third would give 40×3=120&gt;100), forming two columns.

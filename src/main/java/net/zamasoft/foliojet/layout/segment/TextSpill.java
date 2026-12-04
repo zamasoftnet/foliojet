@@ -9,7 +9,7 @@ import java.io.IOException;
  * <p>
  * Provides the minimal interface ({@code append}/{@code read}/{@code close}) for spilling the
  * char[] payload of {@code LayoutSource.Chars} to disk when the budget is exceeded.
- * {@link SpillStore} handles physical storage (a minimal package-private component; the codex decision
+ * {@link SpillStore} handles physical storage (a minimal package-private component; the design
  * keeps the store itself private). This class handles only UTF-16BE encoding/decoding and direct reads
  * by recordId. It has no layout semantics.
  * </p>
@@ -27,7 +27,7 @@ import java.io.IOException;
 public final class TextSpill implements AutoCloseable {
 	/**
 	 * Injection point for spill I/O failures (tests only, following {@link SpillStore.TempFileDeleter}).
-	 * E-6 endurance tests (2026-07-24) use it to verify typed failures ({@code TextSpillException}) on spill
+	 * Endurance tests (2026-07-24) use it to verify typed failures ({@code TextSpillException}) on spill
 	 * write/read errors, temporary-file cleanup, and successful subsequent conversions.
 	 * Always null on the production path; behavior with null is exactly the same as before this hook was added.
 	 */

@@ -8,9 +8,9 @@ package net.zamasoft.foliojet.layout.fragment;
  * breakDepth} barrier during a OnePass page break.
  *
  * <p>
- * B2 generalized this check; {@link ContinuationValidator} now handles the validation layer. Initially, to address
- * an existing unguarded crash path (orthogonal writing-mode tables, found in the ChatGPT Pro consultation and
- * confirmed by observation), the existing assert in {@code RootBuilder.pageBreak()} was first replaced with an
+ * This check has since been generalized; {@link ContinuationValidator} now handles the validation layer. Initially,
+ * to address an existing unguarded crash path (orthogonal writing-mode tables, confirmed by observation), the
+ * existing assert in {@code RootBuilder.pageBreak()} was first replaced with an
  * unconditional check throwing this exception.
  * </p>
  */

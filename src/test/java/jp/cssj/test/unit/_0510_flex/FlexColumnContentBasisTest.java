@@ -9,7 +9,7 @@ import net.zamasoft.foliojet.layout.box.IBox;
 import net.zamasoft.foliojet.layout.builder.impl.FlexBuilder;
 
 /**
- * Column basis:content (Flex F4c, missed condition ① in the F4c recommendation). basis:content takes the content
+ * Column basis:content. basis:content takes the content
  * height even with a specified main-axis size (height:40pt). Until 2026-10-08 the whole container fell back to one
  * stacked column for it; now the item's content is measured at its cross size (FlexItemContent.measureMain), so the
  * item is as tall as its one line, as in Chrome. Record count = bind count; nothing falls back.

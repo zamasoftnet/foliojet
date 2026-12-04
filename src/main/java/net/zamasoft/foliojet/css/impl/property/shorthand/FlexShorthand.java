@@ -16,7 +16,7 @@ import net.zamasoft.foliojet.css.value.RealValue;
 import net.zamasoft.foliojet.ua.UserAgent;
 
 /**
- * {@code flex} shorthand (Flex F1a, 2026-08-02).
+ * {@code flex} shorthand (2026-08-02).
  * {@code none | [ <flex-grow> <flex-shrink>? || <flex-basis> ]} (§7.1).
  * Omitted values use shorthand defaults (grow=1, shrink=1, basis=0%),
  * not each property's initial value: {@code flex: auto}=1 1 auto,

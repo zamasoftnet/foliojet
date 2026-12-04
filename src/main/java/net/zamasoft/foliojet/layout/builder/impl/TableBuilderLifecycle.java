@@ -6,8 +6,8 @@ import net.zamasoft.foliojet.layout.builder.TableBuilder;
 
 /**
  * Lifecycle adapter that centralizes selection, start, and end of
- * IncrementalTableBuilder/RetainedTableBuilder (C4 preparation, 2026-07-19;
- * delegates routing decisions to {@link TableBuildPlanner} in C4-B).
+ * IncrementalTableBuilder/RetainedTableBuilder (2026-07-19; delegates routing decisions
+ * to {@link TableBuildPlanner}).
  *
  * <p>
  * No calculations or box operations changed. This only moved the builder selection
@@ -16,8 +16,7 @@ import net.zamasoft.foliojet.layout.builder.TableBuilder;
  * </p>
  *
  * <p>
- * <b>Final form of C4 (settled in the external ChatGPT Pro design review on 2026-07-19;
- * see development plan "C4" for details)</b>: Unifying table builders does not mean merging
+ * <b>Final form of table builder unification (settled on 2026-07-19)</b>: Unifying table builders does not mean merging
  * them into a single row algorithm. Apart from the fixed/auto column-width policies,
  * the essential difference is the execution plan: either commit early (Incremental),
  * or retain the entire table (or row-group) before committing (Retained).
@@ -28,7 +27,7 @@ import net.zamasoft.foliojet.layout.builder.TableBuilder;
  * The parts that can be unified are the computational kernels for column widths, cell measurement,
  * rowspan distribution, border resolution, and fragmentation; these are already shared as
  * RowLayoutEngine/CellContent/CollapsedBorderRules and others. Develop this class toward a
- * settled thin layer that selects between the two execution plans (C4-C: isOnePass() was renamed
+ * settled thin layer that selects between the two execution plans (isOnePass() was renamed
  * to isIncremental() on 2026-07-19, with no behavior change. Replacing the DocumentBuilder-side
  * branch itself with a tell-don't-ask structure equivalent to TableBuildSession requires a design
  * decision to expose DocumentBuilder's private inline context operations
@@ -61,7 +60,7 @@ public final class TableBuilderLifecycle {
 
 	/**
 	 * Handles the end of a table. tableBuilder itself knows how to terminate each execution plan
-	 * (A-2, 2026-07-30: replaced the old isIncremental() branch + cast with tell-don't-ask).
+	 * (2026-07-30: replaced the old isIncremental() branch + cast with tell-don't-ask).
 	 */
 	public static void finish(TableBuilder tableBuilder, Builder builder) {
 		tableBuilder.finish(builder);

@@ -9,8 +9,7 @@ import net.zamasoft.foliojet.layout.sizing.GridPlacementResolver.GridArea;
 import net.zamasoft.foliojet.layout.sizing.GridPlacementResolver.Result;
 
 /**
- * Pure calculation tests for {@link GridPlacementResolver} (Grid G4a)
- * (case list in consult-codex-2026-07-31-grid-g4.txt Q4).
+ * Pure calculation tests for {@link GridPlacementResolver}.
  */
 public class GridPlacementResolverTest extends TestCase {
 
@@ -28,7 +27,7 @@ public class GridPlacementResolverTest extends TestCase {
 		return ((Result.Resolved) result).plan().areas().get(index);
 	}
 
-	/** All-auto placement exactly matches G3 source-order placement (col=i%n, row=i/n). */
+	/** All-auto placement exactly matches plain source-order placement (col=i%n, row=i/n). */
 	public void testAllAutoMatchesSourceOrder() {
 		final Result result = GridPlacementResolver.resolve(List.of(auto(), auto(), auto(), auto(), auto()), 2);
 		assertTrue(result instanceof Result.Resolved);

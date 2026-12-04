@@ -473,7 +473,7 @@ public final class ElementPropertySet extends PropertySet {
 		// filter (filter-effects-1), 2026-08-29
 		reg(net.zamasoft.foliojet.css.impl.property.box.Filter.INFO);
 		reg(net.zamasoft.foliojet.css.impl.property.text.TextOverflow.INFO);
-		// @container G2 (2026-08-15 stage 2, development record)
+		// @container (2026-08-15)
 		reg(ContainerType.INFO);
 		reg(ContainerName.INFO);
 		put(ContainerShorthand.INFO);

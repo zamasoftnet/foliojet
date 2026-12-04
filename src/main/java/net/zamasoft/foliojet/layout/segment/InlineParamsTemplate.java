@@ -9,12 +9,12 @@ import net.zamasoft.foliojet.layout.box.params.WritingMode;
  * (the {@code Params} implementation used by {@link BoxKind#INLINE} ;
  * directly extends {@code AbstractTextParams} and has no line-specific fields)
  * and materializes an independent, fresh {@code InlineParams} on each call
- * (introduced 2026-07-22, M6d-A3b Stage1).
+ * (introduced 2026-07-22).
  *
  * <p>
  * {@link TextParamsFields} handles ancestor ({@code Params}/{@code AbstractTextParams}) fields.
  * {@code frame} needs no copy: the existing {@code RectFrame} implementation has only final fields
- * and is effectively immutable (replaced with an immutable record in Stage2, 2026-07-22).
+ * and is effectively immutable (replaced with an immutable record later on 2026-07-22).
  * </p>
  */
 public record InlineParamsTemplate(TextParamsFields common, RectFrame frame) {

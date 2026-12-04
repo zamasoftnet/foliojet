@@ -18,8 +18,7 @@ import net.zamasoft.foliojet.css.value.Value;
 import net.zamasoft.foliojet.css.value.ValueListValue;
 
 /**
- * Parsing tests for {@code content: leader(...)}
- * (consult-codex-2026-07-31-leader.txt L1).
+ * Parsing tests for {@code content: leader(...)}.
  */
 public class LeaderParserTest extends TestCase {
 

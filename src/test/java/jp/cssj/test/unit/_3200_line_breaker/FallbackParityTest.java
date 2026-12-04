@@ -22,11 +22,11 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
  * Fallback parity test for CSS {@code text-wrap-style: pretty}
- * (M3c increment 4; migrated from the proprietary {@code text.line-breaker} property to CSS on 2026-07-25).
+ * (migrated from the proprietary {@code text.line-breaker} property to CSS on 2026-07-25).
  * For documents containing fallback cases (floats, tabs, inline replaced elements/inline-blocks/ruby,
  * pre/pre-wrap, vertical writing, word-wrap:break-word, and mid-paragraph floats + inter-line page breaks),
  * verifies that pretty produces **exactly the same display list** as the default (auto=greedy).
- * This verifies increment 3's design guarantee: fallback replays accumulated events verbatim through
+ * This verifies the design guarantee that fallback replays accumulated events verbatim through
  * the same path as greedy layout. No golden is needed (both are generated in the same process
  * and compared directly).
  *

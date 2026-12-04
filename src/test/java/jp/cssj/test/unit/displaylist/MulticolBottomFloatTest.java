@@ -25,7 +25,7 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
  * Verify that {@code float: bottom} inside multi-column layout does not overlap already laid-out column text
- * (2026-10-05, jigensha report 4).
+ * (2026-10-05, reported in a book layout).
  *
  * <p>
  * When the anchor was in a later column (the right column of two), placement checked only the current

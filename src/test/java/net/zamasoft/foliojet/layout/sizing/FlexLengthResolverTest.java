@@ -5,8 +5,7 @@ import java.util.List;
 import junit.framework.TestCase;
 
 /**
- * Pure calculation tests for flexible length resolution in §9.7 (Flex F1c;
- * validation conditions in consult-codex-2026-08-02-flexbox.txt Q3: grow/shrink,
+ * Pure calculation tests for flexible length resolution in §9.7 (validation conditions: grow/shrink,
  * scaled shrink, factor sum&lt;1, pre-freezing, iterative min/max violations,
  * zero guards, gaps, outer margins).
  */
@@ -82,7 +81,7 @@ public class FlexLengthResolverTest extends TestCase {
 				FlexLengthResolver.resolve(List.of(simple(100, 0, 1), simple(100, 1, 1)), 300, 0));
 	}
 
-	/** Deduct gaps from free space first (preparation for F2c). */
+	/** Deduct gaps from free space first. */
 	public void testGapReducesFreeSpace() {
 		assertSizes(new double[] { 150, 150 },
 				FlexLengthResolver.resolve(List.of(simple(100, 1, 1), simple(100, 1, 1)), 320, 20));

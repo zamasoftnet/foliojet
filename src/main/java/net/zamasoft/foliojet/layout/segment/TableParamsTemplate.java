@@ -6,8 +6,8 @@ import net.zamasoft.foliojet.layout.box.params.WritingMode;
 /**
  * A template that freezes the contents of {@link TableParams} (directly extends {@code BlockParams};
  * used by {@link BoxKind#TABLE}) and materializes a fresh, independent {@code TableParams} on each call
- * (introduced on 2026-07-22, M6d-A3b; removed on 2026-07-25 after the G-1 investigation, then restored
- * on 2026-07-30 after the user approved implementing the table set, updating the G-1 decision).
+ * (introduced on 2026-07-22; removed on 2026-07-25 after an investigation of table recording, then restored
+ * on 2026-07-30 with the table-set implementation).
  *
  * <p>
  * Recording requires "the inner blockBox is a plain {@code FlowBlockBox} with a plain {@code FlowPos},
@@ -21,7 +21,7 @@ import net.zamasoft.foliojet.layout.box.params.WritingMode;
  * (`Params`/`AbstractTextParams`/`AbstractLineParams`/`BlockParams`).
  * {@code borderSpacingH}/{@code borderSpacingV} (double) and {@code borderCollapse}/{@code layout}
  * (byte) are all primitives and are held directly
- * (replaced with an immutable record in Stage2 on 2026-07-22).
+ * (replaced with an immutable record later on 2026-07-22).
  * </p>
  */
 public record TableParamsTemplate(BlockParamsFields common, double borderSpacingH, double borderSpacingV,

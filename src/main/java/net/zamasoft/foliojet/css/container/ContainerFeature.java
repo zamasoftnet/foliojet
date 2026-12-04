@@ -1,11 +1,11 @@
 package net.zamasoft.foliojet.css.container;
 
 /**
- * A single feature expression in a {@code @container} condition (2026-08-15 stage 3;
+ * A single feature expression in a {@code @container} condition (2026-08-15;
  * development record §5).
  *
  * <p>
- * Phase 1 supports only {@code container-type: inline-size},
+ * Only {@code container-type: inline-size} is supported,
  * so feature names in the {@code width} and {@code inline-size} families
  * refer to the same axis (inline dimension) and are not distinguished.
  * </p>

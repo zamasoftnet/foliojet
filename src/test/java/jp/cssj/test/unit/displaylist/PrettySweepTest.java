@@ -36,8 +36,8 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
  * Sweep of the Knuth-Plass line breaking path ({@code text-wrap-style: pretty}) and of slides ({@code output.media_types}
- * with {@code projection}) over the random documents of {@link RandomDocumentFuzzTest} (2026-10-24,
- * TECH-20261024-005: a pretty paragraph on a slide failed with a NullPointerException, and every slide after one
+ * with {@code projection}) over the random documents of {@link RandomDocumentFuzzTest} (2026-10-24:
+ * a pretty paragraph on a slide failed with a NullPointerException, and every slide after one
  * that ran past the page went onto that page). The 36M sweep generates neither, so this lays out each document with
  * {@code body} opted into pretty (unless {@code -Dfoliojet.prettyOff}) in print and on slides, and counts by kind:
  * exceptions by type and top frame, words drawn in print but not on slides, and words drawn wholly past the end of

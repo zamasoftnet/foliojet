@@ -8,7 +8,7 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * Tests align-items/align-self cross-axis alignment (Flex F3c, §9.6).
+ * Tests align-items/align-self cross-axis alignment (css-flexbox-1 §9.6).
  * For a 20 pt item in a 40 pt-high line (set by the tall item):
  * center=+10, flex-end=+20, align-self: flex-start override=+0.
  */

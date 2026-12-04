@@ -14,7 +14,7 @@ import net.zamasoft.foliojet.css.value.KeywordValue;
 import net.zamasoft.foliojet.ua.UserAgent;
 
 /**
- * {@code flex-flow} shorthand (Flex F1a, 2026-08-02).
+ * {@code flex-flow} shorthand (2026-08-02).
  * {@code <flex-direction> || <flex-wrap>}; omitted components use initial values.
  *
  * @author MIYABE Tatsuhiko

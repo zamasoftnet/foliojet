@@ -44,7 +44,7 @@ public class SVGUserAgent extends AbstractUserAgent implements RandomResultUserA
 
 	/**
 	 * Output destination for self-contained SVG, used only with {@code output.svg.text: keep}
-	 * (B-1, 2026-08-29). Bypasses Batik.
+	 * (2026-08-29). Bypasses Batik.
 	 */
 	private java.io.StringWriter directBuffer;
 
@@ -90,13 +90,13 @@ public class SVGUserAgent extends AbstractUserAgent implements RandomResultUserA
 		this.page = 0;
 	}
 
-	/** Whether to retain text as {@code <text>} (B-1, 2026-08-29). */
+	/** Whether to retain text as {@code <text>} (2026-08-29). */
 	private boolean keepsText() {
 		return UAProps.OUTPUT_SVG_TEXT.get(this) == SvgTextMode.KEEP;
 	}
 
 	/**
-	 * Defaults to <b>embedding</b> when preserving text (B-1, 2026-08-29;
+	 * Defaults to <b>embedding</b> when preserving text (2026-08-29;
 	 * the same reason as page-split SVG). The shared default, {@code cid-keyed}, references
 	 * external CID-keyed fonts in PDF, a mechanism SVG lacks. Without this change, all glyphs
 	 * fall back to outlines, leaving no {@code <text>}.

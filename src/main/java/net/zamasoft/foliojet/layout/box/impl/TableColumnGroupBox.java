@@ -100,7 +100,7 @@ public class TableColumnGroupBox extends TableColumnBox {
 	/**
 	 * Traverses columns and column groups with column positions. Replaces the seven manual-stack
 	 * RECURSE traversals across the two table builders. Does not recurse (design invariant 6:
-	 * A-5 made it iterative with an explicit stack, 2026-07-30. Visit order and col counting
+	 * iterative with an explicit stack since 2026-07-30. Visit order and col counting
 	 * match the former recursive version).
 	 */
 	public final void eachColumn(final ColumnVisitor visitor) {

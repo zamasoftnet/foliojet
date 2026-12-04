@@ -185,7 +185,7 @@ public final class VarSubstitution {
 					if (resolved == null) {
 						return null;
 					}
-					// With the arguments of functions in the fallback (codex review: env(unknown, f(...)) cost one token)
+					// With the arguments of functions in the fallback (env(unknown, f(...)) had cost one token)
 					if (!budget.takeAll(resolved)) {
 						return null;
 					}

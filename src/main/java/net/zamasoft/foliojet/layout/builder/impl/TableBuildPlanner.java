@@ -9,7 +9,7 @@ import net.zamasoft.foliojet.layout.box.params.TableParams;
 import net.zamasoft.foliojet.layout.builder.Builder;
 
 /**
- * Determines the table execution plan (Incremental/Retained) at a single decision point (C4-B, 2026-07-19).
+ * Determines the table execution plan (Incremental/Retained) at a single decision point (2026-07-19).
  * Replaces the single boolean from the old {@code LayoutUtils.needsIntrinsicSizing(TableBox)}, which collapsed four
  * conditions (auto column widths, non-FLOW positioning, specified page-axis size, and auto line-axis size), with a
  * type that tracks each reason. The conditions themselves are unchanged from the old implementation (behavior
@@ -44,7 +44,7 @@ public final class TableBuildPlanner {
 		if (params.size.getLineType(params.flow) == LengthType.AUTO) {
 			reasons.add(TableRetentionReason.AUTO_LINE_SIZE);
 		}
-		// M6b Phase B5e (2026-07-21): route to RETAINED when the table's own writing direction
+		// 2026-07-21: route to RETAINED when the table's own writing direction
 		// is orthogonal to the current open flow (horizontal ⇄ vertical). With Incremental,
 		// IncrementalTableBuilder.pageBreak() bypasses the breakDepth barrier and actually reaches legacy
 		// OpenChain (ContinuationCapability.ORTHOGONAL_FLOW)

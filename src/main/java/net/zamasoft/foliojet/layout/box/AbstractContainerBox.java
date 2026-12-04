@@ -302,7 +302,7 @@ public abstract class AbstractContainerBox extends AbstractBox
 		return 1;
 	}
 
-	/** Returns true if the inline size is AUTO (content-dependent) (M2c). */
+	/** Returns true if the inline size is AUTO (content-dependent). */
 	public final boolean isAutoLineSize() {
 		return this.size.getLineType(this.getBlockParams().flow) == LengthType.AUTO;
 	}
@@ -441,7 +441,7 @@ public abstract class AbstractContainerBox extends AbstractBox
 			pageSize = oldCont.getCutPoint(total / columnCount);
 		} else {
 			// Simulate actual cuts at the single stack's rounded-down boundaries and search
-			// for the minimum capacity that fits all columns (M5-B).
+			// for the minimum capacity that fits all columns.
 			pageSize = ColumnBalancer.balance(
 					(from, proposed) -> oldCont.getBalanceCutPointBelow(from, proposed, wholeLimit),
 					oldCont.getBalancedSize(), columnCount);
@@ -451,11 +451,11 @@ public abstract class AbstractContainerBox extends AbstractBox
 		// position when no boundary exists (see Container.balancePageSizeFloor; 2026-08-22).
 		pageSize = Math.max(pageSize, oldCont.balancePageSizeFloor(wholeLimit));
 
-		// 2026-07-25 (withdrawal of exclusion area P2): removed all balance probes (M6c-2 through
-		// M6c-5) that rebuilt all contents in an isolated session in addition to the capacity calculation above.
+		// 2026-07-25: removed all balance probes that rebuilt all contents in an isolated session in addition
+		// to the capacity calculation above.
 		// They solved the same question (minimum capacity fitting the columns) twice, not justifying
 		// the cost of 20 expensive trials and the isolation machinery (dedicated builder/PageGenerator/
-		// execution-pass ThreadLocal): unanimous agreement of three independent reviewers + user's decision.
+		// execution-pass ThreadLocal).
 		// Height alignment becomes less precise because ColumnBalancer gets only one attempt,
 		// but some unevenness with floats is acceptable (multi-column × float handling permits compromises).
 		if (vertical) {
@@ -476,7 +476,7 @@ public abstract class AbstractContainerBox extends AbstractBox
 			columnBuilder.placeInPage(lineOrigin, pageOrigin);
 		}
 		// At balancing time, this multicol is a closed subtree (the SAX head follows immediately),
-		// so its contents can be rebuilt from source (M6c). Unlike box replay, this is nondestructive
+		// so its contents can be rebuilt from source. Unlike box replay, this is nondestructive
 		// and could support repeated capacity probes in the future. Fall back to box replay for
 		// unknown ranges, Opaque contents, or already-split boxes (invalid anchors).
 		// Since anchor invalidation affects only continuation fragments, explicitly exclude
@@ -858,13 +858,13 @@ public abstract class AbstractContainerBox extends AbstractBox
 
 	/**
 	 * Performs only the column-break cut, without yet committing addition of a new column to the owner
-	 * or starting builder resume (added on 2026-07-21, M6b Phase B4-Step2).
+	 * or starting builder resume (added on 2026-07-21).
 	 *
 	 * <p>
 	 * Prepare does not mean a completely side-effect-free dry run: {@code ownerContainer.splitPageAxis()}
 	 * already cuts the original active column here. Precisely, it is a cut result whose addition
-	 * of a new column to the owner and builder resume have not yet been committed
-	 * (ChatGPT Pro consultation; see the design consultation). Structural validation failure
+	 * of a new column to the owner and builder resume have not yet been committed.
+	 * Structural validation failure
 	 * after splitting must abort the entire conversion; do not roll back to the legacy path and retry.
 	 * </p>
 	 *
@@ -890,11 +890,7 @@ public abstract class AbstractContainerBox extends AbstractBox
 			// Same reason as AbstractBlockBox.splitForContinuation (risk of content loss).
 			// Return bare KEEP/MOVE only for an empty container; actual content
 			// joins the common Cut construction below
-			// (childFrame is always null; the dedicated MovedOpen type was removed on 2026-07-22,
-			// see the development log
-			// -consultation.md). For details,
-			// see the development log
-			// for reference.
+			// (childFrame is always null; the dedicated MovedOpen type was removed on 2026-07-22).
 			final boolean hasContent = chainStopContainer instanceof net.zamasoft.foliojet.layout.box.content.FlowContainer fc
 					&& (fc.hasFlows() || fc.hasFloatings());
 			if (!hasContent) {
@@ -924,13 +920,13 @@ public abstract class AbstractContainerBox extends AbstractBox
 
 	/**
 	 * Commits the {@link ColumnCutResult.Cut} returned by {@link #prepareColumnCut} to the owner
-	 * (added on 2026-07-21, M6b Phase B4-Step2). Actually wraps the owner in {@link ColumnsContainer}
+	 * (added on 2026-07-21). Actually wraps the owner in {@link ColumnsContainer}
 	 * if not already wrapped, updates its page-axis size, and adds a new empty column.
 	 *
 	 * <p>
 	 * Before committing, validates that all owner state remains unchanged since prepare
-	 * (owner identity, container identity, and actual column count). Fixed the omission noted
-	 * in codex review: retaining {@code expectedActiveColumn} without checking it. After committing,
+	 * (owner identity, container identity, and actual column count). Fixed an omission:
+	 * retaining {@code expectedActiveColumn} without checking it. After committing,
 	 * also verifies that exactly one new column was added.
 	 * </p>
 	 */
@@ -1006,9 +1002,9 @@ public abstract class AbstractContainerBox extends AbstractBox
 		pageLimit -= this.frame.getFramePageStart(this.getBlockParams().flow);
 		final BreakMode xmode = BreakMode.absorbColumn(mode, this.getColumnCount());
 		final double intrusion = pageEndIntrusion(mode);
-		// Centralize interpretation of the container's three-way return value here (typing inside containers is M4-A3b).
+		// Centralize interpretation of the container's three-way return value here.
 		// Cuts without a plan always use Plain; the old three-argument splitPageAxis wrapped
-		// this Plain mapping (unified in increment 5).
+		// this Plain mapping.
 		final Container nextContainer = ((net.zamasoft.foliojet.layout.fragment.ContainerCut.Plain) this.container
 				.splitPageAxis(pageLimit, xmode, flags, plan)).container();
 		if (nextContainer == null) {
@@ -1033,8 +1029,8 @@ public abstract class AbstractContainerBox extends AbstractBox
 	}
 
 	/**
-	 * How far past its cut line a fragment reaches because its own split kept monolithic content there (2026-10-08;
-	 * codex review). A figure kept whole at the start of the page, whose later call takes its footnote to the next page,
+	 * How far past its cut line a fragment reaches because its own split kept monolithic content there (2026-10-08).
+	 * A figure kept whole at the start of the page, whose later call takes its footnote to the next page,
 	 * belongs to the fragment that holds it: cut at the cut line, an {@code overflow: hidden} wrapper clipped the figure
 	 * there and its bottom was lost.
 	 *

@@ -8,7 +8,7 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * Tests wrap-reverse (Flex F5c, reversing visual line order).
+ * Tests wrap-reverse (reversing visual line order).
  * Logical lines [p,q] (cross size 30) / [r] (20) become visual lines with [r] above [p,q].
  * Inspection hooks run in placement (visual) order, so r (the first visual line) provides the reference.
  */

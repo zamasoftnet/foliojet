@@ -13,7 +13,7 @@ import net.zamasoft.foliojet.layout.util.LayoutUtils;
 
 /**
  * A container that protects the item placement of containers with row splitting
- * (flex: Bug C, 2026-08-07/grid: G6, 2026-08-10) from generic restyle reconstruction
+ * (flex: 2026-08-07, grid: 2026-08-10) from generic restyle reconstruction
  * (formerly FlexRowContainer; generalized to share the implementation between flex/grid
  * and renamed when grid row splitting was introduced).
  *
@@ -123,7 +123,7 @@ public final class RowSplitContainer extends FlowContainer {
 		}
 		if (held != null && (this.flows == null || builder.getFlow().box != this.box)) {
 			// A page broke during the restyle (at a table in a row before them, say), so the items went on in the box
-			// after it and this one is finished: put back here, the rows were lost with it (codex, 2026-11-01)
+			// after it and this one is finished: put back here, the rows were lost with it (2026-11-01)
 			this.prepareRestyleLineExtents(held, vertical);
 			try {
 				this.restyleFlows(builder, held);

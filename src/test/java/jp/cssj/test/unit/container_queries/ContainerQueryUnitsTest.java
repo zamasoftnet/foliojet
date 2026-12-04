@@ -8,7 +8,7 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * Tests {@code cqw}/{@code cqi} units in {@code @container} implementation stage 6
+ * Tests the {@code cqw}/{@code cqi} container query units
  * (development record §5).
  *
  * <p>

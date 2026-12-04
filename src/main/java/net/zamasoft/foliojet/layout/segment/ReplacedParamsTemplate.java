@@ -13,7 +13,7 @@ import net.zamasoft.pdfg2d.gc.image.Image;
  * A template that freezes the contents of {@link ReplacedParams}
  * (replaced-element params used by all four {@link ReplacedRecipe} variants)
  * and materializes an independent, fresh {@code ReplacedParams} on each call
- * (introduced 2026-07-22, M6d-A replaced-element support).
+ * (introduced 2026-07-22 for replaced-element support).
  *
  * <p>
  * {@code ReplacedParams} directly extends {@code AbstractTextParams} (like {@code InlineParams} ),
@@ -38,20 +38,20 @@ import net.zamasoft.pdfg2d.gc.image.Image;
  * {@link ReplacedBoxImage#duplicate()} (independent copies):
  * {@link #freeze} freezes a copy at recording time to sever shared state with the live object,
  * and {@link #materialize} distributes further copies on each call to sever shared state between replays.
- * This preserves M6d-A's most important contract:
+ * This preserves the segment model's most important contract:
  * multiple materializations from a frozen template are mutually independent.
  * The reason for producing a Barrier is thus eliminated, and replaced-element freezing has no failure variant.
  * </p>
  *
  * <p>
- * As the sole exception to Stage2 (2026-07-22, which replaced other Template/Fields types with immutable
- * records),
+ * As the sole exception to the change of 2026-07-22 that replaced other Template/Fields types with immutable
+ * records,
  * this type remains an ordinary final class.
  * The canonical constructor of a {@code public record} must have the same public visibility as the record.
  * Converting this type to a record would let anyone bypass the image normalization above:
  * {@code freeze()} is the only construction path, guaranteeing that a live {@code ReplacedBoxImage}
  * cannot be stored directly in a frozen value (JLS 8.10.4.2).
- * This safety-critical M6d-A contract takes precedence over uniform use of records.
+ * This safety-critical contract takes precedence over uniform use of records.
  * </p>
  */
 public final class ReplacedParamsTemplate {

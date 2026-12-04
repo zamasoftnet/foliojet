@@ -174,7 +174,7 @@ public class PDFUserAgent extends AbstractUserAgent implements RandomResultUserA
 		}
 		// PDF setup
 		// Resolution of I/O properties to PDFParams (with only warnings as side effects)
-		// is separated into PDFParamsResolver (85-point plan, increment 15). This method
+		// is separated into PDFParamsResolver. This method
 		// only creates the output destination and writer.
 		PDFParams params = PDFParamsResolver.resolve(this, this.metaInfo);
 		SourceMetadata metaSource = new SimpleSourceMetadata(URIHelper.CURRENT_URI, "application/pdf", null, -1);
@@ -411,8 +411,7 @@ public class PDFUserAgent extends AbstractUserAgent implements RandomResultUserA
 	}
 
 	/**
-	 * Fills the watermark pattern and closes the group image (2026-08-06,
-	 * remaining ua increment of the 85-point plan).
+	 * Fills the watermark pattern and closes the group image (2026-08-06).
 	 *
 	 * <p>
 	 * Background (BACK = drawn directly beneath page contents) and foreground

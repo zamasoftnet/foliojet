@@ -17,7 +17,7 @@ import net.zamasoft.foliojet.layout.segment.BlockParamsTemplate;
  * <p>
  * FlexBuilder and GridBuilder had duplicate neutralization logic. Neutralization of align-content
  * was later added only to grid, leaving the container's align-content active on anonymous flex items
- * (2026-10-04, overall review).
+ * (2026-10-04).
  * </p>
  */
 final class NeutralItemParams {
@@ -46,7 +46,7 @@ final class NeutralItemParams {
 		// This surfaced when items began stretching to the row height (in Chrome,
 		// the item stretches to 30 pt, but its content stays at the top).
 		params.blockAlignContent = BoxAlignment.NORMAL;
-		// G3a addendum (review Q1): also neutralize sizes to keep the container's width/min/max-width
+		// Also neutralize sizes to keep the container's width/min/max-width
 		// out of the item's intrinsic sizes.
 		params.size = Dimension.AUTO_DIMENSION;
 		params.minSize = Dimension.ZERO_DIMENSION;

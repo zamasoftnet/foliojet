@@ -38,7 +38,7 @@ import net.zamasoft.foliojet.message.MessageCodes;
 import net.zamasoft.foliojet.ua.PageAssignmentState.Mode;
 import net.zamasoft.foliojet.ua.UserAgent;
 
-/** Tests running R1a value types, declaration contexts, legacy decomposition, and page selection. */
+/** Tests running element value types, declaration contexts, legacy decomposition, and page selection. */
 public class RunningValueParseTest extends TestCase {
 	private static final URI URI_BASE = URI.create("file:///running-r1a-parse.css");
 

@@ -6,7 +6,7 @@ import jp.cssj.cti2.helpers.CTISessionHelper;
 import jp.cssj.test.unit.AbstractTestCase;
 
 /**
- * Smoke test for CSS {@code text-wrap-style: pretty} (Knuth-Plass line breaking, M3c increment 3).
+ * Smoke test for CSS {@code text-wrap-style: pretty} (Knuth-Plass line breaking).
  * Verifies that a document containing Latin text, justified Japanese text, text-indent, explicit
  * line breaks, blank lines, and paragraphs beside floats (fallback path) completes conversion
  * without exceptions. Opt-in is provided by fixture CSS

@@ -24,7 +24,7 @@ import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
 import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
- * A font the document loads with {@code @font-face} is used whatever the font policy (2026-10-08, EPUB brush-up D-15).
+ * A font the document loads with {@code @font-face} is used whatever the font policy (2026-10-08).
  *
  * <p>
  * Under the default policy (core and CID-keyed fonts) the embedded web font was never a candidate, so the text fell

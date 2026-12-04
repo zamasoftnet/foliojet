@@ -36,7 +36,7 @@ import net.zamasoft.pdfg2d.gc.text.layout.control.LineBreak;
 /**
  * Measurer for intrinsic sizes (IntrinsicSizes). Receives events from TwoPassBlockBuilder
  * (the recorder) and accumulates min/max content sizes (implements the SizingMode consumer
- * slot in the ideal design §5.2b; planned replacement with actual layout replay in M2c).
+ * slot in the ideal design §5.2b; replacement with actual layout replay is planned).
  */
 final class IntrinsicMeasurer {
 	/** For context references from flowStack. */
@@ -162,7 +162,7 @@ final class IntrinsicMeasurer {
 	}
 
 	private double maxContentPage() {
-		// Lengths add up past the largest double (line-height: pow(10, 308), codex 2026-10-27)
+		// Lengths add up past the largest double (line-height: pow(10, 308), 2026-10-27)
 		final double stacked = Math.max(this.stackedPage + this.openLine, this.floatPageEnd);
 		return Double.isFinite(stacked) ? Math.max(this.minPageSize, stacked) : this.minPageSize;
 	}
@@ -298,7 +298,7 @@ final class IntrinsicMeasurer {
 		this.floatPageEnd = this.floatPageEndStack.remove(this.floatPageEndStack.size() - 1);
 		if (flowParams.size.getPageType(params.flow) == LengthType.ABSOLUTE
 				&& flowParams.boxSizing == net.zamasoft.foliojet.layout.box.params.BoxSizingMode.CONTENT_BOX) {
-			// A length for the flow's page-axis size is its size, whatever its content (codex 2026-10-27)
+			// A length for the flow's page-axis size is its size, whatever its content (2026-10-27)
 			inner = params.flow.isVertical() ? flowParams.size.getWidth() : flowParams.size.getHeight();
 		}
 		this.stackedPage = this.stackedPageStack.remove(this.stackedPageStack.size() - 1) + inner
@@ -667,13 +667,13 @@ final class IntrinsicMeasurer {
 		this.spannedContribution(tableSizes);
 	}
 
-	/** Content-box contribution of the entire Grid (Grid G3d2; same structure as table). */
+	/** Content-box contribution of the entire Grid (same structure as table). */
 	void grid(final IntrinsicSizes gridSizes, final AbstractContainerBox gridBox) {
 		this.containerPage(gridSizes, gridBox);
 		this.spannedContribution(gridSizes, gridBox);
 	}
 
-	/** Content-box contribution of the entire Flex (Flex F1f; same structure as grid). */
+	/** Content-box contribution of the entire Flex (same structure as grid). */
 	void flex(final IntrinsicSizes flexSizes, final AbstractContainerBox flexBox) {
 		this.containerPage(flexSizes, flexBox);
 		this.spannedContribution(flexSizes, flexBox);
@@ -843,8 +843,7 @@ final class IntrinsicMeasurer {
 
 	/**
 	 * Accounts for the width of one glyph. {@link GlyphMeasureStep} defines CSS width
-	 * formula components (the sole definition; connecting the intrinsic path in increment 5
-	 * of the 85-point plan completed unification of the three width accounting paths).
+	 * formula components (the sole definition, shared by the three width accounting paths).
 	 *
 	 * <p>
 	 * <b>Intrinsic measurement differs from line accounting in two ways</b>, so add components
@@ -853,11 +852,11 @@ final class IntrinsicMeasurer {
 	 * </p>
 	 *
 	 * <ul>
-	 * <li>Japanese spacing adjustment A2: count boundary gaps <b>only in max-content (lines)</b>.
+	 * <li>Japanese spacing adjustment: count boundary gaps <b>only in max-content (lines)</b>.
 	 * A Japanese/Latin boundary is a break opportunity whose gap disappears at the break,
 	 * so exclude it from min-content (atomic units). The underestimate of at most 0.125 ic
 	 * is recorded as a conservative approximation. Count trim in both min/max
-	 * (trim pairs are indivisible under kinsoku (line-breaking rules), T1a).</li>
+	 * (trim pairs are indivisible under kinsoku (line-breaking rules)).</li>
 	 * <li>Preserve the old addition order: gap → (base−trim)+letter-spacing.
 	 * The last ULP can differ from the canonical order (base+letter-spacing), so the order
 	 * cannot change under the completion requirement that all golden files match byte for
@@ -890,7 +889,7 @@ final class IntrinsicMeasurer {
 		}
 
 		double minAdvance, maxAdvance, pageSize;
-		// An inline-block's page-axis size at the max-content line size, for the line's (2026-10-27, codex)
+		// An inline-block's page-axis size at the max-content line size, for the line's (2026-10-27)
 		double maxContentPageSize = 0;
 		if (quad instanceof InlineQuad) {
 			final InlineQuad inlineQuad = (InlineQuad) quad;
@@ -957,7 +956,7 @@ final class IntrinsicMeasurer {
 						minAdvance = stfSizes.minContent() + lineFrame;
 						maxAdvance = stfSizes.maxContent() + lineFrame;
 						pageSize = stfSizes.minPage() + pageFrame;
-						// A length for its page-axis size is its thickness, whatever its content (its floats, codex 2026-10-27)
+						// A length for its page-axis size is its thickness, whatever its content (its floats, 2026-10-27)
 						if (params.size.getPageType(params.flow) == LengthType.ABSOLUTE) {
 							final boolean vertical = params.flow.isVertical();
 							final net.zamasoft.foliojet.layout.part.AbsoluteInsets margin = box.getFrame().margin;
@@ -1021,7 +1020,7 @@ final class IntrinsicMeasurer {
 			}
 		} else if (quad instanceof net.zamasoft.foliojet.layout.text.LeaderQuad leader) {
 			this.keepSpaces();
-			// leader() L1: both min-content/max-content use one pattern cycle
+			// leader(): both min-content/max-content use one pattern cycle
 			// (do not read the allocated advance, to prevent leakage during remeasurement).
 			minAdvance = maxAdvance = leader.minAdvance;
 			pageSize = 0;

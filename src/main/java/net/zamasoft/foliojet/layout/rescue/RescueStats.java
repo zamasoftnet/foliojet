@@ -3,12 +3,12 @@ package net.zamasoft.foliojet.layout.rescue;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Observation counters for visual rescue splitting (introduced 2026-07-25, increment 4).
+ * Observation counters for visual rescue splitting (introduced 2026-07-25).
  * Follows the same test-observation-only, behavior-neutral approach as {@code ContinuationStats} .
  *
  * <p>
- * Increment 8 (2026-07-25) removed the reason breakdown, box-kind breakdown, and {@code report()}
- * used for corpus measurement in increments 4/5, retaining only <b>three counters with readers that serve
+ * A cleanup on 2026-07-25 removed the reason breakdown, box-kind breakdown, and {@code report()}
+ * used for the initial corpus measurement, retaining only <b>three counters with readers that serve
  * as permanent safety nets</b>. The retention criterion is lasting production value;
  * all three provide that value as <b>detectors</b>.
  * </p>
@@ -67,8 +67,7 @@ public final class RescueStats {
 	 * Records actual fragment creation.
 	 *
 	 * <p>
-	 * Rescue splitting is an intentional fail-open, but previously notified nobody
-	 * (design review 2026-09-02 §1-6).
+	 * Rescue splitting is an intentional fail-open, but previously notified nobody (2026-09-02).
 	 * Logs a WARNING only once per process to avoid flooding sweep output.
 	 * </p>
 	 */

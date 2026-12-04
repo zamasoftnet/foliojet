@@ -9,7 +9,7 @@ import java.io.IOException;
  * <p>
  * SpillStore's {@link IOException} is neither ignored nor handled by falling back to live continuation.
  * It propagates through this exception as a layout failure, avoiding nondeterministic output depending
- * on spill success (crash consistency; design consultation §5).
+ * on spill success (crash consistency).
  * </p>
  */
 public class TextSpillException extends RuntimeException {

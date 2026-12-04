@@ -47,7 +47,7 @@ public class TrailingSpaceFrameTest extends TestCase {
 		final List<String[]> kept = items(
 				"<div><span style=\"padding-right: 12px; background: #ccc\">AAAA </span>B</div>");
 		assertTrue("before B", width(kept) > plain + 1);
-		// Nor before an inline-block without width, nor before a preserved space (codex; Chrome 27pt and 18pt for "A")
+		// Nor before an inline-block without width, nor before a preserved space (Chrome 27pt and 18pt for "A")
 		final List<String[]> block = items("<div><span style=\"padding-right: 12px; background: #ccc\">AAAA </span>"
 				+ "<i style=\"display: inline-block; width: 0; height: 12px\"></i></div>");
 		assertEquals("before an inline-block of no width", width(kept), width(block), 0.01);
@@ -66,7 +66,7 @@ public class TrailingSpaceFrameTest extends TestCase {
 		assertEquals("before a preserved tab", width(kept), width(tab), 0.01);
 	}
 
-	/** A preserved space after a framed start keeps the space before it on the line for the fit too (codex). */
+	/** A preserved space after a framed start keeps the space before it on the line for the fit too. */
 	public void testPreservedSpaceWraps() throws Exception {
 		// "A A " and a padded preserved space in a line a little wider than them without the space before the span:
 		// Chrome puts the span on the next line (repro/ws/cx11.html: 54pt in 48pt); it stayed after "A A", beyond the

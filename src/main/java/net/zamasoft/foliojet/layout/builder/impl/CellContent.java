@@ -4,7 +4,7 @@ import net.zamasoft.foliojet.layout.box.impl.TableCellBox;
 import net.zamasoft.foliojet.layout.sizing.IntrinsicSizes;
 
 /**
- * Cell content under construction (P2-2: the first part of the shared model for table builder
+ * Cell content under construction (the first part of the shared model for table builder
  * unification in §5.2b. Unifies the identically named inner classes of the OnePass/TwoPass
  * builders; they differed only in whether the constructor took colspan or read it from pos).
  *
@@ -90,7 +90,7 @@ class CellContent {
 	}
 
 	/**
-	 * Fills in cells joined by rowspan (P2-2 shared core. Unifies the identical algorithms
+	 * Fills in cells joined by rowspan (shared core: unifies the identical algorithms
 	 * in both builders; only the source of the lists differed).
 	 * Consult the previous row's cells and add a continuation CellContent to the current
 	 * row for each cell whose rowspan continues. A continuation that resumes inside the cell's columns, after
@@ -116,7 +116,7 @@ class CellContent {
 	}
 
 	/**
-	 * Computes the row baseline (maximum first ascent) (P2-4 shared core).
+	 * Computes the row baseline (maximum first ascent) (shared core).
 	 * Unifies three identical loops; span continuations count in their owning row.
 	 */
 	static double maxFirstAscent(final java.util.List<CellContent> cells) {
@@ -143,7 +143,7 @@ class CellContent {
 	static double baselineShift(final TableCellBox cellBox, final double rowAscent, final boolean vertical) {
 		if (cellBox.getTableCellPos().verticalAlign != net.zamasoft.foliojet.layout.box.params.CellAlign.BASELINE
 				|| cellBox.getBlockParams().flow.isVertical() != vertical) {
-			// An orthogonal cell moves along the other axis (codex review)
+			// An orthogonal cell moves along the other axis
 			return 0;
 		}
 		final double firstAscent = cellBox.getFirstAscent();
@@ -152,7 +152,7 @@ class CellContent {
 	}
 
 	/**
-	 * Applies row heights to cells (P2-5 (c) shared core; unifies three identical operations).
+	 * Applies row heights to cells (shared core; unifies three identical operations).
 	 * For each cell that is not a continuation, set its page-axis size to the sum of the row
 	 * heights in its span, then apply vertical alignment.
 	 *
@@ -244,8 +244,8 @@ class CellContent {
 	}
 
 	/**
-	 * Absorbs the cell into the parent's range representation (table absorption = commit phase
-	 * of codex increment 5, 2026-07-30). Process only sealed cells: release the DeferredBind
+	 * Absorbs the cell into the parent's range representation (commit phase of table
+	 * absorption, 2026-07-30). Process only sealed cells: release the DeferredBind
 	 * lease, account for the cell's SUBSUMED termination, and reduce retained state to the
 	 * actual cell reference (equivalent to extended; the bind path skips it via {@code isExtended}).
 	 * For unsealed (still measuring) cell builders, the validation phase
@@ -262,7 +262,7 @@ class CellContent {
 
 	/**
 	 * Read access for the table absorption validation phase (no side effects) to check range
-	 * containment of sealed cells (codex increment 5). Returns null unless the body is sealed.
+	 * containment of sealed cells. Returns null unless the body is sealed.
 	 */
 	TwoPassBlockBuilder.DeferredBind sealedBodyOrNull() {
 		return this.cell instanceof TwoPassBlockBuilder.DeferredBind body ? body : null;

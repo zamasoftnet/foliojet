@@ -19,10 +19,10 @@ import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
 import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
- * Non-vacuity check that segment-restyle actually fires (M6b).
+ * Non-vacuity check that segment-restyle actually fires.
  * Golden equality alone cannot distinguish vacuous success from always falling back,
  * so use firing counters to pin down coverage of the migration path.
- * (Prevents recurrence of the incident where Phase A never fired due to a window-pruning order bug.)
+ * (Prevents recurrence of the incident where segment-restyle never fired due to a window-pruning order bug.)
  */
 public class SegmentReplayCoverageTest extends TestCase {
 	private static final URI COPPER_URI = URI.create("copper:direct:");

@@ -7,14 +7,14 @@ import net.zamasoft.foliojet.ua.UserAgent;
 import net.zamasoft.foliojet.ua.UserAgentFactory;
 
 /**
- * Output that returns page-split SVG in <b>one ZIP</b> (B-2, 2026-08-29).
+ * Output that returns page-split SVG in <b>one ZIP</b> (2026-08-29, from a user report).
  *
  * <p>
  * Contents are the same as a {@link PagedSVGUserAgentFactory} bundle: extraction places
  * {@code pages/0001.svg}, {@code assets/…}, and {@code manifest.json} in the same structure
  * as directory output. The only difference is <b>one result</b>, allowing receipt through
  * a sessionless, single-request REST call ({@code POST /transcode})
- * (a multi-result bundle returns 4001 there). User report B-2.
+ * (a multi-result bundle returns 4001 there).
  * </p>
  *
  * <p>

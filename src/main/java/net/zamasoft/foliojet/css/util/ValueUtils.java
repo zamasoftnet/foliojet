@@ -79,7 +79,7 @@ public final class ValueUtils {
 				return RelativeLengthValue.rlh(dim.value());
 			case CQW:
 			case CQI:
-				// Container query units (stage 6, 2026-08-15). Like RelativeLengthValue,
+				// Container query units (2026-08-15). Like RelativeLengthValue,
 				// do not resolve at parse time; resolve during used-value computation
 				// in emExToAbsoluteLength.
 				return net.zamasoft.foliojet.css.value.ContainerRelativeLengthValue.of(dim.unit(), dim.value());
@@ -172,7 +172,7 @@ public final class ValueUtils {
 		if (value instanceof RelativeLengthValue relative) {
 			return relative.toAbsoluteLength(style);
 		}
-		// Container query units (stage 6, 2026-08-15). Same path as RelativeLengthValue
+		// Container query units (2026-08-15). Same path as RelativeLengthValue
 		if (value instanceof net.zamasoft.foliojet.css.value.ContainerRelativeLengthValue containerRelative) {
 			return containerRelative.toAbsoluteLength(style);
 		}

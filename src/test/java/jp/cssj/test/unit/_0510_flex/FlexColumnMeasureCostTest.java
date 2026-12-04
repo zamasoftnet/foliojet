@@ -16,7 +16,7 @@ import net.zamasoft.foliojet.ua.impl.pdf.PDFUserAgent;
 import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
 
 /**
- * What measuring the content of retained column flex items costs (codex review 2026-10-08).
+ * What measuring the content of retained column flex items costs (2026-10-08).
  *
  * <ul>
  * <li>The measurement copy is counted apart from the live container: a centered column holding

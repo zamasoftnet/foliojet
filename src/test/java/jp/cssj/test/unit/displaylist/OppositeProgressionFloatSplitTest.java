@@ -35,7 +35,7 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
  * the paper (it splits the region in the paper's direction, so the order of the pieces differs).
  *
  * <p>
- * The codex review of 2026-10-10: an empty box closing after the region used the mark up before the box that overflows
+ * Further cases (2026-10-10): an empty box closing after the region used the mark up before the box that overflows
  * closed (T10 and T11 stayed off the paper); left and right pages of different sizes; a float of 42 parts.
  * </p>
  */

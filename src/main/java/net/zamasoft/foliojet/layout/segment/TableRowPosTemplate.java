@@ -6,12 +6,12 @@ import net.zamasoft.foliojet.layout.box.params.TableRowPos;
  * A template that freezes the contents of {@link TableRowPos} (directly extends
  * {@code AbstractBlockLevelPos}, has no fields of its own, and is used by {@link BoxKind#TABLE_ROW})
  * and materializes a fresh, independent {@code TableRowPos} on each call
- * (introduced on 2026-07-22, M6d-A3b).
+ * (introduced on 2026-07-22).
  *
  * <p>
  * {@link BlockLevelPosFields} (also shared with `TableRowGroupPosTemplate` and `TableCellPosTemplate`)
  * handles the ancestor fields ({@code AbstractStaticPos}/{@code AbstractBlockLevelPos})
- * (replaced with an immutable record in Stage2 on 2026-07-22).
+ * (replaced with an immutable record later on 2026-07-22).
  * </p>
  */
 public record TableRowPosTemplate(BlockLevelPosFields common) {

@@ -28,7 +28,7 @@ public record GridItemSpec(GridLineValue columnStart, GridLineValue columnEnd, G
 		return new GridItemSpec(columnStart, columnEnd, rowStart, rowEnd, justifySelf, alignSelf);
 	}
 
-	/** Creates only the four placement values (self properties are auto; for G4 tests). */
+	/** Creates only the four placement values (self properties are auto; for explicit-placement tests). */
 	public static GridItemSpec of(final GridLineValue columnStart, final GridLineValue columnEnd,
 			final GridLineValue rowStart, final GridLineValue rowEnd) {
 		return of(columnStart, columnEnd, rowStart, rowEnd, BoxAlignment.AUTO, BoxAlignment.AUTO);

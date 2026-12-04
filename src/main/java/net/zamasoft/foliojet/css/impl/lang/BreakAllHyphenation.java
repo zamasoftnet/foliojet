@@ -10,7 +10,7 @@ public class BreakAllHyphenation extends JlreqBreakingRules {
 
 	/**
 	 * Allows breaks even within Latin words, but retains kinsoku (line-breaking rules) for punctuation
-	 * (2026-10-06, jigensha report: half-width "!?", ",", and ".)" appeared at line starts,
+	 * (2026-10-06, reported in a book layout: half-width "!?", ",", and ".)" appeared at line starts,
 	 * but full-width "！？", "。", and "）" did not). css-text-3 break-all only treats letters within
 	 * words like Japanese characters; it does not remove line-start or line-end restrictions
 	 * (UAX #14 CL, EX, IS, OP, etc.).

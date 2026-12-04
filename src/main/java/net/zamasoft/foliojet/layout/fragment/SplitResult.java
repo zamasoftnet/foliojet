@@ -3,16 +3,16 @@ package net.zamasoft.foliojet.layout.fragment;
 import net.zamasoft.foliojet.layout.box.IPageBreakableBox;
 
 /**
- * The result of a cut in the page direction (the typed protocol of pillar 2c).
+ * The result of a cut in the page direction, as a typed protocol.
  * Replaces the former three-way splitPageAxis return value (null/this/new object).
  * Internal-cut continuation information travels in two ways:
  * chain members selected by {@code BreakPlan} propagate a {@code ContinuationFrame} to the parent
- * through {@link Frame} (no box is added to the remainder container, C1d-C).
+ * through {@link Frame} (no box is added to the remainder container).
  * For others ({@link Split}, isolated regions such as table splits),
  * the remainder box itself retains continuation state as before.
  *
  * <p>
- * <b>Vocabulary mapping for the cut-result type family (formalized in E-4, 2026-07-24)</b>:
+ * <b>Vocabulary mapping for the cut-result type family (2026-07-24)</b>:
  * Suffixes represent granularity differences, not inconsistent naming.
  * Unsuffixed {@code Keep} /{@code Move} refer to one unit handled by the type (box, float, column);
  * the {@code All} suffix means the entire float ledger, and {@code Owner} means the owner container itself.
@@ -62,7 +62,7 @@ public sealed interface SplitResult {
 
 	/**
 	 * Cut internally and returned the continuation fragment as a ContinuationFrame rather than a box
-	 * (C1d-C; only chain members selected by BreakPlan).
+	 * (only chain members selected by BreakPlan).
 	 * The caller propagates the frame to the parent through the return value without adding a box to the
 	 * remainder container.
 	 */

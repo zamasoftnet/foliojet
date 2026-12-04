@@ -63,7 +63,7 @@ public class StyleContext {
 
 	/**
 	 * Returns the corresponding style declarations at the start of a page (named
-	 * pages N1a; merge in ascending specificity (f,g,h), then source order, with later declarations winning).
+	 * pages; merge in ascending specificity (f,g,h), then source order, with later declarations winning).
 	 *
 	 * @param page     page pseudo-element (first/left/right pseudo-classes)
 	 * @param pageName current page name (null=unnamed)
@@ -277,7 +277,7 @@ public class StyleContext {
 	 *                                 (:has() and :last-child variants); may be null if unavailable
 	 */
 	private static boolean matchesFromPath(Selector selector, List<CSSElement> path, SelectorFacts facts) {
-		// The rightmost compound first: most candidate rules fail there, before anything is allocated (codex review).
+		// The rightmost compound first: most candidate rules fail there, before anything is allocated.
 		if (!evaluateSimpleSelector(selector.getSimpleSelector(), path, facts)) {
 			return false;
 		}
@@ -506,7 +506,7 @@ public class StyleContext {
 	}
 
 	/**
-	 * Matches {@code @container} queries (2026-08-15 stage 4;
+	 * Matches {@code @container} queries (2026-08-15;
 	 * development record §2/§6).
 	 * Always matches if {@code query} is {@code null} (the rule is not inside
 	 * {@code @container}). Otherwise, traverse the <b>ancestors</b> of the last path element
@@ -993,7 +993,7 @@ class RuleComparator implements Comparator<Object> {
 	 * In CSS Cascade 5, precedence among {@code !important} declarations is
 	 * <b>the reverse of normal order</b>: unlayered declarations are <b>weakest</b>,
 	 * and <b>earlier layers</b> are stronger. Chrome, Firefox, and Safari all follow
-	 * the specification (confirmed in an independent consultation on 2026-08-03).
+	 * the specification (confirmed on 2026-08-03).
 	 * </p>
 	 */
 	static int compare(final Rule rule1, final Rule rule2, final boolean important) {

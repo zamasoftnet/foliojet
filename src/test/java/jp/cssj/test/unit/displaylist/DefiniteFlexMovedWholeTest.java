@@ -69,7 +69,7 @@ public class DefiniteFlexMovedWholeTest extends TestCase {
 	/**
 	 * Items running past the page grow the container moved whole, whatever the cursor says: a negative trailing margin
 	 * (-100pt on the last item) pulls the cursor back over the 80pt item, which went off the 60pt paper when the 20pt
-	 * flex kept its size (codex review). The overflow is carried on to the next page, as Chrome does.
+	 * flex kept its size. The overflow is carried on to the next page, as Chrome does.
 	 */
 	public void testOverflowPastPageGrows() throws Exception {
 		final String html = """

@@ -12,9 +12,8 @@ import jp.cssj.cti2.helpers.CTISessionHelper;
 import jp.cssj.test.unit.AbstractTestCase;
 
 /**
- * Checks the generated PDF bytes to verify that {@code @page size} (named pages N3/N4)
- * reaches each PDF page's {@code /MediaBox}
- * (consult-codex-2026-07-31-named-pages.txt N5).
+ * Checks the generated PDF bytes to verify that {@code @page size} (named pages too)
+ * reaches each PDF page's {@code /MediaBox}.
  * Display-list goldens fix layout coordinates; only this test exposes page dimensions at the PDF layer.
  */
 public class PageSizeMediaBoxTest extends AbstractTestCase {

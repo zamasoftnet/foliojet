@@ -8,7 +8,7 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * Tests scaled shrink placement (Flex F1e, §9.7.9.c). Basis 100/200 pt, shrink 1/1,
+ * Tests scaled shrink placement (css-flexbox-1 §9.7.9.c). Basis 100/200 pt, shrink 1/1,
  * container 240 pt: the 60 pt shortfall is distributed in the inner-base ratio 100:200.
  */
 public class FlexRowShrinkTest extends AbstractTestCase {

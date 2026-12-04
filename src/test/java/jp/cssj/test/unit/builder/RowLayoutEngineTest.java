@@ -75,7 +75,7 @@ public class RowLayoutEngineTest extends TestCase {
 		assertEquals(46.5, sizes[1], 0.01);
 	}
 
-	// ---- A-0 (2026-07-30): Ahead of A-4 (sharing row-window requirements), characterization tests fix
+	// ---- Characterization tests (2026-07-30, written before row-window requirements were shared) fix
 	// each stage of the distribution cascade (percentage → auto rows expanded only by spans → auto rows → all rows)
 	// and the bit-exactness of its arithmetic. ----
 

@@ -11,13 +11,13 @@ import net.zamasoft.foliojet.layout.box.params.ShapeOutsideParams;
  * A template that freezes the contents of {@link FloatPos}
  * (float positioning parameters used by {@link BoxKind#FLOAT_BLOCK} )
  * and materializes an independent, fresh {@code FloatPos} on each call
- * (introduced 2026-07-22, M6d-A3b).
+ * (introduced 2026-07-22).
  *
  * <p>
  * {@code FloatPos} extends the same {@code AbstractNormalFlowPos} as {@code FlowPos} ,
  * so {@link NormalFlowPosFields} (shared with `FlowPosTemplate`) handles ancestor fields.
  * Retains {@code floating} ({@code FloatSide}, an enum) unchanged
- * (replaced with an immutable record in Stage2, 2026-07-22).
+ * (replaced with an immutable record later on 2026-07-22).
  * {@code shapeOutside} ({@code shape-outside}, 2026-08-29) is an immutable value with all-final fields,
  * so its reference is retained unchanged.
  * Without carrying it here, shapes would silently disappear from floats after segment replay.

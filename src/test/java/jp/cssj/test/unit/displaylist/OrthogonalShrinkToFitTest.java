@@ -23,7 +23,7 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
  * Verify sizes of orthogonal (horizontal-writing) tables/paragraphs inside vertical-writing shrink-to-fit
- * containers such as float: bottom (2026-10-05, jigensha report).
+ * containers such as float: bottom (2026-10-05, reported in a book layout).
  *
  * <p>
  * Simulated measurement did not know the orthogonal child's line-axis size (height for a vertical container)
@@ -82,7 +82,7 @@ public class OrthogonalShrinkToFitTest extends TestCase {
 	}
 
 	/**
-	 * jigensha reproducer: horizontal table inside a vertical float: bottom container. The container uses table
+	 * The reported case: horizontal table inside a vertical float: bottom container. The container uses table
 	 * height and sits at the type-area bottom.
 	 */
 	public void testTableInVerticalBottomFloat() throws Exception {

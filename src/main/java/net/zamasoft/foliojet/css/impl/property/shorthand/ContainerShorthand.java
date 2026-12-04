@@ -18,7 +18,7 @@ import net.zamasoft.foliojet.css.value.ValueListValue;
 import net.zamasoft.foliojet.ua.UserAgent;
 
 /**
- * {@code container} shorthand (css-contain-3, 2026-08-15 stage 2:
+ * {@code container} shorthand (css-contain-3, 2026-08-15;
  * development record §5).
  * {@code <container-name> [/ <container-type>]?}; omitted type defaults to
  * {@code normal}.

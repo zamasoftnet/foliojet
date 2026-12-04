@@ -328,7 +328,7 @@ public class MulticolInContextTest extends TestCase {
 	/**
 	 * The head of a cut takes the length it was cut to back after its content, not as its size: a child of height:40%
 	 * resolved against the head alone came out 20pt instead of 40pt, and the paragraph after it went over its last lines
-	 * (codex's review of the fix for sweep seed 77153564).
+	 * (found in review of the fix for sweep seed 77153564).
 	 */
 	public void testPercentInACutHeadIsOfTheWholeBox() throws Exception {
 		final String name = "percent-in-a-cut-head";

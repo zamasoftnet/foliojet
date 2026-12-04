@@ -9,7 +9,7 @@ import net.zamasoft.foliojet.layout.box.params.Insets;
  * A template that freezes the contents of {@link AbsolutePos}
  * (absolute-positioning parameters used by {@link ReplacedRecipe
  * .Absolute}) and materializes an independent, fresh {@code AbsolutePos} on each call
- * (introduced 2026-07-22, M6d-A replaced-element support).
+ * (introduced 2026-07-22 for replaced-element support).
  *
  * <p>
  * {@code AbsolutePos} directly implements {@code Pos}
@@ -17,7 +17,7 @@ import net.zamasoft.foliojet.layout.box.params.Insets;
  * Its only fields are {@code location} ({@code Insets}, effectively immutable with only final fields)
  * and {@code autoPosition} /{@code fiducial} (enums).
  * Unlike the {@code FlowPos} family, it has no shared ancestor {@code *Fields} helper,
- * so it is self-contained (replaced with an immutable record in Stage2, 2026-07-22).
+ * so it is self-contained (replaced with an immutable record later on 2026-07-22).
  * </p>
  */
 public record AbsolutePosTemplate(Insets location, AutoPosition autoPosition, Fiducial fiducial) {

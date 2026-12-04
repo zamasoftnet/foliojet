@@ -9,7 +9,7 @@ import net.zamasoft.foliojet.layout.box.params.BlockParams;
 import net.zamasoft.foliojet.ua.props.TaggedPdf;
 
 /**
- * Unit tests for {@link StructureToken} (E-6 increment 3b-4, added 2026-07-24).
+ * Unit tests for {@link StructureToken} (added 2026-07-24).
  * Locks down recording-time freezing of {@code Params.element}: (1) map real elements to tokens
  * containing only the four fields needed by Tagged PDF and annotation consumers, (2) retain static
  * singletons (pseudo-elements and anonymous elements) as-is to preserve live identity, and

@@ -14,7 +14,7 @@ import net.zamasoft.foliojet.ua.UserAgent;
 
 /**
  * {@code flex-grow} (default 0) / {@code flex-shrink} (default 1)
- * (Flex F1a, 2026-08-02). Nonnegative numbers only (negatives invalidate the declaration; §7.2.1/7.2.2).
+ * (2026-08-02). Nonnegative numbers only (negatives invalidate the declaration; §7.2.1/7.2.2).
  *
  * @author MIYABE Tatsuhiko
  */

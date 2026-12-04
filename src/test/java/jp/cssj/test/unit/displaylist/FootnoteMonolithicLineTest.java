@@ -21,7 +21,7 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
  * A figure that fills most of the page stays whole when the next paragraph's footnote does not fit beside it
- * (2026-10-08, EPUB brush-up D-11).
+ * (2026-10-08).
  *
  * <p>
  * The footnote was reserved as soon as its call was laid out, which shortened the page below the figure that was already
@@ -83,7 +83,7 @@ public class FootnoteMonolithicLineTest extends TestCase {
 	}
 
 	/**
-	 * The call sits on the figure's own line (2026-10-08, the note2 book's page 94): the line stays whole with its call,
+	 * The call sits on the figure's own line (2026-10-08, found in a book layout): the line stays whole with its call,
 	 * and the note, which no longer fits beside it, goes to the next page instead of being drawn over the figure.
 	 * Before, the kept line and the note overlapped; earlier still, the figure was sliced.
 	 */
@@ -119,7 +119,7 @@ public class FootnoteMonolithicLineTest extends TestCase {
 	}
 
 	/**
-	 * The figure and the paragraph with the call share an {@code overflow: hidden} wrapper (codex review 2026-10-08):
+	 * The figure and the paragraph with the call share an {@code overflow: hidden} wrapper (2026-10-08):
 	 * the wrapper's first fragment reaches the bottom of the figure kept whole, instead of ending at the cut line above
 	 * the footnote reservation and clipping the figure's bottom away.
 	 */
@@ -157,7 +157,7 @@ public class FootnoteMonolithicLineTest extends TestCase {
 	/**
 	 * A footnote area with {@code min-height} keeps its place at the page end; a figure line kept 6pt past the cut line
 	 * (less than a rescue slice) reaches into it, so the rule and the note start below that line instead of over the
-	 * figure (codex review 2026-10-08).
+	 * figure (2026-10-08).
 	 */
 	public void testFigureLineIntoMinHeightArea() throws Exception {
 		final String html = """

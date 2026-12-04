@@ -2,7 +2,7 @@ package net.zamasoft.foliojet.layout.text.bidi;
 
 /**
  * Unicode Bidi_Mirroring_Glyph mapping (UAX #9 L4; BidiMirroring-17.0.0.txt, 2025-08-01, 428 pairs).
- * Generated on 2026-09-04 (bidi-isolation-design.md §0-22, batch A-1c-1).
+ * Generated on 2026-09-04 (bidi-isolation-design.md §0-22).
  * For characters with an odd resolved level and {@code Bidi_Mirrored=Yes}, uses the mirrored character
  * from this table only for the display glyph; logical characters (extraction, ToUnicode, ActualText)
  * remain unchanged. The standard Java API does not expose this mapping.

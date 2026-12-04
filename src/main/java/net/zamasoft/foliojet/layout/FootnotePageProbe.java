@@ -267,7 +267,7 @@ public final class FootnotePageProbe {
 	}
 
 	/**
-	 * Wraps a failure of the probe, except an abort (2026-10-31, codex): the probe reads the abort flag like the real
+	 * Wraps a failure of the probe, except an abort (2026-10-31): the probe reads the abort flag like the real
 	 * layout, and wrapped, an abort was reported as an unexpected failure.
 	 */
 	private static RuntimeException probeFailure(final RuntimeException failure) {

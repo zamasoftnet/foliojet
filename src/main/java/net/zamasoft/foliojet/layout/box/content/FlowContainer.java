@@ -74,7 +74,7 @@ public class FlowContainer implements Container {
 	}
 
 	/**
-	 * The replay range of an absorbed closed subtree (C1c). Holds no box;
+	 * The replay range of an absorbed closed subtree. Holds no box;
 	 * triggers source replay in the serial merge order of the restyle traversal.
 	 */
 	private static class Replay extends BoxHolder {
@@ -166,8 +166,8 @@ public class FlowContainer implements Container {
 	}
 
 	/**
-	 * Detaches footnotes finally attached at column ends before column balancing (container replay)
-	 * (increment 6). Replay does not preserve attachments, so move them to the page host first.
+	 * Detaches footnotes finally attached at column ends before column balancing (container replay).
+	 * Replay does not preserve attachments, so move them to the page host first.
 	 */
 	public final boolean removeFloating(final IFloatBox box) {
 		return this.floatings != null && this.floatings.removeFloating(box);
@@ -503,7 +503,7 @@ public class FlowContainer implements Container {
 		case RESCUE:
 		case REPLACED:
 		case TABLE:
-			// Its page-axis size (the width in vertical writing; codex 2026-10-27: its height was taken)
+			// Its page-axis size (the width in vertical writing; 2026-10-27: its height was taken)
 			ascent = this.box.getBlockParams().flow.isVertical() ? flow.box.getWidth() : flow.box.getHeight();
 			break;
 		default:
@@ -512,7 +512,7 @@ public class FlowContainer implements Container {
 
 		// The frame of the block-start side, where the first line is (2026-10-27: the block-end side was counted in vertical
 		// writing, so a cell's padding-block-start left cells aligned on their baselines apart, and its padding-block-end
-		// moved the other cells; found by review, seen by the sweep's writing-mode mirror check)
+		// moved the other cells; seen by the sweep's writing-mode mirror check)
 		switch (this.box.getBlockParams().flow) {
 		case WritingMode.TB:
 			// Horizontal writing
@@ -866,7 +866,7 @@ public class FlowContainer implements Container {
 									.isVertical() == flow.isVertical()) {
 						// The first piece of a table of this axis that starts here, not the whole table (2026-10-28,
 						// TableBox.firstUnitEnd: a nested table at the start of a cell took the whole outer table into
-						// one column, codex review)
+						// one column)
 						final double end = ((net.zamasoft.foliojet.layout.box.impl.TableBox) f.box).firstUnitEnd(0);
 						pageAxis = LayoutUtils.isNone(end) ? bottom : Math.min(bottom, f.pageAxis + end);
 					} else {
@@ -890,7 +890,7 @@ public class FlowContainer implements Container {
 	}
 
 	/**
-	 * Returns the maximum line-axis size of floats (M2c: for reading the used line size).
+	 * Returns the maximum line-axis size of floats (for reading the used line size).
 	 */
 	public double floatingsLineExtent(final WritingMode flow) {
 		double max = 0;
@@ -1319,7 +1319,7 @@ public class FlowContainer implements Container {
 					c.pageAxis + c.box.getWidth(), 0);
 			final double cy = LayoutUtils.drawY(flow, y, c.pageAxis, 0);
 			if (rescued) {
-				// 2026-07-25 (rescue splitting, increment 6): Block-derived fragments also have
+				// 2026-07-25 (rescue splitting): Block-derived fragments also have
 				// their frames (backgrounds and borders) drawn in this frame pass.
 				((net.zamasoft.foliojet.layout.rescue.VisualRescueBox) c.box).pushSourceFramesSteps(pageBox, drawer,
 						clip, transform, cx, cy, worklist);
@@ -1374,7 +1374,7 @@ public class FlowContainer implements Container {
 
 	/**
 	 * Returns true for a rescue fragment whose frame (background and border)
-	 * should be drawn in the frame pass (2026-07-25, increment 6).
+	 * should be drawn in the frame pass (2026-07-25).
 	 *
 	 * <p>
 	 * Checks whether the original box's normal-flow position has {@code offset == null}
@@ -1449,7 +1449,7 @@ public class FlowContainer implements Container {
 
 	/**
 	 * The result observed in one split attempt of the automatic page-break main loop
-	 * (two-phase separation, increment 2, 2026-08-01). Replaces the old IFlowBox sentinels
+	 * (2026-08-01). Replaces the old IFlowBox sentinels
 	 * (null=Keep, original box identity=Move, other=Split remainder) with types.
 	 * This is a Probe, not final placement: pulling (i&lt;lastOrphan) may convert Keep to Move,
 	 * and pushback rewind may probe the same flow twice.
@@ -1490,9 +1490,9 @@ public class FlowContainer implements Container {
 	}
 
 	/**
-	 * Page-axis splitting with a continuation plan (C1d-C). A single implementation:
-	 * the old three-argument wrapper mapping to Plain was removed in increment 5;
-	 * callers now unwrap Plain directly. Fragments of chain members selected by plan
+	 * Page-axis splitting with a continuation plan. A single implementation with no
+	 * three-argument wrapper mapping to Plain; callers unwrap Plain directly. Fragments of chain
+	 * members selected by plan
 	 * (always the last flow) propagate to the parent in a WithFrame return value.
 	 */
 	public net.zamasoft.foliojet.layout.fragment.ContainerCut splitPageAxis(double pageLimit, final BreakMode mode,
@@ -1525,7 +1525,7 @@ public class FlowContainer implements Container {
 		}
 
 		final double prevPageSize = pageLimit;
-		// Pre-loop decisions are pure functions in FlowCutter (M4-A2).
+		// Pre-loop decisions are pure functions in FlowCutter.
 		//
 		// Pass a size **including normal flow overflowing the box**, not just box geometry
 		// (2026-10-02). Content in a box with an explicit page-axis size (width in vertical writing,
@@ -1646,7 +1646,7 @@ public class FlowContainer implements Container {
 		int probeIndex = -1;
 		int relaxInsideIndex = -1;
 		double savePageLimit = pageLimit;
-		// B5c-2 Step3 (automatic page-break main loop, retried 2026-07-22): Whether the chain member
+		// Automatic page-break main loop (2026-07-22): Whether the chain member
 		// selected by plan (always the last entry in this.flows) has been probed at least once.
 		// Do not use the chain member's raw Keep/Move result here:
 		// this impure call may be probed twice after pushback rewind,
@@ -1676,7 +1676,7 @@ public class FlowContainer implements Container {
 		// Check from top to bottom.
 		for (int i = lastOrphan; i < this.flows.size(); ++i) {
 			Flow prevFlow = (Flow) this.flows.get(i);
-			// Flag calculation is pure in FlowCutter (two-phase separation, increment 1, 2026-08-01).
+			// Flag calculation is pure in FlowCutter (2026-08-01).
 			final FlowCutter.StepFlags step = FlowCutter.stepFlags(pageLimit, prevFlow.pageAxis, i, this.flows.size(),
 					((AutoBreakMode) mode).box == this.box, innerFlags);
 			final double splitLine = step.splitLine();
@@ -1729,8 +1729,8 @@ public class FlowContainer implements Container {
 						break;
 					}
 				}
-				// 2026-07-25 (rescue splitting, increment 6): An oversized line. As recommendation §1 states,
-				// check its physical bottom **before** calling TextBlockBox.split().
+				// 2026-07-25 (rescue splitting): An oversized line.
+				// Check its physical bottom **before** calling TextBlockBox.split().
 				// LineCutter unconditionally returns KEEP when effectively only one line exists at the fragment start
 				// (line splitting makes no progress), so the split result
 				// cannot distinguish this non-progress case. Huge fonts, tall inline blocks,
@@ -1797,7 +1797,7 @@ public class FlowContainer implements Container {
 						&& net.zamasoft.foliojet.layout.fragment.PaginationContract.splitsInPageAxis(this.box.getBlockParams().flow,
 								(AbstractContainerBox) prevFlow.box, (xflags & IPageBreakableBox.FLAGS_FIRST) != 0)) {
 					if (plan != null && plan.selects(prevFlow.box)) {
-						// C1d-C: Continue a chain member. Fragments propagate to the parent in the return value
+						// Continue a chain member. Fragments propagate to the parent in the return value
 						// as frames, not boxes
 						// (chain children are always last, so no subsequent flows need transfer).
 						if (i != this.flows.size() - 1) {
@@ -1838,7 +1838,7 @@ public class FlowContainer implements Container {
 					break;
 				}
 			case RESCUE:
-				// 2026-07-25 (rescue splitting, increment 5): Continuation of a rescue fragment.
+				// 2026-07-25 (rescue splitting): Continuation of a rescue fragment.
 				// A fragment is an indivisible box representing the original box's remainder,
 				// so use exactly the replaced-element decision (rescue again if first,
 				// keep if it fits, otherwise move it whole to the next fragmentainer if in the middle).
@@ -1869,9 +1869,9 @@ public class FlowContainer implements Container {
 							outcome = moveOutcome;
 							break;
 						}
-						// 2026-07-25 (rescue splitting, increment 4/5): "Fragment start,
+						// 2026-07-25 (rescue splitting): "Fragment start,
 						// indivisible, still overflowing" is the sole non-progress point here
-						// currently falling through to drawing with overflow (recommendation §1).
+						// currently falling through to drawing with overflow.
 						// Capacity is based on the unadjusted cut line: the distance from this container's
 						// start to the fragmentainer end. The container's own inner size
 						// (pageInnerSize) cannot be the basis because with auto height
@@ -1899,7 +1899,7 @@ public class FlowContainer implements Container {
 				break;
 			}
 			if (outcome instanceof ProbeOutcome.Keep) {
-				// Keep resolution rules are pure in FlowCutter (two-phase separation, increment 3).
+				// Keep resolution rules are pure in FlowCutter.
 				// TREAT_AS_MOVE, conversion to Move by pulling, is a prime example of a Probe not being final placement.
 				switch (FlowCutter.resolveKeep(i, lastOrphan, xflags)) {
 				case KEEP_ALL:
@@ -1923,8 +1923,8 @@ public class FlowContainer implements Container {
 					avoidBefore[avoidsKnown] = flowBox.avoidBreakBefore();
 					avoidAfter[avoidsKnown] = flowBox.avoidBreakAfter();
 				}
-				// When splitting is impossible. Resolution rules are pure in FlowCutter (two-phase separation,
-				// increment 4); this code only applies the decision.
+				// When splitting is impossible. Resolution rules are pure in FlowCutter;
+				// this code only applies the decision.
 				final FlowCutter.MoveResolution resolution = FlowCutter.resolveMove(lflags, flags, i, lastOrphan,
 						ignoreAvoid, relaxInsideIndex, prevPageSize, pageLimit, ((AutoBreakMode) mode).fragmentCapacity,
 						flowPageStarts, flowPageExtents, avoidBefore, avoidAfter,
@@ -2085,7 +2085,7 @@ public class FlowContainer implements Container {
 			}
 			final Flow flow = this.flows.get(index);
 			if (plan != null && plan.selects(flow.box)) {
-				// C1d-C: Continue a chain member. Fragments propagate to the parent in the return value
+				// Continue a chain member. Fragments propagate to the parent in the return value
 				// as frames, not boxes.
 				switch (((AbstractBlockBox) flow.box).splitForContinuation(pageLimit - flow.pageAxis, force,
 						(byte) (lflags & flags), plan)) {
@@ -2160,11 +2160,12 @@ public class FlowContainer implements Container {
 
 	/**
 	 * The sole commit point applying the main loop's conclusion as actual flow transfer
-	 * (two-phase separation, increment 6, 2026-08-01).
+	 * (2026-08-01).
 	 *
 	 * <p>
 	 * Move: send subsequent flows <b>including</b> the current flow to the next fragment
-	 * (structurally prevents recurrence of B3b-2: Move without removal from the source caused duplicate drawing).
+	 * (structurally prevents a past defect from recurring: Move without removal from the source caused duplicate
+	 * drawing).
 	 * Split: keep the mutated head on this side and send the remainder plus subsequent flows.
 	 * </p>
 	 */
@@ -2239,8 +2240,8 @@ public class FlowContainer implements Container {
 	 * Fragment transport <b>uses the existing remainder transport mechanism unchanged</b>:
 	 * replace the relevant {@code this.flows} entry with the head fragment and return the tail
 	 * fragment. The caller places it in the next fragmentainer's container through the same path as
-	 * {@code SplitResult.Split(remainder)}. This directly implements recommendation §2:
-	 * do not build all fragments in advance; create only one head and one tail at each page break.
+	 * {@code SplitResult.Split(remainder)}. By design, it does not build all fragments in advance;
+	 * it creates only one head and one tail at each page break.
 	 * </p>
 	 *
 	 * @param index     the position in {@code this.flows} to replace with head
@@ -2295,7 +2296,7 @@ public class FlowContainer implements Container {
 		}
 		final double tailOffset = slice.nextOffset();
 		final double tailExtent = sourcePageExtent - tailOffset;
-		// Runtime progress check (recommendation §5: check strict increase of offset at runtime too,
+		// Runtime progress check (check strict increase of offset at runtime too,
 		// and create no tail on failure). Duplicates the planner invariant, but the absence
 		// of infinite loops is an absolute requirement, so enforce it at runtime too.
 		if (!(tailOffset > offset) || !(tailExtent > 0)) {
@@ -2326,8 +2327,7 @@ public class FlowContainer implements Container {
 	 *
 	 * <p>
 	 * <b>This is not a class enumeration.</b> By the time this check is reached,
-	 * the engine has already classified the case as "fragment start, indivisible, still overflowing"
-	 * (recommendation §4):
+	 * the engine has already classified the case as "fragment start, indivisible, still overflowing":
 	 * </p>
 	 *
 	 * <ul>
@@ -2534,7 +2534,7 @@ public class FlowContainer implements Container {
 			// RESCUE fragments cannot split in the normal sense: they have no internal cut points
 			// such as rows or row groups. Geometric rescue splitting is separate
 			// from this avoid-pushback decision, so treat them
-			// exactly like replaced elements (2026-07-25, increment 7).
+			// exactly like replaced elements (2026-07-25).
 			floatUncut[k] = floating.box.getType() == BoxType.REPLACED || floating.box.getType() == BoxType.RESCUE
 					|| ((AbstractContainerBox) floating.box).getBlockParams().pageBreakInside == PageBreakMode.AVOID;
 		}
@@ -2543,7 +2543,7 @@ public class FlowContainer implements Container {
 
 	/**
 	 * Paginates float boxes (directly held floats plus recursive aggregation from child flows)
-	 * and returns a typed destination for the moved portion (2026-07-24, P2-4).
+	 * and returns a typed destination for the moved portion (2026-07-24).
 	 * Corresponds one-to-one with the authoritative branch table, the "public three-argument version"
 	 * table in the development log.
 	 *
@@ -2586,8 +2586,8 @@ public class FlowContainer implements Container {
 
 	/**
 	 * Maps a typed call with target={@code KEEP} to the splitting path's existing Container
-	 * contract (null=no movement / this=move the whole owner / new=remainder container) (P2-4).
-	 * The consumer of this contract ({@code ContainerCut.Plain}) is outside P2's scope.
+	 * contract (null=no movement / this=move the whole owner / new=remainder container).
+	 * The consumer of this contract, {@code ContainerCut.Plain}, keeps this untyped form.
 	 */
 	private Container splitFloatingsKeepingOwner(final double pageLimit, final byte flags) {
 		return switch (this.splitFloatings(FloatTransferTarget.KEEP, pageLimit, flags)) {
@@ -2599,7 +2599,7 @@ public class FlowContainer implements Container {
 
 	/**
 	 * Helper for a typed call with target={@code MOVE_OWNER}, where the whole owner moves
-	 * to the next fragment (P2-4). The owner moves even if no floats move, so both KeepOwner
+	 * to the next fragment. The owner moves even if no floats move, so both KeepOwner
 	 * and MoveOwner map to this (the same contract as passing {@code nextBox==this} to the old API).
 	 */
 	private Container splitFloatingsMovingOwner(final double pageLimit, final byte flags) {
@@ -2637,8 +2637,8 @@ public class FlowContainer implements Container {
 	}
 
 	/**
-	 * The internal result of recursive aggregation (P2-4). Represents the local state
-	 * {@code NONE/OWNER_ALL/DETACHED} from codex design §2.3 as types; not exposed externally.
+	 * The internal result of recursive aggregation. Represents the local states
+	 * {@code NONE/OWNER_ALL/DETACHED} as types; not exposed externally.
 	 */
 	private sealed interface FloatAggregate {
 		/** No floats move. */
@@ -2671,10 +2671,10 @@ public class FlowContainer implements Container {
 
 	/**
 	 * Splits and aggregates directly held float boxes and those in child flows [0..index)
-	 * (P2-4 replaced the old private three-argument sentinel state machine with types).
+	 * (typed; replaces the old private three-argument sentinel state machine).
 	 */
 	private FloatAggregate aggregateFloatings(final double pageLimit, final byte flags, final int index) {
-		// Final snapshot at entry (lesson from the addBound incident; codex design §2.5).
+		// Final snapshot at entry (lesson from the addBound incident).
 		// The old lflags LAST check read the current this.flows.size(),
 		// whereas the loop bound index was a snapshot from call time.
 		// this.flows does not mutate during this method (child recursion mutates only the child's own
@@ -2710,13 +2710,13 @@ public class FlowContainer implements Container {
 			}
 			switch (flow.box.getType()) {
 			case RESCUE:
-				// 2026-07-25 (rescue splitting, increment 6): Rescue fragments hold no exclusion-area ledger
-				// and do not descend into child containers. Increment 6 introduced source boxes
-				// with their own containers (blocks with differing writing directions and text blocks),
+				// 2026-07-25 (rescue splitting): Rescue fragments hold no exclusion-area ledger
+				// and do not descend into child containers. Source boxes may have
+				// their own containers (blocks with differing writing directions and text blocks),
 				// but <b>doing nothing is correct</b>.
 				//
 				// Reason: A rescue fragment draws the entire original box shifted by the consumed amount
-				// and clipped (recommendation §2). Floats inside the original box
+				// and clipped. Floats inside the original box
 				// are drawn as part of that box, only in the range visible
 				// within each fragment's clip. Calling detachMovedFloatings here
 				// to move them into the next fragment's ledger would
@@ -2729,7 +2729,7 @@ public class FlowContainer implements Container {
 				// sliceExtent, exactly the value returned by flow.box.getPageExtent(),
 				// so no additional ledger is needed. The tail remainder
 				// is placed normally in the next fragment, where the same rule
-				// applies (recommendation §5).
+				// applies.
 				assert flow.box instanceof net.zamasoft.foliojet.layout.rescue.VisualRescueBox : flow.box;
 				break;
 			case BLOCK:
@@ -2802,7 +2802,7 @@ public class FlowContainer implements Container {
 	}
 
 	/**
-	 * Attaches the aggregated moved ledger to {@code nextBox} (P2-4; replaces
+	 * Attaches the aggregated moved ledger to {@code nextBox} (replaces
 	 * "assign nextBox.floatings, then set this.floatings=null based on identity comparison").
 	 */
 	private void attachAggregate(final FlowContainer nextBox, final FloatAggregate aggregate) {
@@ -2830,7 +2830,7 @@ public class FlowContainer implements Container {
 	}
 
 	/**
-	 * Absorbs closed subtrees already processed by stampRanges from the container (C1c).
+	 * Absorbs closed subtrees already processed by stampRanges from the container.
 	 * Removes top-level closed plain blocks with recorded replay ranges from the flows
 	 * (those that become replay-subtree during restyle: BLOCK, non-float, matching writing direction)
 	 * and returns them as replay ranges with serials. resume passes these as the prefix to
@@ -2849,7 +2849,7 @@ public class FlowContainer implements Container {
 		// if depth>1, or open text if depth==1). Even if closed in the source log
 		// (all events received), it must be pushed back onto flowStack, so do not absorb it.
 		// Removing the last item would also shift the open check (lastFlow) to the preceding item.
-		// This moves to recording time the condition previously protected through C1b
+		// This moves to recording time the condition previously protected
 		// by the lastFlow check during walk taking effect before replay.
 		int limit = walkDepth >= 1 ? this.flows.size() - 1 : this.flows.size();
 		for (int i = 0; i < limit;) {
@@ -2889,16 +2889,15 @@ public class FlowContainer implements Container {
 	}
 
 	/**
-	 * Resumes while merging absorbed replay ranges (C1c) in serial order.
+	 * Resumes while merging absorbed replay ranges in serial order.
 	 *
 	 * <p>
-	 * 2026-07-30 (legacy recursion removal, increment 4a): The worklist executor became the sole driver.
+	 * 2026-07-30 (legacy recursion removal): The worklist executor became the sole driver.
 	 * Previously, an {@code isWorklistMode()} branch and the old recursive driver
 	 * (for loop + {@code RECURSIVE_DESCENDER}) coexisted here; {@code RootBuilder} selected one for
-	 * each continuation via the WorklistTailGate eligibility check. Increment 1 proved byte
-	 * equivalence for MULTICOL native scope descent; increment 2 extended the gate to allow MULTICOL;
-	 * increment 3 connected rootless COLUMN. With no remaining entry to legacy execution,
-	 * the branch and driver were removed (codex consultation, design consultation).
+	 * each continuation via the WorklistTailGate eligibility check. Byte equivalence was proved for
+	 * MULTICOL native scope descent, then the gate was extended to MULTICOL and to rootless COLUMN.
+	 * With no remaining entry to legacy execution, the branch and driver were removed.
 	 * {@link #restyleItem} handles TEXT/BLOCK/TABLE/REPLACED semantics;
 	 * only OpenChain descent uses the explicit stack (worklist).
 	 * </p>
@@ -2910,7 +2909,7 @@ public class FlowContainer implements Container {
 	}
 
 	/**
-	 * A worklist executor stack entry (introduced 2026-07-30, legacy recursion removal, increment 1).
+	 * A worklist executor stack entry (introduced 2026-07-30, legacy recursion removal).
 	 * Previously only {@link RestyleFrame}, generalized to a sum type to represent
 	 * MULTICOL native descent ({@link MulticolRestyleScope}) without recursion.
 	 */
@@ -2918,7 +2917,7 @@ public class FlowContainer implements Container {
 	}
 
 	/**
-	 * One level of the worklist executor (added 2026-07-22, B6a1). A mutable class holding
+	 * One level of the worklist executor (added 2026-07-22). A mutable class holding
 	 * sorted {@code items}, the next index to process, and this level's {@code lastFlow},
 	 * {@code shape}, and tracing {@code depth}.
 	 */
@@ -2928,7 +2927,7 @@ public class FlowContainer implements Container {
 		final net.zamasoft.foliojet.layout.fragment.OpenShape shape;
 		final int depth;
 		/**
-		 * The item count at processing start (2026-07-30, increment 4a). Precisely preserves
+		 * The item count at processing start (2026-07-30). Precisely preserves
 		 * the old for loop's contract of fixing {@code int size} before the loop.
 		 * Since {@code size} also reaches the next item's end-anchor check, rereading
 		 * {@code items.size()} each time would change semantics for mid-processing mutations.
@@ -2948,7 +2947,7 @@ public class FlowContainer implements Container {
 
 	/**
 	 * A scope representing the {@link ColumnsContainer#restyle} state machine without recursion
-	 * (2026-07-30, increment 1). Holds the old-column snapshot after
+	 * (2026-07-30). Holds the old-column snapshot after
 	 * {@code ColumnsContainer.beginRestyleScope()}. The executor pushes columns one at a time
 	 * as {@link RestyleFrame}s in ascending index order. Pushing LIFO while the parent frame
 	 * remains paused preserves the old order: finish all MULTICOL depth-first, then return
@@ -2975,10 +2974,8 @@ public class FlowContainer implements Container {
 
 	/**
 	 * The worklist executor that drives {@code OpenChain} with an explicit stack
-	 * (added 2026-07-22, B6a1; directly implements the design in
-	 * `design consultation
-	 * -explicit-worklist-executor-codex.txt`).
-	 * Became the <b>sole driver</b> in increment 4 on 2026-07-30; see the {@link #restyle}
+	 * (added 2026-07-22).
+	 * Became the <b>sole driver</b> on 2026-07-30; see the {@link #restyle}
 	 * Javadoc for the period of coexistence with the old recursive driver.
 	 * {@link #restyleItem} handles TEXT/BLOCK/TABLE/REPLACED semantics;
 	 * {@link #descendWorklist} pushes {@code OpenChain} descent onto this {@code Deque}
@@ -2997,8 +2994,7 @@ public class FlowContainer implements Container {
 	 * .getContainer()} directly onto the deque. As a result, {@code flowStack} failed to reach
 	 * the correct depth and caused `ContinuationInvariant
 	 * ViolationException(flowStack.size() != continuation.depth())`
-	 * (see `the development records
-	 * -bug-found-and-reverted.md`). By construction of `OpenShape.of()`,
+	 * (see the development records). By construction of `OpenShape.of()`,
 	 * {@code inner} during {@code OpenChain} descent is always OpenChain or OpenText, never Closed.
 	 * The corresponding {@code endFlowBlock} call is therefore unnecessary, as in legacy recursion.
 	 * Adding only {@code startFlowBlock} to this push branch has the same effect as
@@ -3117,7 +3113,7 @@ public class FlowContainer implements Container {
 	}
 
 	/**
-	 * The result of {@link #collectItems} (2026-07-22, B6a1 preparation).
+	 * The result of {@link #collectItems} (2026-07-22).
 	 * The raw, unsorted merge result; the caller sorts it.
 	 */
 	private record CollectedItems(List<BoxHolder> items, Flow lastFlow) {
@@ -3125,7 +3121,7 @@ public class FlowContainer implements Container {
 
 	/**
 	 * Merges floatings, absolutes (if enabled), flows, and prefix into one {@code items} list.
-	 * Extracted from {@code restyle()} on 2026-07-22 for B6a1 preparation: purely a function
+	 * Extracted from {@code restyle()} on 2026-07-22 for the worklist executor: purely a function
 	 * extraction with no behavior changes. Preserves the side effects of consuming and nulling
 	 * {@code this
 	 * .floatings}/{@code this.absolutes}/{@code this.flows}.
@@ -3182,7 +3178,7 @@ public class FlowContainer implements Container {
 		}
 
 		if (!prefix.isEmpty()) {
-			// C1c: Include absorbed closed subtrees in the serial-order merge.
+			// Include absorbed closed subtrees in the serial-order merge.
 			if (items == null) {
 				items = new ArrayList<BoxHolder>();
 			}
@@ -3195,14 +3191,14 @@ public class FlowContainer implements Container {
 
 	/**
 	 * Box/container class pairs already warned about for the compatibility fallback
-	 * ({@link #descendWorklist}; 2026-07-30, increment 4b).
+	 * ({@link #descendWorklist}; 2026-07-30).
 	 * Prevents repeated logs for the same pair; emits WARNING only on the first occurrence.
 	 */
 	private static final java.util.Set<String> WARNED_FALLBACK_PAIRS = java.util.concurrent.ConcurrentHashMap
 			.newKeySet();
 
 	/**
-	 * Descends one level into {@code OpenChain} descendants (2026-07-30, increment 4b).
+	 * Descends one level into {@code OpenChain} descendants (2026-07-30).
 	 * Collapsed the {@code ChainDescender} interface and two lambda implementations into
 	 * a concrete helper, since the worklist driver became the sole driver and the replacement
 	 * point no longer served a purpose.
@@ -3211,7 +3207,7 @@ public class FlowContainer implements Container {
 	 * <li>Plain flow ({@link FlowContainer} child): explicitly reproduces startFlowBlock,
 	 * which legacy recursion ({@code FlowBlockBox.restyle()}) calls implicitly, and pushes a frame.
 	 * Actual bug fixed on 2026-07-22: skipping it leaves {@code flowStack} too shallow and violates the invariant.</li>
-	 * <li>MULTICOL ({@link ColumnsContainer} child): native scope descent (increment 1).
+	 * <li>MULTICOL ({@link ColumnsContainer} child): native scope descent.
 	 * startFlowBlock → beginRestyleScope → push scope.
 	 * Do not call endFlowBlock, since inner is never Closed.</li>
 	 * <li>Unknown combination: <b>compatibility fallback</b>. Increment a counter, warn on the first
@@ -3266,14 +3262,13 @@ public class FlowContainer implements Container {
 
 	/**
 	 * Shared dispatch for one entry in sorted {@code items} (2026-07-22).
-	 * Extracted from the {@code restyle()} for-loop body for B6a1 preparation: purely a function
+	 * Extracted from the {@code restyle()} for-loop body for the worklist executor: purely a function
 	 * extraction with no behavior changes (old {@code continue} statements were mechanically
-	 * replaced with {@code return}). Prepares for the future worklist executor
-	 * (see `the development records`) to call this shared dispatch unchanged instead of duplicating it.
-	 * Meets the codex design consultation requirement to avoid duplicate TEXT/BLOCK/TABLE/REPLACED
+	 * replaced with {@code return}). The worklist executor calls this shared dispatch unchanged
+	 * instead of duplicating it, which avoids duplicate TEXT/BLOCK/TABLE/REPLACED
 	 * semantics (rejected proposal: copy the entire switch into the new executor).
 	 * {@link #descendWorklist} pushes {@code OpenChain} descent onto the explicit {@code stack}
-	 * (increment 4b removed the replaceable descender mechanism; worklist is the sole driver).
+	 * (the worklist is the sole driver; there is no replaceable descender mechanism).
 	 */
 	private void restyleItem(BlockBuilder builder, List<BoxHolder> items, int i, int size, Flow lastFlow,
 			net.zamasoft.foliojet.layout.fragment.OpenShape shape, int depth, Deque<WorklistStep> stack) {
@@ -3296,7 +3291,7 @@ public class FlowContainer implements Container {
 									: String.valueOf(this.box.getParams().element)));
 				}
 				if (holder instanceof Replay replay) {
-					// C1c: Replay the source of an absorbed closed subtree (unconditional, since replay eligibility
+					// Replay the source of an absorbed closed subtree (unconditional, since replay eligibility
 					// was established at the break point; op is unchanged).
 					net.zamasoft.foliojet.layout.fragment.ResumeTrace.op(depth, "replay-subtree",
 							"serial=" + holder.serial);
@@ -3312,8 +3307,8 @@ public class FlowContainer implements Container {
 					net.zamasoft.foliojet.layout.fragment.ResumeTrace.op(depth,
 							open ? "restyle-text-open" : "restyle-text", "serial=" + holder.serial);
 					if (open) {
-						// M3b Phase 1: Via slice transport (record→replay inside restyle).
-						// Measurements for typed TextTail in Phase 2/3.
+						// Via slice transport (record→replay inside restyle).
+						// Count the handoff for statistics.
 						net.zamasoft.foliojet.layout.fragment.ContinuationStats.recordOpenTextHandoff();
 					}
 					final boolean alone = !open && builder.relaysTextAlone();
@@ -3352,7 +3347,7 @@ public class FlowContainer implements Container {
 									&& builder.getPageContext() != null
 									&& !keepsLines(builder, containerBox)
 									&& builder.getPageContext().replayFromSource(containerBox, builder))) {
-								// Replay wholly moved closed subtrees from source (M6b segment-restyle).
+								// Replay wholly moved closed subtrees from source (segment-restyle).
 								// If false, fall back to box replay.
 								// The lastFlow && OpenText tail is also a closed box (the next level is Closed).
 								net.zamasoft.foliojet.layout.fragment.ResumeTrace.op(depth, "restyle-box",
@@ -3375,13 +3370,11 @@ public class FlowContainer implements Container {
 				case TABLE: {
 					// Table
 					TableBox tableBox = (TableBox) holder.getBox();
-					// Table set T-c (2026-07-30, user-approved update to the G-1 decision):
-					// Rebuild tables stamped at the break point (stampRanges TABLE root range)
+					// 2026-07-30: Rebuild tables stamped at the break point (stampRanges TABLE root range)
 					// by source replay. Like replayFromSource in the BLOCK branch,
 					// fail closed: no range, missing range data, or a non-Root/Column context
-					// uses box-restyle=addBound as before. This is the table-recipe consumer
-					// missing in G-1; the TABLE_REPLAYS counter detects
-					// that replay actually occurs.
+					// uses box-restyle=addBound as before. This is the table-recipe consumer;
+					// the TABLE_REPLAYS counter detects that replay actually occurs.
 					if ((builder instanceof net.zamasoft.foliojet.layout.builder.impl.RootBuilder
 							|| builder instanceof net.zamasoft.foliojet.layout.builder.impl.ColumnBuilder)
 							&& builder.getPageContext() != null
@@ -3396,11 +3389,11 @@ public class FlowContainer implements Container {
 				}
 					break;
 				case RESCUE: {
-					// 2026-07-25 (rescue splitting, increment 5): Remainder of a rescue fragment.
+					// 2026-07-25 (rescue splitting): Remainder of a rescue fragment.
 					// Dispatch explicitly to its dedicated entry point instead of impersonating another BoxType
-					// (recommendation §5: passing it to normal addBound() fails on a Params cast).
+					// (passing it to normal addBound() fails on a Params cast).
 					if (holder.getBox().getPos().getType() == PosType.FLOAT) {
-						// Increment 7: Rerun normal float placement for float remainders.
+						// Rerun normal float placement for float remainders.
 						net.zamasoft.foliojet.layout.fragment.ResumeTrace.op(depth, "restyle-float-rescue",
 								"serial=" + holder.serial);
 						((Floating) holder).restyle(builder);

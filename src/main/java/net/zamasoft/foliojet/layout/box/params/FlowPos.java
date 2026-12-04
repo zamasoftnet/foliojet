@@ -21,13 +21,13 @@ public class FlowPos extends AbstractNormalFlowPos implements Pos {
 	public byte columnSpan = COLUMN_SPAN_SINGLE;
 
 	/**
-	 * Explicit Grid item placement (Grid G4a). Read only when the element becomes an item as a direct
+	 * Explicit Grid item placement. Read only when the element becomes an item as a direct
 	 * child of a Grid container (ignored for other elements).
 	 */
 	public GridItemSpec gridItem = GridItemSpec.AUTO;
 
 	/**
-	 * Flex item sizing and alignment settings (Flex F1a). Read only when the element becomes an item
+	 * Flex item sizing and alignment settings. Read only when the element becomes an item
 	 * as a direct child of a Flex container (ignored for other elements).
 	 */
 	public FlexItemSpec flexItem = FlexItemSpec.DEFAULT;

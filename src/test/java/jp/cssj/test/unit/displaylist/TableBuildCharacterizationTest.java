@@ -20,8 +20,8 @@ import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
 import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
- * Table-building characterization tests (P2-1; §5.2b preservation contract for table builder unification.
- * C4-A/B: routing distinguishes "early commit possible (Incremental) or entire-table retention (Retained)",
+ * Table-building characterization tests (the preservation contract for table builder unification;
+ * routing distinguishes "early commit possible (Incremental) or entire-table retention (Retained)",
  * rather than "fixed versus auto"; see {@link TableRetentionReason}).
  *
  * <p>
@@ -29,7 +29,7 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
  * with definite dimensions, an auto page-axis size, and FLOW positioning route to Incremental;
  * their streaming is bounded; tables with auto layout, specified page-axis dimensions, or non-FLOW
  * positioning use Retained; split and rowspan-cut paths actually execute.
- * The P2 replacement and C4 redesign must preserve these properties.
+ * Any rework of table building must preserve these properties.
  * </p>
  */
 public class TableBuildCharacterizationTest extends TestCase {
@@ -45,7 +45,7 @@ public class TableBuildCharacterizationTest extends TestCase {
 		assertTrue("ページ跨ぎで表断片が生成されていません",
 				TableBuildStats.TABLE_FRAGMENTS.get() > fragments);
 		// Incremental streaming is bounded: retaining all rows of a nine-row table is a regression.
-		// Pin down current measured values as a preservation contract (maintain them after the P2 replacement).
+		// Pin down current measured values as a preservation contract (maintain them through any rework).
 		final long highWater = TableBuildStats.ONE_PASS_ROW_HIGH_WATER.get();
 		assertTrue("行保持の high-water が観測されていません", highWater > 0);
 		assertTrue("Incrementalストリーミングが全体保持に退化しています: high-water=" + highWater, highWater < 9);
@@ -62,7 +62,7 @@ public class TableBuildCharacterizationTest extends TestCase {
 	 * Even with table-layout:fixed, a table with an explicitly specified page-axis dimension
 	 * (height in horizontal writing) routes to Retained (RetainedTableBuilder).
 	 * Verify that routing distinguishes "whether early commit is possible", not "fixed versus auto"
-	 * (TableRetentionReason.SPECIFIED_PAGE_SIZE, C4-B, external design review 2026-07-19).
+	 * (TableRetentionReason.SPECIFIED_PAGE_SIZE, 2026-07-19).
 	 */
 	public void testFixedTableWithSpecifiedHeightUsesRetained() throws Exception {
 		final File dir = new File("local/unittest/generated");
@@ -96,7 +96,7 @@ public class TableBuildCharacterizationTest extends TestCase {
 	/**
 	 * A table-layout:fixed table with non-FLOW positioning (float) remains handled by RetainedTableBuilder.
 	 * Routing it to IncrementalTableBuilder breaks startLayout()'s FLOW assumption in an assert/cast,
-	 * so it must be excluded (found in external design review 2026-07-19, P0-1).
+	 * so it must be excluded (found on 2026-07-19).
 	 * Before the fix, needsIntrinsicSizing() returned true even for non-FLOW positioning,
 	 * incorrectly routing it to Incremental; this document should have failed with AssertionError
 	 * when assertions were enabled.
@@ -123,9 +123,8 @@ public class TableBuildCharacterizationTest extends TestCase {
 
 	/**
 	 * Verify that retained row high-water does not scale with total row count for a large fixed table
-	 * (5,000 rows, no rowspan). This is a prerequisite for C4 table unification: even if unification
-	 * appears successful, this invariant detects regression in retention behavior
-	 * (raised in codex external consultation 2026-07-19).
+	 * (5,000 rows, no rowspan). This is a prerequisite for table builder unification: even if unification
+	 * appears successful, this invariant detects regression in retention behavior (2026-07-19).
 	 */
 	public void testFixedTableHighWaterIsBoundedAtScale() throws Exception {
 		final int totalRows = 5000;
@@ -141,7 +140,7 @@ public class TableBuildCharacterizationTest extends TestCase {
 
 	/**
 	 * With a spanning cell of rowspan=N, verify that retained row high-water scales with N,
-	 * not total row count (likewise raised in codex external consultation 2026-07-19).
+	 * not total row count (2026-07-19).
 	 */
 	public void testFixedTableHighWaterScalesWithRowspanNotTotalRows() throws Exception {
 		final int totalRows = 2000;
@@ -163,7 +162,7 @@ public class TableBuildCharacterizationTest extends TestCase {
 	 * until the group closes (IncrementalTableBuilder.endInnerTable() does not reset bindUnit=false
 	 * until the row group ends). Observe and pin down that even with table-layout:fixed,
 	 * an absolute row-group height can create an unbounded growth path besides table-layout:auto
-	 * (found in external design review 2026-07-19, P0-2). Whether to fix this remains undecided:
+	 * (found on 2026-07-19). Whether to fix this remains undecided:
 	 * retention is valid because distributing absolute height within a row group requires the whole group,
 	 * but CSS-SUPPORT.md must explicitly state that this path can scale with document size.
 	 */
@@ -219,7 +218,7 @@ public class TableBuildCharacterizationTest extends TestCase {
 
 	/**
 	 * Generate a table-layout:fixed table with all rows wrapped in a single absolute-height tbody
-	 * (for the P0-2 characterization test).
+	 * (for the absolute-height row-group characterization test).
 	 */
 	private static File generateFixedTableWithAbsoluteRowGroup(String name, int rows) throws IOException {
 		final File dir = new File("local/unittest/generated");

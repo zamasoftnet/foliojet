@@ -8,7 +8,7 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * Tests grow distribution placement (Flex F1e, fully wired §9.7).
+ * Tests grow distribution placement (css-flexbox-1 §9.7).
  * Basis 60/80/100 pt + grow 1/1/2 in a 300 pt container distributes 60 pt free as 15/15/30.
  */
 public class FlexRowGrowTest extends AbstractTestCase {

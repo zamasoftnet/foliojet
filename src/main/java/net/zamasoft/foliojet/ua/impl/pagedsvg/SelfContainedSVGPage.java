@@ -8,7 +8,7 @@ import net.zamasoft.pdfg2d.gc.GC;
 import net.zamasoft.pdfg2d.gc.font.FontManager;
 
 /**
- * An entry point for directly writing <b>a self-contained SVG</b> (B-1, user request on 2026-08-29).
+ * An entry point for directly writing <b>a self-contained SVG</b> (a user request, 2026-08-29).
  *
  * <p>
  * Uses exactly the same writers as page-split SVG ({@link DirectPagedSVGGC},

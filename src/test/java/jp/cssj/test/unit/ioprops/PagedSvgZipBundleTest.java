@@ -21,10 +21,10 @@ import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
 import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
- * Tests for output that <b>returns page-split SVG in a single ZIP</b> (B-2, 2026-08-29).
+ * Tests for output that <b>returns page-split SVG in a single ZIP</b> (2026-08-29).
  *
  * <p>
- * Based on a user report (Japan Liberal Party Kawasaki). A multi-result bundle cannot be received
+ * Based on a user report. A multi-result bundle cannot be received
  * through a one-shot, sessionless REST call ({@code POST /transcode}) and fails with 4001.
  * ZIP provides one result that can be returned directly. Extracting it yields the same structure
  * as directory output, and {@code manifest.json} references resolve unchanged.

@@ -30,27 +30,26 @@ import junit.framework.TestCase;
 
 /**
  * The spine items of an EPUB laid out one after another into one PDF behave as separate documents
- * that share pages (2026-10-08, the EPUB brush-up test: tmp/epub/NOTES.md D-1/2/4/5/6/9/10/12/13/16/20).
+ * that share pages (2026-10-08).
  *
  * <ul>
- * <li>Style sheets of an item apply to that item only, in every pass (D-13).</li>
- * <li>Structural selector facts of the two-pass scan (:last-child, ...) do not collide between items (D-20).</li>
- * <li>{@code page-spread-left/right} puts a fixed-layout item on that side, adding a blank page only when needed
- * (D-16); a reflowable item ignores it, as reading systems do.</li>
- * <li>Links to an item or to a fragment in another item are internal links, and target-counter() resolves both
- * (D-1, D-2). Element ids may repeat across items.</li>
+ * <li>Style sheets of an item apply to that item only, in every pass.</li>
+ * <li>Structural selector facts of the two-pass scan (:last-child, ...) do not collide between items.</li>
+ * <li>{@code page-spread-left/right} puts a fixed-layout item on that side, adding a blank page only when needed;
+ * a reflowable item ignores it, as reading systems do.</li>
+ * <li>Links to an item or to a fragment in another item are internal links, and target-counter() resolves both.
+ * Element ids may repeat across items.</li>
  * <li>The document information comes from the package (dc:title, dc:creator, dc:description, dc:language),
- * not from the last item's {@code <title>} (D-4).</li>
- * <li>Nothing is inserted at the start of body ({@code :first-child} holds, D-6).</li>
- * <li>The page number in the slug and n-up sheets continue across items (D-9, D-10).</li>
- * <li>An item that is not XML (an encrypted book) fails with one message naming the item (D-5).</li>
- * <li>An SVG image inside the book can embed data: URIs (D-12).</li>
- * <li>A fixed-layout (pre-paginated) item uses its viewport as the page (D-21); one without a viewport is reported
- * once (D-25).</li>
- * <li>An image in the spine of a reflowable book is scaled to the page; in a fixed-layout book its size is the page
- * (D-22).</li>
- * <li>Input that is not a ZIP archive fails with one message (D-23).</li>
- * <li>A style sheet warning shared by the items comes once (D-24).</li>
+ * not from the last item's {@code <title>}.</li>
+ * <li>Nothing is inserted at the start of body ({@code :first-child} holds).</li>
+ * <li>The page number in the slug and n-up sheets continue across items.</li>
+ * <li>An item that is not XML (an encrypted book) fails with one message naming the item.</li>
+ * <li>An SVG image inside the book can embed data: URIs.</li>
+ * <li>A fixed-layout (pre-paginated) item uses its viewport as the page; one without a viewport is reported
+ * once.</li>
+ * <li>An image in the spine of a reflowable book is scaled to the page; in a fixed-layout book its size is the page.</li>
+ * <li>Input that is not a ZIP archive fails with one message.</li>
+ * <li>A style sheet warning shared by the items comes once.</li>
  * <li>target-counter() finds ids with spaces, which book tools write in indexes.</li>
  * </ul>
  */
@@ -75,7 +74,7 @@ public class EpubSpineItemsTest extends TestCase {
 		return texts;
 	}
 
-	// ---- D-13
+	// ---- Style sheets stay in their item
 
 	private static EpubBooks leakingBook() {
 		return new EpubBooks()
@@ -110,7 +109,7 @@ public class EpubSpineItemsTest extends TestCase {
 		this.assertStyleSheetsStayInTheirItem("2");
 	}
 
-	// ---- D-20
+	// ---- Structural selector facts per item
 
 	public void testStructuralFactsDoNotCollideBetweenItems() throws Exception {
 		final EpubBooks book = new EpubBooks()
@@ -122,7 +121,7 @@ public class EpubSpineItemsTest extends TestCase {
 		assertEquals(pages.toString(), List.of("a1 a2 LAST", "b1 b2 b3 LAST"), pages);
 	}
 
-	// ---- D-16
+	// ---- page-spread-left/right
 
 	private static final String FIXED_LAYOUT = "<dc:title>Test Book</dc:title><dc:language>en</dc:language>"
 			+ "<meta property=\"rendition:layout\">pre-paginated</meta>";
@@ -198,7 +197,7 @@ public class EpubSpineItemsTest extends TestCase {
 		assertFalse("項目の束の頭に白頁: " + r.order, r.data.containsKey("items/0001/pages/0002.svg"));
 	}
 
-	// ---- D-1, D-2
+	// ---- Links and target-counter() across items
 
 	private static final String REFS = "<style type=\"text/css\">a.n::after{content:\" p\" target-counter(attr(href), page)}"
 			+ ".br{page-break-before:always}</style>";
@@ -286,7 +285,7 @@ public class EpubSpineItemsTest extends TestCase {
 		this.assertLinksBetweenItems("processing.pass-count", "2", "processing.page-references", "true");
 	}
 
-	// ---- D-21: fixed layout
+	// ---- Fixed layout: the viewport is the page
 
 	public void testFixedLayoutItemUsesItsViewportAsThePage() throws Exception {
 		final String fixed = EpubBooks.xhtml("p", "<meta name=\"viewport\" content=\"width=300, height=400\"/>"
@@ -316,7 +315,7 @@ public class EpubSpineItemsTest extends TestCase {
 		assertTrue(reported.get(0), reported.get(0).contains("OEBPS/p1.xhtml"));
 	}
 
-	// ---- D-22
+	// ---- Image items in the spine
 
 	private static final byte[] COVER_SVG = ("<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
 			+ "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 169 240\">"
@@ -352,7 +351,7 @@ public class EpubSpineItemsTest extends TestCase {
 		}
 	}
 
-	// ---- D-24
+	// ---- Style sheet warnings once per book
 
 	public void testStyleSheetWarningsComeOncePerBook() throws Exception {
 		final String head = "<link rel=\"stylesheet\" href=\"s.css\"/><link rel=\"stylesheet\" href=\"missing.css\"/>";
@@ -366,7 +365,7 @@ public class EpubSpineItemsTest extends TestCase {
 				r.messages.stream().filter(m -> m.startsWith("2803 ")).count());
 	}
 
-	// ---- D-23
+	// ---- Input that is not a ZIP archive
 
 	public void testInputThatIsNotZipFailsWithOneMessage() throws Exception {
 		// Neither a ZIP archive nor anything another input format claims (a JPEG named .epub goes to the image input)
@@ -383,7 +382,7 @@ public class EpubSpineItemsTest extends TestCase {
 		}
 	}
 
-	// ---- D-4
+	// ---- Document information from the package
 
 	private static EpubBooks describedBook() {
 		return new EpubBooks()
@@ -419,7 +418,7 @@ public class EpubSpineItemsTest extends TestCase {
 		}
 	}
 
-	// ---- D-6
+	// ---- Nothing inserted at the start of body
 
 	public void testNothingIsInsertedAtTheStartOfBody() throws Exception {
 		final EpubBooks book = new EpubBooks().item("c1", "c1.xhtml", item("<style type=\"text/css\">"
@@ -437,7 +436,7 @@ public class EpubSpineItemsTest extends TestCase {
 		}
 	}
 
-	// ---- D-9, D-10
+	// ---- Page numbers across items (slug, n-up)
 
 	private static EpubBooks threeItems() {
 		return new EpubBooks()
@@ -461,7 +460,7 @@ public class EpubSpineItemsTest extends TestCase {
 		}
 	}
 
-	// ---- D-5
+	// ---- Items that are not XML
 
 	public void testItemThatIsNotXmlFailsWithOneMessage() throws Exception {
 		final EpubBooks book = new EpubBooks().item("c1", "c1.xhtml", "IGEF\u0002\u0000\u0000\u0000encrypted body");
@@ -474,7 +473,7 @@ public class EpubSpineItemsTest extends TestCase {
 		}
 	}
 
-	// ---- D-12
+	// ---- SVG images with data: URIs
 
 	private static String redPngBase64() throws Exception {
 		final BufferedImage image = new BufferedImage(8, 8, BufferedImage.TYPE_INT_RGB);

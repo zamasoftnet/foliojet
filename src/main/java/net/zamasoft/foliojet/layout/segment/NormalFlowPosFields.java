@@ -6,7 +6,7 @@ import net.zamasoft.foliojet.layout.box.params.ClearMode;
 /**
  * Freeze/materialize processing for the field ({@code clear}) that {@code AbstractNormalFlowPos}
  * adds to {@code AbstractBlockLevelPos} .
- * Introduced 2026-07-22, M6d-A3b; package-private and shared by
+ * Introduced 2026-07-22; package-private and shared by
  * {@link FlowPosTemplate} and {@link FloatPosTemplate} .
  * Delegates ancestor ({@code AbstractStaticPos}/{@code AbstractBlockLevelPos}) fields
  * to {@link BlockLevelPosFields} (composition).

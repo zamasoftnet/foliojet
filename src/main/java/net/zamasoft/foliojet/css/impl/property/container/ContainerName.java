@@ -14,14 +14,14 @@ import net.zamasoft.foliojet.css.value.ValueListValue;
 import net.zamasoft.foliojet.ua.UserAgent;
 
 /**
- * {@code container-name} property (css-contain-3, 2026-08-15 stage 2:
+ * {@code container-name} property (css-contain-3, 2026-08-15;
  * development record §5).
  * {@code none | <custom-ident>+} (space-separated; multiple names allowed).
  *
  * <p>
  * Stores {@code none} as {@link KeywordValue#NONE}, otherwise as {@link ValueListValue}
  * (a sequence of {@link StringValue}). Name resolution (matching the name in
- * {@code @container <name> (...)} in stage 6) is outside this class's responsibility;
+ * {@code @container <name> (...)}) is outside this class's responsibility;
  * this class only accepts and stores the syntax.
  * </p>
  *

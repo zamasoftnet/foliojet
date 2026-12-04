@@ -8,8 +8,8 @@ import net.zamasoft.pdfg2d.gc.font.FontStyle;
 /**
  * Japanese spacing resolver (Japanese spacing adjustment, 2026-07-31).
  * Calculates trimming without changing box or font state.
- * S1 moves punctuation trimming from OpenTypeFont.getKerning and flush line-start alignment
- * for vertical writing from TextBuilder here (unchanged output is the acceptance criterion).
+ * This moved punctuation trimming from OpenTypeFont.getKerning and flush line-start alignment
+ * for vertical writing from TextBuilder here (unchanged output was the acceptance criterion).
  *
  * <p>
  * Rules use <b>em ratios</b> (the caller multiplies by font-size). Glyph bounds (ink) measurements
@@ -278,7 +278,7 @@ public final class JapaneseSpacingResolver {
 
 	/**
 	 * Applies punctuation trimming through xadvance to all adjacent pairs in an assembled run.
-	 * T1a: replacement for trimming removed from the font layer, for custom appendGlyph loops
+	 * Replacement for trimming removed from the font layer, for custom appendGlyph loops
 	 * (RubyUnitBox, FootnoteLabelImage, etc.). Skips pairs with nonzero GPOS kerning,
 	 * preserving the original priority.
 	 */

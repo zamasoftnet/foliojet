@@ -7,7 +7,7 @@ import net.zamasoft.foliojet.layout.fragment.ReplayIntent;
 import net.zamasoft.foliojet.layout.sizing.IntrinsicSizes;
 
 /**
- * Retained content for one Flex item (Flex F1d, 2026-08-02; same structure as
+ * Retained content for one Flex item (2026-08-02; same structure as
  * {@code GridItemContent}). Owns the body (TwoPass recording), intrinsic size snapshot
  * at close, and item box. Retains range leases for elements and anonymous items from
  * close until bind at Flex end. Ineligible cases fail the conversion.
@@ -85,8 +85,8 @@ final class FlexItemContent {
 		this.itemBox.applyItemPageLimits();
 		// A takeover item (root box inheriting authored params) applies its specified height
 		// itself. In normal flow, the parent startFlowBlock applies it, but
-		// a bind builder root has no such caller (F1d: absolute lengths only;
-		// F1e unifies %, min/max, and border-box normalization in cross-axis measurement).
+		// a bind builder root has no such caller (absolute lengths only here;
+		// %, min/max, and border-box normalization are left to cross-axis measurement).
 		// Before the content, whose percentages resolve against it: height: 50% in an item of height: 100pt came out 0
 		// high and what followed ran over it (strict seed 56646882, 2026-11-02; Chrome 50).
 		final net.zamasoft.foliojet.layout.box.params.BlockParams params = this.itemBox.getBlockParams();
@@ -165,7 +165,7 @@ final class FlexItemContent {
 	 * depends on the content (2026-10-08, design: docs/design/column-flex-indefinite-main-design.md §4-2). The body is
 	 * replayed into an empty replica of the item without being consumed ({@code DeferredBind.measureInto}), and the
 	 * replica is dropped; the real bind follows once. Until then such containers fell back to stacking the items in
-	 * one column (F4c).
+	 * one column.
 	 *
 	 * @return the content's page-axis size, or NaN if the item cannot be replicated (multi-column item)
 	 */
@@ -194,7 +194,7 @@ final class FlexItemContent {
 		replica.setFlexMainSize(lineSize, replica.getBlockParams().flow.isVertical());
 		replica.applyAspectRatio(lineSize);
 		// The disposable copy is counted apart from the live flex scope: otherwise the
-		// measured text stayed charged to the container and the bind charged it again (codex review 2026-10-08)
+		// measured text stayed charged to the container and the bind charged it again (2026-10-08)
 		final net.zamasoft.foliojet.layout.RetainedTextLimit limit = net.zamasoft.foliojet.layout.RetainedTextLimit
 				.get(host);
 		double contained = 0;
@@ -205,7 +205,7 @@ final class FlexItemContent {
 			final BlockBuilder builder = new BlockBuilder(host, replica);
 			this.content.measureInto(builder);
 			builder.close();
-			// Its floats too, as bind holds them (2026-10-27, codex: a column flex took the text's height)
+			// Its floats too, as bind holds them (2026-10-27: a column flex took the text's height)
 			if (replica.getBlockParams().flow.isVertical() == flow.isVertical()) {
 				contained = builder.floatContainingPageExtent(false);
 			}

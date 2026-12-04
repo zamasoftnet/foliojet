@@ -4,7 +4,7 @@ import junit.framework.TestCase;
 
 /**
  * Tests for {@link BidiMirroring} (generated from BidiMirroring-17.0.0.txt, 428 entries)
- * (2026-09-04, bidi-isolation-design.md §0-22, batch A-1c-1).
+ * (2026-09-04, bidi-isolation-design.md §0-22).
  */
 public class BidiMirroringTest extends TestCase {
 	public void testMirroringTableSize() {

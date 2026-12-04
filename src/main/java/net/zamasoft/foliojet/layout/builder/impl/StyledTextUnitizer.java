@@ -78,10 +78,10 @@ public class StyledTextUnitizer {
 	private RubyUnitCollector rubyCollector = null;
 
 	/**
-	 * Destination for tate-chu-yoko characters inside ruby base text (2026-10-06, jigensha report). Ruby units retain
-	 * only characters and discard the tate-chu-yoko inline block, so characters disappeared ("2ちゃんねる" became
-	 * "にちゃんねる"). Convert tate-chu-yoko characters to fullwidth and pass them to the parent text processor collecting
-	 * base text (an approximation without synthesis that compresses them into 1 em).
+	 * Destination for tate-chu-yoko characters inside ruby base text (2026-10-06, reported in a book layout). Ruby
+	 * units retain only characters and discard the tate-chu-yoko inline block, so characters disappeared ("2ちゃんねる"
+	 * became "にちゃんねる"). Convert tate-chu-yoko characters to fullwidth and pass them to the parent text processor
+	 * collecting base text (an approximation without synthesis that compresses them into 1 em).
 	 */
 	private StyledTextUnitizer rubyTextCombineTarget = null;
 
@@ -109,8 +109,8 @@ public class StyledTextUnitizer {
 	 * Controls retained instead of delivered to the line until trailing overhang is determined (the ruby box and
 	 * subsequent inline starts/ends; 2026-10-06). Lines count length using the advance at control receipt, so
 	 * expanding the box afterward omitted that extent; during line layout, the expansion became extra space for the
-	 * next line (jigensha report: a line following a br after ruby longer than its base text became about 2.5 mm
-	 * longer when it contained punctuation).
+	 * next line (reported in a book layout: a line following a br after ruby longer than its base text became about
+	 * 2.5 mm longer when it contained punctuation).
 	 */
 	private final List<Quad> pendingRubyControls = new ArrayList<Quad>();
 
@@ -220,7 +220,7 @@ public class StyledTextUnitizer {
 	}
 
 	/**
-	 * Returns the end offset of delivered source characters (M6b v3).
+	 * Returns the end offset of delivered source characters.
 	 */
 	public int getDeliveredCharEnd() {
 		return this.gh == null ? 0 : this.gh.getDeliveredCharEnd();
@@ -295,8 +295,7 @@ public class StyledTextUnitizer {
 		if (inlineParams.rubyRole == AbstractTextParams.RUBY_CONTAINER) {
 			// Keep the ruby container (ruby element) as a normal inline
 			// (this InlineBox holds its identity, such as id and hyperlinks),
-			// then intercept subsequent inner characters into the unit buffer. Design decision (d),
-			// codex independent review 2026-07-25.
+			// then intercept subsequent inner characters into the unit buffer (2026-07-25).
 			this.rubyCollector = new RubyUnitCollector(inlineParams,
 					(base, ruby) -> this.emitRubyUnit(inlineParams, base, ruby));
 		} else if (inlineParams.warichu) {
@@ -333,7 +332,7 @@ public class StyledTextUnitizer {
 	public void addInlineReplaced(AbstractReplacedBox inlineReplacedBox) {
 		this.disableTextCombineWidthVariant();
 		if (this.warichuCollector != null || this.rubyCollector != null) {
-			// Ruby units contain text only (specification); discard replaced elements (F-1).
+			// Ruby units contain text only (specification); discard replaced elements.
 			return;
 		}
 		this.resolvePendingRubyEnd(false);
@@ -346,7 +345,7 @@ public class StyledTextUnitizer {
 	public void addInlineBlock(InlineBlockBox inlineBlockBox) {
 		this.disableTextCombineWidthVariant();
 		if (this.warichuCollector != null || this.rubyCollector != null) {
-			// Ruby units contain text only (specification); discard inline blocks (F-1).
+			// Ruby units contain text only (specification); discard inline blocks.
 			return;
 		}
 		this.resolvePendingRubyEnd(false);
@@ -359,7 +358,7 @@ public class StyledTextUnitizer {
 	public void addInlineAbsolute(final IAbsoluteBox absoluteBox) {
 		this.disableTextCombineWidthVariant();
 		if (this.warichuCollector != null || this.rubyCollector != null) {
-			// Ruby units contain text only (specification); discard absolute positioning (F-1).
+			// Ruby units contain text only (specification); discard absolute positioning.
 			return;
 		}
 		this.resolvePendingRubyEnd(false);
@@ -475,7 +474,7 @@ public class StyledTextUnitizer {
 			return;
 		}
 		if (this.rubyCollector != null) {
-			// Accumulate characters within ruby in the unit buffer (F-1).
+			// Accumulate characters within ruby in the unit buffer.
 			this.rubyCollector.characters(charOffset, ch, off, len);
 			return;
 		}

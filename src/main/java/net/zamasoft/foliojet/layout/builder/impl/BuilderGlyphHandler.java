@@ -122,7 +122,7 @@ public class BuilderGlyphHandler implements GlyphHandler {
 	}
 
 	/**
-	 * End offset of the last source character delivered so far (M6b v3).
+	 * End offset of the last source character delivered so far.
 	 * Characters pending (undelivered) in the shaper lie after this offset. Stop tail replay of
 	 * a split paragraph here to prevent duplicate delivery from the live pipeline.
 	 *
@@ -130,17 +130,17 @@ public class BuilderGlyphHandler implements GlyphHandler {
 	 * Note: only {@link #glyph} advances this value. It does not reflect controls
 	 * (spaces, newlines, SoftHyphen) or inline quads delivered after the last glyph.
 	 * It is incomplete as a "normalized event delivery boundary" and cannot serve as the
-	 * join key for an open paragraph (the complete C3 solution passes the normalized event
-	 * sequence by value — ARCHITECTURE §5.9, codex consultation 2026-07-17).
+	 * join key for an open paragraph (the complete solution for carrying an open paragraph passes
+	 * the normalized event sequence by value — ARCHITECTURE §5.9, 2026-07-17).
 	 * </p>
 	 */
 	private int deliveredCharEnd = 0;
 
 	/**
-	 * Returns the end offset of delivered source characters (M6b v3).
+	 * Returns the end offset of delivered source characters.
 	 *
 	 * <p>
-	 * M3c: while a K-P line-breaking session ({@code text-wrap-style: pretty}) accumulates
+	 * While a K-P line-breaking session ({@code text-wrap-style: pretty}) accumulates
 	 * and replays events, clamp this to the first source position of undelivered events so
 	 * it marks the boundary "physically delivered to TextBuilder" (the default legacy path
 	 * has no session, so the value remains unchanged).
@@ -245,7 +245,7 @@ public class BuilderGlyphHandler implements GlyphHandler {
 				throw new IllegalStateException();
 			}
 		} else if (quad instanceof net.zamasoft.foliojet.layout.text.LeaderQuad) {
-			// leader() L1: already shaped and assigned a minimum width; no calculation is needed here.
+			// leader(): already shaped and assigned a minimum width; no calculation is needed here.
 		} else {
 			// Control code
 			Control control = (Control) quad;

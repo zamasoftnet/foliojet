@@ -34,7 +34,7 @@ import net.zamasoft.pdfg2d.pdf.gc.PDFGC;
  * <p>
  * Drawing order is children with negative z-index → own paint commands → children with nonnegative z-index (CSS 2.1
  * Appendix E). Sort child contexts by (z, insertion order). Previously relied implicitly on {@code
- * Collections.sort} stability; insertion order became an explicit sort key (B-1, 2026-07-30). This total order
+ * Collections.sort} stability; insertion order became an explicit sort key (2026-07-30). This total order
  * gives the same result on repeated sorts, so dump/draw share the same order. Appendix E's further distinction,
  * placing children between the parent's own background and inline content, requires paint-command classification
  * and is outside this change's scope.
@@ -50,13 +50,13 @@ public class Drawer {
 		private final Drawable drawable;
 		private final double x, y;
 		/**
-		 * Whether to emit as a PDF artifact (decoration) (2026-07-25, rescue splitting, increment 2). Always false for
+		 * Whether to emit as a PDF artifact (decoration) (2026-07-25, rescue splitting). Always false for
 		 * normal drawing, leaving existing output completely unchanged.
 		 */
 		private final boolean artifact;
 
 		/**
-		 * Declared structure element this command belongs to (B-3, 2026-07-30). Structure order is fixed at declaration
+		 * Declared structure element this command belongs to (2026-07-30). Structure order is fixed at declaration
 		 * time (document order); drawing only routes to this reference, so z-order drawing does not disrupt structure.
 		 * Always null for untagged output.
 		 */
@@ -246,8 +246,8 @@ public class Drawer {
 	private List<StackingContextEntry> stackingContexts = null;
 
 	/**
-	 * Whether content subsequently added to this Drawer is emitted as an artifact (added 2026-07-25, rescue splitting,
-	 * increment 2; <b>not yet set by production paths</b>).
+	 * Whether content subsequently added to this Drawer is emitted as an artifact (added 2026-07-25, rescue splitting;
+	 * <b>not yet set by production paths</b>).
 	 *
 	 * <p>
 	 * Continuation fragments from rescue splitting visually contain content that semantically belongs to the first
@@ -261,7 +261,7 @@ public class Drawer {
 	private Drawer artifactView = null;
 
 	/**
-	 * Declared structure element to which subsequently added commands belong (B-3, 2026-07-30).
+	 * Declared structure element to which subsequently added commands belong (2026-07-30).
 	 * PageBox.beginStruct/endStruct updates it during document-order traversal (display-list construction). Always
 	 * null for untagged output.
 	 */
@@ -332,11 +332,11 @@ public class Drawer {
 
 	/**
 	 * Returns a <b>view of the same display list</b> differing only in the marker that subsequent additions are
-	 * artifacts (added 2026-07-25, rescue splitting, increment 2).
+	 * artifacts (added 2026-07-25, rescue splitting).
 	 *
 	 * <p>
 	 * Important: never add a wrapper Drawer <b>as a child</b>. The current {@link #draw(GC)} draws negative children,
-	 * self, then nonnegative children, so adding a child level changes existing stacking order (recommendation §3).
+	 * self, then nonnegative children, so adding a child level changes existing stacking order.
 	 * This view creates no new z level; it forwards additions directly to this Drawer's display list and only marks
 	 * PaintCommand.
 	 * </p>
@@ -375,7 +375,7 @@ public class Drawer {
 				for (int i = 0; i < drawer.paintCommands.size(); ++i) {
 					final PaintCommand command = drawer.paintCommands.get(i);
 					if (!command.artifact) {
-						// Artifact marking also removes it from structure (B-3: drop structure references).
+						// Artifact marking also removes it from structure (drop structure references).
 						drawer.paintCommands.set(i, new PaintCommand(command.drawable, command.x, command.y, true, null));
 					}
 				}
@@ -423,7 +423,7 @@ public class Drawer {
 		if (this.stackingContexts == null) {
 			this.stackingContexts = new ArrayList<StackingContextEntry>();
 		}
-		// Pass the current structure reference to the child stacking context (B-3); even when drawn in z order,
+		// Pass the current structure reference to the child stacking context; even when drawn in z order,
 		// the child's content belongs to its document-order parent element.
 		drawer.currentStructRef = this.currentStructRef;
 		this.stackingContexts.add(new StackingContextEntry(drawer, this.stackingContexts.size()));
@@ -777,7 +777,7 @@ public class Drawer {
 	}
 
 	/**
-	 * Artifact-marked view sharing the owner's display list (added 2026-07-25, rescue splitting, increment 2).
+	 * Artifact-marked view sharing the owner's display list (added 2026-07-25, rescue splitting).
 	 *
 	 * <p>
 	 * Has no display list of its own; delegates all additions to the owner. Thus z order and insertion order remain

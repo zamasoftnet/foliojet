@@ -18,7 +18,7 @@ import net.zamasoft.foliojet.css.value.Value;
 import net.zamasoft.foliojet.ua.UserAgent;
 
 /**
- * Parsing tests for Grid G0 (consult-codex-2026-07-31-grid.txt §2/G0).
+ * Parsing tests for grid tracks and lines.
  * Fix acceptance/rejection of track lists (fixed lengths, auto, fr, integer repeat expansion,
  * limit 4096) and grid-line (auto, integer line numbers, span).
  * Computed values (absolutization) need a style context, so cover only acceptance of the Raw

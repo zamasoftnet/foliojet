@@ -23,11 +23,11 @@ import net.zamasoft.foliojet.layout.box.params.GridItemSpec;
  * </p>
  *
  * <p>
- * Fail closed (consultation Q5): unsupported specifications (lines/spans outside explicit columns in
+ * Fail closed: unsupported specifications (lines/spans outside explicit columns in
  * row flow, exceeded limits, etc.) return {@link Result.Unsupported} instead of throwing.
  * <b>Do not turn just one item into auto</b>: occupancy and cursor effects propagate to all subsequent
  * items. The caller falls back to source-order placement for the entire container
- * (G3: col=i%n, row=i/n). For implicit columns in row flow, the caller ({@code GridBuilder})
+ * (col=i%n, row=i/n). For implicit columns in row flow, the caller ({@code GridBuilder})
  * adds tracks beforehand and includes them in {@code columnCount}.
  * </p>
  *
@@ -137,7 +137,7 @@ public final class GridPlacementResolver {
 				return new Result.Unsupported(i, Reason.NEEDS_IMPLICIT_COLUMN);
 			}
 			if (!columnFlow && (c.span > n || (c.definiteStart != null && c.definiteStart + c.span > n))) {
-				// Validate column bounds (the caller adds implicit columns first; consultation Q5: no clamping).
+				// Validate column bounds (the caller adds implicit columns first; no clamping).
 				return new Result.Unsupported(i, Reason.NEEDS_IMPLICIT_COLUMN);
 			}
 			if (c.span > LIMIT || (c.definiteStart != null && c.definiteStart + c.span > LIMIT)) {

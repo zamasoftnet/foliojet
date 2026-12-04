@@ -21,17 +21,16 @@ import net.zamasoft.pdfg2d.gc.font.FontStyle;
 import net.zamasoft.pdfg2d.gc.font.FontStyleImpl;
 
 /**
- * Branch-table tests for {@code Floatings.splitPageAxis} (added 2026-07-24,
- * P2-1 of exclusion area P2. Source of truth:
- * "P2-1 test matrix (minimum)" in the development record).
+ * Branch-table tests for {@code Floatings.splitPageAxis} (added 2026-07-24; source of truth:
+ * the minimum test matrix for float splitting in the development record).
  *
  * <p>
  * Builds synthetic Floatings/Floating instances (stub boxes with scripted splits), calls
  * {@code splitPageAxis} directly, and locks down the result classification (KeepAll/MoveAll/Partition,
- * corresponding one-to-one to the old null/this/new sentinels as of P2-1), each float's destination,
+ * corresponding one-to-one to the old null/this/new sentinels), each float's destination,
  * the SPLIT remainder's coordinates (0,0) and inherited serial, and the case fall-through path
  * (branch table 4→5). This <b>locks down existing behavior</b>: expected values for every scenario
- * remain unchanged through P2-3's plan-driven commit and P2-5's unification with typed results.
+ * remain unchanged through the plan-driven commit and the unification with typed results.
  * </p>
  */
 public class FloatingsSplitPageAxisTest extends TestCase {
@@ -84,7 +83,7 @@ public class FloatingsSplitPageAxisTest extends TestCase {
 	/**
 	 * A BLOCK float box with a scriptable page-axis size and split result.
 	 * Scenarios still use the {@code SplitResult} type, translated into the actual split path
-	 * ({@code splitFloatFragment}) introduced in A-3a-2. A Split becomes a PreparedFloatFragment
+	 * ({@code splitFloatFragment}). A Split becomes a PreparedFloatFragment
 	 * with a recipe that returns the canned remainder as-is (one-shot materialization and serial
 	 * inheritance use the real mechanism).
 	 * Fails if a split is called in a scenario with scripted==null.
@@ -356,7 +355,7 @@ public class FloatingsSplitPageAxisTest extends TestCase {
 	}
 
 	// ------------------------------------------------------------------
-	// Branch table 5-R: rescue splitting (2026-07-25, increment 7).
+	// Branch table 5-R: rescue splitting (2026-07-25).
 	// ------------------------------------------------------------------
 
 	/**
@@ -519,7 +518,7 @@ public class FloatingsSplitPageAxisTest extends TestCase {
 	}
 
 	// ------------------------------------------------------------------
-	// P2-1/P2-2: pure data (FloatMeasurement) and pure decision logic (FloatSplitPlan).
+	// Pure data (FloatMeasurement) and pure decision logic (FloatSplitPlan).
 	// ------------------------------------------------------------------
 
 	/** FloatMeasurement captures each float's decision inputs as read-only data. */
@@ -590,7 +589,7 @@ public class FloatingsSplitPageAxisTest extends TestCase {
 		assertTrue(FloatSplitPlan.classify(avoidCrossing, pageLimit,
 				NO_FLAGS) instanceof FloatSplitPlan.FloatItemPlan.Move);
 		// Axis mismatch + first → 4→5 fall-through. KEEP as before with rescue disabled;
-		// with rescue enabled, branch table 5-R yields RESCUE_ON_COMMIT (2026-07-25, increment 7).
+		// with rescue enabled, branch table 5-R yields RESCUE_ON_COMMIT (2026-07-25).
 		final StubBlockFloat rlBox = new StubBlockFloat(blockParams(WritingMode.RL, PageBreakMode.AUTO), 200, null);
 		final FloatMeasurement axisMismatchFirst = FloatMeasurement.of(0, floating(3, rlBox, 0), WritingMode.TB);
 		try (RescuePolicy.Scope scope = RescuePolicy.DISABLED.scoped()) {
@@ -613,7 +612,7 @@ public class FloatingsSplitPageAxisTest extends TestCase {
 				NO_FLAGS) instanceof FloatSplitPlan.FloatItemPlan.Move);
 	}
 
-	/** P2-3/P2-5: jointly lock down the three typed result classes and ledger contents (mixed scenario). */
+	/** Jointly lock down the three typed result classes and ledger contents (mixed scenario). */
 	public void testTypedResultMatchesSentinelContract() {
 		// KeepAll (formerly null): source list intact.
 		final Floatings allKeep = floatingsOf(floating(1, block(10), 0));

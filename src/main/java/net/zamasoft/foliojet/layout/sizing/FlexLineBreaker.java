@@ -12,7 +12,7 @@ import java.util.List;
  * <p>
  * Breaks only when the size exceeds the limit (&gt;); an exact fit (==) stays on the same line.
  * Near floating-point equality, {@code EPSILON} favors "exact fit"
- * (the consultation's validation condition: floating-point error must not break an exact-fit line).
+ * (floating-point error must not break an exact-fit line).
  * </p>
  *
  * @author MIYABE Tatsuhiko

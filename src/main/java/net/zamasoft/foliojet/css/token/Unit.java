@@ -16,7 +16,7 @@ public enum Unit {
 	 * to {@link #EM}/{@link #REM}.
 	 */
 	CAP, RLH,
-	/** Container query units (stage 6, 2026-08-15; css-contain-3). */
+	/** Container query units (2026-08-15; css-contain-3). */
 	CQW, CQI,
 	/**
 	 * Viewport units (2026-08-29). Print has no dynamic viewport, so fold

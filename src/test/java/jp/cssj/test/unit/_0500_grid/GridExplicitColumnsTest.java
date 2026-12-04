@@ -8,7 +8,7 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * Grid G4b explicit column placement test. Columns [60,60,60], gap 10/5, width 200 pt.
+ * Grid explicit column placement test. Columns [60,60,60], gap 10/5, width 200 pt.
  * a=1/3 (columns 0-1, width 130), b=-2/-1 (last column), c=2/span2 (row 0 is occupied, so sparse
  * placement uses row 1, width 130), d=auto (cursor is at the end of row 1, so row 2),
  * e=1/span3 (moves back from the cursor column, so row 3, width 200).

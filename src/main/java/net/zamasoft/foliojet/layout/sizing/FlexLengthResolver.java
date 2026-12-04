@@ -27,7 +27,7 @@ public final class FlexLengthResolver {
 	/**
 	 * @param items Items in the line (source order)
 	 * @param innerMainSize Container's inner main size
-	 * @param mainGap Gap between items (always 0 until F2c)
+	 * @param mainGap Gap between items
 	 * @return Each item's used inner main size (clamped)
 	 */
 	public static double[] resolve(final List<FlexItemMetrics> items, final double innerMainSize,

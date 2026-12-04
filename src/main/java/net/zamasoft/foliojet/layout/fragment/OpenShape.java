@@ -1,7 +1,7 @@
 package net.zamasoft.foliojet.layout.fragment;
 
 /**
- * The open shape at the end of a continuation (M3b Phase 3c: types the former int depth convention).
+ * The open shape at the end of a continuation (types the former int depth convention).
  *
  * <p>
  * Represents a moved-open box chain (carrying write-once fragments, approved in ARCHITECTURE §5.5)
@@ -40,8 +40,7 @@ public sealed interface OpenShape {
 	 *
 	 * <p>
 	 * 2026-07-21: The recursive implementation (1 + inner.depth()) overlooked that the depth guard itself
-	 * could reach StackOverflowError on a deep OpenChain
-	 * (noted in the ChatGPT Pro consultation; design consultation).
+	 * could reach StackOverflowError on a deep OpenChain.
 	 * A safety net is useless if calculating its guard value fails first,
 	 * so this was changed to iteration with an explicit cursor.
 	 * </p>

@@ -21,7 +21,7 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
  * Golden test fixing the quality of line-break choices with CSS {@code text-wrap-style: pretty}
- * enabled (M3c increment 4). For eligible paragraphs with Japanese justification or Latin hyphenation,
+ * enabled. For eligible paragraphs with Japanese justification or Latin hyphenation,
  * compares the display list of K-P-selected line breaks with baselines under
  * {@code files/unittest/display-list-golden/} (the same approach as {@code DisplayListGoldenTest}).
  * Opt-in is provided by fixture CSS ({@code body { text-wrap-style: pretty }}).

@@ -11,8 +11,7 @@ import java.util.Objects;
  * For repeated registration of the same (name, order), <b>the later call wins</b>.
  * Pseudo-elements share a document-order key (`elementKey` is -1), EPUB numbering restarts
  * per chapter, and assignments registered immediately at build time are registered again when
- * placement is finalized. Duplicate registration therefore occurs on normal paths
- * (codex review 2026-09-05 R1a #1/#2/#3).
+ * placement is finalized. Duplicate registration therefore occurs on normal paths (2026-09-05).
  * </p>
  */
 public final class PageAssignmentState<T> {

@@ -22,11 +22,11 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
  * (2823, 2026-08-29).
  *
  * <p>
- * Notification prompted by a user report (Japan Liberal Party Kawasaki): "Writing something that
+ * Notification prompted by a user report: "Writing something that
  * silently has no effect wastes the most time." Floating {@code display:flex}/{@code display:grid}
  * containers are outside the permanent subset and fall back to normal blocks.
  * Previously, their items simply stacked vertically with no notification.
- * Absolutely positioned containers became supported on 2026-09-02 (E-3), so no longer report them
+ * Absolutely positioned containers became supported on 2026-09-02, so no longer report them
  * ({@code AbsoluteGridTest} fixes their behavior).
  * </p>
  */
@@ -34,7 +34,7 @@ public class IneffectiveCombinationWarningTest extends TestCase {
 	private static final String HEAD = "<!DOCTYPE html><html><head><meta charset=\"UTF-8\"><style>"
 			+ "@page{size:200pt 200pt;margin:10pt}body{margin:0}</style></head><body>";
 
-	/** Absolutely positioned flex containers now work (E-3), so report nothing. */
+	/** Absolutely positioned flex containers now work, so report nothing. */
 	public void testAbsoluteFlexIsSilent() throws Exception {
 		final List<String[]> messages = convert(HEAD
 				+ "<div style=\"position:absolute;left:0;right:0;display:flex;justify-content:space-between\">"

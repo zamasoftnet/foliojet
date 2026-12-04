@@ -23,7 +23,7 @@ import net.zamasoft.pdfg2d.gc.text.pipeline.TotalFit;
 
 /**
  * An opt-in session for Knuth-Plass line breaking (CSS {@code text-wrap-style: pretty})
- * (introduced on 2026-07-23, M3c increment 3; consolidated from the proprietary
+ * (introduced on 2026-07-23; consolidated from the proprietary
  * {@code text.line-breaker} property into CSS on 2026-07-25).
  *
  * <p>
@@ -137,7 +137,7 @@ final class TotalFitSession {
 	private TextImpl mirrorText;
 
 	/**
-	 * Japanese spacing T1a: tracks punctuation trimming within a run (paragraphs with autospace
+	 * Japanese spacing: tracks punctuation trimming within a run (paragraphs with autospace
 	 * are excluded from pretty, so flags are always 0 and only trim decisions use them).
 	 */
 	private final net.zamasoft.foliojet.layout.text.spacing.AutospaceTracker spacing = //
@@ -158,7 +158,7 @@ final class TotalFitSession {
 				: TotalFit.LastLinePolicy.RAGGED;
 		this.baseParams = params;
 		this.applyTextState(params);
-		// Japanese spacing T1b: trim policy (flags remain 0 because paragraphs
+		// Japanese spacing trim policy (flags remain 0 because paragraphs
 		// with autospace are excluded from pretty).
 		this.spacing.setTrimOff(params.textSpacingTrimOff);
 	}
@@ -193,8 +193,8 @@ final class TotalFitSession {
 		if (!textStateSupported(params)) {
 			return null;
 		}
-		// Require no float exclusion area that can affect the paragraph at or below its starting Y (codex review:
-		// locateLine() is not a width query; it updates four state values. A float can be involved even
+		// Require no float exclusion area that can affect the paragraph at or below its starting Y
+		// (locateLine() is not a width query; it updates four state values. A float can be involved even
 		// when the width is unchanged, e.g., setting maxPageSize for a float further down).
 		if (builder.toAddFloatings != null && !builder.toAddFloatings.isEmpty()) {
 			return null;
@@ -220,11 +220,11 @@ final class TotalFitSession {
 
 	/** Checks whether white-space/word-wrap is within the initial version's supported range. */
 	private static boolean textStateSupported(final AbstractTextParams params) {
-		// Japanese spacing A2 -> enabled by default (2026-08-01): do not reject autospace by property.
+		// text-autospace enabled by default (2026-08-01): do not reject autospace by property.
 		// With text-autospace defaulting to normal, a property check rejected every paragraph, disabling
 		// pretty even for purely English or purely Japanese text. Refined this into a content-based check:
 		// recordGlyph calls abortToLegacy when a gap actually occurs.
-		// (Paragraphs with gaps remain excluded from K-P, as in P1, recommendation Q5.)
+		// (Paragraphs with gaps remain excluded from K-P.)
 		switch (params.whiteSpace) {
 		case AbstractTextParams.WHITE_SPACE_PRE:
 		case AbstractTextParams.WHITE_SPACE_PRE_WRAP:
@@ -339,14 +339,14 @@ final class TotalFitSession {
 		}
 		final char[] cluster = Arrays.copyOfRange(ch, coff, coff + clen);
 		// Enabled by default (2026-08-01): exclude only paragraphs where an autospace gap actually occurs
-		// from K-P (K-P pair gap discount support remains P1, recommendation Q5).
+		// from K-P (K-P does not support discounting pair gaps yet).
 		// Checking actual occurrences instead of properties preserves pretty for purely English
 		// or purely Japanese paragraphs even with text-autospace defaulting to normal.
 		if (this.spacing.gapBefore(cluster, 0, this.fontStyle.getSize()) != 0) {
 			this.abortToLegacy();
 			return false;
 		}
-		// T1a: include punctuation trimming within a run (moved from the font layer) in candidate widths.
+		// Include punctuation trimming within a run (moved from the font layer) in candidate widths.
 		// (Only trim, since paragraphs with gaps are excluded from pretty. The TextBuilder tracker
 		// applies it through xadvance at final bind. As with the old font-layer kern implementation,
 		// restoration at a breakpoint is not modeled.)

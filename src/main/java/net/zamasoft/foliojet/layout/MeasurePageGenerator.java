@@ -10,14 +10,14 @@ import net.zamasoft.foliojet.layout.fragment.LayoutSource;
 import net.zamasoft.foliojet.ua.UserAgent;
 
 /**
- * A page generator for measurement (M2c).
+ * A page generator for measurement.
  *
  * <p>
  * Generates scratch pages of the specified size without drawing. Replaying a range of source
  * events into this generator via {@link SourceReplayer} allows measurement through actual layout
  * (min/max-content and fit probes) without touching live state. Scratch replay creates fresh
  * boxes, so it avoids the shared-mutable-box and single-consumption restrictions of the old
- * two-pass measurement (the reason M2 was restaged).
+ * two-pass measurement.
  * </p>
  *
  * @author MIYABE Tatsuhiko

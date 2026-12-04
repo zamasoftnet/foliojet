@@ -62,7 +62,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 	/**
 	 * Whether this box continues a fragment broken on an earlier page (made by {@link #fragmentRecipe}). The streamed
 	 * flex basis applies to the head only: a continuation's remaining minimum can be the same interned zero dimension as
-	 * the params', which the identity check took for a head (codex review 2026-10-08).
+	 * the params', which the identity check took for a head (2026-10-08).
 	 */
 	private boolean continuation;
 
@@ -214,7 +214,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 		// For an orthogonal table (e.g. horizontal writing inside vertical writing), if the parent's line-axis size
 		// (height for a vertical-writing parent) is unknown (e.g. inside a float before line layout), do not align
 		// with auto margins (2026-10-05). Centering at size 0 made the margin half the parent's line length, so the table
-		// overflowed downward from the parent's middle (jigensha report). BlockBuilder.addFlowBound aligns once size is known.
+		// overflowed downward from the parent's middle. BlockBuilder.addFlowBound aligns once size is known.
 		final boolean unsizedOrthogonal = containerVertical != this.getBlockParams().flow.isVertical()
 				&& LayoutUtils.compare(containerVertical ? this.height : this.width, 0) <= 0;
 		if (containerVertical) {
@@ -297,7 +297,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 	/**
 	 * Uses {@code aspect-ratio} to determine the inner page-axis size from the finalized inner
 	 * line-axis size (2026-08-29; called just after a flex/grid item receives its finalized line-axis
-	 * size, before binding body content; moved up from FlexItemBox in G7).
+	 * size, before binding body content; moved up from FlexItemBox).
 	 * Does nothing if the page-axis size is an absolute length or no ratio is specified.
 	 * If content is taller than the ratio-derived height, {@code overflow:visible} allows expansion
 	 * ({@code minPageAxis} = ratio-derived height; {@code maxPageAxis} is unlimited when visible).
@@ -324,7 +324,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 	}
 
 	/**
-	 * Gives an item of a column flex container laid out in normal flow its flex main size (F0+, 2026-10-08; called by
+	 * Gives an item of a column flex container laid out in normal flow its flex main size (2026-10-08; called by
 	 * {@code BlockBuilder.startFlowBlock} before sizing). The container's main size is indefinite, so the free space is
 	 * zero and the item's main size is its hypothetical main size (css-flexbox-1 §9.2): the flex base size clamped by
 	 * the min/max main sizes. The main axis is this box's page axis (the caller skips orthogonal items).
@@ -398,7 +398,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 	}
 
 	/**
-	 * <b>Applies the specified inner page-axis size to this box</b> (G7, 2026-08-29).
+	 * <b>Applies the specified inner page-axis size to this box</b> (2026-08-29).
 	 *
 	 * <p>
 	 * An item box that takes over the child ({@code GridItemBox}) does not pass through
@@ -464,7 +464,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 	 */
 	@Override
 	public final void setPageAxisAtChildEnd(final double newSize) {
-		// Not below the floats that grew it (codex review: a float in a child of a box laid out at the root of its own
+		// Not below the floats that grew it (a float in a child of a box laid out at the root of its own
 		// builder grows only the root)
 		final double size = Math.max(newSize, this.floatPageEnd);
 		if (!this.params.flow.isVertical() || !(size < this.width) || this.isSpecifiedPageSize()
@@ -946,7 +946,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 							: this.lineMinMaxToContent(LayoutUtils.computeDimensionWidth(this.minSize, lineSize), false);
 					if (this.width < minWidth) {
 						this.width = minWidth;
-						// Resolve the margins again for the new size, as for max-width (2026-10-27, codex: the loop ended with
+						// Resolve the margins again for the new size, as for max-width (2026-10-27: the loop ended with
 						// the margins of the smaller size, so width: 50%; min-width; margin: auto went off center and a box
 						// longer than its containing block did not align to the start; Chrome resolves them for the minimum)
 						state = 0;

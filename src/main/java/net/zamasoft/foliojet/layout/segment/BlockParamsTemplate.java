@@ -5,9 +5,9 @@ import net.zamasoft.foliojet.layout.box.params.WritingMode;
 
 /**
  * A template that freezes the contents of {@link BlockParams}
- * (a representative {@code Params} implementation used by M6d-A's {@link BoxKind#FLOW} , etc.)
+ * (a representative {@code Params} implementation used by the segment model's {@link BoxKind#FLOW} , etc.)
  * and materializes an independent, fresh {@code BlockParams} on each call.
- * Introduced 2026-07-22, M6d-A3b; replaced with an immutable record in Stage2 later on 2026-07-22.
+ * Introduced 2026-07-22; replaced with an immutable record later on 2026-07-22.
  *
  * <p>
  * {@link BlockParamsFields} handles the fields, shared with the template for

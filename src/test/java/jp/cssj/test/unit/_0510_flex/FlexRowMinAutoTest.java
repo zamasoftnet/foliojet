@@ -8,7 +8,7 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * Integration test for min-size:auto (automatic minimum size, §4.5) (Flex F1e).
+ * Integration test for min-size:auto (automatic minimum size, §4.5).
  */
 public class FlexRowMinAutoTest extends AbstractTestCase {
 	public FlexRowMinAutoTest(String name) {

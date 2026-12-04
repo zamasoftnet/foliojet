@@ -5,7 +5,7 @@ import net.zamasoft.foliojet.layout.box.params.Offset;
 
 /**
  * Freeze/materialize processing for the sole field ({@code offset}) in {@code AbstractStaticPos}
- * (introduced 2026-07-22, M6d-A3b; package-private, composed by {@link BlockLevelPosFields} ).
+ * (introduced 2026-07-22; package-private, composed by {@link BlockLevelPosFields} ).
  *
  * <p>
  * {@code offset} needs no copy and is retained unchanged:

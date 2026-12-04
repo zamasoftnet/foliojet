@@ -8,7 +8,7 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * Grid G4c overlapping placement test. Overlap between items definite on both axes is allowed,
+ * Grid overlapping placement test. Overlap between items definite on both axes is allowed,
  * not an error, and items are drawn in source order (p/q both occupy cell (0,0)).
  * Row height = maximum in the row, max(20,10,15)=20.
  */

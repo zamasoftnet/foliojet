@@ -44,7 +44,7 @@ import net.zamasoft.pdfg2d.gc.text.TextRole;
  *
  * <p>
  * The unit's dimensions (= its contribution to line height) include <b>only the base text</b>.
- * Specification revised 2026-07-25: F-2 quality review judged widening line pitch only on lines
+ * Specification revised 2026-07-25: a quality review judged widening line pitch only on lines
  * with ruby to violate Japanese typesetting principles (constant line pitch, ruby placed
  * between lines). Ruby text is drawn outside the box: above the top in horizontal writing,
  * or to the right of the right edge in vertical writing, in the inter-line space.
@@ -64,7 +64,7 @@ import net.zamasoft.pdfg2d.gc.text.TextRole;
  * {@code params.element} is <b>null</b>: this box corresponds to no DOM element and is
  * synthesized from characters in the ruby range. The ruby element's identity
  * (id, hyperlink, Tagged PDF role) belongs to the outer {@code InlineBox}, which remains
- * a normal inline (codex independent review 2026-07-25, design decision (d)).
+ * a normal inline (2026-07-25).
  * Individual rb/rt anchors and PDF Ruby/RB/RT structure types remain future work
  * requiring dedicated metadata.
  * </p>

@@ -8,7 +8,7 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * Flex F0b: rescue path for an atomic container larger than the page.
+ * Rescue path for an atomic flex container larger than the page.
  * It is output without infinite loops or content loss (visual rescue), and subsequent content
  * is preserved (the absolute requirement to eliminate crashes).
  */

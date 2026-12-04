@@ -6,7 +6,7 @@ import net.zamasoft.foliojet.layout.box.params.PageBreakMode;
 /**
  * Freeze/materialize processing for the fields {@code AbstractBlockLevelPos} adds to
  * {@code AbstractStaticPos} ({@code pageBreakBefore}/{@code pageBreakAfter}).
- * Introduced 2026-07-22, M6d-A3b; package-private and shared by {@link NormalFlowPosFields}
+ * Introduced 2026-07-22; package-private and shared by {@link NormalFlowPosFields}
  * (for `FlowPos`/`FloatPos`), {@link TableRowGroupPosTemplate} ,
  * {@link TableRowPosTemplate} , and {@link TableCellPosTemplate} .
  * Delegates ancestor (`AbstractStaticPos`) fields to {@link PosFields} (composition).

@@ -5,13 +5,13 @@ import net.zamasoft.foliojet.layout.box.content.Container;
 
 /**
  * A cut result returned by {@code AbstractContainerBox.prepareColumnCut()} that has not yet been committed
- * to the owner (introduced 2026-07-21, M6b Phase B B4).
+ * to the owner (introduced 2026-07-21).
  *
  * <p>
  * "Prepared" does not mean a completely side-effect-free dry run:
  * {@code ownerContainer.splitPageAxis()} has already cut the original active column.
  * Its precise meaning is a cut result whose addition of a new column to the owner and start of builder
- * resume have not yet been committed (confirmed in the ChatGPT Pro consultation; see the design consultation).
+ * resume have not yet been committed.
  * As on the PAGE path, structural validation failure after split must abort the entire conversion;
  * do not roll back to the old path and rerun it.
  * </p>

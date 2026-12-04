@@ -38,7 +38,7 @@ import net.zamasoft.zstream.resolver.util.URIHelper;
  * A scan failure only stops scanning and does not affect conversion. A simple copying tee
  * cannot open a prefetch window while the parser waits for resources, since only bytes already
  * read by the parser pass through. Thus, a read-ahead buffer with a separate reader is essential
- * (2026-08-27 review, grok/codex).
+ * (2026-08-27 review).
  * </p>
  *
  * <p>

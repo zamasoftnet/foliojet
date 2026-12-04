@@ -9,8 +9,8 @@ import net.zamasoft.foliojet.layout.box.IBox;
 import net.zamasoft.foliojet.layout.builder.impl.FlexBuilder;
 
 /**
- * Tests row placement of mixed anonymous-text and block items (Flex F1e).
- * F1d fell back for the whole container, but after §9.7 was fully wired up, anonymous items also
+ * Tests row placement of mixed anonymous-text and block items.
+ * Such a container once fell back as a whole; with §9.7 fully implemented, anonymous items also
  * use content-derived (max-content) sizes for row placement.
  * Verifies the contracts for record count = bind count, no text loss, and cross size = maximum item height.
  */

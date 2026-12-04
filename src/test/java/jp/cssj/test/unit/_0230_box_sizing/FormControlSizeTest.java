@@ -98,7 +98,7 @@ public class FormControlSizeTest extends TestCase {
 	/**
 	 * A button is as wide as its content in the flow whatever its display, and stretches in a flex column, a grid and
 	 * absolutely positioned (2026-10-11, repro/btn/bb.html in Chrome: block 56.48pt, its content's, and 225pt, the
-	 * container's, in the three). A child's width: inherit gets auto, not fit-content (codex).
+	 * container's, in the three). A child's width: inherit gets auto, not fit-content.
 	 */
 	public void testBlockButton() throws Exception {
 		final String box = "<div style=\"width: 300px; position: relative; height: 30px";

@@ -28,7 +28,7 @@ import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
  * narrower by the margin. Chrome lays out every row of a group alike (tmp/ab/repro/buttonws/flexsvg3.html: 51.86pt
  * wide with the text 21.75pt in, and 26.74pt in for the 200pt rows; chip.html for the negative margin). The wrapper is
  * now the element's border box with its margins, sized by the flex algorithm, and the element fills it (2026-10-10,
- * codex's review cases in {@link #testReviewCases}).
+ * the cases in {@link #testReviewCases}).
  */
 public class FlexReplacedItemMarginTest extends TestCase {
 	private static final Pattern TEXT = Pattern.compile("x=(-?[\\d.]+) y=(-?[\\d.]+) Text\\[\"Open\"");
@@ -86,7 +86,7 @@ public class FlexReplacedItemMarginTest extends TestCase {
 	}
 
 	/**
-	 * codex's review cases (2026-10-10): an image of 120 x 60pt natural size in a 200pt row (column for H), its border box
+	 * Review cases (2026-10-10): an image of 120 x 60pt natural size in a 200pt row (column for H), its border box
 	 * and the next item measured in Chrome (tmp/ab/repro/buttonws/qa/, chrome.py). Each is checked on its own, so an
 	 * image shrunk by mistake does not pass with the next item in the right place.
 	 */
@@ -132,7 +132,7 @@ public class FlexReplacedItemMarginTest extends TestCase {
 	}
 
 	/**
-	 * The measure of a replaced element outside a flex counts its used size with its frame (codex J): width 100pt under
+	 * The measure of a replaced element outside a flex counts its used size with its frame: width 100pt under
 	 * max-width 50pt with margin-left 20pt makes an absolutely positioned box or a table cell 70pt wide, as in Chrome.
 	 * A 1pt border stands for the outline, which a table cell does not draw.
 	 */
@@ -174,7 +174,7 @@ public class FlexReplacedItemMarginTest extends TestCase {
 
 	/**
 	 * The suggestion keeps to the limits of the other axis through the ratio and to its own max, and a specified
-	 * aspect-ratio of a border-box image is of its border box (2026-10-10, codex's review, qa2/X1-X4 in Chrome).
+	 * aspect-ratio of a border-box image is of its border box (2026-10-10, qa2/X1-X4 in Chrome).
 	 */
 	public void testAutomaticMinimumWithLimits() throws Exception {
 		Boxes b = qa("#f{width:100pt} #i{width:auto;flex:0 1 auto;max-height:20pt}");
@@ -239,7 +239,7 @@ public class FlexReplacedItemMarginTest extends TestCase {
 		b = qa("#f{flex-direction:column;align-items:stretch} #i{width:auto;max-width:50%}");
 		b.image("K7, max-width: 50%", 0, 100, 50);
 		b.next("K7", 0, 50);
-		// The stretched height keeps to percentage limits of the container's height (codex's review)
+		// The stretched height keeps to percentage limits of the container's height
 		b = qa("#f{align-items:stretch;height:100pt} #i{width:40pt;height:auto;max-height:50%}");
 		b.image("Y4, a stretched row with max-height: 50%", 0, 40, 50);
 		b.next("Y4", 40, 0);
@@ -266,7 +266,7 @@ public class FlexReplacedItemMarginTest extends TestCase {
 		b = qa("body{width:200pt} #f{box-sizing:border-box;height:100pt;padding:10% 0} #i{width:auto;height:50%}");
 		b.image("C3, the padding of a border-box container", 0, 60, 30);
 		b.next("C3", 60, 20);
-		// A percentage padding taken over in the height is of the container's width (codex's review)
+		// A percentage padding taken over in the height is of the container's width
 		b = qa("#f{flex-direction:column;height:100pt} #i{width:40pt;height:40pt;min-height:0;padding-top:10%}");
 		b.image("Y5, padding-top: 10% in a column", 0, 40, 60);
 		b.next("Y5", 0, 60);
@@ -299,7 +299,7 @@ public class FlexReplacedItemMarginTest extends TestCase {
 						+ " style=\"height: auto; background: red\"><rect width=\"10\" height=\"10\"/></svg></div>", "300", "75" },
 				{ "<div><svg width=\"160\" viewBox=\"0 0 160 80\" style=\"width: auto; height: 30px; background: red\">"
 						+ "<rect width=\"10\" height=\"10\"/></svg></div>", "45", "22.5" },
-				// A unit, and a font-relative attribute (codex, 2026-10-11; Chrome 72 x 36pt and 36 x 18pt)
+				// A unit, and a font-relative attribute (2026-10-11; Chrome 72 x 36pt and 36 x 18pt)
 				{ "<div><svg width=\"1in\" viewBox=\"0 0 400 200\" style=\"background: red\">"
 						+ "<rect width=\"10\" height=\"10\"/></svg></div>", "72", "36" },
 				{ "<div style=\"font-size: 24px\"><svg width=\"2em\" height=\"24\" viewBox=\"0 0 48 24\""
@@ -344,7 +344,7 @@ public class FlexReplacedItemMarginTest extends TestCase {
 		assertTrue(page, f.find());
 		assertEquals("width=\"100%\" height=\"250\": width\n" + page, 300, Double.parseDouble(f.group(1)), 0.01);
 		assertEquals("width=\"100%\" height=\"250\": height", 187.5, Double.parseDouble(f.group(2)), 0.01);
-		// An inherited width is the parent's, here from its inline-size (Chrome 22.5 x 60; codex, 2026-10-11)
+		// An inherited width is the parent's, here from its inline-size (Chrome 22.5 x 60; 2026-10-11)
 		final String inherited = convert("<div style=\"inline-size: 30px\"><svg width=\"160\" height=\"80\""
 				+ " style=\"width: inherit; background: red\"><rect width=\"32\" height=\"32\"/></svg></div>");
 		final Matcher g = frame.matcher(inherited);

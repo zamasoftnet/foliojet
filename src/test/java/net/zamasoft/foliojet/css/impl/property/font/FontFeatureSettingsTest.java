@@ -22,7 +22,7 @@ import net.zamasoft.pdfg2d.gc.font.FontFeatureSet;
 /**
  * Tests for parsing {@code font-feature-settings}/{@code font-variant-east-asian}
  * and for {@link FontFeatureSet} canonical form and override rules
- * (increment ① = parsing and transport. consult-codex-2026-07-31-font-features.txt §5.3).
+ * (parsing and transport).
  */
 public class FontFeatureSettingsTest extends TestCase {
 

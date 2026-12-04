@@ -790,7 +790,7 @@ public class CSSProcessor implements XMLHandler {
 				} else {
 					this.ua.message(MessageCodes.WARN_BAD_INLINE_OBJECT, "インラインオブジェクトを読み込めませんでした");
 				}
-				// An inline object (svg, math) precedes the next sibling too (codex, 2026-10-11: it did not, and the next
+				// An inline object (svg, math) precedes the next sibling too (2026-10-11: it did not, and the next
 				// one took :first-child)
 				this.precedingElement = this.inlineObjectStyle.getCSSElement();
 				this.precedingElement.closed(this.contentCount);

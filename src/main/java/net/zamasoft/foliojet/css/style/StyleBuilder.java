@@ -45,41 +45,38 @@ public class StyleBuilder implements PageGenerator, StyleBuildContext {
 	private boolean inTextBlock = false;
 
 	/**
-	 * M6b v3 layout source protocol tee (recording + delivery to doc).
+	 * Layout source protocol tee (recording + delivery to doc).
 	 * See {@link RecordingLayoutSink} for the recording contract and {@code LayoutSource}
-	 * lifetime (extracted in increment 1 of StyleBuilder decomposition, 2026-07-30).
+	 * lifetime.
 	 */
 	private final RecordingLayoutSink sink;
 
 	/**
 	 * Page lifecycle (creation, @page counters, blank-page checks and rollback, drawing,
-	 * and imposition completion). Extracted in increment 2 of StyleBuilder decomposition
-	 * (2026-07-30). StyleBuilder still implements PageGenerator, delegating page methods here.
+	 * and imposition completion). StyleBuilder still implements PageGenerator, delegating page
+	 * methods here.
 	 */
 	private final PageSequence pageSequence;
 
 	/**
-	 * Mappings from computed CSS values to Params/Pos/RectFrame. Extracted in increment 3
-	 * of StyleBuilder decomposition (2026-07-30).
+	 * Mappings from computed CSS values to Params/Pos/RectFrame.
 	 */
 	private final BoxStyleMapper mapper;
 
 	/**
-	 * Box dispatch by display and anonymous table completion. Extracted in increment 4a
-	 * of StyleBuilder decomposition (2026-07-30; moved verbatim, retaining anonymous-table
-	 * recursion; iteration follows in increment 4b. State shared through {@link StyleBuildContext}).
+	 * Box dispatch by display and anonymous table completion (state shared through
+	 * {@link StyleBuildContext}).
 	 */
 	private final StyleBoxEmitter emitter;
 
 	/**
 	 * Style event state machine (counters, string-set, markers, quotes, generated content,
-	 * ::first-letter). Extracted in increment 5 of StyleBuilder decomposition
-	 * (2026-07-30, moved verbatim).
+	 * ::first-letter).
 	 */
 	private final StyleEventMachine eventMachine;
 
 	/**
-	 * Returns the layout source log (M6b v3).
+	 * Returns the layout source log.
 	 */
 	public LayoutSource getLayoutSource() {
 		return this.sink.source();
@@ -150,8 +147,8 @@ public class StyleBuilder implements PageGenerator, StyleBuildContext {
 		this.doc.setPageMode(pageMode);
 
 		// Initialization of page width, height, margins, and maximum page count
-		// moved to the PageSequence constructor (increment 2, 2026-07-30;
-		// warning message order is also unchanged).
+		// is in the PageSequence constructor (2026-07-30;
+		// the warning messages keep their order).
 		this.pageSequence = new PageSequence(ua, styleContext, imposition, this.doc, this::warnReservedCounter);
 		this.mapper = new BoxStyleMapper(ua, styleContext);
 		this.emitter = new StyleBoxEmitter(this, this.sink, this.mapper, this.pageSequence, ua, imposition);
@@ -185,7 +182,7 @@ public class StyleBuilder implements PageGenerator, StyleBuildContext {
 		this.eventMachine.checkMarker();
 	}
 
-	/** Delegate for PageSequence reserved-counter warnings (implementation moved to the machine in increment 5). */
+	/** Delegate for PageSequence reserved-counter warnings (implemented in StyleEventMachine). */
 	void warnReservedCounter(final String name) {
 		this.eventMachine.warnReservedCounter(name);
 	}
@@ -228,7 +225,7 @@ public class StyleBuilder implements PageGenerator, StyleBuildContext {
 		this.sink.close();
 	}
 
-	// ---- StyleBuildContext (increment 4a): state remains physically here for now ----
+	// ---- StyleBuildContext: state remains physically here for now ----
 
 	// Reuse the existing public getCurrentStyle() method (StyleBuildContext implementation)
 

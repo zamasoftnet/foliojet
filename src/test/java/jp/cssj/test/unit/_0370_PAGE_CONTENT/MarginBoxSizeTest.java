@@ -21,7 +21,7 @@ import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
 import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
- * Absolute {@code width}/{@code height} of page-margin boxes (2026-10-15, TECH-20261015-006 ③). Before, the box always
+ * Absolute {@code width}/{@code height} of page-margin boxes (2026-10-15). Before, the box always
  * filled its region's height and took its content's width, so a 12mm round page-number badge became a thin oval.
  * The expected positions are Vivliostyle's: the box sits against the page area, a center box stays centered, auto
  * margins center the box across the band, and a box without a size keeps the old region.
@@ -95,13 +95,13 @@ public class MarginBoxSizeTest extends TestCase {
 				"@left-middle { content: 'M'; width: 12pt; height: 20pt; padding: 2pt; background: black }"));
 	}
 
-	/** A size larger than the margin is kept, reaching out toward the sheet's edge (codex review 2026-10-15). */
+	/** A size larger than the margin is kept, reaching out toward the sheet's edge (2026-10-15). */
 	public void testSizeLargerThanMargin() throws Exception {
 		assertFrame("余白より大きい", new double[] { 100, 140, 40, 40 }, frame("larger",
 				"@bottom-center { content: '1'; width: 40pt; height: 40pt; background: black }"));
 	}
 
-	/** Percentage padding keeps the old region instead of an outer size computed from the ratio (codex review). */
+	/** Percentage padding keeps the old region instead of an outer size computed from the ratio. */
 	public void testPercentPaddingKeepsRegion() throws Exception {
 		final double[] f = frame("percent-padding",
 				"@bottom-center { content: 'TEXT'; width: 100pt; height: 12pt; padding: 0 10%; background: black }");

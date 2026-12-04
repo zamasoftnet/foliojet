@@ -22,7 +22,7 @@ import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
 import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
- * Verify that margin-bottom works on grid/flex boxes (2026-10-04, TECH-20261003-004 item ⑰).
+ * Verify that margin-bottom works on grid/flex boxes (2026-10-04).
  * On opening the box, its top margin remained pending collapse with a child; on closing,
  * it collapsed with the bottom margin, reducing the latter to "bottom−top" (0 if equal).
  * Grid/flex establish independent formatting contexts, so their margins do not collapse

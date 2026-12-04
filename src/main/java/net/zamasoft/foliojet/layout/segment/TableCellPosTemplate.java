@@ -7,13 +7,13 @@ import net.zamasoft.foliojet.layout.box.params.TableCellPos;
 /**
  * A template that freezes the contents of {@link TableCellPos} (directly extends
  * {@code AbstractBlockLevelPos}; used by {@link BoxKind#TABLE_CELL}) and materializes a fresh,
- * independent {@code TableCellPos} on each call (introduced on 2026-07-22, M6d-A3b).
+ * independent {@code TableCellPos} on each call (introduced on 2026-07-22).
  *
  * <p>
  * {@link BlockLevelPosFields} (also shared with `TableRowPosTemplate` and `TableRowGroupPosTemplate`)
  * handles ancestor fields. Holds {@code colspan}/{@code rowspan} (primitives) and
  * {@code emptyCells}/{@code verticalAlign} (enums) directly
- * (replaced with an immutable record in Stage2 on 2026-07-22).
+ * (replaced with an immutable record later on 2026-07-22).
  * </p>
  */
 public record TableCellPosTemplate(BlockLevelPosFields common, int colspan, int rowspan, EmptyCellsMode emptyCells,

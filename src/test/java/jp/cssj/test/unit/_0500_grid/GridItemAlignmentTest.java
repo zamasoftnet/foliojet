@@ -8,7 +8,7 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * Grid G5b/G5d item alignment test. Columns [100,100], justify-items:center, align-items:start.
+ * Grid item alignment test. Columns [100,100], justify-items:center, align-items:start.
  * #a (max-content 40) is centered at x+30 and top-aligned.
  * #b uses justify-self:end (x=100+60) and align-self:center
  * (row height 40 versus actual height 10 → y+15).

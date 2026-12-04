@@ -42,8 +42,8 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
  * Report test for retention high-water marks in RetainedTableBuilder / TwoPassBlockBuilder / LayoutSource /
- * SelectorFacts (E-6 increment 1, 2026-07-24). Provides measurements for selecting spill thresholds
- * and targets for the spillable tape infrastructure; see design consultation §3-1.
+ * SelectorFacts (2026-07-24). Provides measurements for selecting spill thresholds
+ * and targets for the spillable tape infrastructure.
  *
  * <p>
  * Like TableBuildCharacterizationTest, this prevents "vacuous green": verify that observation counters
@@ -110,7 +110,7 @@ public class RetentionHighWaterReportTest extends TestCase {
 	 *
 	 * <p>Follow-up: why a single 5 MB cell went from OOM (18 seconds) to TIMEOUT (420 seconds) remains unknown;
 	 * do not count this as improved completion. Next, observe bind times, GC time, and compact scan counts.
-	 * R1-lite releases only row plans already applied in MAIN.</p>
+	 * The current lifetime shortening releases only row plans already applied in MAIN.</p>
 	 */
 	public void testShortCellManyRowsRetention() throws Exception {
 		if (System.getProperty("foliojet.perf") == null
@@ -265,7 +265,7 @@ public class RetentionHighWaterReportTest extends TestCase {
 		return live.get();
 	}
 
-	/** T3a: place huge-grid in a TwoPass host and verify zero additional retention by absorbed plans. */
+	/** Place huge-grid in a TwoPass host and verify zero additional retention by absorbed plans. */
 	public void testHugeGridParentPlanRetention() throws Exception {
 		final String html = Files.readString(Path.of("files/unittest/0500-twopass-range/huge-grid.html"))
 				.replace("<body>", "<body><div style='float:left;width:auto'>")
@@ -356,7 +356,7 @@ public class RetentionHighWaterReportTest extends TestCase {
 		assertTrue("LayoutSourceイベント数のhigh-waterが観測されていません",
 				ContinuationStats.SOURCE_EVENT_HIGH_WATER.get() > 0);
 
-		// E-6 increment 5a: range sealing at cell close fires for every real cell in this table
+		// Range sealing at cell close fires for every real cell in this table
 		// (all plain-text cells should qualify), and the seal and bind counts match
 		// (1:1 leases).
 		final long cellSeals = ContinuationStats.CELL_RANGE_SEALS.get() - cellSealsBefore;

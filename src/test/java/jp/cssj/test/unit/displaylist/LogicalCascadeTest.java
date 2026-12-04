@@ -22,8 +22,8 @@ import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
 import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
- * A physical property and the logical property for the same side: the later one in the cascade wins (2026-10-08, EPUB
- * brush-up D-8; CSS Logical 1 §4, as in Chrome).
+ * A physical property and the logical property for the same side: the later one in the cascade wins (2026-10-08;
+ * CSS Logical 1 §4, as in Chrome).
  *
  * <p>
  * An explicit physical property used to win whatever came after it, so the {@code margin: 0; padding: 0} reset of EPUB
@@ -113,7 +113,7 @@ public class LogicalCascadeTest extends TestCase {
 	}
 
 	/**
-	 * Important declarations across {@code @layer} (codex review 2026-10-08, expected values measured in Chrome): the
+	 * Important declarations across {@code @layer} (2026-10-08, expected values measured in Chrome): the
 	 * style attribute's outranks every layer's, and on a pseudo-element the earlier layer's wins, with a logical
 	 * property against a physical one as with the same property.
 	 */

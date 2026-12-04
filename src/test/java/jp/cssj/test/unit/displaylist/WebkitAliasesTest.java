@@ -21,7 +21,7 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 /**
  * The {@code -webkit-} names that Chrome accepts for writing-mode, text-orientation, text-emphasis-*, line-break,
  * text-combine and ruby-position lay out as the standard names, and a declaration warning comes once per conversion
- * (2026-10-08, EPUB sweep D-24: e-book style sheets write the -webkit- names next to the -epub- and standard ones,
+ * (2026-10-08: e-book style sheets write the -webkit- names next to the -epub- and standard ones,
  * and one book with 150 items logged 4950 "unsupported" warnings).
  */
 public class WebkitAliasesTest extends TestCase {

@@ -284,7 +284,7 @@ public class SvgCompatTest extends TestCase {
 		assertFalse(String.valueOf(fill(s.get(0))), fill(s.get(0)) instanceof Color);
 	}
 
-	/** The alpha goes where the colour goes: a child with a colour of its own keeps its opacity (codex). */
+	/** The alpha goes where the colour goes: a child with a colour of its own keeps its opacity. */
 	public void testAlphaFollowsInheritance() throws Exception {
 		final List<ShapeNode> s = build(HEAD + "<g fill='rgba(255,0,0,.5)'><rect width='10' height='10' fill='blue'/>"
 				+ "<rect width='10' height='10' style='fill:#0f0'/><rect width='10' height='10'/></g>"
@@ -299,7 +299,7 @@ public class SvgCompatTest extends TestCase {
 		assertEquals(new Color(0, 0, 255, 64), fill(s.get(5)));
 	}
 
-	/** Braces in strings and comments, comments and line breaks in declarations, color: transparent (codex). */
+	/** Braces in strings and comments, comments and line breaks in declarations, color: transparent. */
 	public void testSheetsWrittenAnyHow() throws Exception {
 		final List<ShapeNode> s = build(HEAD + "<style>rect[data-k=\"{fill:transparent}\"]{fill:blue}"
 				+ ".a{/* note: x; y */fill:rgba(255,0,0,\n.5)} .c{color:transparent} .d{fill:#00f}</style>"

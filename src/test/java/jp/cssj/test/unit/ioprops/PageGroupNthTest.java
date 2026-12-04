@@ -28,7 +28,7 @@ import net.zamasoft.zstream.resolver.SourceMetadata;
 import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
- * Page groups and {@code @page :nth()} (CSS GCPM 3 §3.1 and §3.2, 2026-10-28, TECH-20261028-004): the html or body of a
+ * Page groups and {@code @page :nth()} (CSS GCPM 3 §3.1 and §3.2, 2026-10-28): the html or body of a
  * document (an EPUB spine item) with a page name makes all its pages a page group, so cti.li's book templates can say
  * "the first page of each chapter" with {@code body { page: chapter }} and {@code @page :nth(1 of chapter)} once
  * {@code :first} is the book's first page only. ph-css could not read {@code :nth()} and dropped the whole sheet.
@@ -72,7 +72,7 @@ public class PageGroupNthTest extends TestCase {
 	}
 
 	/**
-	 * What codex found (2026-10-28): numbers past int (an exception stopped the sheet), comments in the prelude, a
+	 * Edge cases (2026-10-28): numbers past int (an exception stopped the sheet), comments in the prelude, a
 	 * keyword as the group's name, an html::before laid out before the body.
 	 */
 	public void testEdges() throws Exception {

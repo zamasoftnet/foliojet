@@ -171,7 +171,7 @@ public class DocumentBuilder implements TableBuilderHost {
 
 	/**
 	 * Creates a document builder targeting an existing root builder for source replay of
-	 * the remainder after a page break (M6b v3). Replays the recorded protocol with fresh state,
+	 * the remainder after a page break. Replays the recorded protocol with fresh state,
 	 * without touching the live DocumentBuilder's unitizer or container state.
 	 */
 	public DocumentBuilder(PageGenerator pageGenerator, BlockBuilder existingRoot) {
@@ -193,7 +193,7 @@ public class DocumentBuilder implements TableBuilderHost {
 		this.startContainer();
 	}
 
-	/** Finishes source replay and closes text contexts symmetrically (M6b v3). */
+	/** Finishes source replay and closes text contexts symmetrically. */
 	public void finishReplay() {
 		this.requireNotDiscarded();
 		if (this.replayItemHost != null) {
@@ -206,7 +206,7 @@ public class DocumentBuilder implements TableBuilderHost {
 	}
 
 	/**
-	 * Returns the end of delivered source characters in the current container (M6b v3).
+	 * Returns the end of delivered source characters in the current container.
 	 * Undelivered characters in the shaper lie beyond this point.
 	 */
 	public int getDeliveredCharEnd() {
@@ -311,7 +311,7 @@ public class DocumentBuilder implements TableBuilderHost {
 		while (o instanceof TableBuilder || o instanceof net.zamasoft.foliojet.layout.builder.ItemCoordinator) {
 			// Place inline, block, text, etc. inside a table but outside cells before the table,
 			// following common browser behavior.
-			// Skipping GridBuilder is a safety net (the recommendation said skipping was unnecessary,
+			// Skipping GridBuilder is a safety net (skipping is not strictly needed,
 			// but routing escaped paths to the host is more robust than a failed cast).
 			// The three entry points, startBox/characters/addReplacedBox, turn all content that
 			// must be captured into items, so only unwired paths reach here.
@@ -337,7 +337,7 @@ public class DocumentBuilder implements TableBuilderHost {
 	 * Used as the parent of the builder that two-pass construction binds to.
 	 *
 	 * <p>
-	 * 2026-07-24 (M6c-5): relaxed the type from {@code RootBuilder} to {@link BlockBuilder}.
+	 * 2026-07-24: relaxed the type from {@code RootBuilder} to {@link BlockBuilder}.
 	 * Live construction always has a {@code RootBuilder} at the stack root, so behavior is unchanged,
 	 * but rootless source replay could make the old cast throw {@code ClassCastException}.
 	 * All callers use it only as {@code LayoutStack} or via {@code getRootBox()}.
@@ -409,9 +409,9 @@ public class DocumentBuilder implements TableBuilderHost {
 		// Otherwise, the end of builderStack remains an ordinary
 		// ContainerBuilderEntry and the cast fails (actually occurred in the standalone
 		// table-caption source-replay crash, 2026-07-18; fixed).
-		// Caption recipes C2 (2026-08-01): even in production with assertions disabled,
+		// Caption recipes (2026-08-01): even in production with assertions disabled,
 		// stop with a typed regular runtime exception instead of an unexplained ClassCastException.
-		// (The primary G-1 prevention is context-complete validation of range eligibility
+		// (The primary prevention is context-complete validation of range eligibility
 		// and SegmentExecutor's kind stack; this is the final defense.)
 		if (!(top instanceof TableBuilder tableBuilder)) {
 			throw new IllegalStateException(
@@ -663,7 +663,7 @@ public class DocumentBuilder implements TableBuilderHost {
 	 * Determines the cap on a Grid item's inline min-content contribution (2026-08-19,
 	 * automatic minimum size in css-grid §6.6; see {@code GridItemContent.minContributionCap}).
 	 * Zero for scroll containers; uses the inline minimum size if explicitly declared
-	 * (reuses FlexItemSpec's F1a check) and ABSOLUTE. Otherwise unlimited (-1).
+	 * (reuses FlexItemSpec's check) and ABSOLUTE. Otherwise unlimited (-1).
 	 * Percentage minima do not count because the reference is indefinite (same convention as IntrinsicMeasurer).
 	 */
 	private static double gridItemMinContributionCap(final IBox box) {
@@ -720,7 +720,7 @@ public class DocumentBuilder implements TableBuilderHost {
 
 	/**
 	 * Returns the GridBuilder if its takeover element item originating from {@code box}
-	 * is open at the end (G7, 2026-08-29: same form as {@link #flexItemEndingAt}).
+	 * is open at the end (2026-08-29: same form as {@link #flexItemEndingAt}).
 	 */
 	private GridBuilder gridItemEndingAt(final IBox box) {
 		final int index = this.builderStack.size() - 1;
@@ -734,7 +734,7 @@ public class DocumentBuilder implements TableBuilderHost {
 
 	/**
 	 * Returns the FlexBuilder if its takeover element item originating from {@code box}
-	 * is open at the end (Flex F1d: matching the authored box's endBox).
+	 * is open at the end (matching the authored box's endBox).
 	 */
 	private FlexBuilder flexItemEndingAt(final IBox box) {
 		// Takeover (transferring an authored box to an item box) is Flex-specific,
@@ -777,7 +777,7 @@ public class DocumentBuilder implements TableBuilderHost {
 	}
 
 	/**
-	 * The {@link TableBuilderHost} implementation (C4-C deepening, 2026-07-19).
+	 * The {@link TableBuilderHost} implementation (2026-07-19).
 	 * The public path for {@link TableBuilder} implementations (currently only {@link IncrementalTableBuilder})
 	 * to invoke inline-context operations needed before and after entering table cells, columns, row groups, and rows.
 	 */
@@ -916,13 +916,13 @@ public class DocumentBuilder implements TableBuilderHost {
 		this.requireNotDiscarded();
 		this.requirePage();
 		// Wrap direct Grid children in items (synthetic boxes with fixed track widths)
-		// before the existing switch (Grid G1b). Block-level content (FLOW/TABLE) becomes
-		// element items; inlines become anonymous items. In G1, float/absolute content
+		// before the existing switch. Block-level content (FLOW/TABLE) becomes
+		// element items; inlines become anonymous items. Float/absolute content
 		// stays in the host context without becoming items (recorded and deferred: CSS treats
-		// floats as grid items, but positioning is undefined in fixed-track G1).
+		// floats as grid items, but their positioning is undefined with fixed tracks).
 		switch (box.getPos().getType()) {
 		case FLOW:
-			// Take over plain direct block children (G7, 2026-08-29): transfer authored
+			// Take over plain direct block children (2026-08-29): transfer authored
 			// params/pos to GridItemBox without constructing the original outer box.
 			// This makes the item the authored box itself, so backgrounds and borders follow
 			// stretching to the row height (the same form adopted earlier by Flex).
@@ -951,9 +951,9 @@ public class DocumentBuilder implements TableBuilderHost {
 		default:
 			break;
 		}
-		// Turn direct Flex children into items before the existing switch (Flex F1d).
+		// Turn direct Flex children into items before the existing switch.
 		// Take over plain blocks (transfer authored params/pos to FlexItemBox
-		// without building the original outer box: the recommendation's most critical prototype condition).
+		// without building the original outer box).
 		// Non-plain children (tables, nested containers, vertical writing) use neutral wrappers; inlines
 		// use anonymous items. float/absolute content stays in the host context, as with Grid.
 		if (this.coordinatorAwaitingDirectChild() instanceof FlexBuilder flexHost) {
@@ -1008,7 +1008,7 @@ public class DocumentBuilder implements TableBuilderHost {
 				break;
 			}
 			// Delegate builder selection (fixed/auto) and startup to
-			// TableBuilderLifecycle (formerly TableLayout; C4 preparatory seam, 2026-07-19; renamed 2026-07-21). Behavior is unchanged.
+			// TableBuilderLifecycle (formerly TableLayout; 2026-07-19; renamed 2026-07-21). Behavior is unchanged.
 			final TableBuilder tableBuilder = net.zamasoft.foliojet.layout.builder.impl.TableBuilderLifecycle.start(builder,
 					tableBox);
 			this.pushScopedBuilder(tableBuilder);
@@ -1098,8 +1098,8 @@ public class DocumentBuilder implements TableBuilderHost {
 					&& !blockBox.isFixedMulticolumn() && !params.hasIntrinsicLine()) {
 				builder.startFlowBlock(blockBox);
 				// Start the Grid itself: if eligible, push a construction coordinator and turn
-				// subsequent direct children into items (Grid G1b). Otherwise, retain
-				// the BlockBox-like fallback (G0).
+				// subsequent direct children into items. Otherwise, retain
+				// the BlockBox-like fallback.
 				this.startItemCoordinator(builder, blockBox);
 			} else {
 				// When page progression directions differ.
@@ -1209,9 +1209,9 @@ public class DocumentBuilder implements TableBuilderHost {
 						&& entry.builder instanceof TwoPassBlockBuilder sealable) {
 					// Caption recipes (2026-08-01): seal the range when caption-body recording finishes
 					// (the same form as sealing on float/inline-block close).
-					// C1 recipe recording makes endOf(anchor) available. The body
+					// Recipe recording makes endOf(anchor) available. The body
 					// range [anchor+1, endId-1] excludes the box's own Start,
-					// so this is not standalone CAPTION replay (G-1). The caption builder
+					// so this is not standalone CAPTION replay. The caption builder
 					// itself stays in top/bottomCaptions and later undergoes
 					// bind(anonBuilder) as usual; that bind becomes range-driven.
 					sealable.sealBodyForRangeBind();
@@ -1271,7 +1271,7 @@ public class DocumentBuilder implements TableBuilderHost {
 			break;
 
 		case FLOW: {
-			// End of a Flex takeover element item (Flex F1d): the authored box was not
+			// End of a takeover element item (Grid or Flex): the authored box was not
 			// constructed, so close the item instead of using the normal endFlowBlock.
 			final GridBuilder gridItemHost = this.gridItemEndingAt(box);
 			if (gridItemHost != null) {
@@ -1299,7 +1299,7 @@ public class DocumentBuilder implements TableBuilderHost {
 				this.restoreInlines(box.getParams());
 				break;
 			}
-			// End of the coordinator (shared by Grid G1b/Flex F1d): close the anonymous item,
+			// End of the coordinator (shared by Grid/Flex): close the anonymous item,
 			// remove the coordinator, and finalize placement. Call finish() while the host's active
 			// flow is still this container, before endFlowBlock below,
 			// since item placement and parent-cursor synchronization target that flow.
@@ -1422,7 +1422,7 @@ public class DocumentBuilder implements TableBuilderHost {
 					break;
 				}
 				if (box.getPos() instanceof net.zamasoft.foliojet.layout.box.params.FootnotePos) {
-					// Footnotes (2026-07-31): keep the footnote body out of the parent's flow (only F1's
+					// Footnotes (2026-07-31): keep the footnote body out of the parent's flow (only the synthesized
 					// ::footnote-call remains at the call position). Pass the completed body box
 					// to the page-footnote ledger (RootBuilder) for drawing
 					// in the page-bottom area. Contexts without RootBuilder at the root, such as
@@ -1544,7 +1544,7 @@ public class DocumentBuilder implements TableBuilderHost {
 					// discard the child builder with its replica (sealing would acquire a real lease
 					// that becomes orphaned when discarded). Absolute positioning is out of flow
 					// and does not contribute to measurements, so measurement remains equivalent
-					// (absolute absorption = codex increment 9, 2026-07-30).
+					// (2026-07-30).
 					break;
 				}
 				if (entry.builder instanceof TwoPassBlockBuilder sealable) {
@@ -1599,7 +1599,7 @@ public class DocumentBuilder implements TableBuilderHost {
 		}
 
 		// An element item directly under the coordinator consists of one child box; close it
-		// immediately after the child's endBox (shared by Grid G1b/Flex F1d). Nested children
+		// immediately after the child's endBox (shared by Grid/Flex). Nested children
 		// do not trigger this because the last box is not that container. Flex takeover items
 		// are already closed in endBox's FLOW branch.
 		final net.zamasoft.foliojet.layout.builder.ItemCoordinator tail = this.coordinatorAwaitingDirectChild();
@@ -1612,7 +1612,7 @@ public class DocumentBuilder implements TableBuilderHost {
 		this.requireNotDiscarded();
 		this.requirePage();
 
-		// Turn replaced elements directly under Grid into items (Grid G1b): block-level
+		// Turn replaced elements directly under Grid into items: block-level
 		// elements become one-shot element items; inline elements become anonymous items.
 		net.zamasoft.foliojet.layout.builder.ItemCoordinator oneShot = null;
 		switch (replacedBox.getPos().getType()) {
@@ -1722,7 +1722,7 @@ public class DocumentBuilder implements TableBuilderHost {
 		}
 		
 		this.requirePage();
-		// Direct text under Grid goes into an anonymous item (Grid G1b).
+		// Direct text under Grid goes into an anonymous item.
 		this.requireCoordinatorAnonymousItem();
 		this.containerBuilder().getStyledTextUnitizer().characters(charOffset, ch, off, len, lineFeed);
 	}
@@ -1834,7 +1834,7 @@ public class DocumentBuilder implements TableBuilderHost {
 	 * table or paragraph inside a vertical-writing container), measurement replay (without consuming the body)
 	 * first lays them out in the box, reads the orthogonal child's actual extent, and substitutes it for
 	 * the simulated measurement's proxy values (table width or one line). Discards the laid-out contents,
-	 * leaving the box empty again. jigensha report: a horizontal-writing table inside a vertical-writing
+	 * leaving the box empty again. Reported in a book layout: a horizontal-writing table inside a vertical-writing
 	 * float: bottom container had its width counted as the container's height and overflowed below the type area.
 	 */
 	private net.zamasoft.foliojet.layout.sizing.IntrinsicSizes shrinkToFitSizes(

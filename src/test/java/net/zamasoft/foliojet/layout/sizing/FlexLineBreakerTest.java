@@ -7,7 +7,7 @@ import junit.framework.TestCase;
 import net.zamasoft.foliojet.layout.sizing.FlexLineBreaker.Line;
 
 /**
- * Pure calculation tests for line breaking (Flex F2a; validation conditions from the recommendation:
+ * Pure calculation tests for line breaking (validation conditions:
  * exact fit, oversized first item, zero-size trailing item, gaps, empty item sequence, FP error boundary).
  */
 public class FlexLineBreakerTest extends TestCase {

@@ -33,7 +33,7 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
  * but {@code column-width:0} <b>requires a small page to reproduce</b>. This is why the sweep
  * uses 120x120 pt; these tests create the same conditions. Cases where page counts explode
  * only on small pages (grid, etc.) are handled separately as degenerate geometry issues
- * (`開発メモ`).
+ * (see the development records).
  * </p>
  *
  * <h2>Mechanism: {@code column-span:all} inside an inline</h2>
@@ -67,7 +67,7 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
  * {@code endFlowBlock}, leaving the same kind of imbalance
  * (two cases, including {@code multicol-span-all-children-height-010}).
  * A guard in {@code InlineParamsStack.pop} alone was confirmed to <b>merely shift the failure
- * to another null</b>, not fix it (`開発メモ`).
+ * to another null</b>, not fix it (see the development records).
  * </p>
  */
 public class WptRegressionTest extends TestCase {

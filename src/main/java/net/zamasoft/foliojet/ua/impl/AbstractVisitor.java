@@ -36,7 +36,7 @@ import net.zamasoft.foliojet.css.token.Unit;
 public abstract class AbstractVisitor implements Visitor {
 	/**
 	 * Converts an id to an in-document reference ({@code #…}). Encodes characters invalid in URIs
-	 * (spaces, {@code %}, etc.). 2026-10-06, jigensha report: {@code id="with space"} emitted warning 10252.
+	 * (spaces, {@code %}, etc.). 2026-10-06, reported in a book layout: {@code id="with space"} emitted warning 10252.
 	 * Links are written encoded as {@code href="#with%20space"}, so this produces the same form.
 	 */
 	private static String fragment(final String id) throws URISyntaxException {
@@ -487,7 +487,7 @@ public abstract class AbstractVisitor implements Visitor {
 			}
 		}
 
-		// Audio and video, apart from hyperlinks (codex review 2026-10-15): once per page, over the content box (the
+		// Audio and video, apart from hyperlinks (2026-10-15): once per page, over the content box (the
 		// poster and the box's frame are drawn by the replaced box itself).
 		if (type == BoxType.REPLACED && box instanceof net.zamasoft.foliojet.layout.box.AbstractReplacedBox replaced
 				&& ((ReplacedParams) box.getParams()).image instanceof net.zamasoft.foliojet.objects.media.MediaImage media

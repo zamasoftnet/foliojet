@@ -6,7 +6,7 @@ import jp.cssj.cti2.helpers.CTISessionHelper;
 import jp.cssj.test.unit.AbstractTestCase;
 
 /**
- * Boundary contract for footnote F4/F6: an oversized <b>atomic</b> footnote that fits on no page
+ * Boundary contract for footnote deferral and splitting: an oversized <b>atomic</b> footnote that fits on no page
  * (800pt+page-break-inside:avoid; fixed-height blocks can split by height, so avoid prohibits splitting).
  *
  * <p>

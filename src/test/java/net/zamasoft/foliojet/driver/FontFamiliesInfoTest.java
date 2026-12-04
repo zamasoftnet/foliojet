@@ -7,10 +7,10 @@ import java.nio.charset.StandardCharsets;
 import junit.framework.TestCase;
 
 /**
- * <b>A lightweight font list</b> (B-4, 2026-08-29).
+ * <b>A lightweight font list</b> (2026-08-29).
  *
  * <p>
- * Based on a user report (Japan Liberal Party Kawasaki). {@code ctip/fonts} lists each font face
+ * Based on a user report. {@code ctip/fonts} lists each font face
  * with its aliases, making it too heavy for a font-selection UI.
  * {@code ctip/fonts/families} consolidates entries by the names users can put in {@code font-family}.
  * </p>

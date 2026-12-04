@@ -8,8 +8,7 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * Tests footnote F4 (detecting call movement)
- * (consult-codex-2026-07-31-footnote-f4.txt validation fixture 2).
+ * Tests detecting footnote call movement.
  * The page-break-inside:avoid block fits in the remaining space (75.9 pt) before footnote reservation,
  * but not after reservation (≈21 pt), so it moves as a whole to page 2. Traversing the finalized tree
  * detects that the call no longer remains on page 1, and the note also moves to page 2

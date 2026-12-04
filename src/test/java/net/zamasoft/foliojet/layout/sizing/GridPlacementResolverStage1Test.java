@@ -8,7 +8,7 @@ import net.zamasoft.foliojet.layout.box.params.GridItemSpec;
 import net.zamasoft.foliojet.layout.sizing.GridPlacementResolver.GridArea;
 import net.zamasoft.foliojet.layout.sizing.GridPlacementResolver.Result;
 
-/** Pure calculation tests for bounded placement added in row subgrid Stage 1. */
+/** Pure calculation tests for bounded placement added for row subgrids. */
 public class GridPlacementResolverStage1Test extends TestCase {
 
 	private static final GridLineValue A = GridLineValue.AUTO_VALUE;

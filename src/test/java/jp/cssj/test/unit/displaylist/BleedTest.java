@@ -22,7 +22,7 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
  * (2026-08-29).
  *
  * <p>
- * Based on a user report (Japan Liberal Party, Kawasaki). Previously, even with {@code bleed},
+ * Based on a user report. Previously, even with {@code bleed},
  * content was <b>clipped at the trim line</b>, leaving the bleed band white,
  * because cuttingMargin remained 0 when {@code output.marks}=none.
  * When CSS declares bleed, draw beyond the trim line by that width.

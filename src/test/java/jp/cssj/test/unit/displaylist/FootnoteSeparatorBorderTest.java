@@ -22,7 +22,7 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
  * Verify that {@code @footnote}'s {@code border-top} separates notes from body text
- * (2026-10-04, TECH-20261003-004 item ⑤). Previously it warned of an "unsupported footnote-area
+ * (2026-10-04). Previously it warned of an "unsupported footnote-area
  * descriptor", leaving the separator at the UA default (0.5 pt, one third of the type area).
  */
 public class FootnoteSeparatorBorderTest extends TestCase {
@@ -80,7 +80,7 @@ public class FootnoteSeparatorBorderTest extends TestCase {
 	}
 
 	/**
-	 * margin-top and padding-top space the separator (2026-10-15, TECH-20261015-006 ④). Without them the 6 pt gap
+	 * margin-top and padding-top space the separator (2026-10-15). Without them the 6 pt gap
 	 * holds the line at its center; with them the line sits margin-top below the body text and padding-top above the
 	 * notes. Compared through the distance from the line's top to the note's text, which cancels the font metrics.
 	 */
@@ -100,7 +100,7 @@ public class FootnoteSeparatorBorderTest extends TestCase {
 	}
 
 	/**
-	 * A line thicker than the UA's 6 pt gap takes its own thickness (2026-10-15, TECH-20261015-007 ⑤): before, it stayed
+	 * A line thicker than the UA's 6 pt gap takes its own thickness (2026-10-15): before, it stayed
 	 * centered in 6 pt and ran over the first note line. A line up to 6 pt keeps the old gap.
 	 */
 	public void testThickLineTakesItsThickness() throws Exception {

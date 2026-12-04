@@ -17,7 +17,7 @@ import net.zamasoft.foliojet.layout.draw.DisplayListDumper;
 import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
 
 /**
- * Auto inline margins of a block whose min-inline-size raises its size (2026-10-27, codex on the vertical overflow fix):
+ * Auto inline margins of a block whose min-inline-size raises its size (2026-10-27, review of the vertical overflow fix):
  * the margins stayed those of the smaller size, so a centered box went off center and a box longer than its containing
  * block did not align to the start. Chrome (print) resolves them for the minimum: in a 60pt container, T1 at 5pt for
  * 40pt or 50% raised to 50pt, at 0 for 100pt; the same in both writing modes.

@@ -83,7 +83,7 @@ interface ResultSink {
 	}
 
 	/**
-	 * A sink returning everything in one ZIP (B-2, 2026-08-29).
+	 * A sink returning everything in one ZIP (2026-08-29).
 	 *
 	 * <p>
 	 * Names use the same URIs as normal bundles ({@code pages/0001.svg},

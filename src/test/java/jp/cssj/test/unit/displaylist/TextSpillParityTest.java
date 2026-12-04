@@ -26,7 +26,7 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
  * Output behavior parity test for production text payload spilling
- * (E-6 increment 3b-2, added 2026-07-24).
+ * (added 2026-07-24).
  *
  * <p>
  * For representative documents covering page-break replay, tail replay, tables, and multi-column layout,

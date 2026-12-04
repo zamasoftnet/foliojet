@@ -30,7 +30,7 @@ import net.zamasoft.foliojet.layout.visitor.Visitor;
 
 /**
  * Unit tests for clipping, coordinates, and sliced decoration drawing in rescue-split fragments
- * ({@link VisualRescueBox}) (added 2026-07-25, increment 3).
+ * ({@link VisualRescueBox}) (added 2026-07-25).
  *
  * <p>
  * The source box is replaced by {@link FakeSource} (a test double that only records drawing arguments).
@@ -322,7 +322,7 @@ public class VisualRescueBoxTest extends TestCase {
 	}
 
 	// ------------------------------------------------------------------
-	// Artifact marking (2026-07-25, increment 5).
+	// Artifact marking (2026-07-25).
 	// ------------------------------------------------------------------
 
 	/**
@@ -359,7 +359,7 @@ public class VisualRescueBoxTest extends TestCase {
 
 	/**
 	 * Draw continuation fragments ({@code offset > 0}) as artifacts, passing a Visitor with no side effects
-	 * (recommendation §3: do not emit links, forms, page references, string-set, or bookmarks twice).
+	 * (do not emit links, forms, page references, string-set, or bookmarks twice).
 	 */
 	public void testContinuationFragmentDrawsAsArtifact() {
 		final FakeSource src = source(WritingMode.TB);

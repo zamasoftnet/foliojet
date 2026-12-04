@@ -135,7 +135,7 @@ public class LineBreakTest extends TestCase {
 
 	/**
 	 * Even with word-break: break-all, halfwidth punctuation (! ? , . )) cannot start a line
-	 * (2026-10-06, jigensha report). Breaks are allowed within Latin words.
+	 * (2026-10-06, reported in a book layout). Breaks are allowed within Latin words.
 	 */
 	public void testBreakAllKeepsHalfWidthPunctuationOffLineStart() throws Exception {
 		final String breakAll = "strict; word-break: break-all";

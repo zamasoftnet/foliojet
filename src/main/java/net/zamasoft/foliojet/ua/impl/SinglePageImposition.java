@@ -91,7 +91,7 @@ public class SinglePageImposition extends AbstractImposition {
 		this.gc.transform(AffineTransform.getTranslateInstance(placement.centerX(), placement.centerY()));
 
 		// Write the finished bounds (TrimBox) and the bounds including bleed (BleedBox) to the PDF
-		// (2026-08-30, user report E-6). Always set them, regardless of crop marks,
+		// (2026-08-30, a user report). Always set them, regardless of crop marks,
 		// so the imposition process can identify the trim line programmatically.
 		this.setPageBoxes(placement);
 
@@ -166,7 +166,7 @@ public class SinglePageImposition extends AbstractImposition {
 
 	/**
 	 * Sets the finished bounds as {@code TrimBox} and the bounds including bleed as {@code BleedBox}
-	 * on the PDF page (2026-08-30, user report E-6).
+	 * on the PDF page (2026-08-30, a user report).
 	 *
 	 * <p>
 	 * Without these, imposition and printing workflows could not identify the trim line programmatically,

@@ -28,7 +28,7 @@ import net.zamasoft.foliojet.layout.util.LayoutUtils;
  * </p>
  *
  * <p>
- * <b>Row splitting (2026-08-07, Bug C)</b>: only when {@link #setFlexLines} sets line boundary
+ * <b>Row splitting (2026-08-07)</b>: only when {@link #setFlexLines} sets line boundary
  * information does {@link #hasRowSplitLines()} return true, allowing {@link #split} to be called
  * through the special case in {@code PaginationContract} (see that file).
  * This applies a simplified version, without rowspan, of the table-row contract:
@@ -38,14 +38,14 @@ import net.zamasoft.foliojet.layout.util.LayoutUtils;
  * and <b>also synthesizes one row per item for a single column in the column direction</b>
  * (2026-08-18: app-shell body column flex containers (vertical flex with min-height:100vh)
  * made entire documents atomic in 37% of real documents, slicing lines at rescue-split band boundaries.
- * This applies to single-column {@code placeColumn} and the F4c degraded path {@code bindFallback}.
+ * This applies to single-column {@code placeColumn} and the degraded path {@code bindFallback}.
  * Introducing Line.start on 2026-08-19 also supports main-axis alignment with leading>0).
  * Without line boundaries it remains a PageAtomicBox, as before: move whole or fall back to visual rescue.
  * </p>
  *
  * <p>
- * At F0, content placement is single-column normal flow (= unchanged FlowBlockBox behavior).
- * From F1 onward, {@code FlexBuilder} handles line breaking, flexing, and alignment.
+ * {@code FlexBuilder} handles line breaking, flexing, and alignment. Without flex placement,
+ * content placement is single-column normal flow (= unchanged FlowBlockBox behavior).
  * </p>
  *
  * @author MIYABE Tatsuhiko
@@ -53,7 +53,7 @@ import net.zamasoft.foliojet.layout.util.LayoutUtils;
 public class FlexBox extends FlowBlockBox implements PageAtomicBox, net.zamasoft.foliojet.layout.box.RowSplitBox {
 
 	/**
-	 * The page-axis ledger for one flex line (2026-08-07, Bug C).
+	 * The page-axis ledger for one flex line (2026-08-07).
 	 *
 	 * @param startFlow zero-based position of this line's first item in the container's flow list
 	 *                  (= cumulative itemCount of preceding lines)
@@ -112,7 +112,7 @@ public class FlexBox extends FlowBlockBox implements PageAtomicBox, net.zamasoft
 
 	/**
 	 * Whether flex placement (placeRow/placeColumn/bindFallback in {@code FlexBuilder})
-	 * actually ran. If not, the contents are single-column normal flow (F0 degradation;
+	 * actually ran. If not, the contents are single-column normal flow (degraded;
 	 * typically a column+auto-height app shell), with no flex placement to protect.
 	 * Do not assert the atomic contract ({@link #isPageAtomicNow}; the same design decision
 	 * as trackLayout in {@link GridBox#isPageAtomicNow}).
@@ -135,7 +135,7 @@ public class FlexBox extends FlowBlockBox implements PageAtomicBox, net.zamasoft
 
 	/**
 	 * Whether this container's main (page-axis) size is a definite length: specified, or fixed by the flex basis it got
-	 * as an item of a column laid out in normal flow ({@code flex: 0 0 100pt; min-height: 0}; 2026-10-08, codex review:
+	 * as an item of a column laid out in normal flow ({@code flex: 0 0 100pt; min-height: 0}; 2026-10-08:
 	 * its own {@code flex: 1} items shared the 100pt in Chrome but stacked at their content size here).
 	 */
 	public final boolean hasDefinitePageSize() {
@@ -236,7 +236,7 @@ public class FlexBox extends FlowBlockBox implements PageAtomicBox, net.zamasoft
 
 	/**
 	 * Only containers where flex placement actually ran assert the atomic contract (2026-08-18;
-	 * same form as {@link GridBox#isPageAtomicNow}). Single-column normal flow from F0 degradation
+	 * same form as {@link GridBox#isPageAtomicNow}). Degraded single-column normal flow
 	 * paginates by line as a normal block.
 	 */
 	@Override
@@ -265,7 +265,7 @@ public class FlexBox extends FlowBlockBox implements PageAtomicBox, net.zamasoft
 	}
 
 	/**
-	 * Splits flex lines along the page axis (2026-08-07, Bug C).
+	 * Splits flex lines along the page axis (2026-08-07).
 	 *
 	 * <p>
 	 * The same form as {@code TableRowGroupBox.split}/{@code TableRowBox.split}
@@ -304,7 +304,7 @@ public class FlexBox extends FlowBlockBox implements PageAtomicBox, net.zamasoft
 		// so simply removing the check handles this safely.
 		if (!this.hasRowSplitLines()) {
 			if (!this.isPageAtomicNow()) {
-				// F0 degradation (no flex placement) contains single-column normal flow,
+				// Degradation (no flex placement) leaves single-column normal flow,
 				// so delegate to normal-block structural splitting (2026-08-18). Without this,
 				// a closed box with "no ledger + non-atomic" is KEEP at the fragment start,
 				// and content beyond the page bottom is not drawn and is lost (observed in stripe-docs:

@@ -20,15 +20,15 @@ import net.zamasoft.pdfg2d.gc.font.FontStyle;
 import net.zamasoft.pdfg2d.gc.font.FontStyleImpl;
 
 /**
- * A-3a-1: tests that {@code PreparedFloatFragment} (materials for deferred construction of a float fragment)
+ * Tests that {@code PreparedFloatFragment} (materials for deferred construction of a float fragment)
  * and {@code AbstractBlockBox.splitFloatFragment} are equivalent to the existing immediate path
  * ({@code split}→{@code splitPage}→{@code recipe.instantiate}) (added 2026-07-24).
  *
  * <p>
  * Do not create a second shadow instance at the production commit point: {@code recipe.instantiate} has
  * the side effect of {@code container.setBox(this)} (reassigning the container's box reference), so
- * instantiating twice with the same container breaks the wiring (codex design §2.4:
- * "Do not compare results of running both legacy split and the new split on the same box").
+ * instantiating twice with the same container breaks the wiring, so do not compare results of running
+ * both legacy split and the new split on the same box.
  * Instead, run the immediate and deferred paths on <b>two real boxes with identical configurations
  * (twins)</b>, and lock down equality of the previous fragment's mutations, remainder box geometry,
  * class, parameter identity, and remainder container contents. The deferred path carries the actual

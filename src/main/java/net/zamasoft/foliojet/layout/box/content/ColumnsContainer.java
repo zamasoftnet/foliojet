@@ -500,8 +500,8 @@ public class ColumnsContainer implements Container {
 	/**
 	 * Begins a reflow scope: snapshot all columns, clear the original list, and install
 	 * an empty first column, in that order. Returns the snapshot of old columns to replay.
-	 * Extracted from {@link #restyle} on 2026-07-30 in increment 1 of legacy recursion removal;
-	 * shared with MULTICOL native descent in the worklist executor to avoid duplicate implementations.
+	 * Extracted from {@link #restyle} on 2026-07-30; shared with MULTICOL native descent in the
+	 * worklist executor to avoid duplicate implementations.
 	 */
 	List<Container> beginRestyleScope() {
 		final List<Container> snapshot = new ArrayList<Container>(this.columns);

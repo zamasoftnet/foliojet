@@ -13,7 +13,7 @@ import net.zamasoft.foliojet.layout.fragment.LayoutSource;
 import net.zamasoft.foliojet.ua.UserAgent;
 
 /**
- * Measures intrinsic sizes through actual layout (M2c).
+ * Measures intrinsic sizes through actual layout.
  *
  * <p>
  * Replays the target block's child-event range twice onto a scratch page
@@ -54,7 +54,7 @@ public final class MeasuredIntrinsics {
 			// Fall back to simulated measurement for absolute positioning (2026-07-24):
 			// before recipe recording, anchors were recorded as Opaque, so endOf was unavailable and this
 			// structurally returned null (= simulated measurement). Recipe recording aimed to make
-			// body ranges eligible for bind. Applying M2c measurement changes sizes (and output), so it
+			// body ranges eligible for bind. Applying actual measurement changes sizes (and output), so it
 			// was deferred under the unchanged-behavior constraint. Applying it requires a separate increment
 			// that both rebaselines golden data and changes the sizes snapshot in AbsoluteBlockBox.DeferredBind
 			// to be remeasured at bind time.
@@ -67,7 +67,7 @@ public final class MeasuredIntrinsics {
 			// (= actual measurement gives true max-content), but current marker placement relies on
 			// the trailing whitespace's advance to create the gap between the marker and body text.
 			// Preserve the old semantics until marker placement is redesigned
-			// with an explicit gap (M3).
+			// with an explicit gap.
 			return null;
 		}
 		final long selfId = box.getSourceAnchor();
@@ -83,7 +83,7 @@ public final class MeasuredIntrinsics {
 			// before recipe recording, tables were recorded as Opaque and caught by containsOpaque below).
 			// Applying this measurement (replay onto scratch pages of width ∞/0) to tables resolves
 			// percentage cells and auto column widths against the scratch width, making max-content
-			// diverge and breaking shrink-to-fit widths (G-1 measurement:
+			// diverge and breaking shrink-to-fit widths (measured 2026-07-25:
 			// the four floats in 0070-table-layout/float-in-auto-4.html changed from
 			// 376/414.5/276/216 to 500 pt each, the page width). Expanding actual measurement
 			// changes output, so this remains a permanent gate, as with absolute positioning above.
@@ -112,28 +112,28 @@ public final class MeasuredIntrinsics {
 				|| log.containsMulticol(selfId + 1, endId - 1)
 				|| log.containsMixedFlow(selfId + 1, endId - 1, template.flow)) {
 			// Use simulated measurement for mixed writing directions; sub-builder replay context is undesigned.
-			// Use simulated measurement for ranges with absolute positioning, as with Opaque recording before 4e.
+			// Use simulated measurement for ranges with absolute positioning, as with the former Opaque recording.
 			// (Recipe recording did not expand actual measurement because behavior had to remain unchanged.)
 			return null;
 		}
 		if (log.containsGrid(selfId + 1, endId - 1)) {
-			// Grid G1d (2026-07-31): actual measurement (scratch replay) activates GridBuilder and measures
+			// Grid (2026-07-31): actual measurement (scratch replay) activates GridBuilder and measures
 			// using track placement, while measurement and bind on the main TwoPass path remain
-			// at G0 (single column). Mixing them produces inconsistent widths and heights.
-			// Fall back to simulated measurement until TwoPass item measurement arrives (G3).
+			// single-column. Mixing them produces inconsistent widths and heights.
+			// Fall back to simulated measurement until TwoPass item measurement is supported.
 			return null;
 		}
 		if (log.containsFlex(selfId + 1, endId - 1)) {
-			// Flex F0c (2026-08-02): at F0, replay also degrades to a single column with identical behavior,
-			// but F1d activates FlexBuilder only on the scratch replay side.
-			// Preemptively fail closed against the same mismatch as Grid G1d.
+			// Flex (2026-08-02): replay first degraded to a single column with identical behavior,
+			// but activating FlexBuilder affects only the scratch replay side.
+			// Preemptively fail closed against the same mismatch as for grid above.
 			return null;
 		}
 		if (log.containsFloat(selfId + 1, endId - 1)) {
 			// Use simulated measurement for content containing floats: max-content accumulates widths
 			// of side-by-side floats, but reading the infinite-width scratch result cannot reconstruct
 			// the accumulated width independently of float positions and alignment (the exact solution is
-			// a line-occupancy tracker during placement, addressed in the float redesign, M6c).
+			// a line-occupancy tracker during placement, addressed in the float redesign).
 			return null;
 		}
 		// A shrink-to-fit box inside the range is measured again by each of the layouts below, and so are the boxes
@@ -194,7 +194,7 @@ public final class MeasuredIntrinsics {
 			// **Use simulated measurement for ranges containing auto-height multi-column layout**
 			// (2026-08-21, sweep seed 615921). The containsMulticol gate above indexed only fixed-size
 			// multi-column layout (MulticolumnBlockBox), letting auto multi-column layout
-			// (FlowBlockBox column-count) pass through. M2c measurement returned a min-content size
+			// (FlowBlockBox column-count) pass through. Actual measurement returned a min-content size
 			// inflated by the column count without the columnInflated flag, disabling shrinkToFit's
 			// multi-column clamp. A float:right inside vertical-writing multi-column layout
 			// was placed before the line start (off the paper). Simulated measurement

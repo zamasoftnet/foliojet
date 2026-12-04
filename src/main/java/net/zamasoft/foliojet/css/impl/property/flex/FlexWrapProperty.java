@@ -12,7 +12,7 @@ import net.zamasoft.foliojet.css.value.Value;
 import net.zamasoft.foliojet.ua.UserAgent;
 
 /**
- * {@code flex-wrap} (Flex F1a, 2026-08-02).
+ * {@code flex-wrap} (2026-08-02).
  *
  * @author MIYABE Tatsuhiko
  */

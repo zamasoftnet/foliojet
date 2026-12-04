@@ -9,7 +9,7 @@ import net.zamasoft.foliojet.layout.box.IBox;
 import net.zamasoft.foliojet.layout.box.params.WritingMode;
 
 /**
- * Tests column direction (Flex F4b, main axis = page axis). With a definite 300 pt main axis,
+ * Tests column direction (main axis = page axis). With a definite 300 pt main axis,
  * basis 60/80/100 + grow 1/1/2 distributes 60 free as 15/15/30: heights 75/95/130,
  * y=+0/+75/+170. Default cross-axis stretch gives width 200 pt (r has explicit width 80 pt).
  * justify-content: flex-end puts the remaining 70 pt at the start.

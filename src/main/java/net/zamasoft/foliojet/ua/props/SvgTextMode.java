@@ -1,7 +1,7 @@
 package net.zamasoft.foliojet.ua.props;
 
 /**
- * How to write text in single SVG output (B-1, user request on 2026-08-29).
+ * How to write text in single SVG output (user request on 2026-08-29).
  *
  * <p>
  * Page-split SVG already uses {@code <text>} plus WOFF2 subsets.

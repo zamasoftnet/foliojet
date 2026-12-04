@@ -125,7 +125,7 @@ public class MeasurePassOutputTest extends TestCase {
 	}
 
 	/**
-	 * A page-spread blank page in a two-pass EPUB. Since 2026-10-08 (D-16) the blank page is made by the layout
+	 * A page-spread blank page in a two-pass EPUB. Since 2026-10-08 the blank page is made by the layout
 	 * ({@code break-before: recto/verso} on the item's body), so the measure pass lays it out like any page and
 	 * neither creates the writer nor renders; it is counted by the page counter. Previously EPubFormatter drew it
 	 * with {@code ua.nextPage()}, also in the measure pass, and this test checked that path. The book is fixed layout:

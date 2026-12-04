@@ -37,7 +37,7 @@ public class ResumeTraceGoldenTest extends TestCase {
 	private static final String[] DOCUMENTS = { //
 			"0460-segment-restyle/mid-paragraph.html", //
 			"0460-segment-restyle/moved-blocks.html", //
-			// Footnotes (F4/F5): pin down resume sequences for avoid moves caused by reservations and body shortening.
+			// Footnotes: pin down resume sequences for avoid moves caused by reservations and body shortening.
 			// (Adding the footnote mechanism must not unintentionally change replay/restyle branches.)
 			"0125-footnote/footnote-avoidmove.html", //
 			"0125-footnote/footnote-pagelimit.html", //
@@ -60,12 +60,12 @@ public class ResumeTraceGoldenTest extends TestCase {
 
 	public void testResumeTraces() throws Exception {
 		List<String> failures = new ArrayList<>();
-		// Pin down the ColumnsContainer counters introduced on 2026-07-21 (M6b Phase B5d-0).
-		// The decision on whether to implement B5d was closed on 2026-07-22; these now
-		// remain to observe differences in ContainerCut.Plain sentinel interpretation (E-4).
+		// Pin down the ColumnsContainer counters introduced on 2026-07-21.
+		// The decision on typing moves of the entire multi-column layout was closed on 2026-07-22;
+		// these now remain to observe differences in ContainerCut.Plain sentinel interpretation.
 		// See the Javadoc of ContinuationStats.COLUMNS_LAST_COLUMN_MOVE_CANDIDATE
-		// for retirement criteria. The B5c-derived CHAIN_MEMBER_KEEP/MOVE frequency assertions
-		// were retired on 2026-07-24 (E-5). The Keep/Move paths' behavior itself is pinned down
+		// for retirement criteria. The CHAIN_MEMBER_KEEP/MOVE frequency assertions
+		// were retired on 2026-07-24. The Keep/Move paths' behavior itself is pinned down
 		// by this test's resume-trace golden comparison.
 		long totalColumnsSplitAttempts = 0;
 		long totalColumnsLastColumnMoveCandidate = 0;
@@ -118,12 +118,12 @@ public class ResumeTraceGoldenTest extends TestCase {
 				}
 			}
 		}
-		// 2026-07-21 (M6b Phase B5d-0): in this fixture set, splitPageAxis is called
+		// 2026-07-21: in this fixture set, splitPageAxis is called
 		// on a ColumnsContainer itself (multi-column layout materialized as two or more columns)
 		// only once. Most multi-column layouts finish with one column, and the page closes
 		// before they are lazily wrapped in a ColumnsContainer.
 		// Of those, zero candidates MOVE the entire last column itself. This measurement
-		// supports the existing low priority of B5d (typing moves of the entire multi-column layout).
+		// supports the existing low priority of typing moves of the entire multi-column layout.
 		//
 		// **2026-08-06: changed 1→3**. Fixed a defect where an <img> that failed to load
 		// ignored CSS width/height and collapsed to 0x0 (HTMLStyle.

@@ -6,7 +6,7 @@ import net.zamasoft.foliojet.layout.util.LayoutUtils;
 
 /**
  * Unit tests for visual rescue split decisions and the <b>forward-progress guarantee</b>
- * (added 2026-07-25, increment 1).
+ * (added 2026-07-25).
  *
  * <p>
  * The absolute requirements for this feature are no crashes, infinite loops, or leaks.
@@ -298,7 +298,7 @@ public class VisualRescuePlannerTest extends TestCase {
 	}
 
 	// ------------------------------------------------------------------
-	// Avoid tiny fragments (effectively blank pages); added 2026-07-25 in increment 4.
+	// Avoid tiny fragments (effectively blank pages); added 2026-07-25.
 	// ------------------------------------------------------------------
 
 	/**
@@ -353,7 +353,7 @@ public class VisualRescuePlannerTest extends TestCase {
 
 	/**
 	 * Even after rescue starts, the chain ends if the destination has less free space than
-	 * {@link VisualRescuePlanner#MIN_RESCUE_ADVANCE} (2026-07-25, independent review finding).
+	 * {@link VisualRescuePlanner#MIN_RESCUE_ADVANCE} (2026-07-25).
 	 *
 	 * <p>
 	 * This is the <b>only exception</b> to "always continue slicing once started," and is an intentional
@@ -374,7 +374,7 @@ public class VisualRescuePlannerTest extends TestCase {
 	}
 
 	/**
-	 * <b>Do not start</b> rescue for an overflow that is too small to be useful (2026-07-25, increment 6).
+	 * <b>Do not start</b> rescue for an overflow that is too small to be useful (2026-07-25).
 	 * Adding an entire page to rescue a few points of overflow would make that page effectively blank;
 	 * this guards the trailing side of the requirement to avoid unintended blank pages.
 	 */

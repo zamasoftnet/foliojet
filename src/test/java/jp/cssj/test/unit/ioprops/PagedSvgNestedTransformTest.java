@@ -23,7 +23,7 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
  * Verify that drawing inside MathML and inline SVG appears at its position on the page
- * in page-split SVG (2026-10-04, TECH-20261003-004, item ⑳).
+ * in page-split SVG (2026-10-04).
  *
  * <p>
  * Both draw through a Graphics2D bridge, which resets the GC to the state at the latest

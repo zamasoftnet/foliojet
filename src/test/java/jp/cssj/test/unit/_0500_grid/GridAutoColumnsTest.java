@@ -8,7 +8,7 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * Grid G3b auto-column test. Columns [80pt auto], gap 10/5, container width 300 pt.
+ * Grid auto-column test. Columns [80pt auto], gap 10/5, container width 300 pt.
  * Item contents are explicit-width blocks (min=max-content is deterministic): col1's maximum
  * contribution is 70, but stretch distributes the remainder so the auto column is 300-80-10=210.
  * Row height is the maximum actual item height in the row

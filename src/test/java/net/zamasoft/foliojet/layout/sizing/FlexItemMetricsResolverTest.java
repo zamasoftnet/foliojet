@@ -9,7 +9,7 @@ import net.zamasoft.foliojet.ua.UserAgent;
 
 /**
  * Tests derivation of flex base size, hypothetical main size, and automatic minimum size
- * (Flex F1b; validation conditions in consult-codex-2026-08-02-flexbox.txt Q3:
+ * (validation conditions:
  * definite/auto/content/indefinite percentages, box-sizing, overflow, min-size:auto).
  */
 public class FlexItemMetricsResolverTest extends TestCase {

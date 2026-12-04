@@ -249,8 +249,8 @@ public abstract class AbstractTextBox extends AbstractBox {
 	}
 
 	/**
-	 * Returns the source character end (offset + character count) of the last text within
-	 * (M6b v3). Used to derive the end of the content left in the preceding fragment after a split,
+	 * Returns the source character end (offset + character count) of the last text within.
+	 * Used to derive the end of the content left in the preceding fragment after a split,
 	 * i.e., the remainder's resume position, with structural accuracy.
 	 *
 	 * @return the character end of the last text, or -1 if there is no text
@@ -339,7 +339,7 @@ public abstract class AbstractTextBox extends AbstractBox {
 		this.add(control);
 	}
 
-	/** Adds {@code leader()} (leader() L1; width already allocated). */
+	/** Adds {@code leader()} (width already allocated). */
 	public final void addLeader(final net.zamasoft.foliojet.layout.text.LeaderQuad leader) {
 		this.add(leader);
 	}
@@ -376,7 +376,7 @@ public abstract class AbstractTextBox extends AbstractBox {
 	 * In the final stage, also distribute space between Latin characters (JLREQ 3.8.4 d;
 	 * JIS X 4051 makes inclusion of Latin inter-character spacing implementation-defined).
 	 * With {@code text-justify: auto}, do so only on lines with no opportunities for {@link #JUSTIFY_FALLBACK},
-	 * such as Japanese inter-character or word spacing (2026-10-06, jigensha report: even Latin letters
+	 * such as Japanese inter-character or word spacing (2026-10-06, reported in a book layout: even Latin letters
 	 * were spaced out as "T o r B r o w s e r"). {@code inter-character} includes these from the start.
 	 */
 	protected static final int JUSTIFY_LETTERS = 5;
@@ -700,7 +700,7 @@ public abstract class AbstractTextBox extends AbstractBox {
 				}
 				char[] ch = text.getChars();
 				byte[] clens = text.getClusterLengths();
-				// Japanese text spacing T1a: Preserve existing adjustments (punctuation compression and autospace gaps)
+				// Japanese text spacing: preserve existing adjustments (punctuation compression and autospace gaps)
 				// and add uniform spacing on top (addXAdvance adds to the value; do not reset it).
 				final net.zamasoft.pdfg2d.gc.text.TextImpl textImpl = (net.zamasoft.pdfg2d.gc.text.TextImpl) text;
 				int k = 0;
@@ -1830,7 +1830,7 @@ public abstract class AbstractTextBox extends AbstractBox {
 			// A decoration thinner than 0.05 pt is drawn as a solid line, whatever its style: no style can be told apart
 			// at that thickness in print, and a vanishing one gave dotted and dashed lines dash lengths that Java2D's
 			// dasher cannot get past (an all-zero pattern is rejected, 1e-20 loops) and waves billions of steps
-			// (2026-10-26, loop audit and codex review).
+			// (2026-10-26, loop audit).
 			switch (t >= 0.05 ? line.style() : AbstractTextParams.DECORATION_STYLE_SOLID) {
 			case AbstractTextParams.DECORATION_STYLE_DOUBLE: {
 				final double dx = vertical ? t : 0, dy = vertical ? 0 : t;
@@ -1852,7 +1852,7 @@ public abstract class AbstractTextBox extends AbstractBox {
 				// Quadratic curve with half-period 2t and amplitude t (control points at ±2t give extrema at ±t).
 				// For the final partial half-period, scale amplitude with length so the curve ends on the line.
 				final double length = vertical ? y1 - y0 : x1 - x0;
-				// At most 10,000 half-periods: a huge letter-spacing made one underline millions of curves (codex review).
+				// At most 10,000 half-periods: a huge letter-spacing made one underline millions of curves.
 				final double half = Math.max(t * 2, length / 10_000);
 				final java.awt.geom.Path2D.Double path = new java.awt.geom.Path2D.Double();
 				path.moveTo(x0, y0);
@@ -2138,7 +2138,7 @@ public abstract class AbstractTextBox extends AbstractBox {
 			}
 
 			case net.zamasoft.foliojet.layout.text.LeaderQuad leader -> {
-				// leader() L2: Draw the repeated pattern (do not materialize it as a glyph sequence;
+				// leader(): draw the repeated pattern (do not materialize it as a glyph sequence;
 				// align its phase to a fixed grid with its origin at the line end).
 				if (lineParams.opacity != 0 && len > 0) {
 					final int foff = off, flen = len;

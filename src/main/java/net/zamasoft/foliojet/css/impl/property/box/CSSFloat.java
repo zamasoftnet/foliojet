@@ -67,7 +67,7 @@ public class CSSFloat extends AbstractPrimitivePropertyInfo {
 			} else if (ident.equals("block-end")) {
 				return CSSFloatValue.PAGE_BLOCK_END_VALUE;
 			} else if (ident.equals("footnote")) {
-				// GCPM/Prince-style footnote float (F0, 2026-07-31).
+				// GCPM/Prince-style footnote float (2026-07-31).
 				return CSSFloatValue.FOOTNOTE_VALUE;
 			} else if (ident.equals("-cssj-note-start")) {
 				// JLREQ parallel notes (sidenotes in horizontal writing; headnotes in vertical writing).

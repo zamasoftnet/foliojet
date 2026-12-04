@@ -355,7 +355,7 @@ public class TableRowBox extends AbstractInnerTableBox implements IPageBreakable
 					// LayoutUtils.drawX (previously, handwritten RL-only formulas displaced spanning cells
 					// outside the table in vertical-lr. For ordinary cells, width == row page-axis size
 					// canceled the error, so it appeared only in rowspan cells.
-					// Found in an independent review, 2026-07-25).
+					// 2026-07-25).
 					xs[count] = LayoutUtils.drawX(this.tableParams.flow, x, this.pageSize, 0, cellBox.getWidth(), 0);
 					ys[count] = bottomToTop
 							? lineOrigin + LayoutUtils.inlineToPhysical(this.tableParams, this.getHeight(), line,
@@ -551,18 +551,18 @@ public class TableRowBox extends AbstractInnerTableBox implements IPageBreakable
 	}
 
 	/**
-	 * Cell cut position (C4-T3). For spanning cells (rowspan), adds the page-axis sizes from the
+	 * Cell cut position. For spanning cells (rowspan), adds the page-axis sizes from the
 	 * source row through this row: the cut line is relative to the cell's top edge.
 	 *
 	 * <p>
-	 * A-3b physical alignment contract (documented 2026-07-24; `the development records` is the authoritative record):
+	 * Physical alignment contract (documented 2026-07-24; the development records are authoritative):
 	 * All cells in a row are cut at **the same physical split line** (if a later cell first determines
 	 * the split, go back and force splits on the cells already processed). Each cell receives content
 	 * coordinates that further subtract {@code verticalAlign} (the difference between the measured final
 	 * cell height and content height) from this top-relative position (see {@code TableCellBox.split}).
 	 * This table-specific split mechanism is not integrated into the common FragmentRecipe continuation IR
 	 * (an intentionally isolated area: the common IR cannot structurally represent multiple cells open
-	 * in parallel. Decided during design consultation; see the document above for conditions for revisiting).
+	 * in parallel; see the development records for conditions for revisiting).
 	 * </p>
 	 */
 	private static double cellCutPageAxis(final Cell cell, final double pageLimit) {
@@ -634,7 +634,7 @@ public class TableRowBox extends AbstractInnerTableBox implements IPageBreakable
 	/**
 	 * Explicitly checks the FLAGS_SPLIT cell-splitting contract (always returns {@code Split}, with a
 	 * {@code TableCellBox} remainder) and returns the remainder cell. Previously, an unchecked cast
-	 * surfaced contract violations as {@code ClassCastException} (2026-07-24 architecture review E-1:
+	 * surfaced contract violations as {@code ClassCastException} (2026-07-24:
 	 * only clarifies the exception type for contract violations; normal-path logic remains unchanged).
 	 */
 	private TableCellBox forcedCellRemainder(final TableCellBox cellBox, final double cutPageAxis,
@@ -657,7 +657,7 @@ public class TableRowBox extends AbstractInnerTableBox implements IPageBreakable
 
 		final boolean vertical = this.tableParams.flow.isVertical();
 		if ((flags & IPageBreakableBox.FLAGS_SPLIT) == 0) {
-			// Preliminary decisions extracted into pure logic in TableCutter (C4-T3).
+			// Preliminary decisions extracted into pure logic in TableCutter.
 			final double[] cellPageExtents = new double[this.cells.size()];
 			final boolean[] cellFlowMatch = new boolean[this.cells.size()];
 			final boolean[] cellInsideAvoid = new boolean[this.cells.size()];
@@ -696,7 +696,7 @@ public class TableRowBox extends AbstractInnerTableBox implements IPageBreakable
 		TableRowBox nextRowBox = null;
 		if ((flags & IPageBreakableBox.FLAGS_SPLIT) != 0) {
 			// Always cut.
-			// A split fragment is a continuation (no anchor; not replayed as a fresh box. P0).
+			// A split fragment is a continuation (no anchor; not replayed as a fresh box).
 			nextRowBox = new TableRowBox(this.params, this.getTableRowPos());
 			nextRowBox.setTableParams(this.tableParams);
 			this.pageSize = pageLimit;

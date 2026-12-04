@@ -111,7 +111,7 @@ public class PagedSVGUserAgent extends AbstractUserAgent implements RandomResult
 	static final String PDF_URI = "document.pdf";
 
 	/**
-	 * Whether to <b>return everything in one ZIP</b> (B-2, 2026-08-29). A normal bundle has
+	 * Whether to <b>return everything in one ZIP</b> (2026-08-29). A normal bundle has
 	 * multiple results and cannot be received through a sessionless, single-request REST call
 	 * ({@code POST /transcode}; returns 4001). A ZIP is one result and can be returned directly via REST.
 	 */
@@ -292,7 +292,7 @@ public class PagedSVGUserAgent extends AbstractUserAgent implements RandomResult
 		synchronized (this.children) {
 			this.pageCounts.put(child.unit.index(), child.page);
 			this.bindings.put(child.unit.index(), child.getBoundSide());
-			// Aggregate the buffering high-water mark in the parent as a book-wide diagnostic (B3, 2026-09-06).
+			// Aggregate the buffering high-water mark in the parent as a book-wide diagnostic (2026-09-06).
 			this.getRetainedTextLimit().mergeHighWater(child.getRetainedTextLimit());
 		}
 	}

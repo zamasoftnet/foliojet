@@ -8,7 +8,7 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * Fixture 1 for {@code @container} implementation stage 4
+ * Fixture 1 for {@code @container}
  * (development record §5).
  *
  * <p>

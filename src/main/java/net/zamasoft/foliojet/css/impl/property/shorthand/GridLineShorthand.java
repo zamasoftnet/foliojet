@@ -13,7 +13,7 @@ import net.zamasoft.foliojet.css.value.KeywordValue;
 import net.zamasoft.foliojet.ua.UserAgent;
 
 /**
- * {@code grid-column}/{@code grid-row} shorthands (Grid G0).
+ * {@code grid-column}/{@code grid-row} shorthands.
  * {@code <grid-line> [/ <grid-line>]}; an omitted end is {@code auto},
  * except when start is a bare line name, in which case end uses the same name
  * (css-grid-1 §8.4, 2026-08-29:

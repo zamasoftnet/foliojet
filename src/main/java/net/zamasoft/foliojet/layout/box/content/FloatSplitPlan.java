@@ -10,22 +10,21 @@ import net.zamasoft.foliojet.layout.util.LayoutUtils;
 import net.zamasoft.foliojet.layout.util.DebugFlags;
 
 /**
- * A pure plan for float pagination (added 2026-07-24, exclusion area P2, P2-2;
- * the type from design consultation §2.1).
+ * A pure plan for float pagination (added 2026-07-24).
  *
  * <p>
  * Copies only the classification part of the branch table (development log) for
  * {@link Floatings#splitPageAxis} into a pure function ({@link #classify}).
  * Includes no destructive box splitting: {@link FloatItemPlan.SplitOnCommit} marks
  * "call {@code split} exactly once at commit time" and <b>does not predict</b> its result
- * (Keep/Move/Split). This follows codex design §2.1: do not extend P2 to make all
+ * (Keep/Move/Split). By design, this does not go as far as making all
  * {@code IPageBreakableBox.split} implementations pure.
  * </p>
  *
  * <p>
- * Since P2-3, {@link Floatings#splitPageAxis} is driven by this plan
+ * {@link Floatings#splitPageAxis} is driven by this plan
  * (planDirect, then commit in ordinal order). Each container independently plans and commits
- * child-flow floats at runtime (FlowContainer's typed recursive aggregation, P2-4).
+ * child-flow floats at runtime (FlowContainer's typed recursive aggregation).
  * The unused plan hierarchy (a field for child-flow plans) was removed on 2026-10-04;
  * add it when needed.
  * </p>
@@ -62,7 +61,7 @@ public record FloatSplitPlan(
 
 		/**
 		 * Calls {@code splitFloatFragment(serial, innerLimit, DEFAULT, splitFlags)}
-		 * exactly once at commit time (branch table 3). Since A-3a-2, the remainder box is not
+		 * exactly once at commit time (branch table 3). The remainder box is not
 		 * built immediately: its material, {@code PreparedFloatFragment}, is materialized once
 		 * when attached to the receiving Floating. Does not predict the result (Keep/Move/Prepared).
 		 *
@@ -77,7 +76,7 @@ public record FloatSplitPlan(
 
 		/**
 		 * Marks a visual rescue split at commit time
-		 * (added 2026-07-25, increment 7; recommendation §5; development log).
+		 * (added 2026-07-25; development log).
 		 *
 		 * <p>
 		 * Replaces only branch table 5's "first: Keep with overflow allowed": an indivisible float
@@ -193,9 +192,9 @@ public record FloatSplitPlan(
 			if (!first) {
 				return new FloatItemPlan.Move(m);
 			}
-			// Branch table 5-R (2026-07-25, rescue splitting, increment 7): "Fragment start,
+			// Branch table 5-R (2026-07-25, rescue splitting): "Fragment start,
 			// indivisible, still overflowing" is the only non-progress point for floats that falls through
-			// to drawing with overflow (recommendation §1 and §5). If rescue is possible, cut geometrically
+			// to drawing with overflow. If rescue is possible, cut geometrically
 			// instead of Keep.
 			final FloatItemPlan rescue = rescue(m, pageLimit);
 			return rescue != null ? rescue : new FloatItemPlan.Keep(m);
@@ -207,9 +206,9 @@ public record FloatSplitPlan(
 	/**
 	 * Returns a rescue split plan for a float at a non-progress point
 	 * (or {@code null} if no rescue applies). The decision itself is centralized in the pure
-	 * function of {@link net.zamasoft.foliojet.layout.rescue.VisualRescuePlanner}
-	 * (recommendation §4). This method only determines how to obtain the original box,
-	 * original size, and consumed amount.
+	 * function of {@link net.zamasoft.foliojet.layout.rescue.VisualRescuePlanner}.
+	 * This method only determines how to obtain the original box, original size, and
+	 * consumed amount.
 	 *
 	 * @param m         measurements of the target float (first and overflow already established)
 	 * @param pageLimit the cut line (owner coordinates), also the fragmentainer capacity,
@@ -241,7 +240,7 @@ public record FloatSplitPlan(
 			// The calling condition (still overflowing) excludes this case. Do not rescue, as a precaution.
 			return null;
 		}
-		// Runtime progress check (recommendation §5). Duplicates the planner invariant, but
+		// Runtime progress check. Duplicates the planner invariant, but
 		// the absence of infinite loops is an absolute requirement, so enforce it at runtime too.
 		if (!(slice.nextOffset() > offset) || !(sourcePageExtent - slice.nextOffset() > 0)) {
 			return null;

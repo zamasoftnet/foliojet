@@ -65,7 +65,7 @@ public class TableBox extends AbstractBox implements IPageBreakableBox, IFlowBox
 
 	/**
 	 * Whether this table is a continuation fragment (the second half created by splitTableBox)
-	 * (tagged PDF defect ② fix, 2026-07-30). Headers displayed in continuation fragments
+	 * (tagged PDF, 2026-07-30). Headers displayed in continuation fragments
 	 * are repetitions of the same element, not continuations. Used by {@link #isRepeatedGroup}.
 	 */
 	private boolean tableContinuation = false;
@@ -570,7 +570,7 @@ public class TableBox extends AbstractBox implements IPageBreakableBox, IFlowBox
 	}
 
 	/**
-	 * Returns whether displaying this group repeats the same element (tagged PDF defect ② fix, 2026-07-30).
+	 * Returns whether displaying this group repeats the same element (tagged PDF, 2026-07-30).
 	 * This applies to headers in continuation fragments and footers in fragments with subsequent fragments
 	 * (the original header is in the first fragment; the original footer is in the last).
 	 * While drawing repetitions, bypass the cross-page registry and declare a StructElem per page as before.
@@ -894,20 +894,20 @@ public class TableBox extends AbstractBox implements IPageBreakableBox, IFlowBox
 
 	public final TableBox splitTableBox() {
 		net.zamasoft.foliojet.layout.builder.impl.TableBuildStats.TABLE_FRAGMENTS.incrementAndGet();
-		// Table set T-b (2026-07-30): The preceding fragment (this) keeps its anchor, but its range
+		// 2026-07-30: The preceding fragment (this) keeps its anchor, but its range
 		// also includes the remainder held by the continuation fragment (row-cutting progress).
 		// Replaying the preceding fragment's source rebuilds the entire table and rolls back split progress.
 		// Mark it as fragmented, as in an actual split of AbstractBlockBox,
 		// and exclude it from stampRanges/replay with isSourceReplayable()=false.
 		this.markFragmented();
 		final boolean vertical = this.params.flow.isVertical();
-		// Frame-cut decisions extracted into pure logic in TableCutter (C4-T2).
+		// Frame-cut decisions extracted into pure logic in TableCutter.
 		final net.zamasoft.foliojet.layout.fragment.TableCutter.TableFragmentFrames frames = net.zamasoft.foliojet.layout.fragment.TableCutter
 				.tableFragmentFrames(this.params.flow, this.headerGroupBox != null, this.footerGroupBox != null,
 						this.frame);
-		// A split fragment is a continuation (no anchor; not replayed as a fresh box. P0).
+		// A split fragment is a continuation (no anchor; not replayed as a fresh box).
 		TableBox nextTable = new TableBox(this.params, frames.nextFrame(), this.block);
-		// Tagged PDF defect ② (2026-07-30): Headers in continuation fragments are repetitions
+		// Tagged PDF (2026-07-30): Headers in continuation fragments are repetitions
 		// (see isRepeatedGroup).
 		nextTable.tableContinuation = true;
 		if (vertical) {

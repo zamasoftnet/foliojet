@@ -6,7 +6,7 @@ import junit.framework.TestCase;
 import net.zamasoft.foliojet.layout.sizing.GridPlacementResolver.GridArea;
 
 /**
- * Pure calculation tests for {@link GridRowSizing} (Grid G4d).
+ * Pure calculation tests for {@link GridRowSizing}.
  */
 public class GridRowSizingTest extends TestCase {
 

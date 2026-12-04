@@ -43,7 +43,7 @@ public class Regression19132Test extends TestCase {
 
 	/**
 	 * The same in the simplest documents: in an orthogonal block, the flex itself orthogonal, under max-content; and in a
-	 * balanced multicol, laid out by the main flow first and again by the balancing builder (codex review).
+	 * balanced multicol, laid out by the main flow first and again by the balancing builder.
 	 */
 	public void testColumnWrapFlexInContentSizedBoxes() throws Exception {
 		final String flex = "flex-direction: column; flex-wrap: wrap";

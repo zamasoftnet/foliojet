@@ -30,7 +30,7 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
  * Fix image pixel-count limits ({@code input.image-pixel-limit} and {@code output.image-pixel-limit})
- * (2026-10-03, shared-service resource limits, increment 1.
+ * (2026-10-03, shared-service resource limits;
  * {@code copperpdf4/docs/design/shared-service-limits-design.md} §3-1).
  *
  * <p>

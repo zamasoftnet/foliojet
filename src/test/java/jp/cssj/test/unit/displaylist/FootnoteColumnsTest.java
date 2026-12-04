@@ -61,8 +61,8 @@ import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
 import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
- * F-4/F-8: Multi-column containing dimensions, page-wide bands, placement coordinates, and retention windows for long
- * text.
+ * Footnotes in multi-column layout: containing dimensions, page-wide bands, placement coordinates, and retention
+ * windows for long text.
  */
 public final class FootnoteColumnsTest extends TestCase {
 	private static final String AREA = "@footnote { float: bottom; writing-mode: horizontal-tb }";
@@ -152,7 +152,7 @@ public final class FootnoteColumnsTest extends TestCase {
 	}
 
 	/**
-	 * Increment 5: Columns span pages. Attach to the old page's last column or carry to the next page's first opened
+	 * Columns span pages. Attach to the old page's last column or carry to the next page's first opened
 	 * column.
 	 */
 	public void testColumnNotesCarryAcrossPageBreak() throws Exception {
@@ -193,7 +193,7 @@ public final class FootnoteColumnsTest extends TestCase {
 	}
 
 	/**
-	 * Increment 6: Balanced columns close mid-page. Collect column notes before balancing into the page's block-end.
+	 * Balanced columns close mid-page. Collect column notes before balancing into the page's block-end.
 	 */
 	public void testBalancedColumnsHandNotesToPage() throws Exception {
 		final String html = Files.readString(Path.of("files/unittest/0125-footnote", "footnote-columns-block-end-balance.html"), StandardCharsets.UTF_8);
@@ -249,7 +249,7 @@ public final class FootnoteColumnsTest extends TestCase {
 	}
 
 	/**
-	 * codex review 2026-09-08, required item 2: the carry-over owner becomes nested and ineligible on
+	 * 2026-09-08: the carry-over owner becomes nested and ineligible on
 	 * the next page, and another multi-column container opens elsewhere. The carry-over is not accepted;
 	 * at replay end it returns to the page host (it is not discarded).
 	 */
@@ -290,7 +290,7 @@ public final class FootnoteColumnsTest extends TestCase {
 				&& capture.floats.stream().noneMatch(floating -> overlaps(floating, line))).toList();
 	}
 
-	/** Unit test for increment 3. Verify decisions independently of conversion and host opening/closing. */
+	/** Unit test for column owner eligibility. Verify decisions independently of conversion and host opening/closing. */
 	public void testVariableFootnoteOwnerAndPageContinuationAreEligible() {
 		try (final HostPages pages = new HostPages()) {
 			final HostRoot root = pages.root();
@@ -568,7 +568,7 @@ public final class FootnoteColumnsTest extends TestCase {
 		try {
 			transcode(fixture());
 			assertEquals("縦組みbottomの帯は頁のもの: 段の警告も情報も出ない", 0L, warnings.get() + infos.get());
-			// F-8e: Default block-end column notes go to the end of the call's column. Log information, not a warning.
+			// Default block-end column notes go to the end of the call's column. Log information, not a warning.
 			transcode(fixture().replace("float: bottom", "float: block-end"));
 			assertEquals("段ごとの配置では従来の警告を出さない", 0L, warnings.get());
 			assertTrue("段ごとの配置の情報ログ", infos.get() > 0);

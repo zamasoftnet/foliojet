@@ -1,8 +1,8 @@
 package net.zamasoft.foliojet.css.value;
 
 /**
- * A value for {@code grid-column-start/end} or {@code grid-row-start/end}
- * (Grid G0). In addition to {@code auto}, integer line numbers (negative allowed, zero forbidden),
+ * A value for {@code grid-column-start/end} or {@code grid-row-start/end}.
+ * In addition to {@code auto}, integer line numbers (negative allowed, zero forbidden),
  * and {@code span positive-integer}, line names ({@code <custom-ident>}) are supported since 2026-08-29:
  * {@code name} alone, {@code N name} (the Nth line with that name), and
  * {@code span N name}. The layout layer ({@code GridLineNameResolver}) resolves line names

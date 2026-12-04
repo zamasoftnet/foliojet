@@ -3,7 +3,7 @@ package net.zamasoft.foliojet.layout.fragment;
 import net.zamasoft.pdfg2d.gc.text.layout.control.SoftHyphen;
 
 /**
- * An intra-line break opportunity (M3a). Makes the last fitting break point an explicit type, replacing implicit
+ * An intra-line break opportunity. Makes the last fitting break point an explicit type, replacing implicit
  * tracking by TextBuilder's two cursors (textUnitElementCount/textUnitGlyphCount) and repeated instanceof checks
  * during drawing.
  *
@@ -15,10 +15,10 @@ import net.zamasoft.pdfg2d.gc.text.layout.control.SoftHyphen;
  * </ul>
  *
  * <p>
- * Note (design memo for M3b/M3c): the current greedy algorithm retains only opportunities that fit when recorded.
- * Available line width varies by line due to floats (locateLine), so feasibility may differ between recording and
- * selection. Design the transition to listing all opportunities and evaluating them at selection together with M6
- * BreakToken resumption semantics.
+ * Note: the current greedy algorithm retains only opportunities that fit when recorded. Available line width varies
+ * by line due to floats (locateLine), so feasibility may differ between recording and selection. Design the
+ * transition to listing all opportunities and evaluating them at selection together with BreakToken resumption
+ * semantics.
  * </p>
  *
  * @author MIYABE Tatsuhiko

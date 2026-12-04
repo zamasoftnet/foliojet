@@ -14,7 +14,7 @@ import net.zamasoft.foliojet.css.value.Value;
 import net.zamasoft.foliojet.ua.UserAgent;
 
 /**
- * {@code row-gap} (Grid G0). Fixed lengths only ({@code normal}=0).
+ * {@code row-gap}. Fixed lengths only ({@code normal}=0).
  * Column spacing uses the existing {@code column-gap} (shared with multicol;
  * BoxStyleMapper resolves normal to 0 for Grid).
  *

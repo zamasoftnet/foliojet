@@ -208,7 +208,7 @@ public class TextBlockBox extends AbstractBox implements IPageBreakableBox, IFlo
 	 */
 	private static boolean holdsNothing(final net.zamasoft.foliojet.layout.box.AbstractTextBox box) {
 		for (final Object content : box.getLogicalContents()) {
-			// Exactly 0, not LayoutUtils.compare: many spaces of a small advance add up to a decorated run (codex)
+			// Exactly 0, not LayoutUtils.compare: many spaces of a small advance add up to a decorated run
 			if (content instanceof net.zamasoft.pdfg2d.gc.text.layout.control.WhiteSpace space
 					&& space.getAdvance() == 0) {
 				continue;
@@ -321,7 +321,7 @@ public class TextBlockBox extends AbstractBox implements IPageBreakableBox, IFlo
 	}
 
 	/**
-	 * Enumerates line boxes (read-only; exposed for footnote F4 call traversal).
+	 * Enumerates line boxes (read-only; exposed for footnote-call traversal).
 	 *
 	 * @param action operation to apply to each line
 	 */
@@ -339,7 +339,7 @@ public class TextBlockBox extends AbstractBox implements IPageBreakableBox, IFlo
 		assert !LayoutUtils.isNone(pageAxis);
 		this.lines.add(new Line(lineBox, pageAxis));
 		// This extension has little meaning outside IE compatibility mode.
-		// (T2/H1: Exclude line-end compression/hanging from logical width, i.e., use the effective width.)
+		// (Exclude line-end compression/hanging from logical width, i.e., use the effective width.)
 		this.lineSize = Math.max(lineBox.getLineSize() - lineBox.getEndHangAdvance(), this.lineSize);
 	}
 
@@ -372,7 +372,7 @@ public class TextBlockBox extends AbstractBox implements IPageBreakableBox, IFlo
 	/**
 	 * Returns the physical bottom edge of the sole line when no progress is possible at line boundaries
 	 * (= no line-splitting cut point exists). Returns {@link LayoutUtils#NONE} if progress is possible
-	 * (added 2026-07-25, rescue splitting increment 6; design consultation §1).
+	 * (added 2026-07-25, rescue splitting).
 	 *
 	 * <p>
 	 * Rescue splitting of an oversized line checks this value <b>before calling</b>
@@ -486,7 +486,7 @@ public class TextBlockBox extends AbstractBox implements IPageBreakableBox, IFlo
 	}
 
 	/**
-	 * Returns the line boundary immediately before the proposed position (M5-B). Rounds down rather
+	 * Returns the line boundary immediately before the proposed position. Rounds down rather
 	 * than up as getCutPoint does; returns 0 if no line boundary precedes the proposed position.
 	 *
 	 * @param pageAxis proposed position
@@ -625,7 +625,7 @@ public class TextBlockBox extends AbstractBox implements IPageBreakableBox, IFlo
 			// Move the cut line and subsequent lines (widows) to the next page's fragment.
 			final int firstWidow = lastLine + 1;
 			final double top = ((Line) this.lines.get(firstWidow)).pageAxis;
-			// Resume position = the trailing character end of the preceding fragment (through the cut line) (M6b v3).
+			// Resume position = the trailing character end of the preceding fragment (through the cut line).
 			// The remainder's initial firstCharOffset may shift due to rounding when Text is split
 			// during line breaking, so derive it from the retained portion's end.
 			final int resumeOffset = ((Line) this.lines.get(lastLine)).box.lastCharEnd();
@@ -643,10 +643,10 @@ public class TextBlockBox extends AbstractBox implements IPageBreakableBox, IFlo
 			this.aloneLineSize = Double.NaN;
 			assert !this.lines.isEmpty();
 			assert !nextTextBlock.lines.isEmpty();
-			// M3b Phase 2/3a: Finalize handoff content at the break. Capture the remainder's
+			// Finalize handoff content at the break. Capture the remainder's
 			// normalized event sequence here and discard the lines. The carrier transports
 			// only slice+breakToken (live cutting, immutable transport,
-			// reconstruction on resume; grok decision in docs/consult-p3-resplit-grok.txt.
+			// reconstruction on resume.
 			// No path reads the remainder's lines or dimensions before resume).
 			// The lines before the break go with the remainder as the bidi context of the paragraph. Upright vertical
 			// text takes no bidi reordering, so it carries none (the chain kept every earlier line of the paragraph).
@@ -681,7 +681,7 @@ public class TextBlockBox extends AbstractBox implements IPageBreakableBox, IFlo
 	}
 
 	/**
-	 * Normalized event sequence of the remainder captured at the break (M3b Phase 2).
+	 * Normalized event sequence of the remainder captured at the break.
 	 * Non-null only for split fragments (carriers).
 	 */
 	private net.zamasoft.foliojet.layout.fragment.TextReplaySlice slice;
@@ -695,7 +695,7 @@ public class TextBlockBox extends AbstractBox implements IPageBreakableBox, IFlo
 		}
 		assert this.slice != null || !this.lines.isEmpty();
 		builder.setBreakToken(this.breakToken);
-		// M3b Phase 1/2: The carrier is a slice. Split fragments were captured at the break;
+		// The carrier is a slice. Split fragments were captured at the break;
 		// capture all others (all restyle paths) here. Capture → replay produces
 		// structurally identical call sequences, so behavior is unchanged.
 		final net.zamasoft.foliojet.layout.fragment.TextReplaySlice slice = this.slice != null ? this.slice
@@ -800,7 +800,7 @@ public class TextBlockBox extends AbstractBox implements IPageBreakableBox, IFlo
 	}
 
 	/**
-	 * Captures the normalized event sequence of the remaining lines (M3b Phase 1 / C3).
+	 * Captures the normalized event sequence of the remaining lines.
 	 * Captured at the output of the WordHyphenator equivalent (unitizer), this is the same sequence
 	 * that restyle delivers to BuilderGlyphHandler.
 	 */

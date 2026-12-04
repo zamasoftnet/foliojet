@@ -98,13 +98,13 @@ public class CSSElement implements StructureElement {
 
 	/**
 	 * The {@code ::footnote-call} pseudo-element (footnotes, 2026-07-31). The number marker
-	 * that remains at the call site. Synthesis is wired in F1.
+	 * that remains at the call site. Synthesized by StyleEventMachine.
 	 */
 	public static final CSSElement FOOTNOTE_CALL = new CSSElement("footnote-call");
 
 	/**
-	 * The {@code ::footnote-marker} pseudo-element (footnotes F0). The number at the start of the footnote body.
-	 * Synthesis is wired in F1.
+	 * The {@code ::footnote-marker} pseudo-element (footnotes). The number at the start of the footnote body.
+	 * Synthesized by StyleEventMachine.
 	 */
 	public static final CSSElement FOOTNOTE_MARKER = new CSSElement("footnote-marker");
 

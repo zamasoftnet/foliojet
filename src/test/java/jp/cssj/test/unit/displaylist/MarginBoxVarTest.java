@@ -23,7 +23,7 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
  * Verify that variables declared on {@code :root} work in {@code @page} and its margin boxes
- * (2026-10-06, jigensha report: unresolved {@code var()} in margin boxes left page numbers
+ * (2026-10-06, reported in a book layout: unresolved {@code var()} in margin boxes left page numbers
  * at the default font and size). Under css-page-3 §6, the page context inherits from the root element.
  */
 public class MarginBoxVarTest extends TestCase {

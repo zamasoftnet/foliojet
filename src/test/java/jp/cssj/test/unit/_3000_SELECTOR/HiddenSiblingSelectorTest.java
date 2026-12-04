@@ -57,7 +57,7 @@ public class HiddenSiblingSelectorTest extends TestCase {
 		}
 	}
 
-	/** An inline svg is a sibling too: the paragraph after it is no :first-child (codex). */
+	/** An inline svg is a sibling too: the paragraph after it is no :first-child. */
 	public void testInlineObjectSibling() throws Exception {
 		final List<String> shown = shown(".v > p:first-child, .v > i:first-child + p { display: none }",
 				"<div class=\"v\"><svg width=\"1\" height=\"1\"></svg><p>X1</p></div>"

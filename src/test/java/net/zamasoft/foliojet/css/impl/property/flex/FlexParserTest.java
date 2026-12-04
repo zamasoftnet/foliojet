@@ -29,7 +29,7 @@ import net.zamasoft.foliojet.css.value.Value;
 import net.zamasoft.foliojet.ua.UserAgent;
 
 /**
- * Parsing tests for Flex F1a (consult-codex-2026-08-02-flexbox.txt F1a).
+ * Parsing tests for flexbox properties.
  * Fix acceptance/rejection of flex-direction/flex-wrap/flex-grow/flex-shrink/flex-basis,
  * the flex/flex-flow shorthands, the default {@code 0 1 auto},
  * and defaults for omitted shorthand components (grow=1, shrink=1, basis=0).
@@ -132,7 +132,7 @@ public class FlexParserTest extends TestCase {
 		assertNotNull(px.getSize());
 		final FlexBasisValue percent = (FlexBasisValue) parse(FlexBasisProperty.INFO, "50%");
 		assertNotNull(percent.getSize());
-		// Accept unitless 0 as length 0 (the F1b resolution layer guarantees equivalence of 0 and 0%).
+		// Accept unitless 0 as length 0 (FlexItemMetricsResolver guarantees equivalence of 0 and 0%).
 		assertNotNull(((FlexBasisValue) parse(FlexBasisProperty.INFO, "0")).getSize());
 		assertInvalid(FlexBasisProperty.INFO, "-5px");
 		assertInvalid(FlexBasisProperty.INFO, "5");

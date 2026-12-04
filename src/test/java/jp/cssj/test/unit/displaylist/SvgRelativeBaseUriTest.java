@@ -19,7 +19,7 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 /**
  * When the body URI is <b>relative</b> (sending the body as a file in REST multipart uses the file name
  * directly as the URI), verify that inline SVG {@code url(#…)} references work
- * (2026-10-04, item ④ of TECH-20261003-004).
+ * (2026-10-04).
  */
 public class SvgRelativeBaseUriTest extends TestCase {
 	private static final String HTML = """

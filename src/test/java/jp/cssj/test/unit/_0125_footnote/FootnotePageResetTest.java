@@ -8,8 +8,7 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * Tests footnote F5 (renumbering on each page)
- * (consult-codex-2026-07-31-footnote-f5.txt F5-d fixture 1). Numbers restart at 1 on each
+ * Tests footnote renumbering on each page. Numbers restart at 1 on each
  * "page where the call remains", rather than running throughout the document:
  * page 1 has [1,2], and page 2 also has [1,2].
  */

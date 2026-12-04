@@ -27,7 +27,7 @@ public abstract class Params {
 	 * This engine-owned, monotonically increasing sequence number is not exposed to CSS. The body box of the
 	 * footnote source element and the inline box of the {@code ::footnote-call} pseudo-element share the same ID.
 	 * At page finalization, a set membership check determines whether the call remains on this page. This is
-	 * independent of the displayed number (counter "footnote"), in preparation for per-page renumbering (F5). Boxes
+	 * independent of the displayed number (counter "footnote"), in preparation for per-page renumbering. Boxes
 	 * unrelated to footnotes use -1.
 	 */
 	public long footnoteId = -1;

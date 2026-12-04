@@ -8,7 +8,7 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * Tests Flex in vertical writing (vertical-rl) (Flex F6).
+ * Tests Flex in vertical writing (vertical-rl).
  * As mapped by FlexAxes, the row main axis is the line axis (top to bottom), and the column main axis
  * is the page axis (right to left).
  * row: q is 40 pt below p (same line = same x). column: w is 40 pt left of v (same y).

@@ -1,15 +1,15 @@
 package net.zamasoft.foliojet.layout.segment;
 
 /**
- * A recipe describing how to create a replaced element (introduced on 2026-07-22 in M6d-A3a as a
- * skeleton defining only the type contract; the contents were designed that day for M6d-A replaced elements).
+ * A recipe describing how to create a replaced element (introduced on 2026-07-22 as a
+ * skeleton defining only the type contract; the contents were designed that day for replaced elements).
  *
  * <p>
  * Do not use a {@code Supplier} that captures the original live box (the {@code AbstractReplacedBox}
  * instance formerly held by {@code LayoutSource.Replaced}) directly. {@code AbstractReplacedBox} holds
  * geometry that changes on each replay: {@code width}/{@code height}/{@code offset}/{@code frame}.
- * Scratch measurement or MIN/MAX calls could therefore corrupt live placement (confirmed in the codex
- * design consultation). The box itself cannot be shared; only resources such as images confirmed to be
+ * Scratch measurement or MIN/MAX calls could therefore corrupt live placement.
+ * The box itself cannot be shared; only resources such as images confirmed to be
  * immutable and reentrant may be shared.
  * </p>
  *
@@ -66,7 +66,7 @@ public sealed interface ReplacedRecipe {
 		return java.util.Optional.empty();
 	}
 
-	/** How the replaced element was created (four kinds listed in the codex design consultation). */
+	/** How the replaced element was created (four kinds). */
 	enum GenerationKind {
 		INLINE, FLOW, FLOAT, ABSOLUTE;
 	}

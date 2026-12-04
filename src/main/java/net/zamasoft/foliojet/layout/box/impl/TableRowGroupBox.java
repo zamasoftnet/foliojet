@@ -251,7 +251,7 @@ public class TableRowGroupBox extends AbstractInnerTableBox implements IPageBrea
 				// As a result, rows moved to the next page still held extended cells that referenced
 				// source cells on the previous page, so the spanning cells' backgrounds, borders,
 				// and remaining content were not drawn on the next page
-				// (found in an independent review, 2026-07-25).
+				// (2026-07-25).
 				if (row + 1 < this.rows.size()) {
 					final TableRowBox movedHead = (TableRowBox) this.rows.get(row + 1);
 					movedHead.cutRowspanCells();
@@ -438,7 +438,7 @@ public class TableRowGroupBox extends AbstractInnerTableBox implements IPageBrea
 	}
 
 	private TableRowGroupBox splitTableRowGroup() {
-		// A split fragment is a continuation (no anchor; not replayed as a fresh box. P0).
+		// A split fragment is a continuation (no anchor; not replayed as a fresh box).
 		final TableRowGroupBox nextRowGroup = new TableRowGroupBox(this.params, this.pos);
 		nextRowGroup.setTableParams(this.tableParams);
 		nextRowGroup.lineSize = this.lineSize;

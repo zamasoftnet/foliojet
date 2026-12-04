@@ -31,7 +31,7 @@ import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
 import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
- * Pin down two ruby cases (2026-10-06, jigensha report).
+ * Pin down two ruby cases (2026-10-06, reported in a book layout).
  * <ul>
  * <li>Tate-chu-yoko characters in ruby base text disappeared ("2ちゃんねる" became "にちゃんねる").
  * Convert the characters to full-width and retain them in the base text.</li>

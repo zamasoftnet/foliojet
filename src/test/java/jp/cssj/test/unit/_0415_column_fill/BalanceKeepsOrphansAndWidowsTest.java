@@ -18,8 +18,8 @@ import net.zamasoft.foliojet.layout.draw.DisplayListDumper;
 import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
 
 /**
- * Balancing cuts a paragraph only where the actual cut keeps its orphans and widows (2026-11-15, publishing report
- * TECH-20261115-001, the book's last chapter). Balancing took the boundary after a paragraph's first line; the actual
+ * Balancing cuts a paragraph only where the actual cut keeps its orphans and widows (2026-11-15, reported in a book
+ * layout's last chapter). Balancing took the boundary after a paragraph's first line; the actual
  * cut moved that line to the next column, and the last column ran a line past the balanced height into what follows
  * the columns, there a column-span: all equation.
  */

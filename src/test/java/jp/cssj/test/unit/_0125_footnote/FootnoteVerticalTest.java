@@ -8,7 +8,7 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * Tests footnote F7 (vertical writing) (consult-codex-2026-07-31-footnote-f6f7.txt §3).
+ * Tests footnotes in vertical writing.
  * In vertical-rl (a 300 pt square page), the footnote area is a column at the type area's block-end,
  * i.e. the left edge. Verifies that the note's x coordinate is near the left edge of the type area
  * (within the reservation) and that body text starts in the rightmost line.

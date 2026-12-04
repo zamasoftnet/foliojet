@@ -16,8 +16,8 @@ import net.sourceforge.jeuclid.layout.LayoutStage;
 import net.sourceforge.jeuclid.layout.LayoutableNode;
 
 /**
- * Verify spacing between mathematical characters and operators (2026-10-04, TECH-20261003-004 items ⑪–⑭;
- * commas touched preceding characters in the Jigen Ango book). These are changes to JEuclid (third_party/jeuclid-core).
+ * Verify spacing between mathematical characters and operators (2026-10-04;
+ * commas touched preceding characters in a book layout). These are changes to JEuclid (third_party/jeuclid-core).
  *
  * <ul>
  * <li>⑪ Width measurement used glyph ink bounds, discarding right-side space (both sides for mo).
@@ -95,7 +95,7 @@ public class MathSpacingTest extends TestCase {
 
 	/**
 	 * A trailing − is postfix, but U+2212 has no postfix form (MathML Core), so use infix spacing
-	 * (a trailing − in a formula split across lines was cramped in the Jigen Ango book).
+	 * (a trailing − in a formula split across lines was cramped in a book layout).
 	 */
 	public void testTrailingMinusKeepsInfixSpacing() throws Exception {
 		final float medium = SIZE * 4 / 18;

@@ -8,8 +8,8 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * Tests footnote F1 (call/marker synthesis and document-wide numbering)
- * (consult-codex-2026-07-31-footnote.txt §5). Until F3 was wired up, the body was drawn in place,
+ * Tests footnote call/marker synthesis and document-wide numbering.
+ * Until notes moved to the footnote area, the body was drawn in place,
  * so this test verifies the contracts for "::footnote-marker at the start of the body (number + separator)"
  * and "numbers advance throughout the document". ::footnote-call appears in the parent's inline flow,
  * so it is not included in the body box's text.
@@ -35,8 +35,8 @@ public class FootnoteCallMarkerTest extends AbstractTestCase {
 		if (box.getType() == BoxType.BLOCK) {
 			final String text = text(box);
 			assertTrue("marker must prefix the note body: " + text, text.startsWith("1. first note"));
-			// F3: Bodies move to the footnote area at the bottom of the page (three notes stacked in document order).
-			// F5 made the marker a replaced atom (a label in a fixed field), slightly changing the line height.
+			// Bodies move to the footnote area at the bottom of the page (three notes stacked in document order).
+			// Making the marker a replaced atom (a label in a fixed field) slightly changed the line height.
 			// On 2026-10-04, the number's baseline was aligned with the line's baseline (previously,
 			// the number's bottom sat on the baseline, increasing each line's height by its descent). Note lines
 			// became shorter, lowering the area stacked from the page bottom (721.61→726.69).

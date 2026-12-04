@@ -7,7 +7,7 @@ import net.zamasoft.foliojet.layout.part.AbsoluteRectFrame;
 import net.zamasoft.foliojet.layout.util.LayoutUtils;
 
 /**
- * Continuation state of a block fragment (ARCHITECTURE §5.7 C1).
+ * Continuation state of a block fragment (ARCHITECTURE §5.7).
  *
  * <p>
  * For a page-axis split, represents which frame edges the preceding and continuation fragments
@@ -15,13 +15,13 @@ import net.zamasoft.foliojet.layout.util.LayoutUtils;
  * remaining specified and minimum sizes, and the preceding fragment's page-axis usage.
  * This types the implicit state previously embedded in the horizontal/vertical mirror versions
  * of splitPage (about 65 lines × 2). It supplies the material to reconstruct continuation
- * fragments without transporting the box tree (C1: chain reinstantiation from the log).
+ * fragments without transporting the box tree (chain reinstantiation from the log).
  * </p>
  *
  * <p>
  * For a page break through multi-column layout (columnSpanning = former FLAGS_COLUMN), keeps
  * the frame intact and expands the preceding fragment's usage to the actual content size
- * (frame continuation policy; scheduled for removal together with this state in C4).
+ * (frame continuation policy; to be removed together with this state later).
  * However, when the cut line is at or before the inner start edge
  * (={@code pageLimit <= 0}, so the preceding fragment takes no content), this policy does not
  * apply; see {@link #of} for the reason.
@@ -116,7 +116,7 @@ public record FragmentState(AbsoluteRectFrame prevFrame, AbsoluteRectFrame nextF
 			final double rest = Math.max(0, pageExtent - consumed);
 			// Keep the type/value on the line axis (the non-page axis), but for MIXED
 			// (calc() mixing absolute lengths and percentages), also preserve the percentage component, or
-			// resolution after fragmentation loses the ratio component (2026-07-19, found by external review).
+			// resolution after fragmentation loses the ratio component (2026-07-19).
 			nextSize = vertical
 					? Dimension.create(rest, 0, size.getHeight(), size.getHeightRatio(), LengthType.ABSOLUTE,
 							size.getHeightType())

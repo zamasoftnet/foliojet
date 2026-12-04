@@ -28,7 +28,7 @@ import net.zamasoft.foliojet.css.value.ValueListValue;
 import net.zamasoft.foliojet.ua.UserAgent;
 
 /**
- * Parsing tests for stage 2 of the {@code @container} implementation
+ * Parsing tests for the properties of {@code @container}
  * (development record §5/§6).
  * Fix acceptance, rejection, and defaults for {@code container-type}, {@code container-name},
  * and the {@code container} shorthand (same approach as FlexParserTest:

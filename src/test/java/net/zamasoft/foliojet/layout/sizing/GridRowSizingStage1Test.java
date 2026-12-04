@@ -5,7 +5,7 @@ import java.util.List;
 import junit.framework.TestCase;
 import net.zamasoft.foliojet.layout.sizing.GridPlacementResolver.GridArea;
 
-/** Pure calculation tests for the row-sizing API added in row subgrid Stage 1. */
+/** Pure calculation tests for the row-sizing API added for row subgrids. */
 public class GridRowSizingStage1Test extends TestCase {
 
 	private static void assertBitsEqual(final double[] expected, final double[] actual) {

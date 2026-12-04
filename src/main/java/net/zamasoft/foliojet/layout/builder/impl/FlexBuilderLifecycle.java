@@ -6,8 +6,8 @@ import net.zamasoft.foliojet.layout.box.params.FlexWrap;
 import net.zamasoft.foliojet.layout.builder.Builder;
 
 /**
- * Entry point for the Flex construction lifecycle (Flex F1d, the same thin structure as
- * {@code GridBuilderLifecycle}). Ineligible cases fall back to single-column flow (F0).
+ * Entry point for the Flex construction lifecycle (the same thin structure as
+ * {@code GridBuilderLifecycle}). Ineligible cases fall back to single-column flow.
  */
 public final class FlexBuilderLifecycle {
 	private FlexBuilderLifecycle() {
@@ -15,20 +15,19 @@ public final class FlexBuilderLifecycle {
 	}
 
 	/**
-	 * Checks whether Flex row placement applies (phased fallback rules, first phase: TB+row+nowrap only), from the
-	 * container's own declarations alone.
-	 * Every host takes it, BlockBuilder and TwoPass alike (F1f: record the execution plan as a FlexEvent and bind
-	 * after width resolution; column = F4, reverse/wrap = F2/F5, vertical writing = F6); the host type check that
+	 * Checks whether Flex row placement applies, from the container's own declarations alone.
+	 * Every host takes it, BlockBuilder and TwoPass alike (record the execution plan as a FlexEvent and bind
+	 * after width resolution, also for column, reverse/wrap and vertical writing); the host type check that
 	 * was here was always true (2026-10-11: those are the only builders).
 	 */
 	public static boolean eligible(final FlexBox flexBox) {
 		final FlexParams params = flexBox.getFlexParams();
 		if (!params.flexDirection.isRow()) {
-			// F4b/F4d: column takes a definite main axis (absolute length). Since 2026-10-08 a column whose main size
+			// A column takes a definite main axis (absolute length). Since 2026-10-08 a column whose main size
 			// is indefinite also comes here when only the whole container can place it (stage 2 of
-			// docs/design/column-flex-indefinite-main-design.md); the rest stays in the streamed flow (F0), where an
+			// docs/design/column-flex-indefinite-main-design.md); the rest stays in the streamed flow, where an
 			// app shell's body flex keeps its contents unretained. wrap additionally requires an absolute cross
-			// (line-axis) length (F4c recommendation: eligibility requires sizing the column width on the cross axis
+			// (line-axis) length (eligibility requires sizing the column width on the cross axis
 			// in advance) where it can break the column into lines, at a definite or absolute maximum main size.
 			// Without either the container grows with its items (FlexBuilder.indefiniteColumnMain), one line as with
 			// nowrap, which needs no cross size in advance. Until 2026-11-24 such a column-reverse went to the
@@ -50,7 +49,7 @@ public final class FlexBuilderLifecycle {
 		if (params.flexWrap.isWrap()
 				&& crossType != net.zamasoft.foliojet.layout.box.params.LengthType.AUTO
 				&& crossType != net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE) {
-			// F3d: a definite cross size for wrap is allowed only for absolute lengths (% cross sizes
+			// A definite cross size for wrap is allowed only for absolute lengths (% cross sizes
 			// remain outside the subset).
 			return false;
 		}

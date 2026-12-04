@@ -335,7 +335,7 @@ public class SVGImageLoader implements ImageLoader {
 				// other through the ratio (the missing one was copied, a square); with none, the viewBox's size stands for
 				// the ratio (percentages of nothing: width="100%" height="50%" made it 4:1 for a 2:1 viewBox)
 				// (A length with a unit is converted here, Batik resolves none before the tree is built; a font-relative
-				// one, em or ex, is left to Batik as before: a hint in CSS, see HTMLStyleUtils, codex 2026-10-11)
+				// one, em or ex, is left to Batik as before: a hint in CSS, see HTMLStyleUtils, 2026-10-11)
 				final String aw = root.getAttribute("width"), ah = root.getAttribute("height");
 				final boolean fw = aw != null && aw.length() > 0 && !aw.trim().endsWith("%");
 				final boolean fh = ah != null && ah.length() > 0 && !ah.trim().endsWith("%");

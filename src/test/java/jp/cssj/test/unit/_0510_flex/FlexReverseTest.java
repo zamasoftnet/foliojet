@@ -8,7 +8,7 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * Tests row-reverse/column-reverse (Flex F5b, main-axis reversal).
+ * Tests row-reverse/column-reverse (main-axis reversal).
  * Default row-reverse (=flex-start=right edge): a=+160/b=+120.
  * row-reverse+flex-end (=left edge): q=+0/p=+40.
  * column-reverse (height 100 pt, flex-start=bottom): two basis 40 pt items = 80 pt align to the bottom,

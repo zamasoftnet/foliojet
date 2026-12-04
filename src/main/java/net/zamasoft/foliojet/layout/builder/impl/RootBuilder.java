@@ -109,7 +109,7 @@ public class RootBuilder extends BreakableBuilder {
 	 * cut down: a 3-column multicol on vertical-rl paper laid page 6 out 24,000 times in 30 s; since 7181a2e6). A carry
 	 * that has to go below its least by 1.5pt each time runs out. The cost: when a second long float starts after a
 	 * first one ended at the same input position, its carry starts above the least and does not count as progress (an
-	 * unmeasured case from the review, not seen in the corpus or the sweep).
+	 * unmeasured case, not seen in the corpus or the sweep).
 	 */
 	private double leastFloatCarry = Double.NaN;
 	private int stalledBreakRun = 0;
@@ -264,11 +264,11 @@ public class RootBuilder extends BreakableBuilder {
 	}
 
 	/**
-	 * Stack of scopes for rebuilding the remainder after a break (page or column; M6b).
-	 * Each entry holds replay ranges of closed subtrees recorded together at the break = C2.
+	 * Stack of scopes for rebuilding the remainder after a break (page or column).
+	 * Each entry holds replay ranges of closed subtrees recorded together at the break.
 	 * Breaks always occur at the construction head, so the resume context is "head = ancestor chain".
 	 * If replayed content overflows the new page, page breaks nest within resumption. A single field would let an
-	 * inner break destroy the outer resume context (external review finding); the top is the current context.
+	 * inner break destroy the outer resume context; the top is the current context.
 	 */
 	private final java.util.ArrayDeque<java.util.Map<net.zamasoft.foliojet.layout.box.IBox, net.zamasoft.foliojet.layout.fragment.Continuation.SourceRange>> resumeScopes = new java.util.ArrayDeque<>();
 
@@ -282,7 +282,7 @@ public class RootBuilder extends BreakableBuilder {
 	private final java.util.ArrayDeque<java.util.Optional<net.zamasoft.foliojet.layout.RetainedTextLimit.Suspension>> resumeSuspensions = new java.util.ArrayDeque<>();
 
 	/**
-	 * Starts a scope for rebuilding the remainder after a break, with the recorded replay ranges (C2).
+	 * Starts a scope for rebuilding the remainder after a break, with the recorded replay ranges.
 	 */
 	public final void beginBreakRestyle(
 			final java.util.Map<net.zamasoft.foliojet.layout.box.IBox, net.zamasoft.foliojet.layout.fragment.Continuation.SourceRange> ranges) {
@@ -293,7 +293,7 @@ public class RootBuilder extends BreakableBuilder {
 	}
 
 	/**
-	 * Ends the scope for rebuilding the remainder after a break (M6b).
+	 * Ends the scope for rebuilding the remainder after a break.
 	 */
 	public final void endBreakRestyle() {
 		if (this.resumeScopes.isEmpty()) {
@@ -304,13 +304,13 @@ public class RootBuilder extends BreakableBuilder {
 	}
 
 	/**
-	 * A session for consuming a continuation exactly once (P1; external review design).
+	 * A session for consuming a continuation exactly once.
 	 *
 	 * <p>
 	 * Owns the resume scope and leases for absorbed replay ranges, and cleans them up symmetrically, including on
 	 * exceptions. Lease ownership is per occurrence (SourceRange instance), so nested continuations independently
 	 * holding the same fromId do not interfere. Enforces NEW → RESUMING → CONSUMED / FAILED → CLOSED transitions,
-	 * making consume-once explicit through types and runtime checks. A future extension for M6c iterative probes will
+	 * making consume-once explicit through types and runtime checks. A future extension for iterative probes will
 	 * create fresh sessions from a ContinuationTemplate (reusing a session is forbidden).
 	 * </p>
 	 */
@@ -322,8 +322,7 @@ public class RootBuilder extends BreakableBuilder {
 		private final net.zamasoft.foliojet.layout.fragment.Continuation continuation;
 
 		/**
-		 * Snapshot at the break (used for direct comparison of actual fragment signatures in E-3 increment 2 and for
-		 * deriving tail policy from the validated open path shape in E-3 increment 3).
+		 * Snapshot at the break (used for direct comparison of actual fragment signatures).
 		 */
 		private final net.zamasoft.foliojet.layout.fragment.OpenPathSnapshot snapshot;
 
@@ -339,7 +338,7 @@ public class RootBuilder extends BreakableBuilder {
 				final net.zamasoft.foliojet.layout.fragment.OpenPathSnapshot snapshot) {
 			this.continuation = continuation;
 			this.snapshot = snapshot;
-			// 2026-07-30 (legacy recursion removal = increment 4d): retired the tail policy
+			// 2026-07-30 (legacy recursion removal): retired the tail policy
 			// (WorklistTailGate). The worklist executor became the sole driver,
 			// so the routing decision itself disappeared.
 			final net.zamasoft.foliojet.layout.fragment.LayoutSource log = RootBuilder.this.pageGenerator
@@ -409,10 +408,10 @@ public class RootBuilder extends BreakableBuilder {
 	 * Builds and validates the canonical COLUMN continuation token ({@link
 	 * net.zamasoft.foliojet.layout.fragment.ColumnContinuation}) from the {@link
 	 * net.zamasoft.foliojet.layout.fragment.PreparedColumnCut} returned by {@code
-	 * AbstractContainerBox.prepareColumnCut()} (added 2026-07-21, M6b Phase B4-Step4; E-3 increment 5 on 2026-07-24
-	 * removed program (ColumnResumeProgram) generation and replaced it with canonical token construction).
+	 * AbstractContainerBox.prepareColumnCut()} (added 2026-07-21; on 2026-07-24 canonical token construction replaced
+	 * program (ColumnResumeProgram) generation).
 	 * Does not yet commit to the owner or execute a session, allowing the caller to preserve the order "validate →
-	 * column commit → start executor" (see the ChatGPT Pro consultation and design consultation).
+	 * column commit → start executor".
 	 * Duplicates PAGE's {@code pageBreak()} prefix absorption logic (stampRanges+extractReplayable) for COLUMN. The
 	 * implementations are deliberately parallel rather than shared to leave the existing PAGE path entirely untouched.
 	 * {@code ranges} travels in {@code ColumnContinuation} as a mutable map for consume-once ({@code
@@ -476,7 +475,7 @@ public class RootBuilder extends BreakableBuilder {
 
 		final net.zamasoft.foliojet.layout.fragment.ColumnAnchor anchor = new net.zamasoft.foliojet.layout.fragment.ColumnAnchor(
 				ownerRemainder, anchorPrefix);
-		// 2026-07-24 (E-3 increments 1/5): validate the canonical COLUMN input directly
+		// 2026-07-24: validate the canonical COLUMN input directly
 		// (the old compiler/verifier invariants were ported to ContinuationValidator).
 		// This precedes commitPreparedColumn in the caller (BreakableBuilder.columnBreak),
 		// so validation failure stops safely without committing to the owner.
@@ -488,7 +487,7 @@ public class RootBuilder extends BreakableBuilder {
 
 	/**
 	 * Consumes a validated {@link net.zamasoft.foliojet.layout.fragment.ColumnContinuation} and resumes builder state
-	 * and content in the new column (added 2026-07-21, M6b Phase B4-Step4). After {@link #prepareColumnContinuation},
+	 * and content in the new column (added 2026-07-21). After {@link #prepareColumnContinuation},
 	 * the caller must already have executed {@code owner.commitPreparedColumn()}.
 	 *
 	 * @param target builder to receive state mutations (the actual BreakableBuilder driving the column break,
@@ -503,7 +502,7 @@ public class RootBuilder extends BreakableBuilder {
 	}
 
 	/**
-	 * A session for consuming a COLUMN continuation exactly once (added 2026-07-21, M6b Phase B4-Step4).
+	 * A session for consuming a COLUMN continuation exactly once (added 2026-07-21).
 	 * The COLUMN counterpart of {@link ResumeSession}, with the same design (state transitions, lease ownership, and
 	 * symmetric exception cleanup).
 	 */
@@ -513,7 +512,7 @@ public class RootBuilder extends BreakableBuilder {
 		}
 
 		private final BreakableBuilder target;
-		/** Canonical COLUMN continuation token (replaced the program in E-3 increment 5). */
+		/** Canonical COLUMN continuation token (replaced the program on 2026-07-24). */
 		private final net.zamasoft.foliojet.layout.fragment.ColumnContinuation continuation;
 		/**
 		 * Leases for absorbed replay ranges ({@link net.zamasoft.foliojet.layout.fragment.ReplayLeases}). Replay through
@@ -555,12 +554,12 @@ public class RootBuilder extends BreakableBuilder {
 								this.continuation.snapshot().depth(), this.continuation.snapshot(), this.target);
 					} else {
 						assert this.continuation.anchor().prefixItems().isEmpty();
-						// E-3 increment 5: pathShape.terminalShape() is the canonical terminal open shape
+						// pathShape.terminalShape() is the canonical terminal open shape
 						// (equivalent to the old program.tail().openDepth():
 						// when childFrame==null, validateColumn returns
 						// OpenShape.of(snapshot.depth()), matching the old compiler's
 						// OpenText(1)/LegacyOpen(1, snapshotDepth)).
-						// 2026-07-30 (increment 4d): retired worklist eligibility checks and overrides.
+						// 2026-07-30: retired worklist eligibility checks and overrides.
 						// restyle() itself is now unconditionally driven by the worklist executor.
 						this.continuation.anchor().remainder().restyle(this.target,
 								this.continuation.pathShape().terminalShape(), false);
@@ -602,15 +601,15 @@ public class RootBuilder extends BreakableBuilder {
 	/**
 	 * Stack of active resume sessions (nested by page/column breaks caused by replay overflow; the top is the current
 	 * session).
-	 * 2026-07-21 (M6b Phase B4-Step4): generalized the PAGE-only {@code ResumeSession} to {@link
+	 * 2026-07-21: generalized the PAGE-only {@code ResumeSession} to {@link
 	 * net.zamasoft.foliojet.layout.fragment.ReplayLeaseSession}. Managing COLUMN's {@link ColumnResumeSession} on the
 	 * same stack lets {@link #replaySubtree} inspect only the current top session, even when a PAGE break nests within
-	 * COLUMN resumption or vice versa (see the ChatGPT Pro consultation and design consultation).
+	 * COLUMN resumption or vice versa.
 	 */
 	private final java.util.ArrayDeque<net.zamasoft.foliojet.layout.fragment.ReplayLeaseSession> sessions = new java.util.ArrayDeque<>();
 
 	/**
-	 * Determines replay eligibility and ranges for all closed subtrees in the remainder at the break (C2: decision at
+	 * Determines replay eligibility and ranges for all closed subtrees in the remainder at the break (decision at
 	 * recording time). The restyle traversal only consumes these records; it does not recompute the gates. The
 	 * decisions are identical to those replayFromSource previously made during resumption (valid anchor, closed within
 	 * the window, no Opaque/multi-column/mixed writing directions).
@@ -671,20 +670,20 @@ public class RootBuilder extends BreakableBuilder {
 				// Only this site lacked it. Fall back to box replay.
 				// containsTable (table set, 2026-07-30): recipe recording made tables
 				// non-Opaque. Allow stamping <b>only ranges rooted at TABLE itself</b>
-				// (T-b; consumed by direct replay in restyleItem case TABLE = T-c).
+				// (consumed by direct replay in restyleItem case TABLE).
 				// Table rebuilding by replaySubtree of a BLOCK subtree containing a table
-				// is unverified, so retain box-restyle (consider enabling in codex increment 11).
+				// is unverified, so retain box-restyle (enabling it is still to be considered).
 				// For a table root, its own Start (startId) naturally belongs to the range,
 				// so inspect only the contents (startId+1 onward),
 				// and continue rejecting nested tables within cells on a fail-closed basis.
 				final long tableCheckFrom = box instanceof net.zamasoft.foliojet.layout.box.impl.TableBox
 						? startId + 1
 						: startId;
-				// containsCaption (caption recipe conversion C1, 2026-08-01): captions moved
+				// containsCaption (caption recipe conversion, 2026-08-01): captions moved
 				// from Opaque to recipe records, but their kind depends on context
 				// (requires an enclosing TableBuilder), so containing ranges still use box-restyle.
 				// Even ranges rooted at a table (tableCheckFrom=startId+1) reject
-				// captions in their contents. Routing stays unchanged until C2's
+				// captions in their contents. Routing stays unchanged until a
 				// context-complete validation enables them.
 				if (endId >= 0 && endId < this.pageGenerator.getDeliveredEventEnd()
 						&& log.isIntact(startId, endId) && !log.containsOpaque(startId, endId)
@@ -755,7 +754,7 @@ public class RootBuilder extends BreakableBuilder {
 	/**
 	 * Maximum position reached by body text in columns that broke on this page (page block axis). Used to check
 	 * whether the placement area for a bottom float registered in a later column overlaps lines already laid out in an
-	 * earlier column (2026-10-05, jigensha report 4).
+	 * earlier column (2026-10-05, reported in a book layout).
 	 */
 	private double committedColumnsEndOnPage;
 	private final boolean debugFootnote = Boolean.getBoolean("net.zamasoft.foliojet.debug.footnote");
@@ -971,7 +970,7 @@ public class RootBuilder extends BreakableBuilder {
 		}
 		// Columns after the first lay out their lines at the same line-axis positions as the first and are moved by
 		// i×(column width + gap) only when drawn (ColumnsContainer), so move the page bands back by the active columns'
-		// offsets (2026-10-26, tech reports: a float: top over the upper column of a vertical two-column page left the
+		// offsets (2026-10-26: a float: top over the upper column of a vertical two-column page left the
 		// same gap at the head of the lower column, and when it filled the upper column the text went to the next page).
 		return this.pageFloatExclusionSnapshot.shifted(-this.activeColumnLineOffset(), 0);
 	}
@@ -1084,7 +1083,7 @@ public class RootBuilder extends BreakableBuilder {
 	}
 
 	/**
-	 * Returns the page generator (M6c: source replay for balancing).
+	 * Returns the page generator (source replay for column balancing).
 	 */
 	public final PageGenerator getPageGenerator() {
 		return this.pageGenerator;
@@ -1103,7 +1102,7 @@ public class RootBuilder extends BreakableBuilder {
 		// slide went onto that page, past its end.
 		if (!this.autoPageBreaks && mode instanceof BreakMode.AutoBreakMode) {
 			// Floats waiting for a split never get one here: clear them as beginBreak() did, so later clearing floats are
-			// placed as usual instead of being deferred to a next fragment (codex review: two of them overlapped)
+			// placed as usual instead of being deferred to a next fragment (two of them overlapped)
 			this.breakFloats.clear();
 			return false;
 		}
@@ -1112,7 +1111,7 @@ public class RootBuilder extends BreakableBuilder {
 			return false;
 		}
 		// Only automatic breaks set the record: a later forced break of the same page keeps what this page's automatic
-		// break kept (page 94 of the note2 book: the figure line was kept, then the end of the spine item closed the page)
+		// break kept (page 94 of a book: the figure line was kept, then the end of the spine item closed the page)
 		if (mode instanceof net.zamasoft.foliojet.layout.box.content.BreakMode.AutoBreakMode auto
 				&& !(mode instanceof net.zamasoft.foliojet.layout.box.content.BreakMode.ColumnBreakMode)
 				&& this.pageFootnoteHost.footnoteReservation > 0 && !this.isPageBandFootnoteArea()) {
@@ -1134,7 +1133,7 @@ public class RootBuilder extends BreakableBuilder {
 			flow.box.setPageAxis(this.pageAxis - flow.pageAxis);
 		}
 
-		// C1b/C1d-C preflight: create a read-only plan containing only the collectable prefix
+		// Preflight: create a read-only plan containing only the collectable prefix
 		// of consecutive plain FlowBlockBox entries (no multi-column/table/mixed writing directions)
 		// from the start of the ancestor chain (flowStack[1..]). Convert fragments at levels
 		// traversed by the cut into continuations without constructing boxes. Stop scanning
@@ -1149,24 +1148,20 @@ public class RootBuilder extends BreakableBuilder {
 		// becomes the actual OpenChain depth. Shortening depth itself would make
 		// OpenShape nesting disagree with the actual box tree's open structure
 		// and could incorrectly process still-open boxes as closed.
-		// Never change it (confirmed in external review;
-		// see design consultation*.md).
+		// Never change it.
 		// Fragments propagate outward in the split return value (SplitResult.Frame → ContainerCut.WithFrame),
 		// with no side channel.
 		//
-		// 2026-07-21 (B2): delegated the scan itself to OpenPathScan.capture()
-		// (behavior unchanged; uses B1's ContinuationCapability classification as is).
+		// 2026-07-21: delegated the scan itself to OpenPathScan.capture()
+		// (behavior unchanged; uses the ContinuationCapability classification as is).
 		// The snapshot is also used later for ContinuationValidator validation
-		// (no reclassification; confirmed in the ChatGPT Pro consultation,
-		// design consultation).
+		// (no reclassification).
 		//
-		// 2026-07-21 (B3a): made MULTICOL collectable only for automatic PAGE breaks
+		// 2026-07-21: made MULTICOL collectable only for automatic PAGE breaks
 		// (excluding ForceBreakMode). For forced page breaks,
 		// FlowContainer.splitPageAxis has a path that unconditionally turns KEEP/MOVE
 		// into AssertionError("force break failed"),
-		// so safety is not yet confirmed (deferred as B3b; identified and verified
-		// in the ChatGPT Pro consultation,
-		// design consultation).
+		// so safety is not yet confirmed (forced breaks stay excluded).
 		final net.zamasoft.foliojet.layout.fragment.OpenPathSnapshot snapshot;
 		final net.zamasoft.foliojet.layout.fragment.BreakPlan plan;
 		{
@@ -1183,7 +1178,7 @@ public class RootBuilder extends BreakableBuilder {
 			plan = this.columnFootnoteHost == null || this.columnFootnoteHost.footnoteReservation == 0 ? scan.toBreakPlan()
 					: scan.toBreakPlan().withColumnLimit(new net.zamasoft.foliojet.layout.fragment.BreakPlan.ColumnLimit(
 							this.columnFootnoteHost.owner, this.columnFootnoteHost.footnoteReservation));
-			// Increment 5 (grok review requirement 1): cutting truncates the root's inner size and changes
+			// Cutting truncates the root's inner size and changes
 			// `getPageOwnerLimit()`, so fix the last column's capacity before the cut.
 			this.columnFootnoteCutCapacity = this.columnFootnoteHost == null ? Double.NaN
 					: this.columnFootnoteHost.capacityBase.getAsDouble();
@@ -1198,9 +1193,9 @@ public class RootBuilder extends BreakableBuilder {
 			}
 		}
 
-		// Split the root block (C1a: split does not construct fragment boxes.
+		// Split the root block (split does not construct fragment boxes.
 		// Continuation carries the container cut and fragment state; resume reconstructs them.
-		// Construct the root frame after watermark calculation and prefix absorption (C1c)).
+		// Construct the root frame after watermark calculation and prefix absorption).
 		final FlowBlockBox prevRootBox;
 		final net.zamasoft.foliojet.layout.box.content.Container nextRootContainer;
 		final net.zamasoft.foliojet.layout.fragment.Continuation.ContinuationFrame rootChildFrame;
@@ -1240,10 +1235,8 @@ public class RootBuilder extends BreakableBuilder {
 				// (risk of content loss). Return false for "no page-break point"
 				// only when the container is empty. When actual content exists,
 				// join the common root-frame construction logic below
-				// (the dedicated MovedOpen type was removed on 2026-07-22;
-				// see the development records
-				// -consultation.md). For details, see the development records
-				// -chainstop-content-loss-safety-net.md.
+				// (the dedicated MovedOpen type was removed on 2026-07-22). For details, see
+				// history/2026-07-22-chainstop-content-loss-safety-net.md.
 				final boolean hasContent = chainStopContainer instanceof net.zamasoft.foliojet.layout.box.content.FlowContainer fc
 						&& (fc.hasFlows() || fc.hasFloatings());
 				if (!hasContent) {
@@ -1269,13 +1262,13 @@ public class RootBuilder extends BreakableBuilder {
 			}
 			final boolean vertical = prevRootBox.getBlockParams().flow.isVertical();
 			rootCrossExtent = vertical ? prevRootBox.getInnerHeight() : prevRootBox.getInnerWidth();
-			// Obtain the recipe before splitPageState invalidates anchors (C1d-B).
+			// Obtain the recipe before splitPageState invalidates anchors.
 			rootRecipe = prevRootBox.fragmentRecipe();
 			rootState = prevRootBox.splitPageState(plan.contentLimit(prevRootBox, innerLimit), innerLimit,
 					mode instanceof net.zamasoft.foliojet.layout.box.content.BreakMode.ColumnBreakMode);
 		}
 
-		// C1d-C: frames traversed by the cut (outside in). Each level's container
+		// Frames traversed by the cut (outside in). Each level's container
 		// is detached from the root frame's container, so watermark and replay-range
 		// decisions must also traverse the frame containers.
 		final java.util.List<net.zamasoft.foliojet.layout.fragment.Continuation.ContinuationFrame> innerFrames = new java.util.ArrayList<>();
@@ -1286,7 +1279,7 @@ public class RootBuilder extends BreakableBuilder {
 		}
 
 		// 2026-07-21: the terminal OpenTailShape depth is already fixed here
-		// (splitForContinuation computed it at the break). 2026-07-30 (increment 4c):
+		// (splitForContinuation computed it at the break). 2026-07-30:
 		// unifying on the worklist made OpenChain descent nonrecursive, so the typed
 		// exception guard at depth 64 was retired; only maximum-depth observation remains.
 		{
@@ -1308,10 +1301,10 @@ public class RootBuilder extends BreakableBuilder {
 			net.zamasoft.foliojet.layout.fragment.ContinuationStats.recordOpenDepth(terminalOpenDepth, false);
 		}
 
-		// Source-log watermark = minimum EventId of closed items in the remainder (M6b v3).
+		// Source-log watermark = minimum EventId of closed items in the remainder.
 		// Earlier events have been consumed by finalized pages and can be discarded.
 		// Compaction always retains StartBlock events of the open chain.
-		// Prefix absorption (C1c) removes items from containers, so measure the watermark
+		// Prefix absorption removes items from containers, so measure the watermark
 		// before absorption.
 		long watermark = this.sourceWatermark(nextRootContainer);
 		for (final net.zamasoft.foliojet.layout.fragment.Continuation.ContinuationFrame f : innerFrames) {
@@ -1321,9 +1314,9 @@ public class RootBuilder extends BreakableBuilder {
 		final PageBox pageBox = this.turnPage(mode);
 		this.beginRestyling();
 
-		// Continuation description (§5.7). Reconstruct the root fragment on resumption (C1a),
+		// Continuation description (§5.7). Reconstruct the root fragment on resumption,
 		// and determine and record all closed-subtree replay ranges at the break
-		// (C2; includes containers of frames traversed by the cut).
+		// (including containers of frames traversed by the cut).
 		final net.zamasoft.foliojet.layout.box.params.WritingMode rootFlow = prevRootBox.getBlockParams().flow;
 		final java.util.Map<net.zamasoft.foliojet.layout.box.IBox, net.zamasoft.foliojet.layout.fragment.Continuation.SourceRange> ranges = this
 				.stampRanges(nextRootContainer, rootFlow);
@@ -1331,7 +1324,7 @@ public class RootBuilder extends BreakableBuilder {
 			ranges.putAll(this.stampRanges(f.container(), rootFlow));
 		}
 
-		// C1c: the continuation path absorbs top-level replayable closed subtrees in each frame container,
+		// The continuation path absorbs top-level replayable closed subtrees in each frame container,
 		// including their boxes, and carries them as replay ranges with serials (prefixItems).
 		// resume merges them with the remaining items in serial order and drives them again.
 		// Derive walk depth from the frame tail (Child=0, OpenTailShape=d).
@@ -1362,7 +1355,7 @@ public class RootBuilder extends BreakableBuilder {
 			}
 		}
 
-		// C1d-C: reconstruct the frame tree with embedded prefixes from inside out.
+		// Reconstruct the frame tree with embedded prefixes from inside out.
 		// The innermost frame retains the OpenTailShape determined by the cascade.
 		net.zamasoft.foliojet.layout.fragment.Continuation.OpenTail tail = null;
 		for (int i = innerFrames.size() - 1; i >= 0; --i) {
@@ -1378,11 +1371,11 @@ public class RootBuilder extends BreakableBuilder {
 		final net.zamasoft.foliojet.layout.fragment.Continuation continuation = new net.zamasoft.foliojet.layout.fragment.Continuation(
 				depth, rootFrame, ranges);
 
-		// 2026-07-24 (E-3 increment 4): validate the canonical Continuation directly
+		// 2026-07-24: validate the canonical Continuation directly
 		// (the old ResumeProgramCompiler/ContinuationVerifier invariants were ported
 		// to ContinuationValidator; no program is generated anymore).
 		// A malformed continuation throws here, before flowStack.clear() or resume-side
-		// state mutations, and stops safely. 2026-07-30 (increment 4d):
+		// state mutations, and stops safely. 2026-07-30:
 		// the returned PathShape was used only to derive tail policy (WorklistTailGate),
 		// so with the gate retired, discard it and retain only structural validation.
 		net.zamasoft.foliojet.layout.fragment.ContinuationValidator.validatePage(snapshot, continuation);
@@ -1394,11 +1387,11 @@ public class RootBuilder extends BreakableBuilder {
 		// bypasses it) kept the old count: the barrier never closed, and nothing after the box broke again
 		// (stripe-docs ran 3300pt past the bottom of its last page).
 		this.breakDepth = -1;
-		// 2026-07-23 (exclusion space P1 increment 1): discard the old fragment's hidden-scope ledger
+		// 2026-07-23: discard the old fragment's hidden-scope ledger
 		// (resume's startFlowBlock() re-registers resumed hidden flows).
 		this.rebuildNoOverflowFloatingScopes();
 		pageBox.restyle(this, net.zamasoft.foliojet.layout.fragment.OpenShape.CLOSED);
-		// P1: the session owns leases (per occurrence) and scopes,
+		// The session owns leases (per occurrence) and scopes,
 		// symmetrically guaranteeing consume-once and exception cleanup.
 		try (ResumeSession session = new ResumeSession(continuation, snapshot)) {
 			session.resume();
@@ -1407,11 +1400,11 @@ public class RootBuilder extends BreakableBuilder {
 		assert this.breakDepth < this.flowStack.size() : "改ページ禁止の深さ " + this.breakDepth + " が開いた箱の数 "
 				+ this.flowStack.size() + " を越えています";
 		this.pageGenerator.compactLayoutSource(watermark);
-		// 2026-07-21: previously only an assert checked this (unchecked in production). The ChatGPT Pro
-		// consultation identified tables with orthogonal writing-mode (page breaks through
+		// 2026-07-21: previously only an assert checked this (unchecked in production). Tables
+		// with orthogonal writing-mode (page breaks through
 		// IncrementalTableBuilder, with BreakableBuilder.forceBreak() bypassing the breakDepth barrier)
-		// as an existing reachable path that violates this invariant, and observation confirmed it
-		// (an existing bug unrelated to this session's changes). Disabling this check in production
+		// are an existing reachable path that violates this invariant, as observation confirmed
+		// (an existing bug unrelated to this change). Disabling this check in production
 		// could let processing continue with flowStack inconsistent across the break,
 		// leading to undetected content corruption,
 		// so throw an exception in both tests and production.
@@ -1464,9 +1457,9 @@ public class RootBuilder extends BreakableBuilder {
 			this.canBreakBefore = true;
 			this.interflowBreak = true;
 		}
-		// Increment 5: if the owner's continuation did not receive the carry-over during replay (multi-column
+		// If the owner's continuation did not receive the carry-over during replay (multi-column
 		// layout does not continue, another multi-column layout opened elsewhere, or nested continuation became
-		// ineligible), return it to the page host before laying out body text (codex review 2026-09-08 requirement 2).
+		// ineligible), return it to the page host before laying out body text (2026-09-08).
 		this.flushColumnFootnoteCarry();
 
 		return true;
@@ -1546,7 +1539,7 @@ public class RootBuilder extends BreakableBuilder {
 		// does not consume a side (recto/verso), so do not advance our side tracking
 		// either; doing so would invert every subsequent left/right page break.
 		if (mode instanceof ForceBreakMode force && force.namedTransition) {
-			// Drop pages closed by a name transition if blank (N2b; drawPage decides).
+			// Drop pages closed by a name transition if blank (drawPage decides).
 			this.pageBox.markNamedTransitionClosed(this.placedOnPage);
 		}
 		final boolean emitted = this.pageGenerator.drawPage(this.pageBox, false,
@@ -1560,7 +1553,7 @@ public class RootBuilder extends BreakableBuilder {
 			// Keep pages started by a forced page break even if blank, as the author's intent.
 			this.pageBox.markForcedBreakOrigin();
 		}
-		// Footnotes F4: re-reserve carried-over footnotes (carry-in) against the new page's
+		// Footnotes: re-reserve carried-over footnotes (carry-in) against the new page's
 		// capacity first, before restyling or constructing the continuing body text;
 		// otherwise, it would be laid out using capacity without reservations.
 		this.reserveFootnotes();
@@ -1653,7 +1646,7 @@ public class RootBuilder extends BreakableBuilder {
 	}
 
 	/**
-	 * Consumes continuation frames from outside in (C1d-A). Constructs each frame's fragment box for the first time
+	 * Consumes continuation frames from outside in. Constructs each frame's fragment box for the first time
 	 * here, then traverses its container merged with the absorbed prefix. For a Child tail, depth=0 (the chain child
 	 * is not in the container); for OpenTailShape, use the existing depth convention (continuation of the innermost
 	 * moved-open box or open text).
@@ -1670,7 +1663,7 @@ public class RootBuilder extends BreakableBuilder {
 	 * @param frame starting frame
 	 * @param index position from outside (0=root; chain-fragment number in the trace)
 	 * @param depth depth of the entire continuation (for trace output)
-	 * @param snapshot snapshot at the break (direct comparison of actual fragment signatures, E-3 increment 2)
+	 * @param snapshot snapshot at the break (direct comparison of actual fragment signatures)
 	 */
 	private void resumeFrame(net.zamasoft.foliojet.layout.fragment.Continuation.ContinuationFrame frame, int index,
 			final int depth, final net.zamasoft.foliojet.layout.fragment.OpenPathSnapshot snapshot) {
@@ -1679,17 +1672,17 @@ public class RootBuilder extends BreakableBuilder {
 
 	/**
 	 * Fragment chain executor shared by PAGE/COLUMN (2026-07-21; renamed from the PAGE-only {@code resumeFrame} and
-	 * explicitly extracted as a shared method in the remaining M6b Phase B4 work). The {@code index==0} branch for
+	 * explicitly extracted as a shared method). The {@code index==0} branch for
 	 * whole-box restyle (uncollectable break, no chain) appears PAGE-root-specific, but this method is the entry for
 	 * both PAGE and COLUMN. COLUMN (execution of the fragment chain inside the owner) always calls with {@code
 	 * index=1}, making this branch structurally unreachable from COLUMN (index increases monotonically, so once
 	 * index&gt;0 it never returns to index==0). Splitting it into a wholly separate method risks duplicating fragment
 	 * reconstruction by {@code continueFragment}, so retain the conditional within a single loop.
 	 *
-	 * @param target builder to receive state mutations (startFlowBlock/restyle; added 2026-07-21,
-	 *               M6b Phase B4-Step4). PAGE always uses {@code RootBuilder.this}, as before.
+	 * @param target builder to receive state mutations (startFlowBlock/restyle; added 2026-07-21).
+	 *               PAGE always uses {@code RootBuilder.this}, as before.
 	 *               COLUMN passes the actual {@code BreakableBuilder} driving the column break,
-	 *               possibly a nested {@code ColumnBuilder} when the contents of an M6c column-balancing
+	 *               possibly a nested {@code ColumnBuilder} when the contents of a column-balancing
 	 *               probe themselves require another column break.
 	 */
 	private void resumeFragmentChain(net.zamasoft.foliojet.layout.fragment.Continuation.ContinuationFrame frame, int index,
@@ -1700,12 +1693,12 @@ public class RootBuilder extends BreakableBuilder {
 			assert !this.resumeScopes.isEmpty();
 			final net.zamasoft.foliojet.layout.box.AbstractBlockBox block = net.zamasoft.foliojet.layout.box.AbstractBlockBox
 					.continueFragment(frame.recipe(), frame.state(), frame.container(), frame.crossExtent());
-			// P1: consumption with type checking (explicitly add new kinds such as table frames;
+			// Consumption with type checking (explicitly add new kinds such as table frames;
 			// groundwork for the FrameRemainder sum type, avoiding failures from blind casts).
 			if (!(block instanceof net.zamasoft.foliojet.layout.box.impl.FlowBlockBox box)) {
 				throw new IllegalStateException("未対応のフレーム種別: " + block.getClass().getName());
 			}
-			// 2026-07-24 (E-3 increment 2): directly compare the actual fragment signature
+			// 2026-07-24: directly compare the actual fragment signature
 			// against the snapshot at the break immediately after instantiate, before builder
 			// state mutations (startFlowBlock/restyle). This directly implements the sole
 			// independent value of the shadow Instantiate comparison. A mismatch stops with
@@ -1728,8 +1721,8 @@ public class RootBuilder extends BreakableBuilder {
 			}
 			case net.zamasoft.foliojet.layout.fragment.Continuation.OpenTail.OpenTailShape(
 					final net.zamasoft.foliojet.layout.fragment.OpenShape shape) -> {
-				// 2026-07-30 (increments 4c/4d): retired duplicate depth-guard checks and the
-				// B6a1 worklist eligibility check + override (previously drove terminal restyle
+				// 2026-07-30: retired duplicate depth-guard checks and the
+				// worklist eligibility check + override (previously drove terminal restyle
 				// with the worklist only for WORKLIST_ELIGIBLE). restyle() itself
 				// is now unconditionally driven by the worklist executor.
 				if (index == 0) {
@@ -1750,10 +1743,10 @@ public class RootBuilder extends BreakableBuilder {
 	}
 
 	/**
-	 * Resumes a frame container (C1c). Merges absorbed replay ranges (prefix) with remaining items in serial order.
+	 * Resumes a frame container. Merges absorbed replay ranges (prefix) with remaining items in serial order.
 	 *
 	 * @param target builder to receive state mutations (generalized from fixed {@code this}
-	 *               on 2026-07-21, B4-Step4).
+	 *               on 2026-07-21).
 	 */
 	private void restyleFrame(final BlockBuilder target, final net.zamasoft.foliojet.layout.box.content.Container container,
 			final java.util.List<net.zamasoft.foliojet.layout.fragment.Continuation.SourceRange> prefix,
@@ -1767,7 +1760,7 @@ public class RootBuilder extends BreakableBuilder {
 	}
 
 	/**
-	 * Redrives an absorbed closed subtree from source (C1c). Unconditional because replay eligibility was determined
+	 * Redrives an absorbed closed subtree from source. Unconditional because replay eligibility was determined
 	 * at the break (stampRanges).
 	 */
 	public void replaySubtree(final net.zamasoft.foliojet.layout.fragment.Continuation.SourceRange range,
@@ -1791,7 +1784,7 @@ public class RootBuilder extends BreakableBuilder {
 	}
 
 	/**
-	 * Attempts to redrive a moved closed subtree from source (M6b). Redrives only while rebuilding the remainder after
+	 * Attempts to redrive a moved closed subtree from source. Redrives only while rebuilding the remainder after
 	 * a page break, when the anchor belongs to the current generation and is closed within the window. On false, fall
 	 * back to box replay.
 	 */
@@ -1799,9 +1792,9 @@ public class RootBuilder extends BreakableBuilder {
 		if (this.resumeScopes.isEmpty()) {
 			return false;
 		}
-		// C2: the decisions were recorded at the break (stampRanges) and are consumed here
+		// The decisions were recorded at the break (stampRanges) and are consumed here
 		// (records of the current, innermost resume scope); only a cut made since is checked again below.
-		// Consume-once: never replay the same range twice (P0; makes an external review finding explicit).
+		// Consume-once: never replay the same range twice.
 		final net.zamasoft.foliojet.layout.fragment.Continuation.SourceRange range = this.resumeScopes.peek()
 				.remove(box);
 		if (range == null) {
@@ -1820,7 +1813,7 @@ public class RootBuilder extends BreakableBuilder {
 	}
 
 	/**
-	 * Returns the minimum EventId of remainder items closed within the window (M6b v3 compaction watermark), or
+	 * Returns the minimum EventId of remainder items closed within the window (compaction watermark), or
 	 * Long.MAX_VALUE if none.
 	 */
 	private long sourceWatermark(final net.zamasoft.foliojet.layout.box.content.Container container) {
@@ -1839,7 +1832,7 @@ public class RootBuilder extends BreakableBuilder {
 	}
 
 	protected void finishLayout() {
-		// Increment 5: for the last column closed by a page split (after a successful cut), scan
+		// For the last column closed by a page split (after a successful cut), scan
 		// the container left on the old page, attach notes at column block-end, and carry unplaced notes forward.
 		// Return remaining carry-over to the page host even if no column is open.
 		if (this.recoveredColumnFootnotes != null) this.settleRecoveredFootnotes(this.pageAxis);
@@ -1874,7 +1867,7 @@ public class RootBuilder extends BreakableBuilder {
 		// pages (each with content), placing a note two pages before its call.
 		// The "page without content" condition retains the sweep seed 439857 case (accumulating
 		// pages containing only empty multi-column frames) and excludes sequential figure placement.
-		// Removing the reservation lets content fit and finalizes the call; F4 carry-in places
+		// Removing the reservation lets content fit and finalizes the call; carry-in places
 		// the note first on the next page (with the number from the call's page).
 		final boolean hadReservation = this.pageFootnoteHost.footnoteReservedCount > 0 || !this.footnotePlan.isEmpty();
 		this.pageFootnoteHost.footnoteProgressed = false;
@@ -1909,7 +1902,7 @@ public class RootBuilder extends BreakableBuilder {
 		// Slides: before finishLayout places the bottom floats and footnotes from the page's end.
 		this.growSlide();
 		this.finishLayout();
-		// Footnotes F4: if footnotes deferred for capacity remain, generate note-only pages
+		// Footnotes: if footnotes deferred for capacity remain, generate note-only pages
 		// until pending is empty. An iteration with no progress (no note placed)
 		// is a typed invariant failure for a lost call or missed scan
 		// (do not keep forwarding and generating infinite pages).
@@ -1952,14 +1945,14 @@ public class RootBuilder extends BreakableBuilder {
 	}
 
 	// ------------------------------------------------------------------
-	// Footnotes (2026-07-31). Owner-approved initial subset: document-wide numbering, conservative reservation,
-	// typed errors for oversized notes that cannot fit even on an empty page; vertical writing,
-	// multi-column layout, @footnote, and splitting deferred to later increments.
+	// Footnotes (2026-07-31). The first version had document-wide numbering, conservative reservation
+	// and typed errors for oversized notes that cannot fit even on an empty page; vertical writing,
+	// multi-column layout and @footnote came later.
 
 	/**
 	 * One unplaced footnote. {@code committed} means its call remained on a previously finalized page. A footnote
 	 * carried forward for capacity (carry-in) must be placed first on the next page even with zero calls (the key
-	 * point of the F4 recommendation).
+	 * point of carrying notes over).
 	 */
 	private static final class FootnoteEntry {
 		final long id;
@@ -1971,7 +1964,7 @@ public class RootBuilder extends BreakableBuilder {
 		boolean committed = false;
 		/** The call remains in a finalized column on this page. Wait until page finalization to number and commit it. */
 		boolean columnCallRetained = false;
-		/** Host where the note was finally attached at column end (used for collection before balancing; increment 6). */
+		/** Host where the note was finally attached at column end (used for collection before balancing). */
 		FootnoteHost attachedColumnHost;
 		/**
 		 * Do not reserve in this page generation (collected note that cannot fit after balancing; carry into the next
@@ -1980,7 +1973,7 @@ public class RootBuilder extends BreakableBuilder {
 		long holdReservationUntil = -1;
 
 		/**
-		 * Page-local footnote number (F5, starting at 1; -1 if unnumbered). The scope is <b>the page retaining the
+		 * Page-local footnote number (starting at 1; -1 if unnumbered). The scope is <b>the page retaining the
 		 * call</b>, not the page where the note is placed. A carried-in note retains its call-page number on later pages.
 		 */
 		int assignedNumber = -1;
@@ -2061,7 +2054,7 @@ public class RootBuilder extends BreakableBuilder {
 	/**
 	 * Notes unplaced in the old page's last column when a page split closes it (call moved to the next page, or note
 	 * did not fit). Pass them to the first column host opened on the next page; return them to the page host if a note
-	 * arrives or the page ends without a column opening (increment 5).
+	 * arrives or the page ends without a column opening.
 	 */
 	private final java.util.ArrayDeque<FootnoteEntry> columnFootnoteCarry = new java.util.ArrayDeque<>();
 	/** Last column's capacity fixed before the page split (independent of the root's inner size after cutting). */
@@ -2069,10 +2062,10 @@ public class RootBuilder extends BreakableBuilder {
 	/**
 	 * Identifies the continuing owner that receives carry-over by its position in the open chain (flowStack) at the
 	 * cut. Continuation replay rebuilds boxes in the same order, so only multi-column layout opened at that position
-	 * during replay counts as the owner's continuation (optional grok review item, 2026-09-07).
+	 * during replay counts as the owner's continuation (2026-09-07).
 	 */
 	private int columnFootnoteCarryChainIndex = -1;
-	/** Column notes collected before balancing; check fit afterward before moving them to the page host (increment 6). */
+	/** Column notes collected before balancing; check fit afterward before moving them to the page host. */
 	private FootnoteHost recoveredColumnFootnotes;
 	/** Retain entries removed from FIFO by column attachment until document-order numbering for the page finishes. */
 	private final java.util.SortedMap<Long, FootnoteEntry> columnPageEntries = new java.util.TreeMap<>();
@@ -2131,7 +2124,7 @@ public class RootBuilder extends BreakableBuilder {
 		if (host == null || host.owner != owner) return;
 		this.columnFootnoteHost = null;
 		if (owner.getBlockParams().columns.fill == net.zamasoft.foliojet.layout.box.params.Columns.FILL_BALANCE) {
-			// Increment 6: balancing replays column containers and does not retain notes finally attached
+			// Balancing replays column containers and does not retain notes finally attached
 			// at column ends (absent in source replay; ordinary floats in box replay).
 			// Before replay, detach attached notes from every column and move them to the page host in document order.
 			for (final FootnoteEntry entry : this.columnPageEntries.values()) {
@@ -2155,9 +2148,8 @@ public class RootBuilder extends BreakableBuilder {
 	/**
 	 * After balancing (once the multi-column height is fixed), checks whether collected notes fit the remaining
 	 * capacity after the columns, then moves them to the page host. If they do not fit, do not reserve on this page;
-	 * retain the call-page number and carry them into the next page (F4). Closed multi-column layout can be cut only
-	 * in the last column, so pushing body text out with a reservation would overlap earlier columns with notes (grok
-	 * review requirement 3).
+	 * retain the call-page number and carry them into the next page. Closed multi-column layout can be cut only
+	 * in the last column, so pushing body text out with a reservation would overlap earlier columns with notes.
 	 */
 	final void settleRecoveredFootnotes(final double pageAxisAfterOwner) {
 		final FootnoteHost host = this.recoveredColumnFootnotes;
@@ -2478,7 +2470,7 @@ public class RootBuilder extends BreakableBuilder {
 	}
 
 	/**
-	 * Footnote extent in the page direction (axis-neutral; F6/F7 recommendation ②). The larger of box geometry and
+	 * Footnote extent in the page direction (axis-neutral). The larger of box geometry and
 	 * measured drawing extent (same as the existing float occupied-page-extent rule).
 	 */
 	private double footnoteExtent(final net.zamasoft.foliojet.layout.box.IBox box) {
@@ -2527,7 +2519,7 @@ public class RootBuilder extends BreakableBuilder {
 	 *
 	 * <p>
 	 * In a vertical-writing book, reserves a bottom band and flows notes into it **in vertical writing as well**. All
-	 * axes swap relative to a horizontal band (F-1, {@code writing-mode: horizontal-tb}).
+	 * axes swap relative to a horizontal band ({@code writing-mode: horizontal-tb}).
 	 * </p>
 	 *
 	 * <table>
@@ -2591,7 +2583,7 @@ public class RootBuilder extends BreakableBuilder {
 	/**
 	 * B reserves only carry-over; C also includes measured IDs from the corresponding B report, reserving once. Fixed
 	 * height reserves every page without B; min-height is the reservation floor. Unreserved notes or notes exceeding
-	 * actual height keep the line length unchanged, finalize their calls, and move to the next band (F4). Block-axis
+	 * actual height keep the line length unchanged, finalize their calls, and move to the next band. Block-axis
 	 * footnoteReservation stays 0, so top/bottom float capacity also stays unchanged.
 	 */
 	private void beginPage() {
@@ -2757,7 +2749,7 @@ public class RootBuilder extends BreakableBuilder {
 	 * Adds a completed footnote body to the ledger (from the FLOAT branch of {@code DocumentBuilder.endBox}).
 	 * Reservations grow only as far as the current page's capacity permits, reducing body capacity ({@link
 	 * #getPageLimit()}) so subsequent overflow checks and page breaks use the new capacity. Excess is not reserved and
-	 * moves to the next page (F4).
+	 * moves to the next page.
 	 */
 	public void addFootnote(final net.zamasoft.foliojet.layout.box.impl.FloatBlockBox noteBox) {
 		this.addFootnote(noteBox, this, footnoteColumnOwner(this));
@@ -2796,7 +2788,7 @@ public class RootBuilder extends BreakableBuilder {
 				entry.measuredHeight = noteExtent;
 				final FootnoteReservation reservation = this.footnotePlan.get(entry.id);
 				if (reservation != null && !reservation.oversized() && net.zamasoft.foliojet.layout.util.LayoutUtils.compare(noteExtent, reservation.height()) > 0) {
-					// Do not change H. Actual-height overflow only removes reservation eligibility and goes to F4.
+					// Do not change H. Actual-height overflow only removes reservation eligibility; the note is carried over.
 					this.footnotePlan.remove(entry.id);
 				}
 				this.updateFootnotePrefix();
@@ -2820,7 +2812,7 @@ public class RootBuilder extends BreakableBuilder {
 		if (this.footnoteGap() + noteExtent > maxArea && !this.warnedOversizedFootnote) {
 			// A footnote that cannot fit even in an empty page's maximum footnote area
 			// (one note occupying over 90% of the type area). **Do not fail conversion**:
-			// ARCHITECTURE.md §5.13 (user decision on 2026-07-26/27) states that conversion failure
+			// ARCHITECTURE.md §5.13 (2026-07-26/27) states that conversion failure
 			// is always an engine defect, and excluding documents with broken layout
 			// does not apply to conversion failures. Place with overflow and warn
 			// (2026-08-02; previously threw FootnoteOverflowException).
@@ -2894,7 +2886,7 @@ public class RootBuilder extends BreakableBuilder {
 						this.pageFootnoteHost.footnoteReservedCount = 1;
 						this.traceFootnote("reserve-oversized", entry, this.pageFootnoteHost.footnoteReservation - before, java.util.Set.of());
 					}
-					// Send the excess forward in F4 FIFO order (re-reserve on the next page).
+					// Send the excess forward in FIFO order (re-reserve on the next page).
 					this.traceFootnote("reserve-stop-capacity", entry, 0, java.util.Set.of());
 					break;
 				}
@@ -2954,7 +2946,7 @@ public class RootBuilder extends BreakableBuilder {
 	 * remain unchanged.
 	 *
 	 * <p>
-	 * Reserve bottom floats one-dimensionally inside multi-column layout (2026-10-05, jigensha report 4). This cuts
+	 * Reserve bottom floats one-dimensionally inside multi-column layout (2026-10-05, reported in a book layout). This cuts
 	 * column fragments before the placement area, preventing column rules and equalized heights from extending over
 	 * figures. Lines already avoided the area with two-dimensional exclusion, but fragments extended to the page
 	 * bottom (the band for unsplittable floats is also unused in multi-column layout; {@link
@@ -3004,7 +2996,7 @@ public class RootBuilder extends BreakableBuilder {
 
 	/**
 	 * Queue for placement at the top. If the page has no body text or placed objects yet, place immediately in the
-	 * current PageBox; otherwise, place at <b>the start of the next page</b> (2026-09-04, B-1). Do not rebuild already
+	 * current PageBox; otherwise, place at <b>the start of the next page</b> (2026-09-04). Do not rebuild already
 	 * laid-out content on the current page.
 	 */
 	private final java.util.ArrayDeque<net.zamasoft.foliojet.layout.box.impl.FloatBlockBox> pendingTopFloats =
@@ -3167,7 +3159,7 @@ public class RootBuilder extends BreakableBuilder {
 				// Body text has already reached the placement band. Reserving here would shrink the remaining page
 				// one-dimensionally, pushing body text below the placement area (including lines before the anchor)
 				// onto the next page and leaving only the float at the bottom of the page before its anchor
-				// (⑱; in chapter 1 of 時限暗号, an illustration appeared on the page before its section heading).
+				// (in a book layout, an illustration appeared on the page before its section heading).
 				// Do not reserve on this page; send it to the next page's bottom (carry-in reserves before body text).
 				// When registered in a later column, earlier columns' lines are already laid out (in the same book's
 				// two-column layout, an illustration overlapped the bottom few lines of the left column).
@@ -3507,7 +3499,7 @@ public class RootBuilder extends BreakableBuilder {
 	}
 
 	/**
-	 * Whether there is no body text or placed object, allowing B-1 to place top floats directly in this PageBox
+	 * Whether there is no body text or placed object, allowing top floats to be placed directly in this PageBox
 	 * (2026-09-04).
 	 */
 	private boolean isCurrentPageEmptyForTopFloat() {
@@ -3578,7 +3570,7 @@ public class RootBuilder extends BreakableBuilder {
 	/**
 	 * Called immediately after placing a table, grid, or flex (2026-10-05). Lines in their cells/items use another
 	 * builder and do not see page exclusions, so text overlapped figures when a box entered a bottom float's placement
-	 * area (the speech-balloon grid after a figure in jigensha's vertical-writing book). If a box starts before the
+	 * area (the speech-balloon grid after a figure in a vertical-writing book). If a box starts before the
 	 * placement area and reaches it, switch this page to one-dimensional reservation and split before the area
 	 * (remainder on the next page). Content preceding the box ends before its start and is not pushed out. A grid/flex
 	 * starting inside the placement area already has its width reduced by the figure at its start ({@code
@@ -3845,7 +3837,7 @@ public class RootBuilder extends BreakableBuilder {
 	 * End of the full-width top floats stacked from the page start, where the body of the page begins (2026-10-17).
 	 * Top floats are exclusions for line scanning only, so a table, a grid or the continuation of a
 	 * bordered box at the page start ignored them: a figure carried to the next page sat on the table that followed it
-	 * (the publishing department's book). No text can go beside a float spanning the whole line, so the body starts
+	 * (reported in a book layout). No text can go beside a float spanning the whole line, so the body starts
 	 * below it, as it did before the two-dimensional exclusion of 2026-09-04. Returns 0 when the first float is narrower
 	 * (text goes beside it) or when the stack leaves less than {@link #MIN_PAGE_LIMIT} for the body (the exclusion keeps
 	 * handling those).
@@ -3987,7 +3979,7 @@ public class RootBuilder extends BreakableBuilder {
 		final java.util.Set<Long> retained = scan.ids();
 		this.traceFootnote("page-plan", null, 0, retained);
 
-		// F5 numbering: assign numbers starting at 1 in FIFO (document) order to unnumbered
+		// Page-local numbering: assign numbers starting at 1 in FIFO (document) order to unnumbered
 		// entries whose calls remain on this page. Do not renumber committed entries
 		// (carry-in already numbered on earlier pages).
 		if (columnPageScan == null) {
@@ -4049,7 +4041,7 @@ public class RootBuilder extends BreakableBuilder {
 				++i;
 			}
 		}
-		// F5: resolve call labels remaining in this page's finalized tree (markers belong
+		// Resolve call labels remaining in this page's finalized tree (markers belong
 		// to notes, so resolve them at attachment). Skip labels for IDs absent from pending
 		// (such as markers in previously placed notes).
 		if (!probe) {
@@ -4074,7 +4066,7 @@ public class RootBuilder extends BreakableBuilder {
 		final double blockArea = sizedBlockArea ? this.pageFootnoteHost.footnoteReservation : 0;
 		// A sized area (height or min-height) keeps its place at the page end and lays its notes from its top, so content
 		// kept past the cut line moves them, and the rule, below it; capacity was checked against the area minus the
-		// intrusion above (codex review 2026-10-08: a figure 6pt into a min-height area ran under the rule and note).
+		// intrusion above (2026-10-08: a figure 6pt into a min-height area ran under the rule and note).
 		final double areaStart = sizedBlockArea ? base - blockArea + intrusion : 0;
 		double pageAxis = sizedBlockArea ? areaStart + this.footnoteGap() : base - attachedExtent;
 		// Arrange bands from the reserved area's line start. Even oversized notes must not overflow toward body text.
@@ -4146,7 +4138,7 @@ public class RootBuilder extends BreakableBuilder {
 			return 0;
 		}
 		if (attachCount > 0) {
-			// Separator rule (F6/F7 recommendation ①): inside the existing gap, so no extra
+			// Separator rule: inside the existing gap, so no extra
 			// reservation. Draw after flows in PageSequence.drawPage (artifact).
 			this.pageBox.setFootnoteSeparatorAxis(sizedBlockArea ? areaStart + this.footnoteArea().ruleFromBody()
 					: base - attachedExtent - this.footnoteArea().ruleFromNotes());
@@ -4173,7 +4165,7 @@ public class RootBuilder extends BreakableBuilder {
 		for (final FootnoteEntry entry : entries.values()) {
 			// Notes whose calls remain in the column but cannot be placed (carry-over to the next column/page)
 			// become committed and receive top-priority carry-in placement, as with page attachment
-			// (using this page's number; grok review requirement 2).
+			// (using this page's number).
 			if (entry.columnCallRetained && entry.attachedColumnHost == null && scan.ids().contains(entry.id)) {
 				entry.committed = true;
 			}
@@ -4199,7 +4191,7 @@ public class RootBuilder extends BreakableBuilder {
 	}
 
 	/**
-	 * Collects footnote call IDs and label atoms from the box tree (revised candidate A of the F4 recommendation + F5
+	 * Collects footnote call IDs and label atoms from the box tree (for carry-over and call
 	 * label resolution). A set collapses duplicate inline fragments of the same call across lines into one entry. Uses
 	 * iterative DFS with an explicit worklist. Besides flows, floats, lines, and inlines, descends into <b>tables (row
 	 * groups → rows → cells) and absolutely positioned boxes</b> (2026-09-02). Previously those two were outside the
@@ -4238,7 +4230,7 @@ public class RootBuilder extends BreakableBuilder {
 	private static FootnoteCallScan scanFootnoteCalls(final java.util.ArrayDeque<Object> work,
 			final net.zamasoft.foliojet.layout.box.AbstractContainerBox root, final boolean bindAbsolute) {
 		// As in finishLayout: an absolutely positioned box in a block that is not its containing block gets that one, or
-		// a percentage size came from the block, 0 high, and clipped the content (2026-11-02, codex)
+		// a percentage size came from the block, 0 high, and clipped the content (2026-11-02)
 		net.zamasoft.foliojet.layout.box.AbstractContainerBox context = root;
 		final java.util.Set<Long> ids = new java.util.HashSet<>();
 		final java.util.List<net.zamasoft.foliojet.layout.box.impl.FootnoteLabelImage> labels = new java.util.ArrayList<>();

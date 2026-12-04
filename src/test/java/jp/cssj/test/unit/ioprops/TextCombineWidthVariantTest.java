@@ -50,7 +50,7 @@ public class TextCombineWidthVariantTest extends TestCase {
 	/**
 	 * Center a single character narrower than 1em in its cell, and do not center it again on the
 	 * second call (when column balancing adds the same box to a line again)
-	 * (2026-10-06, jigensha report). Previously, the second call recentered already-shifted glyph bounds,
+	 * (2026-10-06, reported in a book layout). Previously, the second call recentered already-shifted glyph bounds,
 	 * resetting the shift to 0 and placing the character's right edge at the cell center.
 	 */
 	public void testSingleCharacterStaysCenteredWhenFittedTwice() {

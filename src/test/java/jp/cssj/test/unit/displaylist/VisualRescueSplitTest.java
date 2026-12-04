@@ -23,12 +23,10 @@ import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
 import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
- * Behavior tests for visual rescue split (introduced on 2026-07-25, increment 5.
- * Design consultation,
- * development record).
+ * Behavior tests for visual rescue split (introduced on 2026-07-25).
  *
  * <p>
- * Increments 6/7 (2026-07-25) extended coverage to oversized lines (huge fonts and tall inline
+ * Later the same day, coverage was extended to oversized lines (huge fonts and tall inline
  * blocks), blocks whose writing mode differs from the trunk, table cells, multi-column layout, and floats.
  * <b>Only the path that geometrically cuts an entire table ({@code BoxType.TABLE}) remains deferred</b>:
  * tables have their own row, row-group, and cell splitting mechanisms, and the current return values cannot
@@ -127,7 +125,7 @@ public class VisualRescueSplitTest extends TestCase {
 	}
 
 	// ------------------------------------------------------------------
-	// Increment 6: oversized lines (huge fonts and tall inline blocks)
+	// Oversized lines (huge fonts and tall inline blocks)
 	// ------------------------------------------------------------------
 
 	/**
@@ -212,7 +210,7 @@ public class VisualRescueSplitTest extends TestCase {
 		// Rescue the remaining line (one image taller than the page), just like any line containing a tall image.
 		// (2026-10-04. Previously, an invalid break opportunity between the image and the end of its enclosing span
 		// allowed it to escape rescue as a "line that can still be split." Treating atomic inlines
-		// as U+FFFC during word segmentation removed this opportunity: TECH-20261003-004, item ⑧.)
+		// as U+FFFC during word segmentation removed this opportunity.)
 		for (int i = 1; i < enabled.size(); ++i) {
 			assertEquals("2ページ目以降は画像1つの断片: " + enabled.get(i), 2,
 					enabled.get(i).lines().filter(l -> l.contains("AbsoluteRectFrame")).count());
@@ -220,7 +218,7 @@ public class VisualRescueSplitTest extends TestCase {
 	}
 
 	// ------------------------------------------------------------------
-	// Increment 6: blocks whose writing mode differs from the trunk
+	// Blocks whose writing mode differs from the trunk
 	// ------------------------------------------------------------------
 
 	/**
@@ -247,7 +245,7 @@ public class VisualRescueSplitTest extends TestCase {
 	}
 
 	// ------------------------------------------------------------------
-	// Increment 6: table cells and multi-column layout (when the fragmentainer is not a page)
+	// Table cells and multi-column layout (when the fragmentainer is not a page)
 	// ------------------------------------------------------------------
 
 	/** Use the same decision and transport inside table cells (only the fragmentainer changes to a cell). */
@@ -293,7 +291,7 @@ public class VisualRescueSplitTest extends TestCase {
 	}
 
 	// ------------------------------------------------------------------
-	// Increment 7: floats
+	// Floats
 	// ------------------------------------------------------------------
 
 	/**
@@ -413,7 +411,7 @@ public class VisualRescueSplitTest extends TestCase {
 
 	/**
 	 * Continuation fragments are emitted as {@code /Artifact}, and only the first fragment opens
-	 * a single structure element ({@code Figure}) (recommendation §3: prevent duplicate text extraction,
+	 * a single structure element ({@code Figure}) (to prevent duplicate text extraction,
 	 * read-aloud content, and structure tags).
 	 */
 	public void testTaggedPdfOpensOneFigureAndMarksContinuationsAsArtifact() throws Exception {

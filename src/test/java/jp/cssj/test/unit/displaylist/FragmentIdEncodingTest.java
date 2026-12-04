@@ -21,7 +21,7 @@ import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
 import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
- * Verify IDs containing characters invalid in URIs (spaces and {@code %}) (2026-10-06, jigensha report:
+ * Verify IDs containing characters invalid in URIs (spaces and {@code %}) (2026-10-06, reported in a book layout:
  * {@code id="with space"} emitted warning 10252, "Illegal character in fragment"). Links use encoded forms
  * such as {@code href="#with%20space"}, so encode the ID in the same way for matching.
  */

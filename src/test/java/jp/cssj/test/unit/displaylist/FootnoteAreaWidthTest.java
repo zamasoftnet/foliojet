@@ -25,7 +25,7 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
  * Footnotes are laid out at the footnote area's width whatever box holds the call, and @footnote's margin-top keeps
- * the body text away from the separator (2026-10-15, TECH-20261015-006 ① and ④). Before, a note called from a
+ * the body text away from the separator (2026-10-15). Before, a note called from a
  * paragraph inside a grid item, a table cell or a block of a given width wrapped at that box's width.
  *
  * <p>

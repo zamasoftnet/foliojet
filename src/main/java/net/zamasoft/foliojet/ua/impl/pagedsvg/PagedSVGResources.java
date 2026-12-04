@@ -76,7 +76,7 @@ final class PagedSVGResources {
 	/**
 	 * One candidate of a playable element: the file and the type the page data gives the reader. The type is the
 	 * {@code type} attribute as written, codecs included, so that the browser can tell which candidate it plays
-	 * (codex review 2026-10-15); without one, the file's type.
+	 * (2026-10-15); without one, the file's type.
 	 */
 	record MediaSourceRef(MediaAsset asset, String type) {
 	}
@@ -481,7 +481,7 @@ final class PagedSVGResources {
 	 * The gray of an image with the luminance of PDF's gray mode (0.3R + 0.59G + 0.11B on sRGB). Opaque images
 	 * become one-component gray with the samples written raw (no CS_GRAY gamma); images with alpha stay ARGB with
 	 * equal channels. One-component sources keep their samples: getRGB() would map them through the CS_GRAY gamma
-	 * (128 becomes 188) and lighten an already gray image (codex review 2026-10-20).
+	 * (128 becomes 188) and lighten an already gray image (2026-10-20).
 	 */
 	private static java.awt.image.BufferedImage toGray(final java.awt.image.BufferedImage source, final boolean alpha) {
 		final int w = source.getWidth();
@@ -624,7 +624,7 @@ final class PagedSVGResources {
 			this.emitter.emit(subset.uri(), "font/woff2", bytes);
 			this.emittedFonts.add(new FontAsset(subset, subset.uri(), sha256(bytes), bytes.length, false));
 			// Emitted subsets are never rebuilt. Retaining outlines would grow memory with page count × font count in
-			// per-page scope (design review §3-6), and with the chapters of an EPUB × font count in document scope.
+			// per-page scope, and with the chapters of an EPUB × font count in document scope.
 			subset.releaseShapes();
 		}
 		if (this.carriesFonts()) {
@@ -642,8 +642,7 @@ final class PagedSVGResources {
 
 	/**
 	 * Whether to use carryover. Only for {@code document} scope. Carrying per-page subsets
-	 * would seed every page with the same key and emit the same URI on every page
-	 * (noted in the design review on 2026-09-02).
+	 * would seed every page with the same key and emit the same URI on every page (2026-09-02).
 	 */
 	private boolean carriesFonts() {
 		return this.carry != null && this.fontScope == PagedSvgFontScope.DOCUMENT;
@@ -878,7 +877,7 @@ final class PagedSVGResources {
 
 	/**
 	 * The file of one source, or null if it cannot be read (warned once per address). Only reading fails this way:
-	 * a failure to write the result or an abort ends the conversion as for any other result (codex review).
+	 * a failure to write the result or an abort ends the conversion as for any other result.
 	 */
 	private MediaAsset mediaAsset(final net.zamasoft.foliojet.ua.UserAgent ua, final URI uri, final String type) {
 		final String key = uri.toString();
@@ -908,7 +907,7 @@ final class PagedSVGResources {
 			}
 			// Hash while copying to a temporary file: the name needs the hash, and the file may be large. The copy keeps
 			// to input.resource-size-limit by itself: a file inside an EPUB comes through the book's own resolver,
-			// past the byte budget of external resources (codex review).
+			// past the byte budget of external resources.
 			final long limit = net.zamasoft.foliojet.ua.props.UAProps.INPUT_RESOURCE_SIZE_LIMIT.getLong(ua);
 			final java.nio.file.Path temp = java.nio.file.Files.createTempFile("copper-media-", ".tmp");
 			try {
@@ -1044,7 +1043,7 @@ final class PagedSVGResources {
 
 	/**
 	 * Builds subsets and returns a map of {@code data:} URIs ({@code subset URI → data:})
-	 * (B-1, 2026-08-29). For self-contained SVG: resources are included in the SVG
+	 * (2026-08-29). For self-contained SVG: resources are included in the SVG
 	 * instead of being emitted as results.
 	 */
 	Map<String, String> inlineFontSources() throws IOException {

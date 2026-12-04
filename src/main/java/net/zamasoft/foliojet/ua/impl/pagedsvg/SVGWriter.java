@@ -57,7 +57,7 @@ final class SVGWriter {
 		final java.util.Map<String, String> fontFaces = new java.util.LinkedHashMap<>();
 		/**
 		 * How to determine the URI in {@code @font-face}'s {@code src}
-		 * (B-1, 2026-08-29). Page-split SVG references shared WOFF2 by relative paths from
+		 * (2026-08-29). Page-split SVG references shared WOFF2 by relative paths from
 		 * {@code pages/}. Self-contained SVG inserts {@code data:}, so replaces this strategy.
 		 */
 		java.util.function.UnaryOperator<String> fontSrc = uri -> "../" + uri;

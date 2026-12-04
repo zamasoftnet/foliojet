@@ -24,7 +24,7 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
  * Verify that inline MathML <b>uses the body text's font size and aligns to its baseline</b>
- * (2026-10-04, TECH-20261003-004 items ①②; found while typesetting the Jigen Ango book).
+ * (2026-10-04; found while typesetting a book).
  *
  * <ul>
  * <li>① Formulas did not receive CSS font-size/color/font-family and used JEuclid's

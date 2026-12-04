@@ -11,7 +11,7 @@ import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
  * The used main size of column flex items whose basis is the content or a percentage of an indefinite size, and of a
- * column whose own basis is definite (codex review 2026-10-08). Expected positions and sizes are Chrome's (measured on
+ * column whose own basis is definite (2026-10-08). Expected positions and sizes are Chrome's (measured on
  * the same document, 12pt/20pt text).
  *
  * <ul>

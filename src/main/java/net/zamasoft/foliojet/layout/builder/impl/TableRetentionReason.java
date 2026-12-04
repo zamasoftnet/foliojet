@@ -2,9 +2,8 @@ package net.zamasoft.foliojet.layout.builder.impl;
 
 /**
  * Reasons a table requires Retained (an execution plan that retains the entire table before committing)
- * (C4-B, 2026-07-19. An external design review established that current routing is not fixed versus
- * auto, so the single boolean from the old `LayoutUtils.needsIntrinsicSizing()` was replaced
- * with typed reasons).
+ * (2026-07-19. Current routing is not fixed versus auto, so the single boolean from the old
+ * `LayoutUtils.needsIntrinsicSizing()` was replaced with typed reasons).
  *
  * @author MIYABE Tatsuhiko
  */
@@ -21,7 +20,7 @@ public enum TableRetentionReason {
 	NESTED_LAYOUT,
 	/**
 	 * The table's own writing mode has axes different from the currently open flow
-	 * (page/column context; horizontal writing ⇄ vertical writing): M6b Phase B5e (2026-07-21).
+	 * (page/column context; horizontal writing ⇄ vertical writing; 2026-07-21).
 	 * {@code IncrementalTableBuilder.pageBreak()} calls {@code
 	 * BreakableBuilder.forceBreak()} directly, bypassing the {@code breakDepth} barrier
 	 * (which suppresses page breaks inside an orthogonal writing mode) used by normal automatic

@@ -8,8 +8,7 @@ import java.util.List;
 
 /**
  * Holds logical events for paragraph-level bidirectional resolution (2026-09-04,
- * bidi-isolation-design.md §2-1–§2-3; batch A-1a provided only the model and tests;
- * A-1b connects it to layout, owned by the ordered event queue on the DocumentBuilder side).
+ * bidi-isolation-design.md §2-1–§2-3; layout uses it through {@link BidiParagraphLayout}).
  *
  * <p>
  * Accepts characters, inline starts/ends, atomic inlines, forced paragraph breaks, and layout barriers

@@ -30,7 +30,7 @@ import net.zamasoft.foliojet.css.value.GridTrackListValue;
  * </p>
  *
  * <p>
- * Distributing spanning-item deficits (G4d, a simplification of specification §12.5):
+ * Distributing spanning-item deficits (a simplification of specification §12.5):
  * aggregate span1 first, then process spans in ascending order. Distribute
  * "deficit=contribution−internal gaps−sum of current sizes of spanned tracks" to auto tracks equally
  * or to fr tracks by weight (when spanning fr), without growing fixed tracks.
@@ -58,7 +58,7 @@ public final class BasicGridTrackSizing {
 		// static
 	}
 
-	/** One item's column-axis contribution (G4d: span support). */
+	/** One item's column-axis contribution (with span support). */
 	public record ItemContribution(int column, int span, double minContent, double maxContent) {
 	}
 
@@ -80,7 +80,7 @@ public final class BasicGridTrackSizing {
 	 * @param available         Grid container's content-box line width
 	 * @param columnGap         Gap between columns
 	 * @param stretchAutoTracks Whether step (4) stretches auto columns using remaining space
-	 *                          (G5c: false for justify-content start/center/end; auto columns stop
+	 *                          (false for justify-content start/center/end; auto columns stop
 	 *                          growing at the max-content limit, leaving the remainder for content offset)
 	 * @return Definite widths of each column (never NaN or negative)
 	 */
@@ -101,7 +101,7 @@ public final class BasicGridTrackSizing {
 			//
 			// However, **shrink the expansion caused by the min-content of items spanning multiple columns**
 			// (2026-08-19). Items containing long unbreakable tokens (gene names, URLs, identifiers) can have
-			// min-content far exceeding the available width, and distributing their deficit (G4d)
+			// min-content far exceeding the available width, and distributing their deficit
 			// widens every column uniformly. As a result, **the entire grid, not just the item, exceeded
              // the type area, widening even the wrapping width of unrelated siblings (body paragraphs)
 			// and pushing the whole document off to the right** (measured on elife-art:
@@ -151,7 +151,7 @@ public final class BasicGridTrackSizing {
 		}
 		// (2) Grow bounded columns equally to their growth limits (maximize tracks); (4) stretch
 		// auto columns equally with the remainder (for positional justify-content,
-		// leave the remainder without stretching; G5c).
+		// leave the remainder without stretching).
 		free -= growAutos(widths, sized.limit, sized.growable, sized.growableCount, free);
 		if (stretchAutoTracks && sized.autoCount > 0 && free > 1e-9) {
 			final double share = free / sized.autoCount;
@@ -181,7 +181,7 @@ public final class BasicGridTrackSizing {
 	}
 
 	/**
-	 * Line-axis content-box intrinsic sizes of the entire Grid (G3d2/G4d).
+	 * Line-axis content-box intrinsic sizes of the entire Grid.
 	 * min=gap+Σbase (including span deficit distribution),
 	 * max=gap+Σ(fixed length|max contribution).
 	 */
@@ -354,7 +354,7 @@ public final class BasicGridTrackSizing {
 			minContrib[c] = Math.max(minContrib[c], itemMin);
 			maxContrib[c] = Math.max(maxContrib[c], itemMax);
 		}
-		// Spanning-item deficit distribution (G4d): ascending span order; equal span lengths
+		// Spanning-item deficit distribution: ascending span order; equal span lengths
 		// accumulate into planned increases (maximum required increments), then apply together.
 		for (int span = 2; span <= maxSpan; ++span) {
 			final double[] plannedBase = new double[n];
@@ -485,7 +485,7 @@ public final class BasicGridTrackSizing {
 	}
 
 	/**
-	 * Distributes remaining space to fr columns (G3c: find-fr with a base floor, consultation Q2).
+	 * Distributes remaining space to fr columns (find-fr with a base floor).
 	 * After non-fr columns are fixed, fr columns take weighted shares of the entire remainder.
 	 * Freezes columns whose {@code oneFr*weight} falls below their base floor (including span deficit
 	 * distribution) at that floor and recalculates. If the weight sum is below 1, raises it to 1

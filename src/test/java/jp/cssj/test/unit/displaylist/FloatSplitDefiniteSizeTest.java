@@ -42,7 +42,7 @@ public class FloatSplitDefiniteSizeTest extends TestCase {
 	}
 
 	/**
-	 * A percentage min-height (or a calc() with one) against a containing block of definite height (codex's review):
+	 * A percentage min-height (or a calc() with one) against a containing block of definite height:
 	 * it resolved only when the float's own height was definite, and its rest went to the split as the ratio, 0.
 	 */
 	public void testPercentageMinHeight() throws Exception {
@@ -81,7 +81,7 @@ public class FloatSplitDefiniteSizeTest extends TestCase {
 	}
 
 	/**
-	 * The rest is a floor, not a cap (codex's review): a float whose content outgrows the rest of its width, in an
+	 * The rest is a floor, not a cap: a float whose content outgrows the rest of its width, in an
 	 * opposite-progression region whose overflow checks measure the box, goes on over as many pages as it takes. Capped,
 	 * T4 to T6 ran past the 60pt paper on page 2.
 	 */

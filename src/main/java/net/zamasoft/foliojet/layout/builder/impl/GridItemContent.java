@@ -15,7 +15,7 @@ import net.zamasoft.foliojet.layout.sizing.IntrinsicSizes;
  * <p>
  * Uses {@code getIntrinsicSizes()} (simulated measurement by IntrinsicMeasurer) as the
  * authoritative intrinsic sizes. Scratch measurement by {@code intrinsicSizesMeasured()}
- * cannot apply to synthetic items (no anchor; cannot reproduce the % reference size) (review Q1).
+ * cannot apply to synthetic items (no anchor; cannot reproduce the % reference size).
  * </p>
  */
 final class GridItemContent {
@@ -31,12 +31,12 @@ final class GridItemContent {
 	private final ContinuationStats.TwoPassCensusTag censusTag;
 	private final java.util.Set<Long> ownedAbsoluteAnchors;
 
-	/** Intrinsic sizes at close (shadow observation only in G3a; used for auto/fr columns in G3b/c). */
+	/** Intrinsic sizes at close (used for auto/fr columns). */
 	final IntrinsicSizes sizes;
 
 	final boolean anonymous;
 
-	/** Explicit placement (G4a: snapshot from the authored child's FlowPos). */
+	/** Explicit placement (snapshot from the authored child's FlowPos). */
 	final net.zamasoft.foliojet.layout.box.params.GridItemSpec spec;
 
 	/**
@@ -54,7 +54,7 @@ final class GridItemContent {
 
 	/**
 	 * Whether this is a takeover item (the authored box itself becomes the item box)
-	 * (G7, 2026-08-29). With takeover, <b>the authored root's frame and declared sizes lie
+	 * (2026-08-29). With takeover, <b>the authored root's frame and declared sizes lie
 	 * outside the recorded body</b>, so they must be added back to the intrinsic size contribution.
 	 */
 	final boolean takeover;
@@ -82,10 +82,10 @@ final class GridItemContent {
 	 */
 	void bind(final BlockBuilder host, final double trackWidth) {
 		// Actual frame sizes have already been resolved where GridBuilder determines the width
-		// (relative to the grid area's width; G7, 2026-08-29).
+		// (relative to the grid area's width; 2026-08-29).
 		this.itemBox.setTrackWidth(trackWidth);
 		if (this.takeover) {
-			// aspect-ratio (G7, 2026-08-29: the same reason as in FlexItemContent.bind).
+			// aspect-ratio (2026-08-29: the same reason as in FlexItemContent.bind).
 			// The item box taken over does not go through calculateSize, so determine its page-axis size
 			// from the ratio here, once the track width is available. Without this,
 			// the grid item in 3080-MODERN-CSS/aspect-ratio collapses to its content height.
@@ -93,7 +93,7 @@ final class GridItemContent {
 		}
 		this.itemBox.applyItemPageLimits();
 		// A takeover item (a root box that inherits authored params) applies its specified height
-		// to itself (G7, 2026-08-29: like FlexItemContent.bind).
+		// to itself (2026-08-29: like FlexItemContent.bind).
 		// In normal flow, the parent's startFlowBlock applies it, but no one applies it to
 		// the bind builder's root. Without this, the takeover item's
 		// height declaration is lost entirely (observed: height:20mm became the content height of 2.7 mm).

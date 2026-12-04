@@ -20,7 +20,7 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
  * Verify that <b>{@code output.trim-inset} can specify the trim position afterward</b>
- * (2026-08-29, user report B-3).
+ * (2026-08-29, a user report).
  *
  * <p>
  * Existing data includes bleed: a 110 pt square printing surface has 5 pt bleed around its perimeter,

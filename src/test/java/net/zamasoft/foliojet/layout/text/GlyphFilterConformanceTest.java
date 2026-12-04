@@ -23,7 +23,7 @@ import net.zamasoft.pdfg2d.gc.text.breaking.TextBreakingRules;
  * <p>
  * The glyph chain (TextShaper→CSSJTextUnitizer→WordHyphenator→BuilderGlyphHandler) uses a multi-method
  * interface, so an intermediate filter that forgets to forward an event <b>silently loses information</b>
- * (a real risk raised by codex during the font-features xPlacement design; avoided then by re-deriving
+ * (a real risk found during the font-features xPlacement design; avoided then by re-deriving
  * FontMetrics). This kit passes a canonical event sequence through each filter individually and
  * mechanically checks properties that must be preserved:
  * </p>

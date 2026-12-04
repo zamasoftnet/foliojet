@@ -11,8 +11,8 @@ import net.zamasoft.foliojet.css.value.FlexBasisValue;
  * <p>
  * {@code minWidthAuto}/{@code minHeightAuto} restore the automatic minimum size (§4.5).
  * Since {@code BlockParams.minSize} converts auto to 0 for ordinary blocks, these preserve the fact
- * that the author has not declared min-width/min-height. alignSelf is parsed in F3c, order in F5a
- * (default values until then).
+ * that the author has not declared min-width/min-height. alignSelf and order come from align-self
+ * and order.
  * </p>
  *
  * @author MIYABE Tatsuhiko

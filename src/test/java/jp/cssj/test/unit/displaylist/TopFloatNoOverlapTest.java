@@ -184,7 +184,7 @@ public class TopFloatNoOverlapTest extends TestCase {
 		assertNoIntersections("FIFO second", second, lines);
 	}
 
-	/** B-1: tops registered consecutively at page start are also placed immediately FIFO on the current horizontal-writing page. */
+	/** Tops registered consecutively at page start are also placed immediately FIFO on the current horizontal-writing page. */
 	public void testConsecutiveFirstContentTopFloatsStackOnCurrentHorizontalPage() throws Exception {
 		final Capture capture = transcode("current-page-two-top-horizontal",
 				consecutiveFirstContentTopDocument("horizontal-tb", "width:40pt;height:18pt",
@@ -211,7 +211,7 @@ public class TopFloatNoOverlapTest extends TestCase {
 						&& Math.abs(line.bounds().getMinX() - second.bounds().getMaxX()) <= 0.75));
 	}
 
-	/** The B-1 vertical-rl counterpart also stacks FIFO from right to left with two-dimensional exclusion. */
+	/** The vertical-rl counterpart also stacks FIFO from right to left with two-dimensional exclusion. */
 	public void testConsecutiveFirstContentTopFloatsStackOnCurrentVerticalRlPage() throws Exception {
 		final Capture capture = transcode("current-page-two-top-vertical",
 				consecutiveFirstContentTopDocument("vertical-rl", "width:18pt;height:40pt",
@@ -238,7 +238,7 @@ public class TopFloatNoOverlapTest extends TestCase {
 						&& Math.abs(line.bounds().getMinY() - second.bounds().getMaxY()) <= 0.75));
 	}
 
-	/** B-1 immediate placement registers only two items even in TwoPass; pass-count 1/2 must match. */
+	/** Immediate placement at page start registers only two items even in TwoPass; pass-count 1/2 must match. */
 	public void testConsecutiveFirstContentTopFloatsTwoPassParity() throws Exception {
 		final String html = consecutiveFirstContentTopDocument("horizontal-tb", "width:40pt;height:18pt",
 				"width:60pt;height:24pt", "IP");
@@ -520,7 +520,7 @@ public class TopFloatNoOverlapTest extends TestCase {
 		assertNoIntersections("全面bottom", floating, body);
 	}
 
-	/** B-1: immediately place the page's first top at the upper left in horizontal writing; text avoids its actual rectangle. */
+	/** Immediately place the page's first top at the upper left in horizontal writing; text avoids its actual rectangle. */
 	public void testFirstContentTopFloatUsesCurrentHorizontalPage() throws Exception {
 		final String html = firstContentTopDocument("horizontal-tb", "width:70pt;height:24pt",
 				words("CURRENT-H", 100));
@@ -537,7 +537,7 @@ public class TopFloatNoOverlapTest extends TestCase {
 						&& Math.abs(line.bounds().getMinX() - floating.bounds().getMaxX()) <= 0.75));
 	}
 
-	/** B-1: immediately place a page-start top at the upper right in vertical-rl; vertical lines wrap below it. */
+	/** Immediately place a page-start top at the upper right in vertical-rl; vertical lines wrap below it. */
 	public void testFirstContentTopFloatUsesCurrentVerticalRlPage() throws Exception {
 		// Use short words that fit beside the figure (130-70=60 pt remaining); long words cause those columns to be skipped.
 		final String html = firstContentTopDocument("vertical-rl", "width:24pt;height:70pt",
@@ -555,7 +555,7 @@ public class TopFloatNoOverlapTest extends TestCase {
 						&& Math.abs(line.bounds().getMinY() - floating.bounds().getMaxY()) <= 0.75));
 	}
 
-	/** B-1→translate (2026-09-05): a top after body text moves to the current page's top as a band if it fits. */
+	/** Translate (2026-09-05): a top after body text moves to the current page's top as a band if it fits. */
 	public void testTopFloatAfterContentStillUsesNextPage() throws Exception {
 		final String html = document("horizontal-tb", "width:70pt;height:24pt", "",
 				"<p class='body'>" + words("AFTER-CONTENT", 60) + "</p>");
@@ -564,7 +564,7 @@ public class TopFloatNoOverlapTest extends TestCase {
 		assertEquals("本文後のtopは現頁(translate)", 1, only(capture.topFloats(), "本文後のtop").page());
 	}
 
-	/** B-1: just after a forced page break, immediately place top in the new empty PageBox. */
+	/** Just after a forced page break, immediately place top in the new empty PageBox. */
 	public void testTopFloatImmediatelyAfterPageBreakUsesNewCurrentPage() throws Exception {
 		final String html = """
 				<!DOCTYPE html><html><head><meta charset='UTF-8'><style>

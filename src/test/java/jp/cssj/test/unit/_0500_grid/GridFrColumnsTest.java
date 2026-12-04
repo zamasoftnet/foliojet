@@ -8,7 +8,7 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * Grid G3c fr-column test. Columns [60pt auto 1fr], gap 10/5, container width 310 pt.
+ * Grid fr-column test. Columns [60pt auto 1fr], gap 10/5, container width 310 pt.
  * Item contents are explicit-width blocks (deterministic contributions): auto=50 (max-content),
  * fr=310-gap 20-60-50=180. Column starts are 0/70/130.
  * Row 1 height=30; row 2 starts at 35; total height=30+5+25=60.

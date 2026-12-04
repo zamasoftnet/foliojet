@@ -1,7 +1,7 @@
 package net.zamasoft.foliojet.layout.fragment;
 
 /**
- * Result of cutting a container in the page direction (C1d-C).
+ * Result of cutting a container in the page direction.
  *
  * <p>
  * Adds continuation-frame propagation ({@link WithFrame}) to the existing {@code Container} return contract
@@ -19,7 +19,7 @@ public sealed interface ContainerCut {
 	 * Result under the existing contract (container: null=KEEP / self=MOVE / other=remainder).
 	 *
 	 * <p>
-	 * <b>Sentinel semantics and interpretation contract (made explicit in 2026-07-24 E-4)</b>:
+	 * <b>Sentinel semantics and interpretation contract (made explicit on 2026-07-24)</b>:
 	 * "Self" means the {@code FlowContainer} that constructed this Plain; consumers interpret it by identity
 	 * comparison with <b>the target container on which they called splitPageAxis</b>. {@code ColumnsContainer}
 	 * delegates the cut to the last column and returns the result unchanged, so the MOVE sentinel is <b>the last
@@ -30,7 +30,7 @@ public sealed interface ContainerCut {
 	 * Turning sentinels into typed {@code Keep}/{@code Move} variants would collapse these layer-specific
 	 * interpretations (which object is compared by identity) into a single meaning and could change behavior.
 	 * Introduce those types together with removal of the legacy three-argument {@code Container.splitPageAxis}
-	 * contract (B6 family).
+	 * contract.
 	 * </p>
 	 */
 	record Plain(net.zamasoft.foliojet.layout.box.content.Container container) implements ContainerCut {
@@ -38,13 +38,13 @@ public sealed interface ContainerCut {
 
 	/**
 	 * Result explicitly carrying that a plan-selected chain member itself returned {@code Keep}/{@code Move} (added
-	 * 2026-07-21, M6b Phase B5c-2). Added in the forced-page-break branch and also in the main automatic-page-break
+	 * 2026-07-21). Added in the forced-page-break branch and also in the main automatic-page-break
 	 * loop only when nextBox contains the chain member alone (same form as the force branch, indistinguishable by
-	 * container identity comparison). Applied in the B5c-2 Step3 retry on 2026-07-22; see the final return of {@code
+	 * container identity comparison). Applied on 2026-07-22; see the final return of {@code
 	 * FlowContainer.splitPageAxis}.
 	 *
 	 * <p>
-	 * <b>Relation to pagination contract §5.10 (made explicit in 2026-07-24 E-4)</b>:
+	 * <b>Relation to pagination contract §5.10 (made explicit on 2026-07-24)</b>:
 	 * §5.10 rule 2 declared <b>MOVE-only</b> continuation types unnecessary ({@code OpenTail.MovedOpen}/{@code
 	 * ResumeTail.MovedOpen}, removed 2026-07-22). This type is not MOVE-only: it marks the chain member's own decision
 	 * for both KEEP and MOVE. It is permanently required to convey results to the parent that container identity

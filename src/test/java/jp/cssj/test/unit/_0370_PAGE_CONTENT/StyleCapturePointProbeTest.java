@@ -22,7 +22,7 @@ import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
 import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
- * Style capture point probe for running-elements R0.
+ * Style capture point probe for running elements.
  *
  * <p>
  * Instead of inferring internal Segments from rendered output for assertions, this test verifies only

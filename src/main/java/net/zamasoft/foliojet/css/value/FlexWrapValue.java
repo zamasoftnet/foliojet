@@ -1,7 +1,7 @@
 package net.zamasoft.foliojet.css.value;
 
 /**
- * A {@code flex-wrap} keyword value (Flex F1a, 2026-08-02).
+ * A {@code flex-wrap} keyword value (2026-08-02).
  * Names correspond to {@code FlexWrap} in the layout layer (mapped by BoxStyleMapper).
  *
  * @author MIYABE Tatsuhiko

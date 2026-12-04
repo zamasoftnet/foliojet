@@ -5,7 +5,7 @@ package net.zamasoft.foliojet.layout.box.content;
  * Represents resume information for page/column splits and subsequent text blocks in the same flow.
  *
  * <p>
- * M6b: Extended from an enum to a sealed type that carries positions. The total order is
+ * A sealed type rather than an enum, so that it can carry positions. The total order is
  * None &lt; MidFlow &lt; MidLine; combination takes the stronger one.
  * MidFlow/MidLine charOffset is the source character offset at the resume position
  * (from pdfg2d Text.getCharOffset), used to map resume positions for segment replay

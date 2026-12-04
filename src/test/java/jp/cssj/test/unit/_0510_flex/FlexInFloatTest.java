@@ -35,7 +35,7 @@ public class FlexInFloatTest extends AbstractTestCase {
 		return false;
 	}
 
-	/** F1f: row placement also applies in a TwoPass host (second item at main axis +30 pt). */
+	/** Row placement also applies in a TwoPass host (second item at main axis +30 pt). */
 	public boolean check_q(IBox box, int pageNumber, double x, double y) {
 		if (box.getType() == BoxType.BLOCK) {
 			assertEquals(this.baseX + 30, x, 0.1);

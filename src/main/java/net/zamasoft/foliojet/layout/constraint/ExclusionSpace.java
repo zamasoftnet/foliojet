@@ -28,7 +28,7 @@ public final class ExclusionSpace {
 
 	/**
 	 * Constructs in bulk from a list already sorted by ascending {@code pageSpan.end} (insertion order for ties)
-	 * (2026-07-23; resolves O(N²) noted in codex review). {@code BlockBuilder.floatings} is already stably sorted by
+	 * (2026-07-23; resolves an O(N²) cost). {@code BlockBuilder.floatings} is already stably sorted by
 	 * {@code FLOAT_COMP}, so an O(N) copy suffices instead of inserting each element through {@link #plus}. The caller
 	 * is responsible for the ordering contract (checked by assert).
 	 */
@@ -200,7 +200,7 @@ public final class ExclusionSpace {
 
 	/**
 	 * Narrows {@code lineBand} by bands occupied by floats, using the same rules as multicol avoidance in {@code
-	 * BlockBuilder.startFlowBlock} (added 2026-07-23 for P0 Step3 shadow comparison; a one-to-one port of the existing
+	 * BlockBuilder.startFlowBlock} (added 2026-07-23 for shadow comparison; a one-to-one port of the existing
 	 * `BlockBuilder` loop). To preserve behavior, comparison operators and scan order must match the existing loop
 	 * exactly.
 	 *
@@ -231,7 +231,7 @@ public final class ExclusionSpace {
 
 	/**
 	 * Finds the float targeted by clear using the same rules as clear processing in {@code
-	 * BlockBuilder.startFlowBlock} (added 2026-07-23 for P0 Step3 shadow comparison; a one-to-one port of the existing
+	 * BlockBuilder.startFlowBlock} (added 2026-07-23 for shadow comparison; a one-to-one port of the existing
 	 * loop).
 	 *
 	 * <p>
@@ -270,7 +270,7 @@ public final class ExclusionSpace {
 
 	/**
 	 * Reproduces the rules of {@code BlockBuilder.addBound} (replaced elements and tables avoiding floats in flow)
-	 * (added 2026-07-23 for P0 Step3 shadow comparison; a one-to-one port of the existing loop).
+	 * (added 2026-07-23 for shadow comparison; a one-to-one port of the existing loop).
 	 *
 	 * <p>
 	 * Preserves the existing structure that applies two independent rules in one scan: (1) find the boundary float
@@ -344,7 +344,7 @@ public final class ExclusionSpace {
 	}
 
 	/**
-	 * Reproduces one line-band scan of {@code TextBuilder.locateLine} (added 2026-07-23 for P0 Step3 shadow
+	 * Reproduces one line-band scan of {@code TextBuilder.locateLine} (added 2026-07-23 for shadow
 	 * comparison; a one-to-one port of the existing loop). Unlike the other three consumers, scans in {@code
 	 * ascendingByPageEnd} order, matching the existing {@code for (i = 0; i <
 	 * floatings.size(); ++i)}.
@@ -467,7 +467,7 @@ public final class ExclusionSpace {
 
 	/**
 	 * Reproduces the rules of {@code BlockBuilder.addStartFloat}/{@code addEndFloat} for finding new float placement
-	 * (added 2026-07-23, the last P0 Step3 consumer; a one-to-one port of the existing loop). Those methods duplicate
+	 * (added 2026-07-23, the last consumer; a one-to-one port of the existing loop). Those methods duplicate
 	 * exactly the same algorithm, so this query can also be shared.
 	 *
 	 * <p>

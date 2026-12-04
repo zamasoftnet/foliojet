@@ -9,7 +9,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import net.zamasoft.foliojet.layout.segment.BarrierReason;
 
 /**
- * Counters by continuation type (transport across page breaks; P4: quantitative basis for reducing
+ * Counters by continuation type (transport across page breaks; a quantitative basis for reducing
  * OpenTailShape, using the same firing-counter convention as TableBuildStats).
  * These provide test observations and do not affect behavior.
  */
@@ -18,11 +18,11 @@ public final class ContinuationStats {
 	public static final AtomicLong CHILD_FRAMES = new AtomicLong();
 
 	/**
-	 * Number of calls to {@code ColumnsContainer.splitPageAxis()} (added 2026-07-21,
-	 * M6b Phase B5d-0). The denominator for {@link #COLUMNS_LAST_COLUMN_MOVE_CANDIDATE}.
+	 * Number of calls to {@code ColumnsContainer.splitPageAxis()} (added 2026-07-21).
+	 * The denominator for {@link #COLUMNS_LAST_COLUMN_MOVE_CANDIDATE}.
 	 *
 	 * <p>
-	 * <b>Retirement condition (2026-07-24 E-5)</b>:
+	 * <b>Retirement condition (2026-07-24)</b>:
 	 * Retire together with {@link #COLUMNS_LAST_COLUMN_MOVE_CANDIDATE}
 	 * (it is meaningful only as a denominator; do not retain it alone).
 	 * </p>
@@ -34,19 +34,17 @@ public final class ContinuationStats {
 	 * the delegated last column (`getLastColumn()`) was "all content of that column moved to the next
 	 * fragmentainer" (three-argument version: the return value is identical to the last column itself;
 	 * four-argument version: the container in {@code ContainerCut.Plain} is identical to the last
-	 * column itself). Added 2026-07-21, M6b Phase B5d-0. This is a superset of "MOVE of the entire
+	 * column itself). Added 2026-07-21. This is a superset of "MOVE of the entire
 	 * multi-column layout" (it also includes the normal case where only the last column MOVEs and
 	 * preceding columns stay). It has no effect on behavior (counter increment only).
 	 *
 	 * <p>
-	 * <b>Retirement condition (2026-07-24 E-5)</b>: The original purpose (deciding whether to implement
-	 * B5d proper) was closed on 2026-07-22 (development record
-	 * -implementation-needed.md: zero observed cases, and the existing {@code remainder ==
-	 * activeColumn} check was confirmed to handle it correctly). It remains to observe the current
-	 * behavior in which {@code ContainerCut.Plain} sentinels (null/this) are interpreted by different
-	 * identity comparisons at each layer (documented in E-4; see the {@code ContainerCut.Plain}
-	 * Javadoc). Once Plain sentinels are typed as {@code Keep}/{@code Move} (together with removal of
-	 * the legacy three-argument {@code Container
+	 * <b>Retirement condition (2026-07-24)</b>: The original purpose (deciding whether a dedicated MOVE of the
+	 * entire multi-column layout was needed) was closed on 2026-07-22 (development records: zero observed cases,
+	 * and the existing {@code remainder == activeColumn} check was confirmed to handle it correctly). It remains to
+	 * observe the current behavior in which {@code ContainerCut.Plain} sentinels (null/this) are interpreted by
+	 * different identity comparisons at each layer (see the {@code ContainerCut.Plain} Javadoc). Once Plain sentinels
+	 * are typed as {@code Keep}/{@code Move} (together with removal of the legacy three-argument {@code Container
 	 * .splitPageAxis} contract), it can be retired together with
 	 * {@link #COLUMNS_SPLIT_ATTEMPTS} and the referencing assertions
 	 * ({@code ResumeTraceGoldenTest}).
@@ -72,8 +70,8 @@ public final class ContinuationStats {
 	public static final AtomicLong UNCHAINED_RESTYLES = new AtomicLong();
 
 	/**
-	 * Handoff of an open paragraph (via slice transport in M3b Phase 1).
-	 * Measures the cases to migrate to typed TextTail items in Phase 2/3.
+	 * Handoff of an open paragraph (via slice transport).
+	 * Measures the cases to migrate to typed TextTail items.
 	 */
 	public static final AtomicLong OPEN_TEXT_HANDOFFS = new AtomicLong();
 
@@ -81,7 +79,7 @@ public final class ContinuationStats {
 	 * Maximum OpenTailShape depth for PAGE (via RootBuilder.pageBreak)
 	 * (0 = no open boxes, 1 = open text only, 2+ = moved-open nesting).
 	 * The old {@code MAX_OPEN_TAIL_DEPTH} conflated PAGE/COLUMN, so COLUMN was separated on
-	 * 2026-07-21 (identified in a ChatGPT Pro consultation: {@code BreakableBuilder.columnBreak()}
+	 * 2026-07-21 ({@code BreakableBuilder.columnBreak()}
 	 * uses a separate path that never passes through the PAGE depth guard; conflating them
 	 * hides anomalies in either path).
 	 */
@@ -95,25 +93,24 @@ public final class ContinuationStats {
 
 	/**
 	 * Increments by one each time {@code FlowContainer.restyle} descends one level of an open
-	 * ancestor chain (moved-open) by box replay (restyle-chain). Added 2026-07-20,
-	 * M6b Phase B: observation infrastructure B0 for converting the "split block chain" to source replay.
+	 * ancestor chain (moved-open) by box replay (restyle-chain). Added 2026-07-20
+	 * as observation infrastructure for converting the "split block chain" to source replay.
 	 * This value should approach zero as source replay progresses. This firing counter measures the
-	 * initial state and the reduction in box-restyle dependence at each stage
-	 * (see design consultation*.md).
+	 * initial state and the reduction in box-restyle dependence at each stage.
 	 */
 	public static final AtomicLong RESTYLE_CHAIN_FIRINGS = new AtomicLong();
 
-	/** {@link #RESTYLE_CHAIN_FIRINGS} on the PAGE path (added 2026-07-21, B1). */
+	/** {@link #RESTYLE_CHAIN_FIRINGS} on the PAGE path (added 2026-07-21). */
 	public static final AtomicLong PAGE_RESTYLE_CHAIN_FIRINGS = new AtomicLong();
 
-	/** {@link #RESTYLE_CHAIN_FIRINGS} on the COLUMN path (added 2026-07-21, B1). */
+	/** {@link #RESTYLE_CHAIN_FIRINGS} on the COLUMN path (added 2026-07-21). */
 	public static final AtomicLong COLUMN_RESTYLE_CHAIN_FIRINGS = new AtomicLong();
 
 	/**
 	 * Number of times the worklist executor's {@code descendWorklist} cannot represent the
 	 * box/container combination at an OpenChain descent target as a frame/scope and falls back to
 	 * the polymorphic {@code containerBox.restyle(builder, inner)} compatibility path.
-	 * Added 2026-07-30, increment 0. Renamed from {@code WORKLIST_RECURSIVE_FALLBACKS} in increment 4f:
+	 * Added 2026-07-30. Renamed from {@code WORKLIST_RECURSIVE_FALLBACKS}:
 	 * after removal of the old driver, this means "compatibility path for an unknown type," rather
 	 * than "fallback to the recursive driver." Tests require zero for all known types
 	 * (FlowContainer/ColumnsContainer under FlowBlockBox) and detect any future new container type
@@ -121,27 +118,27 @@ public final class ContinuationStats {
 	 *
 	 * <p>
 	 * The old {@code LEGACY_RECURSIVE_DESCENTS} (firing count of the old recursive driver) was deleted
-	 * in increment 4f because its producer, {@code RECURSIVE_DESCENDER}, was physically removed,
+	 * because its producer, {@code RECURSIVE_DESCENDER}, was physically removed,
 	 * making the counter a constant zero (the removal proof remains in
-	 * design consultation*.txt and the history of {@code WorklistDescentCensusTest}).
+	 * the history of {@code WorklistDescentCensusTest}).
 	 * </p>
 	 */
 	public static final AtomicLong WORKLIST_COMPAT_FALLBACKS = new AtomicLong();
 
 	/**
 	 * Number of times the worklist driver descends a MULTICOL boundary as a nonrecursive native
-	 * scope ({@code FlowContainer.MulticolRestyleScope}). Added 2026-07-30, increment 1.
+	 * scope ({@code FlowContainer.MulticolRestyleScope}). Added 2026-07-30.
 	 * Used to prove that the native path is exercised ("the test actually passed through this path").
 	 */
 	public static final AtomicLong MULTICOL_NATIVE_DESCENTS = new AtomicLong();
 
 	/**
-	 * Stack tracking the current continuation path (PAGE/COLUMN). Added 2026-07-21, B1.
+	 * Stack tracking the current continuation path (PAGE/COLUMN). Added 2026-07-21.
 	 * Like {@link ResumeTrace#begin(String)}, it represents nested breaks with a stack,
 	 * but it is always enabled regardless of debug properties (to classify observation counters).
 	 *
 	 * <p>
-	 * 2026-07-24 (architecture review finding): Changed to ThreadLocal because a single static Deque
+	 * 2026-07-24: Changed to ThreadLocal because a single static Deque
 	 * mixes push/pop operations across concurrent conversions, causing incorrect counts and potentially
 	 * failing conversions with {@code pop()} on an empty Deque (preventing crashes is an absolute requirement).
 	 * </p>
@@ -196,12 +193,12 @@ public final class ContinuationStats {
 		MULTICOL_NATIVE_DESCENTS.incrementAndGet();
 	}
 
-	/** Number of {@code ColumnsContainer.splitPageAxis} attempts (API consolidated in M6c-1). */
+	/** Number of {@code ColumnsContainer.splitPageAxis} attempts. */
 	public static void recordColumnsSplitAttempt() {
 		COLUMNS_SPLIT_ATTEMPTS.incrementAndGet();
 	}
 
-	/** Number of times the entire last column is a MOVE candidate with multiple columns (API consolidated in M6c-1). */
+	/** Number of times the entire last column is a MOVE candidate with multiple columns. */
 	public static void recordLastColumnMoveCandidate() {
 		COLUMNS_LAST_COLUMN_MOVE_CANDIDATE.incrementAndGet();
 	}
@@ -277,13 +274,13 @@ public final class ContinuationStats {
 
 	/**
 	 * Number of times a caption Start is rejected as the root of a replay range (or without a table context).
-	 * C2 context-complete gate; always zero at C0.
+	 * Counted by the context-complete gate ({@code LayoutSource.captionSealGate}).
 	 */
 	public static final AtomicLong CAPTION_ROOT_REJECTS = new AtomicLong();
 
 	/**
 	 * Number of times a range containing a caption is accepted with an established table context
-	 * (C2; always zero at C0).
+	 * (context-complete gate).
 	 */
 	public static final AtomicLong CAPTION_CONTEXT_ACCEPTS = new AtomicLong();
 
@@ -448,18 +445,18 @@ public final class ContinuationStats {
 	}
 
 	/**
-	 * Number of empty-body seals (DP increment 2, 2026-07-30).
+	 * Number of empty-body seals (2026-07-30).
 	 * Number of builders with both an empty source range and no measured content that switch
 	 * to {@code ReplayBody.Empty} on close.
 	 */
 	public static final AtomicLong TWO_PASS_EMPTY_SEALS = new AtomicLong();
 
-	/** Number of empty-body binds (no-op; DP increment 2). */
+	/** Number of empty-body binds (no-op). */
 	public static final AtomicLong TWO_PASS_EMPTY_BINDS = new AtomicLong();
 
 	/**
 	 * Number of sealed (already counted as eligible) builders absorbed into the parent's range conversion,
-	 * releasing their lease without binding (DP increment 3, 2026-07-30). T1 accounting for detecting
+	 * releasing their lease without binding (2026-07-30). The accounting for detecting
 	 * a 1:1 seal:bind ratio observes {@code TWO_PASS_SEALS_ELIGIBLE == TWO_PASS_RANGES_CONSUMED +
 	 * TWO_PASS_SEALS_SUBSUMED + TWO_PASS_SEALS_ABANDONED}. The handle state machine enforces the guarantee.
 	 */
@@ -477,31 +474,31 @@ public final class ContinuationStats {
 	/** Number of table cells among discarded handles. */
 	public static final AtomicLong CELL_RANGE_SEALS_ABANDONED = new AtomicLong();
 
-	/** Counts absorption into the parent's range conversion (DP increment 3). */
+	/** Counts absorption into the parent's range conversion. */
 	public static void recordTwoPassSealSubsumed() {
 		TWO_PASS_SEALS_SUBSUMED.incrementAndGet();
 	}
 
 	/**
 	 * Number of sealed table cells (already counted in CELL_RANGE_SEALS) absorbed into the parent's
-	 * range conversion, releasing their lease without binding (table absorption = codex increment 5,
+	 * range conversion, releasing their lease without binding (table absorption,
 	 * 2026-07-30). Completion of cell lease accounting is observed as
 	 * {@code CELL_RANGE_SEALS == CELL_RANGE_BINDS +
 	 * CELL_RANGE_SEALS_SUBSUMED + CELL_RANGE_SEALS_ABANDONED}.
 	 */
 	public static final AtomicLong CELL_RANGE_SEALS_SUBSUMED = new AtomicLong();
 
-	/** Counts absorbed table cell seals (table absorption = codex increment 5). */
+	/** Counts absorbed table cell seals (table absorption). */
 	public static void recordCellRangeSealSubsumed() {
 		CELL_RANGE_SEALS_SUBSUMED.incrementAndGet();
 	}
 
-	/** Counts empty-body seals (DP increment 2). */
+	/** Counts empty-body seals. */
 	public static void recordTwoPassEmptySeal() {
 		TWO_PASS_EMPTY_SEALS.incrementAndGet();
 	}
 
-	/** Counts empty-body binds (no-op; DP increment 2). */
+	/** Counts empty-body binds (no-op). */
 	public static void recordTwoPassEmptyBind() {
 		TWO_PASS_EMPTY_BINDS.incrementAndGet();
 	}
@@ -551,34 +548,34 @@ public final class ContinuationStats {
 		return TWO_PASS_SEAL_REJECTS.get(reason).get();
 	}
 
-	/** Number of open text slice transports (M3b; API consolidated in M6c-1). */
+	/** Number of open text slice transports. */
 	public static void recordOpenTextHandoff() {
 		OPEN_TEXT_HANDOFFS.incrementAndGet();
 	}
 
-	/** Observes the owner's column count at a column break (API consolidated in M6c-1). */
+	/** Observes the owner's column count at a column break. */
 	public static void recordLastColumnOwnerColumnCount(final int columnCount) {
 		LAST_COLUMN_OWNER_COLUMN_COUNT.set(columnCount);
 	}
 
-	/** Counts chain child frame (Child) consumption (API consolidated in M6c-1). */
+	/** Counts chain child frame (Child) consumption. */
 	public static void recordChildFrame() {
 		CHILD_FRAMES.incrementAndGet();
 	}
 
-	/** Counts restyles outside chains (API consolidated in M6c-1). */
+	/** Counts restyles outside chains. */
 	public static void recordUnchainedRestyle() {
 		UNCHAINED_RESTYLES.incrementAndGet();
 	}
 
-	/** Counts open tail consumption (API consolidated in M6c-1). */
+	/** Counts open tail consumption. */
 	public static void recordOpenTail() {
 		OPEN_TAILS.incrementAndGet();
 	}
 
 	/**
 	 * Counts how the collectible prefix scan in {@code RootBuilder.pageBreak()} classifies
-	 * each level (added 2026-07-21, B1). {@link ContinuationCapability#PLAIN_FLOW} normally
+	 * each level (added 2026-07-21). {@link ContinuationCapability#PLAIN_FLOW} normally
 	 * does not appear here because it continues the scan. Counts reasons that <b>stop</b> the scan
 	 * (or empty if the scan never stops before exhausting the chain).
 	 */
@@ -602,7 +599,7 @@ public final class ContinuationStats {
 
 	/**
 	 * Counts how the relative open path scan for COLUMN continuation classifies each level
-	 * (added 2026-07-21, M6b Phase B4-Step3; wired as of 2026-07-25).
+	 * (added 2026-07-21; wired as of 2026-07-25).
 	 * {@link #CAPABILITY_SCAN_STOPS}/{@link #capabilityScanStops} are PAGE-only counters
 	 * (despite their generic names, only the PAGE side currently calls them), so COLUMN uses
 	 * separate counters. A single document commonly has both PAGE and COLUMN continuation paths
@@ -680,7 +677,7 @@ public final class ContinuationStats {
 			//
 			// Livelocks that reach this point do exist
 			// (floats structurally unable to reach the escape route in branch table 5 of
-			// `FloatSplitPlan.classify`; see `開発メモ`). Previously, this threw
+			// `FloatSplitPlan.classify`; see the development records). Previously, this threw
 			// {@code ContinuationInvariantViolationException},
 			// but that is a <b>conversion failure</b>, and {@code ARCHITECTURE.md} §5.13 defines
 			// conversion failure as "always an engine defect";
@@ -707,7 +704,7 @@ public final class ContinuationStats {
 	 * a single implementation shared by PAGE/COLUMN paths).
 	 *
 	 * <p>
-	 * 2026-07-30 (legacy recursion removal = increment 4c): The old {@code guardOpenDepth} threw a
+	 * 2026-07-30 (legacy recursion removal): The old {@code guardOpenDepth} threw a
 	 * typed exception at depth 64 to stop OpenChain recursion in FlowContainer.restyle before a
 	 * StackOverflowError. Once the worklist executor became the sole driver and OpenChain descent
 	 * became nonrecursive, this guard became solely a <b>spurious cause of crashes</b>.

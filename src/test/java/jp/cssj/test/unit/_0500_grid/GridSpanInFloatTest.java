@@ -8,7 +8,7 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * Grid G4d span contribution test. Grid [40pt auto] inside a float without a specified width:
+ * Grid span contribution test. Grid [40pt auto] inside a float without a specified width:
  * distributing the shortfall of a span2 item (min=max=100) gives the auto column a base of 60,
  * and Grid max-content=100 propagates to the float's shrink-to-fit width.
  * At bind time, the auto column also resolves to 60 (a width=100, b at x=+40).

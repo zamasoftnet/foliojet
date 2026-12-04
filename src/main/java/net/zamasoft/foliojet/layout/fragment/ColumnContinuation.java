@@ -5,9 +5,8 @@ import java.util.Map;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * Canonical token for a COLUMN continuation (added 2026-07-24, E-3 increment 5). A small domain token replacing
- * {@code ColumnResumeProgram}+{@code RootBuilder.CompiledColumn} (design consultation
- * -codex.md §1).
+ * Canonical token for a COLUMN continuation (added 2026-07-24). A small domain token replacing
+ * {@code ColumnResumeProgram}+{@code RootBuilder.CompiledColumn}.
  *
  * <p>
  * Not merged into the same record as PAGE continuations ({@link Continuation}) because of an essential asymmetry:

@@ -36,7 +36,7 @@ import net.zamasoft.pdfg2d.pdf.params.V4EncryptionParams;
 import net.zamasoft.pdfg2d.pdf.params.ViewerPreferences;
 
 /**
- * Resolves PDFParams from I/O properties (2026-08-01, increment 15 of the 85-point plan:
+ * Resolves PDFParams from I/O properties (2026-08-01:
  * separated configuration resolution from writer creation, previously mixed in about
  * 480 lines of PDFUserAgent.preparePDFWriter()). The only side effects are warnings via
  * {@code ua.message()} and setting dates on {@code metaInfo}; this does not create writers
@@ -710,7 +710,7 @@ final class PDFParamsResolver {
 	/**
 	 * PDF/X name used in warnings (the version name for X-1a and X-3; otherwise "PDF/X").
 	 * Read it from the version being written: during continuous conversion, UA properties may already
-	 * have changed to the next document's values (codex review, 2026-09-30).
+	 * have changed to the next document's values (2026-09-30).
 	 */
 	static String pdfxName(final PDFParams.Version version) {
 		return switch (version) {

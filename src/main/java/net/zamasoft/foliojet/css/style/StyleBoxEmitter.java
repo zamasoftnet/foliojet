@@ -80,12 +80,11 @@ import net.zamasoft.foliojet.ua.BoundSide;
 
 /**
  * Dispatches boxes by display value and completes anonymous table structure
- * (StyleBuilder decomposition, increment 4a, 2026-07-30. Method bodies moved verbatim
- * from StyleBuilder; behavior is unchanged. State is accessed through {@link StyleBuildContext}).
+ * (split out of StyleBuilder on 2026-07-30. State is accessed through {@link StyleBuildContext}).
  *
  * <p>
- * Anonymous table completion became iterative with an explicit stack (an {@code OpenStep}
- * chain) in increment 4b (2026-07-30). Preserves the old recursion's order: corrections
+ * Anonymous table completion is iterative with an explicit stack (an {@code OpenStep}
+ * chain, 2026-07-30). Preserves the old recursion's order: corrections
  * and insertions inside out, emission outside in (see the comment on {@link #_startStyle}).
  * </p>
  */
@@ -348,10 +347,10 @@ public final class StyleBoxEmitter {
 			this.mapper.setupStaticPos(pos, style);
 			blockBox = new FloatBlockBox(params, pos);
 		} else if (floating == CSSFloatValue.FOOTNOTE) {
-			// Footnotes F2 (2026-07-31): use the separate builder lifecycle with
+			// Footnotes (2026-07-31): use the separate builder lifecycle with
 			// FootnotePos (PosType=FLOAT). Unlike left/right floats, do not use FloatSide/clear,
 			// and hand off to the page footnote ledger at the end instead of addBound to the parent.
-			// Vertical writing enabled in F7 (axis-neutral occupancy, area at type-area block-end,
+			// Vertical writing is supported (axis-neutral occupancy, area at type-area block-end,
 			// upright number labels using limited tate-chu-yoko: deliberate specification deviation).
 			final FootnotePos pos = new FootnotePos();
 			this.mapper.setupStaticPos(pos, style);
@@ -402,7 +401,7 @@ public final class StyleBoxEmitter {
 	}
 
 	void _startStyle(final CSSStyle startStyle) {
-		// Replace self-recursion for anonymous table completion with an explicit stack (increment 4b, 2026-07-30).
+		// Replace self-recursion for anonymous table completion with an explicit stack (2026-07-30).
 		// Invariant: head corrections and anonymous-parent insertion run inside out (discovery order),
 		// box emission outside in: the same order as the old recursion
 		// (fix(style)→fix(anon)→…→emit(anonN)→…→emit(style)). Capture display/position/htmlRoot
@@ -594,7 +593,7 @@ public final class StyleBoxEmitter {
 	/**
 	 * Style of an absolutely positioned Grid/Flex element that opens two boxes:
 	 * an outer absolutely positioned box and an inner anonymous container
-	 * (2026-09-02, E-3). Close both when the element ends.
+	 * (2026-09-02). Close both when the element ends.
 	 */
 	private final java.util.Set<CSSStyle> wrappedContainers = java.util.Collections
 			.newSetFromMap(new java.util.IdentityHashMap<>());
@@ -735,7 +734,7 @@ public final class StyleBoxEmitter {
 			// Flex: FlexBox only in normal flow
 			// contexts (PageAtomicBox=always unbreakable). Floated/absolute/fixed Flex containers
 			// are outside the initial subset and fall back to ordinary blocks
-			// (no content loss). Content uses single-column flow until F1.
+			// (no content loss).
 			final net.zamasoft.foliojet.layout.box.params.FlexParams params = new net.zamasoft.foliojet.layout.box.params.FlexParams();
 			this.mapper.setupFlexParams(params, style, this.context.getCurrentStyle(), this.context.isInBody(),
 					this.pageSequence);
@@ -802,7 +801,7 @@ public final class StyleBoxEmitter {
 				blockBox = new net.zamasoft.foliojet.layout.box.impl.GridBox(params, pos);
 			} else if ((position == PositionValue.ABSOLUTE || position == PositionValue.FIXED)
 					&& floating == CSSFloatValue.NONE) {
-				// E-3 (2026-09-02): absolutely positioned Grid containers. Absolute positioning of a
+				// Absolutely positioned Grid containers (2026-09-02). Absolute positioning of a
 				// type area within a sheet is a standard print pattern, so cannot be excluded.
 				// Wrap one **anonymous static Grid box** inside an absolutely positioned box
 				// (which handles frame/background/dimensions). Insets determine the dimensions,

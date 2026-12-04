@@ -8,7 +8,7 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * A column flex item broken across pages takes its flex basis only on its first page (codex review 2026-10-08): an
+ * A column flex item broken across pages takes its flex basis only on its first page (2026-10-08): an
  * item of {@code flex: 0 1 80pt} with 140pt of lines on 100pt pages keeps 40pt on page 2 and the next item follows at
  * 40pt. The continuation took the 80pt basis again (its remaining minimum, zero, looked like the head's), and the next
  * item started at 80pt.

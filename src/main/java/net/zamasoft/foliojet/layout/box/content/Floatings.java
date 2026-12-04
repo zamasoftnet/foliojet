@@ -87,9 +87,9 @@ public class Floatings {
 			}
 				break;
 			case RESCUE: {
-				// 2026-07-25 (rescue splitting, increment 7): Remainder of a rescue fragment. The original box
+				// 2026-07-25 (rescue splitting): Remainder of a rescue fragment. The original box
 				// is already laid out, so do not restyle its content; only redo placement
-				// (recommendation §5: rerun normal float placement for the tail in the next fragment).
+				// (rerun normal float placement for the tail in the next fragment).
 				// This uses the normal addBound path, so the order of side effects in
 				// commitFloatPlacement remains completely unchanged.
 				builder.addBound(this.box);
@@ -172,7 +172,7 @@ public class Floatings {
 		}
 	}
 
-	/** Detaches column footnotes for collection before balancing (increment 6). Returns false if not found. */
+	/** Detaches column footnotes for collection before balancing. Returns false if not found. */
 	public boolean removeFloating(final IFloatBox box) {
 		for (int i = 0; i < this.floatings.size(); ++i) {
 			if (this.floatings.get(i).box == box) {
@@ -209,7 +209,7 @@ public class Floatings {
 	}
 
 	/**
-	 * Collects measurements of all floats in their original order (2026-07-24, P2-1; read-only,
+	 * Collects measurements of all floats in their original order (2026-07-24; read-only,
 	 * affecting neither this list nor the boxes). ordinal is the stable ordinal at collection
 	 * time (= the index in this list).
 	 *
@@ -225,18 +225,18 @@ public class Floatings {
 	}
 
 	/**
-	 * Paginates float boxes (2026-07-24). P2-3 switched to plan-driven commit; P2-5 removed
-	 * the adapter for the old sentinel contract (null=KeepAll / this=MoveAll / new=Partition),
-	 * unifying on typed results. The authoritative branch table is in the development log.
+	 * Paginates float boxes (2026-07-24) and returns a typed result instead of the old sentinel
+	 * contract (null=KeepAll / this=MoveAll / new=Partition). The authoritative branch table is in
+	 * the development log.
 	 *
 	 * <p>
 	 * Two phases: classify via {@link FloatSplitPlan#planDirect} (pure decisions, no side effects),
-	 * then commit according to the plan (codex design §2.3). Commit runs once in ordinal order.
+	 * then commit according to the plan. Commit runs once in ordinal order.
 	 * {@code SplitOnCommit} executes {@code containerBox.splitFloatFragment} exactly once here,
-	 * resolving to Keep/Move/Prepared (A-3a-2: do not build the remainder box immediately;
-	 * materialize it once when attached to the receiving Floating). Equivalence with the old
+	 * resolving to Keep/Move/Prepared (the remainder box is not built immediately but
+	 * materialized once when attached to the receiving Floating). Equivalence with the old
 	 * implementation is locked down by the branch-table tests in {@code FloatingsSplitPageAxisTest},
-	 * the P2-2 shadow comparison (0 mismatches in the SMOKE corpus), and the twin equivalence
+	 * a shadow comparison (0 mismatches in the SMOKE corpus), and the twin equivalence
 	 * tests in {@code PreparedFloatFragmentTest}.
 	 * </p>
 	 *
@@ -259,14 +259,14 @@ public class Floatings {
 			System.err.println("[float] 分割呼出 台帳=" + System.identityHashCode(this) + " 数="
 					+ this.floatings.size() + where);
 		}
-		// Final snapshot at entry (lesson from the addBound incident; codex design §2.5).
+		// Final snapshot at entry (lesson from the addBound incident).
 		// Finalize classification for every float here. The old implementation classified float i+1
 		// after splitting float i, but each float box is independent and a split does not affect other
-		// floats' measurements, so this is equivalent (confirmed by the P2-2 shadow comparison).
+		// floats' measurements, so this is equivalent (confirmed by a shadow comparison).
 		final int originalFloatCount = this.floatings.size();
 		final FloatSplitPlan plan = FloatSplitPlan.planDirect(this, box.getBlockParams().flow, pageLimit, flags);
 		assert plan.direct().size() == originalFloatCount;
-		// Commit (codex design §2.3): Once in ordinal order. Build the source list (KEEP +
+		// Commit: Once in ordinal order. Build the source list (KEEP +
 		// SPLIT sources) and the remainder list (MOVE + SPLIT remainders).
 		// ordinal is stable; no index mutation via remove/--i as in the old implementation.
 		final List<Floating> sourceSide = new ArrayList<Floating>(originalFloatCount);
@@ -290,8 +290,8 @@ public class Floatings {
 			}
 			case FloatSplitPlan.FloatItemPlan.RescueOnCommit(final FloatMeasurement rescued,
 					final net.zamasoft.foliojet.layout.rescue.RescueDecision.Slice slice) -> {
-				// Branch table 5-R (2026-07-25, rescue splitting, increment 7): Put head in the source ledger
-				// and tail in the remainder ledger (recommendation §5). Leave the original box untouched.
+				// Branch table 5-R (2026-07-25, rescue splitting): Put head in the source ledger
+				// and tail in the remainder ledger. Leave the original box untouched.
 				// Fragments are short-lived decorators that only clip and translate at draw time;
 				// layout dimensions remain unchanged.
 				final net.zamasoft.foliojet.layout.box.IFloatBox source;
@@ -328,7 +328,7 @@ public class Floatings {
 			case FloatSplitPlan.FloatItemPlan.SplitOnCommit(final FloatMeasurement expected, final double innerLimit,
 					final byte splitFlags) -> {
 				// Branch table 3: Split exactly once here and resolve to Keep/Move/Prepared.
-				// A-3a-2: Do not build the remainder box immediately inside the split. Receive its material
+				// Do not build the remainder box immediately inside the split. Receive its material
 				// (PreparedFloatFragment) and materialize it exactly once here, when attaching it
 				// to the receiving Floating (construction uses the same continueFragment
 				// as the old immediate path).
@@ -391,8 +391,8 @@ public class Floatings {
 			remainder.floatings.addAll(remainderSide);
 			result = new FloatSplitResult.Partition(remainder);
 		}
-		// Check that the committed classification agrees with the plan (replaced the P2-2 shadow comparison
-		// in P2-3; only FINE diagnostics in production with assertions disabled).
+		// Check that the committed classification agrees with the plan (replaced the earlier shadow
+		// comparison; only FINE diagnostics in production with assertions disabled).
 		final boolean consistent = commitConsistentWithPlan(plan, result);
 		assert consistent : "commit結果がplanと不整合: pageLimit=" + pageLimit + " flags=" + flags;
 		assert !(result instanceof FloatSplitResult.Partition(final Floatings r) && r.floatings.isEmpty());
@@ -400,7 +400,7 @@ public class Floatings {
 	}
 
 	/**
-	 * Checks whether the committed classification agrees with the plan's classification (P2-3).
+	 * Checks whether the committed classification agrees with the plan's classification.
 	 * Relax the constraints for {@code SplitOnCommit}, which does not predict its result:
 	 * a plan containing Move cannot yield KeepAll; one containing Keep cannot yield MoveAll;
 	 * Partition cannot occur without Move or SplitOnCommit. Also log inconsistencies at FINE

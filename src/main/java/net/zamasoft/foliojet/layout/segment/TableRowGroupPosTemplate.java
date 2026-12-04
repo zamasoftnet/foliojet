@@ -6,12 +6,12 @@ import net.zamasoft.foliojet.layout.box.params.TableRowGroupPos;
 /**
  * A template that freezes the contents of {@link TableRowGroupPos} (directly extends
  * {@code AbstractBlockLevelPos}; used by {@link BoxKind#TABLE_ROW_GROUP}) and materializes a fresh,
- * independent {@code TableRowGroupPos} on each call (introduced on 2026-07-22, M6d-A3b).
+ * independent {@code TableRowGroupPos} on each call (introduced on 2026-07-22).
  *
  * <p>
  * {@link BlockLevelPosFields} (also shared with `TableRowPosTemplate` and `TableCellPosTemplate`)
  * handles ancestor fields. Holds {@code rowGroupType} (an enum) directly
- * (replaced with an immutable record in Stage2 on 2026-07-22).
+ * (replaced with an immutable record later on 2026-07-22).
  * </p>
  */
 public record TableRowGroupPosTemplate(BlockLevelPosFields common, RowGroupType rowGroupType) {

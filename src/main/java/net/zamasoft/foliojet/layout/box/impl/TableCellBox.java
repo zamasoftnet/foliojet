@@ -458,12 +458,12 @@ public class TableCellBox extends AbstractContainerBox {
 
 	protected final AbstractContainerBox splitPage(Container container, double pageLimit, boolean columnSpanning) {
 		final boolean vertical = this.params.flow.isVertical();
-		// Fragment-state calculation extracted into pure logic in TableCutter (C4-T2).
+		// Fragment-state calculation extracted into pure logic in TableCutter.
 		final net.zamasoft.foliojet.layout.fragment.TableCutter.CellFragmentState state = net.zamasoft.foliojet.layout.fragment.TableCutter
 				.cellFragmentState(this.params.flow, this.size, this.minSize, this.frame,
 						vertical ? this.width : this.height, pageLimit);
 
-		// A split fragment is a continuation (no anchor; not replayed as a fresh box. P0).
+		// A split fragment is a continuation (no anchor; not replayed as a fresh box).
 		final TableCellBox cell = new TableCellBox(this.params, this.pos, state.nextSize(), state.nextMinSize(),
 				state.nextFrame(), container);
 		cell.collapse = this.collapse;
@@ -514,7 +514,7 @@ public class TableCellBox extends AbstractContainerBox {
 
 	public final SplitResult split(double pageLimit, BreakMode mode, byte flags) {
 		assert (flags & IPageBreakableBox.FLAGS_LAST) == 0;
-		// A-3b physical alignment contract: The cut position passed to cell content is
+		// Physical alignment contract: The cut position passed to cell content is
 		// "the row's physical split line - verticalAlign (the content-start offset computed
 		// from the difference between the measured final cell height and content height)".
 		// Continuation cells start with verticalAlign=0: the preceding fragment has already
@@ -573,7 +573,6 @@ public class TableCellBox extends AbstractContainerBox {
 		// As a result, float content **silently disappeared** from output. Reproducer:
 		// files/fuzz-repro/nested-float-content-loss.html (with narrow boxes, tables,
 		// right alignment, and left alignment all present, text in the inner float disappears).
-		// Independent consultations with codex and agy helped identify the cause.
 		return result;
 	}
 }

@@ -36,7 +36,7 @@ final class StallGuardInputStream extends InputStream {
 		try {
 			f = this.executor.submit(() -> this.delegate.read(b, off, len));
 		} catch (final java.util.concurrent.RejectedExecutionException e) {
-			// The resolver was closed (an abort) and shut the executor down (2026-10-26, codex review).
+			// The resolver was closed (an abort) and shut the executor down (2026-10-26).
 			final java.io.InterruptedIOException closed = new java.io.InterruptedIOException("the HTTP resolver was closed");
 			closed.initCause(e);
 			throw closed;

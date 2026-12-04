@@ -146,7 +146,7 @@ public class GridItemBox extends FlowBlockBox {
 
 	/**
 	 * {@code GridBuilder} injects grid item dimensions, so they bypass the {@code calculateSize}
-	 * branch that sets {@code specifiedPageAxis} (G7, 2026-08-29; same reason as the corresponding
+	 * branch that sets {@code specifiedPageAxis} (2026-08-29; same reason as the corresponding
 	 * method in {@code FlexItemBox}). Without the flag, cross-page remainder calculation
 	 * ({@code FragmentState.of}) mistakenly sees "no specified size" and the continuation resolves
 	 * the full specified height again (page 2 of row-split-carry became 91 pt instead of 56 pt).
@@ -201,7 +201,7 @@ public class GridItemBox extends FlowBlockBox {
 		this.subgridTracks = tracks;
 	}
 
-	/** The spanned parent tracks (null before parent track placement or for a parent in G0 degradation). */
+	/** The spanned parent tracks (null before parent track placement or for a degraded parent). */
 	public SubgridTracks getSubgridTracks() {
 		return this.subgridTracks;
 	}
@@ -253,9 +253,9 @@ public class GridItemBox extends FlowBlockBox {
 	}
 
 	/**
-	 * Sets the finalized track width (Grid G3a: called just before bind.
+	 * Sets the finalized track width (called just before bind.
 	 * For fixed columns, the same value as at construction; auto/fr columns receive
-	 * the value resolved in G3b/c).
+	 * the value resolved by track sizing).
 	 */
 	public void setTrackWidth(final double trackWidth) {
 		if (this.getBlockParams().flow.isVertical()) {
@@ -267,7 +267,7 @@ public class GridItemBox extends FlowBlockBox {
 
 	/**
 	 * Whether this is a takeover item (the authored box itself became the item box)
-	 * (G7, 2026-08-29). Needed for subgrid's "direct child of an item" check: with takeover,
+	 * (2026-08-29). Needed for subgrid's "direct child of an item" check: with takeover,
 	 * this box is the authored element itself, so a grid inside it is <b>not directly under
 	 * the item</b> (when wrappers were used, flow depth alone could distinguish this).
 	 */
@@ -307,7 +307,7 @@ public class GridItemBox extends FlowBlockBox {
 		final BlockParams params = this.getBlockParams();
 		final FlowPos pos = this.getFlowPos();
 		// Carry the **used size after track resolution**, not the specified size, along the line axis
-		// to continuation fragments (2026-08-10, G6 row splitting). Width is auto (the track width
+		// to continuation fragments (2026-08-10, row splitting). Width is auto (the track width
 		// is injected by setTrackWidth), so carrying it unchanged makes continuation restyle
 		// reconstruction (startFlowBlock.calculateSize) resolve it again to the containing width
 		// = the full grid width, turning the fragment background into a full-grid-width strip

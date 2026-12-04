@@ -52,7 +52,7 @@ import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
 import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
- * TwoPass D7: verify range-side digests and accepted exception-ledger values for the entire fixed manifest.
+ * Two-pass digest parity: verify range-side digests and accepted exception-ledger values for the entire fixed manifest.
  * {@code -Dfoliojet.twopassDigest=regenerate} generates candidates only.
  * A human updates the manifest/digests/exception ledger after reviewing the diff.
  * Even regenerate verifies the exception ledger against the range side and does not update legacySha256.
@@ -207,7 +207,7 @@ public final class TwoPassDigestParityTest extends TestCase {
 					++report.converted;
 					final long retainedAfter = net.zamasoft.foliojet.layout.RetainedTextLimit.HIGH_WATER.get();
 					if (retainedAfter > retainedBefore) {
-						// Document that raised the corpus maximum for retention (processing.retained-text-limit) (B1, 2026-09-06).
+						// Document that raised the corpus maximum for retention (processing.retained-text-limit) (2026-09-06).
 						System.err.println("[D7] retainedTextHighWater=" + retainedAfter + " bytes at " + doc);
 					}
 				} catch (final Exception | AssertionError e) {
@@ -408,7 +408,7 @@ public final class TwoPassDigestParityTest extends TestCase {
 	}
 
 	/**
-	 * Value serialization dedicated to D7. Do not use golden describe/dump.
+	 * Value serialization dedicated to this digest test. Do not use golden describe/dump.
 	 * UTF-8/LF, attribute-path order, double/float as hexadecimal IEEE 754 bit patterns.
 	 * Internal Drawables fail closed via an exact-class allowlist and matching all field names.
 	 * For external/plugin types, record the class name, public fields, bean getters, and record components by name.
@@ -1091,7 +1091,7 @@ public final class TwoPassDigestParityTest extends TestCase {
 		}
 	}
 
-	/** D7 relative default-stylesheet paths are repository-relative. Pass output.* and all other values unchanged. */
+	/** Relative default-stylesheet paths in the manifest are repository-relative. Pass output.* and all other values unchanged. */
 	private static String conversionProperty(final String key, final String value) {
 		if (key.equals("input.default-stylesheet") && !URI.create(value).isAbsolute()) {
 			return Path.of(value).toUri().toString();

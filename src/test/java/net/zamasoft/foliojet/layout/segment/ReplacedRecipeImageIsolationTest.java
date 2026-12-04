@@ -13,7 +13,7 @@ import net.zamasoft.pdfg2d.gc.GC;
 import net.zamasoft.pdfg2d.gc.image.Image;
 
 /**
- * Added in E-6 increment 3b-3 and fully rewritten in 3b-6: unit tests that duplication-based freezing
+ * Unit tests that duplication-based freezing
  * of replaced elements referencing {@link ReplacedBoxImage} (an unshareable image with a back-reference),
  * through {@code ReplacedParamsTemplate} and {@link ReplacedRecipe#freeze}, isolates image state between
  * live and replay instances and between replay instances.
@@ -71,7 +71,7 @@ public class ReplacedRecipeImageIsolationTest extends TestCase {
 		live.calculateSize(100, 100, 100, 100);
 		assertSame(live, liveImage.registeredBox);
 
-		// Recording-time freeze (3b-6: a total function even for ReplacedBoxImage).
+		// Recording-time freeze (a total function even for ReplacedBoxImage).
 		final ReplacedRecipe recipe = ReplacedRecipe.freeze(live).orElseThrow();
 		assertTrue(recipe instanceof ReplacedRecipe.Inline);
 

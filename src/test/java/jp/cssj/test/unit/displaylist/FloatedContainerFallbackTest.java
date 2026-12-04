@@ -65,7 +65,7 @@ public class FloatedContainerFallbackTest extends TestCase {
 	}
 
 	/**
-	 * The block keeps what display: block gives it (the codex review of 2026-10-10): the element, so string-set takes
+	 * The block keeps what display: block gives it (2026-10-10): the element, so string-set takes
 	 * the uppercased text it draws into the running head, and the text settings (text-justify: none keeps the natural
 	 * space under text-align-last: justify). Params frozen and materialized lost the element, and the head read "a b".
 	 */

@@ -2,7 +2,7 @@ package net.zamasoft.foliojet.layout.rescue;
 
 /**
  * The result of one step of visual rescue splitting
- * (introduced 2026-07-25, increment 1; design consultation §1/§2; not yet wired into production paths).
+ * (introduced 2026-07-25).
  *
  * <p>
  * Rescue splitting <b>geometrically</b> cuts an unsplittable box that still does not fit at the page start

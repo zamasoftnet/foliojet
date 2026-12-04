@@ -4852,7 +4852,7 @@ public class RandomDocumentFuzzTest extends TestCase {
 				final double distance = Math.hypot(dx, dy);
 				if (!raw.contains(" artifact ") && !clippedAway(raw, x, y, width, height)) {
 					// Text (a token or a fragment of a split one) wholly outside the page-axis range is lost even when it
-					// only touches the edge (codex review); other drawings must lie beyond it, since a list marker in the
+					// only touches the edge; other drawings must lie beyond it, since a list marker in the
 					// margin touches the page area's edge (dump coordinates start at the page area, fit seed 34950126).
 					final boolean pageOutside = pageAxisY ? y >= doc.pageHeight() || y + height <= 0
 							: x >= doc.pageWidth() || x + width <= 0;
@@ -4904,7 +4904,7 @@ public class RandomDocumentFuzzTest extends TestCase {
 		// Overflow in the line axis only: some drawing lies beyond it and nothing is lost in the page axis (fit seed
 		// 34950126, 2026-10-24). Before, the nearest drawing decided the axis: a list marker in the margin, touching the
 		// page area's top edge at 0 pt, hid T0 beyond the paper's left edge. Any loss in the page axis keeps the document
-		// failing (codex review): page breaks could have placed it.
+		// failing: page breaks could have placed it.
 		final boolean outsideInLineAxis = beyondLine && !beyondPage;
 		if (outsideInLineAxis && hasOrthogonalFlow(doc.html())) {
 			throw new ExcludedByOrthogonalLineAxis(detail + " [直交フローの行軸]");
@@ -4918,7 +4918,7 @@ public class RandomDocumentFuzzTest extends TestCase {
 
 	/**
 	 * Whether a dump line paints text that may be a token or a fragment of a split one ({@code "2"} of {@code T12},
-	 * codex review 2026-10-24): any text run but an ordered-list marker.
+	 * 2026-10-24): any text run but an ordered-list marker.
 	 */
 	private static boolean paintsText(final String raw) {
 		final Matcher text = TEXT_IN_DUMP.matcher(raw);
@@ -5672,7 +5672,7 @@ public class RandomDocumentFuzzTest extends TestCase {
 	 * physical: a box wider than a box with an exact width cannot fit in it, whatever writing modes lie between
 	 * (in 12002121 an orthogonal {@code horizontal-tb} box lies between, and Chrome puts the float at
 	 * x=-58.99 like Copper's -59.0). Only column division needs the container itself to be no wider than that
-	 * width. Two codex reviews that day found six counterexamples outside the generator's shapes (column-count on
+	 * width. Two reviews that day found six counterexamples outside the generator's shapes (column-count on
 	 * flex/grid containers, inline boxes and orthogonal blocks; display:contents/none; absolute positioning);
 	 * {@code FuzzOraclePredicateTest} pins them down.
 	 * </p>
@@ -5688,7 +5688,7 @@ public class RandomDocumentFuzzTest extends TestCase {
 		if (!(pageContentWidth > 0)) {
 			return false;
 		}
-		// Boxes that are not generated or not laid out in flow have other containing blocks (codex review 2026-10-08;
+		// Boxes that are not generated or not laid out in flow have other containing blocks (2026-10-08;
 		// neither occurs in STRICT documents).
 		if (html.contains("display:none") || OUT_OF_FLOW.matcher(html).find()) {
 			return false;
@@ -5765,14 +5765,14 @@ public class RandomDocumentFuzzTest extends TestCase {
 			}
 			// Columns divide the width only in horizontal writing (vertical columns stack along the height), only for a
 			// block container (column-count does not apply to flex/grid containers, tables or non-replaced inline boxes;
-			// codex review 2026-10-08), and only for a width that bounds the container: an exact width, or an in-flow
+			// 2026-10-08), and only for a width that bounds the container: an exact width, or an in-flow
 			// block that fills its container (a shrink-to-fit container widens with its content's minimum width).
 			final boolean inlineBox = !floating && (STYLE_DISPLAY_INLINE.matcher(attrs).find()
 					|| INLINE_BY_DEFAULT.contains(name) && !STYLE_DISPLAY_SIZED.matcher(attrs).find());
 			final boolean blockContainer = !noBox && !inlineBox && !TABLE_PARTS.contains(name)
 					&& !STYLE_DISPLAY_NOT_MULTICOL.matcher(attrs).find();
 			// A block fills its container only in flow, not shrinking to fit, in horizontal writing within horizontal writing
-			// (an orthogonal block's auto width is fit-content, codex review 2026-10-08). Inline boxes and boxes that are not
+			// (an orthogonal block's auto width is fit-content, 2026-10-08). Inline boxes and boxes that are not
 			// generated pass their container's width through.
 			final boolean parentBounded = bounded.peek().booleanValue();
 			final boolean fills = blockContainer && !floating && !flexItem && !vertical && !verticals.peek().booleanValue()
@@ -5984,10 +5984,10 @@ public class RandomDocumentFuzzTest extends TestCase {
 	 * counting boxes narrowed by {@code max-width} too. Ignore widths of non-replaced inline elements
 	 * (including tags inline by default) unless their writing mode turns the axis (2026-11-06), and of table parts;
 	 * flex items use only {@code min-width}.
-	 * Do not read em for boxes inheriting changed font sizes (codex soundness counterexamples).
+	 * Do not read em for boxes inheriting changed font sizes (soundness counterexamples).
 	 * That day, we almost added "exclude when a descendant exceeds a box's explicit width within a region
 	 * progressing opposite to the paper", but such a region need not touch the paper edge, and alignment
-	 * changes the overflow side (codex's second counterexample). Fit seed 11942560 stopped in that shape
+	 * changes the overflow side (the second counterexample). Fit seed 11942560 stopped in that shape
 	 * because Copper aligned an inline-block baseline to its first line (CSS 2.1 §10.8.1 and Chrome use the last).
 	 * Chrome kept it on the paper: this was not author-caused overflow (triage §22).
 	 * </p>
@@ -6214,7 +6214,7 @@ public class RandomDocumentFuzzTest extends TestCase {
 	 * Since only upper bounds are tracked, treat percentage and content-dependent widths as "same as parent".
 	 * Read width declarations with last-wins precedence; do not narrow for elements whose width does not
 	 * finalize the box (non-replaced inline, flex items, tables, cells), to avoid declaring fitting documents
-	 * unfit (counterexamples from the 2026-09-17 codex review are pinned down in {@code FuzzOraclePredicateTest}).
+	 * unfit (counterexamples of 2026-09-17 are pinned down in {@code FuzzOraclePredicateTest}).
 	 * This traversal assumes generated HTML (no omitted end tags, no {@code <br>}), not general HTML parsing.
 	 * </p>
 	 * <ul>
@@ -6400,8 +6400,8 @@ public class RandomDocumentFuzzTest extends TestCase {
 					&& isOrthogonalInlineBlock(name, attrs, vertical)) {
 				side = 'L';
 			}
-			// An orthogonal box takes an ancestor's definite block size as its available inline size (codex review,
-			// 2026-10-24: in a width:300pt div on 60 pt vertical-lr paper Copper ran a horizontal-tb inline-block's
+			// An orthogonal box takes an ancestor's definite block size as its available inline size
+			// (2026-10-24: in a width:300pt div on 60 pt vertical-lr paper Copper ran a horizontal-tb inline-block's
 			// lines to x=111 pt, and wrapped them at 50 pt without it). Beyond the paper the table may shrink below its
 			// minimum within the tolerance of that larger size, so the column bounds no longer hold.
 			final int blockAxis = parentVertical ? 0 : 1;
@@ -6487,7 +6487,7 @@ public class RandomDocumentFuzzTest extends TestCase {
 	 * back toward the paper). The item itself may have only {@link #PLAIN_ITEM_DECLARATION}, and descendants
 	 * must have no style/dir (a reversed flex descendant can overflow text toward the start).
 	 * Check the start of a text-bearing item, not the sum of boxes, because some documents overflow only
-	 * empty space in the final box while text stays on-paper. All are counterexamples from three codex reviews
+	 * empty space in the final box while text stays on-paper. All are counterexamples from three reviews
 	 * on 2026-09-28.
 	 * </p>
 	 *
@@ -6926,7 +6926,7 @@ public class RandomDocumentFuzzTest extends TestCase {
 	 * Cell minimum-width lower bounds are described in {@link #tableMinContentLowerBound}.
 	 *
 	 * <p>
-	 * Rowspans end at row-group boundaries (tbody, etc.). Following the second codex review counterexample
+	 * Rowspans end at row-group boundaries (tbody, etc.). Following the second review counterexample
 	 * on 2026-09-29 (with an empty slot before a short row's end, Copper failed to carry forward a later rowspan,
 	 * putting cells in columns different from the grid), we also simulated Copper placement and withheld judgment
 	 * on disagreement. Since engine fix c803652d that day ({@code TableSlotTracker} fills empty slots with anonymous
@@ -6971,7 +6971,7 @@ public class RandomDocumentFuzzTest extends TestCase {
 			if (nested > 0) {
 				continue;
 			}
-			// Do not estimate if rows/row groups have attributes (can change font size/writing direction; codex counterexample 6).
+			// Do not estimate if rows/row groups have attributes (can change font size/writing direction; counterexample 6).
 			if (!end && (name.equalsIgnoreCase("tr") || name.equalsIgnoreCase("tbody") || name.equalsIgnoreCase("thead")
 					|| name.equalsIgnoreCase("tfoot")) && !String.valueOf(tag.group(3)).isBlank()) {
 				return null;
@@ -7070,7 +7070,7 @@ public class RandomDocumentFuzzTest extends TestCase {
 			"tfoot", "tr", "td", "th", "b", "strong", "ruby", "rb", "rt", "rp", "br");
 
 	/**
-	 * Whether cell content uses only {@link #PLAIN_CELL_TAGS} (2026-10-07, codex soundness counterexample:
+	 * Whether cell content uses only {@link #PLAIN_CELL_TAGS} (2026-10-07, soundness counterexample:
 	 * {@code <small>}'s UA {@code font-size:0.83em} makes words narrower than estimated).
 	 */
 	private static boolean plainCellTags(final String content) {
@@ -7161,7 +7161,7 @@ public class RandomDocumentFuzzTest extends TestCase {
 	 * (Copper's start-aligned lines keep an overflowing line at its start). Unlike the other wrappers it may grow past
 	 * the line when its content's minimum does (shrink-to-fit), but the table inside still keeps its column minimums
 	 * from that start, which is all the column bounds use. As with floats, Copper may rescue-slice an oversized line
-	 * across pages (codex review); accepted under the unfittable-content policy (triage §105, §107).
+	 * across pages; accepted under the unfittable-content policy (triage §105, §107).
 	 * An inline div ({@code display:inline}, fit seed 43317647, 2026-10-27: a table with a nested table in
 	 * {@code <div style="display:inline;float:none;">} on 60 pt vertical-lr paper put T18 at y=122.22; Chrome at
 	 * y=117.19) breaks its line around the table, which becomes a block of the parent's flow at the content start;
@@ -7202,7 +7202,7 @@ public class RandomDocumentFuzzTest extends TestCase {
 			return false;
 		}
 		// A table div shrinks to fit, so auto margins center it, and in vertical writing Copper keeps a negative
-		// remainder (FlowBlockBox), moving an overflowing table's start backward (codex review, 2026-10-24). An
+		// remainder (FlowBlockBox), moving an overflowing table's start backward (2026-10-24). An
 		// inline-block's and an inline's auto margins are 0 (CSS 2.1 §10.3.1, §10.3.9, as in Copper); they are refused
 		// only to stay conservative.
 		final boolean refusesAutoMargin = DISPLAY_AUTO_MARGIN_REFUSED_DECLARATION.matcher(style.group(1)).find();
@@ -7274,7 +7274,7 @@ public class RandomDocumentFuzzTest extends TestCase {
 	 * </p>
 	 *
 	 * <p>
-	 * <b>Match Copper's table-width rules</b> (codex review counterexample on 2026-09-29).
+	 * <b>Match Copper's table-width rules</b> (review counterexample of 2026-09-29).
 	 * Separate borders place half-spacing on each cell side and at each table end, so the column bound is
 	 * "cell minimum width + spacing", or zero without a single-column cell.
 	 * If the table minimum width is within {@link #TABLE_SHRINK_TOLERANCE} times available width,
@@ -7343,7 +7343,7 @@ public class RandomDocumentFuzzTest extends TestCase {
 			return false;
 		}
 		// Table-part rules (table/rows/cells) must contain only frame, margin, and border-model declarations. Do not estimate
-		// with width (can activate fixed layout), max-width (caps cell minimum width), font size, etc. (codex counterexample).
+		// with width (can activate fixed layout), max-width (caps cell minimum width), font size, etc. (a review counterexample).
 		if (!plainTableRules(html)) {
 			return false;
 		}
@@ -7354,7 +7354,7 @@ public class RandomDocumentFuzzTest extends TestCase {
 		}
 		if (floatSide == END_ANCHORED) {
 			// A multicol inside a shrink-to-fit box clamps the box to the line (AbstractStaticBlockBox, columnInflated),
-			// so the table overflows it toward the end instead of ending at the content's end (codex review, 2026-10-24:
+			// so the table overflows it toward the end instead of ending at the content's end (2026-10-24:
 			// with a column-count:2 div beside the table, Copper started the table of a horizontal-tb float or
 			// inline-block on 60 pt vertical-rl paper at the content's left edge).
 			return !STYLE_COLUMN_COUNT.matcher(html).find() && cellBeforeFromEnd(grid, extent, -margin);
@@ -7391,13 +7391,13 @@ public class RandomDocumentFuzzTest extends TestCase {
 	 * </p>
 	 *
 	 * <p>
-	 * Exception (codex review, 2026-10-24): when a row's cell covers every column of a rowspan continuing from above,
+	 * Exception (2026-10-24): when a row's cell covers every column of a rowspan continuing from above,
 	 * Copper drops the continuation ({@code CellContent.complementRowspan} resumes after that cell), so later rows of
 	 * the span may place cells left of their grid columns. With {@code <td>T1</td><td colspan="2" rowspan="3">T2</td>},
 	 * then {@code <td colspan="3">T3</td><td colspan="3" rowspan="2">T4</td>}, then {@code <td colspan="2">T5</td>
 	 * <td colspan="2">T6</td>}, Copper put T6 at x=22.75 over T2, Chrome at x=40.52 after T4. These bounds follow the
 	 * HTML grid (Chrome), so such a document may be excluded although Copper's narrower grid fits the paper. Accepted:
-	 * a table-model error built by codex, not seen in the sweep or in real documents.
+	 * a table-model error built by hand, not seen in the sweep or in real documents.
 	 * </p>
 	 */
 	private static double[] boundaryLowerBounds(final TableGrid grid) {
@@ -7449,7 +7449,7 @@ public class RandomDocumentFuzzTest extends TestCase {
 	/**
 	 * Whether document {@code <style>} rules selecting table parts contain only frame, margin, border-model declarations,
 	 * and {@code table-layout}. Disallow {@code table} width: it can activate fixed layout
-	 * (columns do not expand with content) (2026-10-07, codex soundness counterexample).
+	 * (columns do not expand with content) (2026-10-07, soundness counterexample).
 	 */
 	static boolean plainTableRules(final String html) {
 		final int open = html.indexOf("<style>");
@@ -7466,7 +7466,7 @@ public class RandomDocumentFuzzTest extends TestCase {
 				if (!declaration.isBlank() && !TABLE_PART_DECLARATION.matcher(declaration).matches()) {
 					return false;
 				}
-				// A negative margin moves the table out of its float or before the content start (codex review 2026-10-08).
+				// A negative margin moves the table out of its float or before the content start (2026-10-08).
 				if (declaration.trim().startsWith("margin") && declaration.substring(declaration.indexOf(':') + 1).contains("-")) {
 					return false;
 				}
@@ -7474,7 +7474,7 @@ public class RandomDocumentFuzzTest extends TestCase {
 		}
 		return true;
 	}
-	/** Generator cell-border rule. Borders such as {@code none} have zero width; count only solid borders (codex counterexample 5). */
+	/** Generator cell-border rule. Borders such as {@code none} have zero width; count only solid borders (counterexample 5). */
 	private static final String SOLID_CELL_BORDER = "td{border:1pt solid";
 
 	/** Evidence cell: only colspan/rowspan attributes, starts with a word, no inner style/dir (text cannot precede cell start). */

@@ -97,7 +97,7 @@ public class AbortTest extends TestCase {
 		worker.setDaemon(true);
 		worker.start();
 
-		// Abort once the table is being read, its cells built by TwoPassBlockBuilder (2026-10-31, codex). After a fixed
+		// Abort once the table is being read, its cells built by TwoPassBlockBuilder (2026-10-31). After a fixed
 		// wait the request could come before the session gave the user agent its message handler, losing the first
 		// notification, or before the table, where a block's abort point read it and the test passed without the table's.
 		// Past the limit, keep waiting to report how long it really took, and show where the conversion runs without

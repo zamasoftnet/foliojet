@@ -3,7 +3,7 @@ package net.zamasoft.foliojet.layout.segment;
 import junit.framework.TestCase;
 import net.zamasoft.foliojet.layout.box.params.GridParams;
 
-/** Record/replay tests for gap types added in row subgrid Stage 1. */
+/** Record/replay tests for the gap types added for row subgrids. */
 public class GridParamsTemplateStage1Test extends TestCase {
 
 	public void testGridGapNormalRoundTrips() {

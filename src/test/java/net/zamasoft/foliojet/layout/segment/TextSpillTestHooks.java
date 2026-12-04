@@ -4,7 +4,7 @@ import java.io.IOException;
 
 /**
  * A bridge for tests to access {@link TextSpill}'s package-private fault-injection hooks
- * (E-6 endurance tests, added 2026-07-24, tests only; the same approach as {@code LayoutSourceTestHooks}).
+ * (for endurance tests, added 2026-07-24, tests only; the same approach as {@code LayoutSourceTestHooks}).
  *
  * <p>
  * Production behavior is unchanged because the hook remains null. A test that sets it must always

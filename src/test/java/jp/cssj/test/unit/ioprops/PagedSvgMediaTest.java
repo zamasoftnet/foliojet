@@ -26,7 +26,7 @@ import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
 import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
- * {@code <audio>} and {@code <video>} in paged SVG (2026-10-15, TECH-20261015-005): replaced elements whose place and
+ * {@code <audio>} and {@code <video>} in paged SVG (2026-10-15): replaced elements whose place and
  * files go into the page data, so that the cti.li reader can play them.
  */
 public class PagedSvgMediaTest extends TestCase {

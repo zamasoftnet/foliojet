@@ -9,14 +9,13 @@ import net.zamasoft.pdfg2d.gc.NoOpGC;
 
 /**
  * Unit tests for {@link Drawer}'s artifact attribute and shared views
- * (added 2026-07-25, rescue splitting, increment 2. <b>The production path does not set
- * the artifact attribute yet</b>).
+ * (added 2026-07-25 for rescue splitting).
  *
  * <p>
  * The most important property locked down here is that shared views do not change display-list order.
  * The current {@link Drawer#draw} draws regular Drawables first, then stably sorts child Drawers by z,
- * so adding an artifact wrapper Drawer <b>as a child</b> would change the existing stacking order
- * (recommendation §3). This is why shared views are used.
+ * so adding an artifact wrapper Drawer <b>as a child</b> would change the existing stacking order.
+ * This is why shared views are used.
  * </p>
  */
 public class DrawerArtifactViewTest extends TestCase {

@@ -3,11 +3,11 @@ package net.zamasoft.foliojet.layout.builder.impl;
 import java.util.List;
 
 /**
- * Shared kernel for row and cell layout (P2-2: §5.2b table builder unification).
+ * Shared kernel for row and cell layout (§5.2b: table builder unification).
  *
  * <p>
  * The claim that this "unified the row-height algorithms of both builders" was overstated
- * (correction on 2026-07-19, C4-D and external design review). What is actually shared is pure
+ * (correction on 2026-07-19). What is actually shared is pure
  * array arithmetic that separates each local/global row-height policy from the box tree.
  * When, over which range, and in which order it applies differ between Incremental
  * (IncrementalTableBuilder) and Retained (RetainedTableBuilder).
@@ -20,7 +20,7 @@ import java.util.List;
  * <li><b>Local (self-contained within a window, shared by Incremental/Retained)</b>: {@link #rowSpec},
  * {@link #distributeSpannedRowSizes} (only the range of open rowspans),
  * {@link #distributeGroupSize} (within one row-group; even Incremental retains an entire row-group
- * with an absolute height; see P0-2).</li>
+ * with an absolute height).</li>
  * <li><b>Whole table (Retained only. With specifiedPageSize=0, i.e., table height auto,
  * these are identically no-ops, so Incremental effectively does not call them)</b>:
  * {@link #distributePercentRowSizes}, {@link #distributeTableSize}.</li>
@@ -218,7 +218,7 @@ public final class RowLayoutEngine {
 	}
 
 	/**
-	 * Required page-axis size of a cell (A-4, 2026-07-30; consolidates equivalent calculations
+	 * Required page-axis size of a cell (2026-07-30; consolidates equivalent calculations
 	 * in both builders): the larger of the measured value and the ABSOLUTE specification
 	 * (plus the frame for content-box). Preserves the old order of operations.
 	 */
@@ -247,7 +247,7 @@ public final class RowLayoutEngine {
 	}
 
 	/**
-	 * Registers a rowspan distribution request (A-4; combines identical (row,span) pairs into one,
+	 * Registers a rowspan distribution request (combines identical (row,span) pairs into one,
 	 * taking the maximum requested value; consolidates equivalent registration in both builders).
 	 */
 	public static void addSpannedDemand(final java.util.Map<Rowspan, Rowspan> rowspans,

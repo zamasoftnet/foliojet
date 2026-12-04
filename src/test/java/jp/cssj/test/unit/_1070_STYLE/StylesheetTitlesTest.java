@@ -19,7 +19,7 @@ import net.zamasoft.zstream.resolver.util.SimpleSourceMetadata;
 
 /**
  * Verifies the rules for stylesheet selection via {@code input.stylesheet.titles}
- * (2026-10-05, jigensha report).
+ * (2026-10-05, reported in a book layout).
  *
  * <p>
  * Stylesheets without a title (HTML persistent stylesheets) apply regardless of selection,

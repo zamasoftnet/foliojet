@@ -12,7 +12,7 @@ import net.zamasoft.foliojet.layout.fragment.LayoutSource;
  * <p>
  * A retained column measures an item by replaying its body into a copy, then binds it by replaying it again, and a
  * column nested in the item does the same on each of those replays. Without sharing, the work doubled at every level:
- * 20 nested centered columns took seconds and charged 2^20 copies of their text (codex review 2026-10-08). The same
+ * 20 nested centered columns took seconds and charged 2^20 copies of their text (2026-10-08). The same
  * sealed range measured at the same width gives the same size within one bind (the same page and pass), so the first
  * result is reused; the memo lives only while the outermost bind runs.
  * </p>

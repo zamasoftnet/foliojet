@@ -7,7 +7,7 @@ import junit.framework.TestCase;
 import net.zamasoft.foliojet.layout.fragment.LayoutSource;
 
 /**
- * Unit tests for text payload spilling in {@link LayoutSource} (E-6 increment 3b-2, added 2026-07-24).
+ * Unit tests for text payload spilling in {@link LayoutSource} (added 2026-07-24).
  * Locks down deterministic byte budgeting (inline if retained inline bytes plus the new payload fit
  * the budget, otherwise spill), fresh decoding of Spilled, unchanged findCharsAt behavior (heap metadata
  * for utf16Length), budget release by compact, and idempotent temporary-file deletion by close.

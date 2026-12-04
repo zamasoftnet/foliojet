@@ -31,7 +31,7 @@ import net.zamasoft.foliojet.layout.box.INonReplacedBox;
  * (the identity set in {@code PageBox.beginStruct}) requires "same logical element = same instance."
  * This executor (= one replay session) therefore interns by {@code elementKey} to reproduce the
  * identity maintained by shared {@code CSSElement} instances on the live path
- * (codex decision: development record).
+ * (development record).
  * </p>
  *
  * <p>
@@ -52,9 +52,9 @@ public final class SegmentExecutor {
 
 	/**
 	 * Ordinal (= EventId) of the next event to execute. Reattaches it to the replay instance as a
-	 * {@code SourceAnchor} (P0: anchors belong to individual boxes, providing lineage for replay at the
+	 * {@code SourceAnchor} (anchors belong to individual boxes, providing lineage for replay at the
 	 * next break. Only the "ordinal→SourceAnchor" mapping must be preserved, not the identity of the
-	 * original params/pos/box; codex design §1.3).
+	 * original params/pos/box).
 	 */
 	private long eventId;
 
@@ -70,7 +70,7 @@ public final class SegmentExecutor {
 	 * conversion, 2026-08-01).
 	 * Stops a context-dependent kind (CAPTION) that reaches {@code doc.startBox()} without an established
 	 * TABLE by throwing a typed exception, even if it evades range eligibility checks (context-complete
-	 * validation). Turns the G-1 standalone replay-root crash (ClassCastException) into a specified failure.
+	 * validation). Turns the former standalone replay-root crash (ClassCastException) into a specified failure.
 	 */
 	private final java.util.ArrayDeque<SegmentEvent> openKinds = new java.util.ArrayDeque<>();
 
@@ -142,7 +142,7 @@ public final class SegmentExecutor {
 		case SegmentEvent.BeginBox(final BoxRecipe recipe) -> {
 			final BoxKind kind = recipe.kind();
 			if (kind == BoxKind.CAPTION && this.openTables == 0) {
-				// Final safeguard (C2): range eligibility must reject CAPTION without
+				// Final safeguard: range eligibility must reject CAPTION without
 				// table context; reaching this point indicates a defect in eligibility checking.
 				throw new IllegalStateException(
 						"表文脈(TABLE Start)の確立なしにCAPTIONを再生しようとしました: eventId=" + this.eventId);
@@ -196,7 +196,7 @@ public final class SegmentExecutor {
 			this.doc.addReplacedBox(box);
 		}
 		case SegmentEvent.Barrier barrier -> throw new IllegalStateException("barrier event in replay range: " + barrier);
-		// leader() L1: reshape and reallocate on each execution (do not share mutable state
+		// leader(): reshape and reallocate on each execution (do not share mutable state
 		// across replays; addLeader creates a new LeaderQuad).
 		case SegmentEvent.Leader(final String pattern) -> this.doc.addLeader(pattern);
 		}

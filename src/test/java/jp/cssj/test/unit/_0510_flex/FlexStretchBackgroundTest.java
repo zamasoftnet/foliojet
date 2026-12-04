@@ -9,9 +9,9 @@ import net.zamasoft.foliojet.layout.box.IBox;
 import net.zamasoft.foliojet.layout.box.params.WritingMode;
 
 /**
- * Tests stretch (the align-items default) (Flex F3c).
+ * Tests stretch (the align-items default).
  * An item with auto cross size stretches to the 40 pt line height, and **the authored background
- * follows the item size**, demonstrating the purpose of the takeover design (F1d).
+ * follows the item size**, demonstrating the purpose of the takeover design.
  */
 public class FlexStretchBackgroundTest extends AbstractTestCase {
 	public FlexStretchBackgroundTest(String name) {

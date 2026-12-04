@@ -12,7 +12,7 @@ import net.zamasoft.foliojet.layout.box.params.WritingMode;
  *
  * <p>
  * direction/wrap are enums and can be retained unchanged.
- * Update this template when adding F2c (gap) and F3a (alignment) fields.
+ * Update this template when adding fields to {@code FlexParams} .
  * </p>
  */
 public record FlexParamsTemplate(BlockParamsFields common, FlexDirection flexDirection, FlexWrap flexWrap,

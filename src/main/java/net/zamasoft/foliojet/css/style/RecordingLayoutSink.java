@@ -11,7 +11,7 @@ import net.zamasoft.foliojet.layout.segment.ReplacedRecipe;
 import net.zamasoft.foliojet.layout.util.TextUtils;
 
 /**
- * M6b v3 layout source protocol tee: records the doc input protocol
+ * Layout source protocol tee: records the doc input protocol
  * (StartBlock/Chars/EndBlock) in {@link LayoutSource} and forwards it to
  * {@link DocumentBuilder}. Default documents pass through immediately after recording;
  * only bottom + vertical writing delivers immediately to B and delays C with a queue.
@@ -139,7 +139,7 @@ final class RecordingLayoutSink {
 	}
 
 	/**
-	 * Layout source protocol log (M6b v3). The text payload spill budget
+	 * Layout source protocol log. The text payload spill budget
 	 * (processing.text-spill-budget) is injected into it.
 	 */
 	private final LayoutSource layoutSource;
@@ -293,7 +293,7 @@ final class RecordingLayoutSink {
 	 * @param doc a DocumentBuilder whose construction is <b>complete</b>: StyleBuilder constructs
 	 *            doc before sink, so adding a future callback that calls {@code getLayoutSource()}
 	 *            to the DocumentBuilder constructor would cause an NPE (2026-07-30: explicitly
-	 *            documented the premise noted in the agy review)
+	 *            documented the premise)
 	 */
 	RecordingLayoutSink(final DocumentBuilder doc, final long textSpillBudget) {
 		this.doc = doc;
@@ -340,8 +340,7 @@ final class RecordingLayoutSink {
 	void close() {
 		// Separate stopping input (no further B construction) from cleanup. Do not skip cleanup
 		// based on `closed`, so a subsequent dispose call can resume it if an exception interrupts
-		// the first attempt (discardProbe nulls probe first, and layoutSource.close is idempotent:
-		// required item 1 in the codex F-2a-2 review).
+		// the first attempt (discardProbe nulls probe first, and layoutSource.close is idempotent).
 		this.closed = true;
 		try {
 			this.discardProbe();
@@ -363,13 +362,13 @@ final class RecordingLayoutSink {
 	}
 
 	/**
-	 * Records a box start in the log before passing it to doc (M6b v3).
+	 * Records a box start in the log before passing it to doc.
 	 *
 	 * <p>
 	 * Since 2026-07-24, freeze with {@code BoxRecipe.freeze} at recording
 	 * time so the log retains no live params/pos references (including the {@code CSSElement}
-	 * graph). All params/pos mutations are confined to StyleBuilder before recording
-	 * (independently cross-checked), so freezing at recording time is
+	 * graph). All params/pos mutations are confined to StyleBuilder before recording,
+	 * so freezing at recording time is
 	 * equivalent to the previous sharing at replay time. Freeze covers all known kinds
 	 * enumerated by {@link #boxKind} and throws for unknown boxes.
 	 * Unlike {@code ReplacedRecipe.freeze}, no failure variant ({@code StartLive}) is needed.
@@ -398,7 +397,7 @@ final class RecordingLayoutSink {
 	}
 
 	/**
-	 * Records a replaced element in the log before passing it to doc (M6b v3).
+	 * Records a replaced element in the log before passing it to doc.
 	 * Without recording, a subtree containing a replaced element would appear replayable
 	 * and lose content (prevents silent holes).
 	 *
@@ -406,7 +405,7 @@ final class RecordingLayoutSink {
 	 * Since 2026-07-24, freeze with {@code ReplacedRecipe.freeze} at recording
 	 * time so the log retains no live box reference. Params/pos mutations are confined to
 	 * StyleBuilder before recording, so freezing at recording time is equivalent to the
-	 * previous sharing at replay time (independently cross-checked).
+	 * previous sharing at replay time.
 	 * Boxes referencing {@code ReplacedBoxImage} can now be frozen by
 	 * duplication (the live type {@code ReplacedLive} was removed). Freeze returns empty
 	 * only for unknown {@code AbstractReplacedBox} subclasses (structurally impossible for
@@ -447,7 +446,7 @@ final class RecordingLayoutSink {
 	}
 
 	/**
-	 * Records a box end in the log before passing it to doc (M6b v3).
+	 * Records a box end in the log before passing it to doc.
 	 */
 	void end() {
 		if (this.events != null) {
@@ -477,7 +476,7 @@ final class RecordingLayoutSink {
 	}
 
 	/**
-	 * Records {@code leader()} in the log before passing it to doc (leader() L1).
+	 * Records {@code leader()} in the log before passing it to doc.
 	 */
 	void leader(final String pattern) {
 		if (this.events != null) {
@@ -490,7 +489,7 @@ final class RecordingLayoutSink {
 	}
 
 	/**
-	 * Records text in the log before passing it to doc (M6b v3).
+	 * Records text in the log before passing it to doc.
 	 */
 	void characters(final int charOffset, final char[] ch, final int off, final int len, final boolean fixed) {
 		if (this.events != null) {

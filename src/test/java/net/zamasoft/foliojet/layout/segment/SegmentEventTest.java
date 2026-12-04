@@ -12,11 +12,9 @@ import net.zamasoft.pdfg2d.gc.GC;
 import net.zamasoft.pdfg2d.gc.image.Image;
 
 /**
- * Unit tests that lock down the type contracts for M6d-A3a (added 2026-07-22;
- * {@link BoxRecipe} was extended to a sealed interface after A3b). Not wired in yet
- * (conversion adapters for the existing {@code LayoutSource}/{@code SourceReplayer} come in M6d-A3c
- * and later). At this stage, only check the types' own structure (separation of recipe and structure,
- * mandatory reasons for Barriers, etc.).
+ * Unit tests that lock down the type contracts of {@link SegmentEvent} (added 2026-07-22;
+ * {@link BoxRecipe} was later extended to a sealed interface). Check the types' own structure
+ * (separation of recipe and structure, mandatory reasons for Barriers, etc.).
  */
 public class SegmentEventTest extends TestCase {
 	private static BoxRecipe.Flow flowRecipe() {
@@ -84,7 +82,7 @@ public class SegmentEventTest extends TestCase {
 	/**
 	 * A {@link ReplacedBoxImage} implementation (such as {@code BarcodeImage}, which writes a
 	 * back-reference to the live box into itself) in {@code ReplacedParams} gets an independent copy
-	 * stored on freeze, thanks to E-6 increment 3b-6 making freeze a total function through duplication.
+	 * stored on freeze, because freeze is a total function through duplication.
 	 * Another copy is supplied on each materialization (shared with neither the live instance
 	 * nor other materializations).
 	 */

@@ -44,8 +44,8 @@ import net.zamasoft.foliojet.layout.box.IBox;
  * its fit-content width, centered.</li>
  * <li>u: {@code max-width: 50%} centers a 100pt item at 50pt, and {@code align-self: flex-end} with
  * {@code max-width: 60pt} puts the next one at 140pt (2026-10-09).</li>
- * <li>z: an item with {@code margin: 0 auto} and an auto width in a stretching streamed column fills it (codex review
- * 2026-10-08, B-7; not supported, see above); in a centered column, {@code align-self: stretch} fills the 200pt and so
+ * <li>z: an item with {@code margin: 0 auto} and an auto width in a stretching streamed column fills it (2026-10-08;
+ * not supported, see above); in a centered column, {@code align-self: stretch} fills the 200pt and so
  * does an auto-width item.</li>
  * <li>v: vertical-rl reverse: the first item at the left, 30pt apart.</li>
  * <li>k: reverse with 10pt bases in a 30pt wide container: the item of two lines grows to 40pt (the automatic

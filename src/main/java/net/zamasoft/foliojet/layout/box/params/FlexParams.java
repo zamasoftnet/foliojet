@@ -5,7 +5,7 @@ package net.zamasoft.foliojet.layout.box.params;
  *
  * <p>
  * FlexBuilder resolves alignment used values (combining the default alignItems stretch with
- * an item's alignSelf=AUTO in F3c).
+ * an item's alignSelf=AUTO).
  * </p>
  *
  * @author MIYABE Tatsuhiko
@@ -26,12 +26,12 @@ public class FlexParams extends BlockParams {
 	/** The column gap's percentage, a ratio of the container's inner line size (2026-11-29). */
 	public double columnGapRatio;
 
-	/** Main-axis content distribution (justify-content; F3b). */
+	/** Main-axis content distribution (justify-content). */
 	public FlexContentAlignment justifyContent = FlexContentAlignment.NORMAL;
 
-	/** Default cross-axis alignment of items (align-items; F3c). */
+	/** Default cross-axis alignment of items (align-items). */
 	public BoxAlignment alignItems = BoxAlignment.STRETCH;
 
-	/** Cross-axis distribution of lines (align-content; F3d). */
+	/** Cross-axis distribution of lines (align-content). */
 	public FlexContentAlignment alignContent = FlexContentAlignment.NORMAL;
 }

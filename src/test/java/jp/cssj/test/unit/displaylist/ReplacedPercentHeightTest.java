@@ -48,9 +48,9 @@ public class ReplacedPercentHeightTest extends TestCase {
 				+ "<div style='display:flex;height:200pt'><span>" + svg(24) + "</span><span>x</span></div>"
 				// in a block of percentage height in a box of definite height
 				+ "<div class='h'><div style='height:50%'>" + svg(25) + "</div></div>"
-				// in a block of percentage height in an auto-high block (codex)
+				// in a block of percentage height in an auto-high block
 				+ "<div class='h'><div><div style='height:50%'>" + svg(26) + "</div></div></div>"
-				// in a stretched flex item of a flex container of percentage height of a definite box (codex)
+				// in a stretched flex item of a flex container of percentage height of a definite box
 				+ "<div style='height:200pt'><div style='display:flex;height:100%'><span>" + svg(27)
 				+ "</span><span>x</span></div></div>"
 				+ "</body></html>", StandardCharsets.UTF_8);

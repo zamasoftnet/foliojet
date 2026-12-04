@@ -3,9 +3,9 @@ package net.zamasoft.foliojet.layout.text.spacing;
 import junit.framework.TestCase;
 
 /**
- * Pure calculation tests for {@link JapaneseSpacingResolver} (Japanese spacing trim S0).
+ * Pure calculation tests for {@link JapaneseSpacingResolver} (Japanese spacing trim).
  * Locks down the pair table from the original implementations (OpenTypeFont.getKerning and
- * TextBuilder line-start trimming) as-is, as the baseline for S1's migration with unchanged output.
+ * TextBuilder line-start trimming) as-is, as the baseline for moving them onto it with unchanged output.
  */
 public class JapaneseSpacingResolverTest extends TestCase {
 

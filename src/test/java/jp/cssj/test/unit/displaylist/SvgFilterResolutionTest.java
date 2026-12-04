@@ -104,7 +104,7 @@ public class SvgFilterResolutionTest extends TestCase {
 
 	/**
 	 * A filter region far larger than the image is rasterized no further than the pixel cap (16M) allows around it
-	 * (codex 2026-11-26: a 2000-unit region of a 100-unit SVG at 3pt a unit came to 625M pixels).
+	 * (2026-11-26: a 2000-unit region of a 100-unit SVG at 3pt a unit came to 625M pixels).
 	 */
 	public void testFilterRegionWithinThePixelCap() throws Exception {
 		final long pixels = imagePixels("""
@@ -120,7 +120,7 @@ public class SvgFilterResolutionTest extends TestCase {
 	}
 
 	/**
-	 * Vector content wholly outside an SVG with overflow: visible is drawn, as Chrome draws it (codex 2026-11-26: with
+	 * Vector content wholly outside an SVG with overflow: visible is drawn, as Chrome draws it (2026-11-26: with
 	 * the image's box as the clip Graphics2D reports, Batik left out every node whose bounds missed it).
 	 */
 	public void testVectorContentOutsideAnOverflowVisibleSvg() throws Exception {

@@ -638,7 +638,7 @@ public class GridTemplateTracks extends AbstractPrimitivePropertyInfo {
 	 * the same entry point as other length properties ({@link CalcValueUtils#toCalc})
 	 * (2026-08-30). Previously, only {@code ValueUtils.toLength} was tried, so
 	 * {@code grid-template-columns: calc(20mm - 5mm) …} was discarded entirely;
-	 * the spacer column became 0 and the type area shifted sideways (user report E-2).
+	 * the spacer column became 0 and the type area shifted sideways (a user report).
 	 * A calc() with a percentage or a font-relative unit ({@code calc(50% + 10px)}, {@code calc(2em + 5px)}) is
 	 * not a plain length and still dropped the declaration until 2026-10-08: the columns fell back to implicit
 	 * auto tracks, and an openprops page put its content column 134pt to the right.

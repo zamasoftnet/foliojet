@@ -8,7 +8,7 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * Grid G1 anonymous-item and replaced-element-item test. Source-order slots:
+ * Grid anonymous-item and replaced-element-item test. Source-order slots:
  * anonymous (text-one)=0, #a=1, img#m=2, anonymous (text-two)=3.
  * Row 1 height=max(text line, 30 pt)=30; row 2 height=max(25 pt, text line)=25;
  * total height=30+rowGap 10+25=65. Checks coordinates relative to #g's position

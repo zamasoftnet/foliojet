@@ -54,7 +54,7 @@ public class Rule {
 	private transient Specificity specificity = null;
 
 	/**
-	 * The name and condition of the enclosing {@code @container} (2026-08-15 stage 4;
+	 * The name and condition of the enclosing {@code @container} (2026-08-15;
 	 * development record). Set to {@code null} when not inside {@code @container}
 	 * (regular rules have no container condition).
 	 */

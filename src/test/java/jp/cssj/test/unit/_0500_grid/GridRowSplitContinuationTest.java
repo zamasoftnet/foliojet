@@ -8,7 +8,7 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * Tests continuation fragment dimensions for grid row splitting (G6, 2026-08-10).
+ * Tests continuation fragment dimensions for grid row splitting (2026-08-10).
  *
  * <p>
  * A 3-row × 2-column grid (92 pt per row) splits at the 300 pt split line, carrying the lower 56 pt

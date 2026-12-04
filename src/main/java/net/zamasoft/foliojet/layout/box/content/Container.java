@@ -152,7 +152,7 @@ public interface Container {
 	public double getCutPoint(double pageAxis);
 
 	/**
-	 * Returns the feasible cut position immediately before the proposed position (M5-B).
+	 * Returns the feasible cut position immediately before the proposed position.
 	 * Where getCutPoint rounds up to the next boundary, this rounds down to estimate the actual
 	 * split (moving overflowing content to the next fragment) without mutating boxes.
 	 * Returns 0 if there is no boundary before the proposed position.
@@ -217,7 +217,7 @@ public interface Container {
 
 	/**
 	 * Paginates float boxes (directly held floats plus recursive aggregation from child flows)
-	 * and returns a typed destination for the moved portion (2026-07-24, P2-4).
+	 * and returns a typed destination for the moved portion (2026-07-24).
 	 */
 	public FloatTransferResult splitFloatings(FloatTransferTarget target, double pageLimit, byte flags);
 
@@ -225,7 +225,7 @@ public interface Container {
 	 * Paginates float boxes, detaches the ledger of moved floats from this container, and returns it
 	 * (an internal contract only for child-flow recursion, called only by the parent's
 	 * {@code FlowContainer.aggregateFloatings}). Replaces the old two-argument {@code splitFloatings}
-	 * nullable return (null = no movement) with Optional (2026-07-24 E-4).
+	 * nullable return (null = no movement) with Optional (2026-07-24).
 	 * Unlike the three-argument {@link #splitFloatings(FloatTransferTarget, double, byte)}, returns
 	 * the raw moved-float ledger without attaching it to a container (the parent chooses the destination).
 	 *
@@ -250,7 +250,7 @@ public interface Container {
 			boolean restyleAbsolutes);
 
 	/**
-	 * Page-axis splitting with a continuation plan (C1d-C). Fragments of chain members selected
+	 * Page-axis splitting with a continuation plan. Fragments of chain members selected
 	 * by plan propagate in the return value as ContinuationFrames.
 	 * If plan is null, uses the existing split behavior (Plain only).
 	 */
@@ -258,7 +258,7 @@ public interface Container {
 			byte flags, net.zamasoft.foliojet.layout.fragment.BreakPlan plan);
 
 	/**
-	 * Passes normal-flow child boxes in order (for M6b diagnostics).
+	 * Passes normal-flow child boxes in order (for diagnostics).
 	 */
 	public void eachFlowBox(java.util.function.Consumer<IFlowBox> consumer);
 
@@ -271,7 +271,7 @@ public interface Container {
 	}
 
 	/**
-	 * Passes float boxes in order (read-only; for footnote F4 call traversal,
+	 * Passes float boxes in order (read-only; for footnote-call traversal,
 	 * so footnote calls placed inside floats can also be counted).
 	 */
 	public default void eachFloatingBox(java.util.function.Consumer<IFloatBox> consumer) {

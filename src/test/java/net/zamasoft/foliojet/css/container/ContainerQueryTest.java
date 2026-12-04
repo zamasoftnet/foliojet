@@ -4,7 +4,7 @@ import junit.framework.TestCase;
 import net.zamasoft.foliojet.ua.UserAgent;
 
 /**
- * Condition-parser tests for stage 3 of the {@code @container} implementation
+ * Condition-parser tests for {@code @container}
  * (development record §5/§6).
  * Fix acceptance of names, {@code and} conjunctions, {@code not}, and unit resolution, and require
  * unsupported syntax (`or`, unsupported features, unitless numbers, etc.) to always fail to match.
@@ -109,7 +109,7 @@ public class ContainerQueryTest extends TestCase {
 		assertFalse(q.getCondition().evaluate(300.5, 12, 12));
 	}
 
-	/** Features outside phase 1 (or, unsupported features, cq units, ex) never match. */
+	/** What is not supported (or, unsupported features, cq units, ex) never matches. */
 	public void testUnsupportedIsAlwaysFalse() {
 		assertFalse(ContainerQuery.parse("(min-width: 100pt) or (max-width: 200pt)", ua()).getCondition()
 				.evaluate(150, 12, 12));

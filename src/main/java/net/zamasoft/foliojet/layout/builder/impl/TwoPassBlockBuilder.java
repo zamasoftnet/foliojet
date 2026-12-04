@@ -209,7 +209,7 @@ public class TwoPassBlockBuilder implements Builder, LayoutStack, TwoPass {
 
 		/**
 		 * Returns whether this sealed body is contained in [from, to] on {@code log}
-		 * (table subsumption = codex increment 5, 2026-07-30; used by the validation phase
+		 * (table subsumption, 2026-07-30; used by the validation phase
 		 * of parent range conversion, with no side effects).
 		 */
 		boolean within(final net.zamasoft.foliojet.layout.fragment.LayoutSource log, final long from, final long to) {
@@ -230,7 +230,7 @@ public class TwoPassBlockBuilder implements Builder, LayoutStack, TwoPass {
 		}
 
 		/**
-		 * Subsumes into the parent's range (commit phase of table subsumption = codex increment 5).
+		 * Subsumes into the parent's range (commit phase of table subsumption).
 		 * Transitions the handle to SUBSUMED and records the SUBSUMED side of seal:bind accounting
 		 * (the same handle also records cell-specific accounting).
 		 * The parent lease must already be acquired at the time of the call
@@ -521,7 +521,7 @@ public class TwoPassBlockBuilder implements Builder, LayoutStack, TwoPass {
 	}
 
 	/**
-	 * Obtains intrinsic sizes by actual layout measurement (M2c), falling back to the old two-pass
+	 * Obtains intrinsic sizes by actual layout measurement, falling back to the old two-pass
 	 * simulated measurement if the range cannot be identified. All shrinkToFit consumers must use
 	 * this instead of getIntrinsicSizes() (simulation only).
 	 */
@@ -699,7 +699,7 @@ public class TwoPassBlockBuilder implements Builder, LayoutStack, TwoPass {
 	}
 
 	public void addFlex(final net.zamasoft.foliojet.layout.builder.RetainedFlex flexBuilder) {
-		// Flex F1f (equivalent to addGrid): register the execution plan in the ledger and pass Flex's
+		// Flex (equivalent to addGrid): register the execution plan in the ledger and pass Flex's
 		// intrinsic content-box sizes to the measurer (the normal path adds the frame exactly once).
 		this.measurer.flex(flexBuilder.getIntrinsicSizes(), flexBuilder.getFlexBox());
 		this.notePlanContent(flexBuilder.getFlexBox());
@@ -833,9 +833,9 @@ public class TwoPassBlockBuilder implements Builder, LayoutStack, TwoPass {
 		}
 		final boolean opaque = log.containsOpaque(fromId, toId);
 		if (opaque || log.captionSealGate(fromId, toId)) {
-			// containsCaption (caption recipe conversion C1): captions moved from Opaque to recipe
-			// records, but until C2's context-complete validation, reject the same ranges for
-			// the same reason (OPAQUE_RANGE); routing is unchanged.
+			// containsCaption: captions moved from Opaque to recipe records, but a caption range that is
+			// not context-complete (captionSealGate) is rejected for the same reason (OPAQUE_RANGE);
+			// routing is unchanged.
 			// This branch takes over the old comment's rule: reject tables with captions here
 			// because they use Opaque records.
 			// containsOpaque is also true if the start is missing. Only actual Opaque corresponds to
@@ -858,7 +858,7 @@ public class TwoPassBlockBuilder implements Builder, LayoutStack, TwoPass {
 			return;
 		}
 		if (!log.absoluteStartsExactly(fromId, toId, ownedAbsoluteAnchors)) {
-			// Absolute subsumption (codex increment 9): some Absolute Starts in the range still lack
+			// Absolute subsumption: some Absolute Starts in the range still lack
 			// ownership proof in the ownership ledger (owned by an outer context or a different
 			// execution plan, etc.). Fail closed.
 			reject(net.zamasoft.foliojet.layout.fragment.ContinuationStats.TwoPassSealReject.ABSOLUTE_RANGE);
@@ -885,7 +885,7 @@ public class TwoPassBlockBuilder implements Builder, LayoutStack, TwoPass {
 			child.subsumeIntoParentRange();
 		}
 		for (final RetainedTableBuilder table : absorbableTables) {
-			// Table subsumption (codex increment 5): release sealed cells' leases and abandon the plan.
+			// Table subsumption: release sealed cells' leases and abandon the plan.
 			// Parent range replay reconstructs the entire table from the source.
 			table.abandonForParentRange();
 		}
@@ -893,8 +893,8 @@ public class TwoPassBlockBuilder implements Builder, LayoutStack, TwoPass {
 	}
 
 	/**
-	 * Validates whether one recorded Retained table plan can be subsumed (table subsumption = codex
-	 * increment 5, validation phase, no side effects). A table and an inline measurement token may
+	 * Validates whether one recorded Retained table plan can be subsumed (validation phase of table
+	 * subsumption, no side effects). A table and an inline measurement token may
 	 * share the same plan by identity, so skip duplicates in outTables idempotently.
 	 */
 	static boolean collectAbsorbableTable(final RetainedTableBuilder retained,
@@ -952,7 +952,7 @@ public class TwoPassBlockBuilder implements Builder, LayoutStack, TwoPass {
 	}
 
 	/**
-	 * Subsumes into the parent's range (commit phase of DP increment 3). The parent lease must
+	 * Subsumes into the parent's range (commit phase of parent range subsumption). The parent lease must
 	 * already be acquired at the time of the call (the ordering contract prevents releasing
 	 * a child lease from moving the compaction watermark backward). Lease close is idempotent
 	 * and non-throwing.
@@ -1091,7 +1091,7 @@ public class TwoPassBlockBuilder implements Builder, LayoutStack, TwoPass {
 				// Already transferred to DeferredBind. DeferredBind handles bind.
 				throw new IllegalStateException("DeferredBindへ持ち出し済みのビルダーへのbind");
 			case ReplayBody.Subsumed subsumed ->
-				// DP increment 3: parent range replay reconstructs the content. An individual bind violates the contract.
+				// Parent range replay reconstructs the content. An individual bind violates the contract.
 				throw new IllegalStateException("親のrange化に吸収済みのビルダーへのbind");
 			}
 			if (ReplayIntent.current() == ReplayIntent.MAIN) {
@@ -1147,7 +1147,7 @@ public class TwoPassBlockBuilder implements Builder, LayoutStack, TwoPass {
 		}
 	}
 
-	/** Japanese spacing A2: pair tracking for text-autospace (lazily initialized on the first glyph). */
+	/** Pair tracking for text-autospace (lazily initialized on the first glyph). */
 	private net.zamasoft.foliojet.layout.text.spacing.AutospaceTracker autospace;
 
 	public void startTextRun(int charOffset, final FontStyle fontStyle, final FontMetrics fontMetrics) {
@@ -1196,7 +1196,7 @@ public class TwoPassBlockBuilder implements Builder, LayoutStack, TwoPass {
 	}
 
 	public void control(final TextControl quad) {
-		// Japanese spacing A2: controls break pairs (same rules as TextBuilder;
+		// text-autospace: controls break pairs (same rules as TextBuilder;
 		// only zero-width inline starts/ends preserve pairs).
 		if (this.autospace != null && !(quad instanceof InlineQuad inlineQuad
 				&& (inlineQuad.getType() == InlineQuad.INLINE_START

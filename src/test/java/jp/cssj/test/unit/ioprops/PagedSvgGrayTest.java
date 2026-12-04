@@ -25,7 +25,7 @@ import net.zamasoft.zstream.resolver.SourceMetadata;
 import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
- * {@code output.color=gray} in page-split SVG (2026-10-20, a publishing request: until then only PDF honored it).
+ * {@code output.color=gray} in page-split SVG (2026-10-20; until then only PDF honored it).
  * Text, backgrounds, gradient stops and effect filters are written as gray, and images are re-encoded as gray.
  */
 public class PagedSvgGrayTest extends TestCase {
@@ -106,7 +106,7 @@ public class PagedSvgGrayTest extends TestCase {
 
 	/**
 	 * An image that is already gray keeps its samples: through getRGB() the CS_GRAY gamma turned 128 into 188
-	 * (codex review 2026-10-20).
+	 * (2026-10-20).
 	 */
 	public void testGrayImageKeepsItsSamples() throws Exception {
 		final String html = "<!DOCTYPE html><html><head><style>@page{size:100pt 100pt;margin:0}body{margin:0}"
