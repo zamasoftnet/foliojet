@@ -268,6 +268,10 @@ public abstract class AbstractVisitor implements Visitor {
 		this.ua.getPassContext().getStringState().endPage();
 		this.ua.getPassContext().getBuildStringState().endPage();
 		this.ua.getPassContext().getRunningRegistry().endPage();
+		// The page is visited. Its drawer holds the page's whole display list, decoded images included, and must not
+		// stay with the visitor: a Paged SVG book keeps every finished EPUB item's user agent, and so its visitor,
+		// until the end of the conversion.
+		this.drawer = null;
 	}
 
 	/**

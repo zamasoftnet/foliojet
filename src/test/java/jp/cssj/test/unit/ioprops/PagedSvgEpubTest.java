@@ -96,9 +96,59 @@ public class PagedSvgEpubTest extends TestCase {
 	}
 
 	private static void entry(final ZipOutputStream zip, final String name, final String text) throws Exception {
+		entry(zip, name, text.getBytes(StandardCharsets.UTF_8));
+	}
+
+	private static void entry(final ZipOutputStream zip, final String name, final byte[] data) throws Exception {
 		zip.putNextEntry(new ZipEntry(name));
-		zip.write(text.getBytes(StandardCharsets.UTF_8));
+		zip.write(data);
 		zip.closeEntry();
+	}
+
+	/** A fixed-layout book of one JPEG page per item, the form of a comic. */
+	private static byte[] imageEpub(final int items, final int width, final int height) throws Exception {
+		final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+		try (ZipOutputStream zip = new ZipOutputStream(bytes)) {
+			entry(zip, "mimetype", "application/epub+zip");
+			entry(zip, "META-INF/container.xml", "<?xml version=\"1.0\"?>"
+					+ "<container version=\"1.0\" xmlns=\"urn:oasis:names:tc:opendocument:xmlns:container\">"
+					+ "<rootfiles><rootfile full-path=\"OEBPS/content.opf\""
+					+ " media-type=\"application/oebps-package+xml\"/></rootfiles></container>");
+			final StringBuilder manifest = new StringBuilder(), spine = new StringBuilder();
+			for (int i = 1; i <= items; ++i) {
+				manifest.append("<item id=\"p" + i + "\" href=\"p" + i + ".xhtml\" media-type=\"application/xhtml+xml\"/>")
+						.append("<item id=\"i" + i + "\" href=\"p" + i + ".jpg\" media-type=\"image/jpeg\"/>");
+				spine.append("<itemref idref=\"p" + i + "\"/>");
+				entry(zip, "OEBPS/p" + i + ".xhtml", "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+						+ "<html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>p</title>"
+						+ "<meta name=\"viewport\" content=\"width=" + width + ", height=" + height + "\"/>"
+						+ "<style type=\"text/css\">html,body{margin:0;padding:0}img{display:block;width:100%;height:100%}"
+						+ "</style></head><body><img src=\"p" + i + ".jpg\" alt=\"\"/></body></html>");
+				final java.awt.image.BufferedImage image = new java.awt.image.BufferedImage(width, height,
+						java.awt.image.BufferedImage.TYPE_INT_RGB);
+				final java.awt.Graphics2D g = image.createGraphics();
+				g.setColor(java.awt.Color.WHITE);
+				g.fillRect(0, 0, width, height);
+				g.setColor(java.awt.Color.GRAY);
+				g.fillRect(i * 40, i * 60, width / 3, height / 4);
+				g.dispose();
+				final ByteArrayOutputStream jpeg = new ByteArrayOutputStream();
+				javax.imageio.ImageIO.write(image, "jpeg", jpeg);
+				entry(zip, "OEBPS/p" + i + ".jpg", jpeg.toByteArray());
+			}
+			entry(zip, "OEBPS/nav.xhtml", "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+					+ "<html xmlns=\"http://www.w3.org/1999/xhtml\" xmlns:epub=\"http://www.idpf.org/2007/ops\">"
+					+ "<head><title>nav</title></head><body><nav epub:type=\"toc\"><ol>"
+					+ "<li><a href=\"p1.xhtml\">1</a></li></ol></nav></body></html>");
+			entry(zip, "OEBPS/content.opf", "<?xml version=\"1.0\"?>"
+					+ "<package xmlns=\"http://www.idpf.org/2007/opf\" version=\"3.0\" unique-identifier=\"uid\">"
+					+ "<metadata xmlns:dc=\"http://purl.org/dc/elements/1.1/\">"
+					+ "<dc:identifier id=\"uid\">urn:uuid:paged-svg-fxl</dc:identifier><dc:title>FXL</dc:title>"
+					+ "<dc:language>ko</dc:language><meta property=\"rendition:layout\">pre-paginated</meta></metadata>"
+					+ "<manifest><item id=\"nav\" href=\"nav.xhtml\" media-type=\"application/xhtml+xml\" properties=\"nav\"/>"
+					+ manifest + "</manifest><spine>" + spine + "</spine></package>");
+		}
+		return bytes.toByteArray();
 	}
 
 	/** Per-item bundles and top-level index.json. */
@@ -220,6 +270,40 @@ public class PagedSvgEpubTest extends TestCase {
 			assertEquals("子の会計を親の累計へ持ち越さないこと", 0L, ua.getRetainedTextLimit().getCurrentBytes());
 			assertEquals(64L, ua.getRetainedTextLimit().getLimit());
 		}
+	}
+
+	/**
+	 * A finished item keeps no decoded image. The parent keeps every finished item's user agent until the end of the
+	 * book, and each one's visitor kept the drawer of its last page: a book of one 1512 x 2130 JPEG per page held
+	 * 1.6 GB at page 150, where the same book as PDF held 0.1 GB.
+	 */
+	public void testFinishedItemsKeepNoDecodedImage() throws Exception {
+		final int items = 6, width = 1512, height = 2130;
+		final List<UserAgent> children = java.util.Collections.synchronizedList(new ArrayList<>());
+		final PagedSVGUserAgent ua = new PagedSVGUserAgent() {
+			@Override
+			public UserAgent openDocument(final DocumentUnit unit) {
+				final UserAgent child = super.openDocument(unit);
+				children.add(child);
+				return child;
+			}
+		};
+		this.run(imageEpub(items, width, height), Map.of("output.paged-svg.resources", "source"), ua);
+		assertEquals(items, children.size());
+		final long held = liveBytes();
+		children.clear();
+		final long released = liveBytes();
+		// One decoded page as 3-byte RGB: about 9.7 MB
+		assertTrue("the finished items held " + (held - released) / 1_000_000 + " MB",
+				held - released < (long) width * height * 3);
+	}
+
+	private static long liveBytes() {
+		for (int i = 0; i < 3; ++i) {
+			System.gc();
+		}
+		final Runtime runtime = Runtime.getRuntime();
+		return runtime.totalMemory() - runtime.freeMemory();
 	}
 
 	/** URI of the first subset referenced by a page SVG ({@code assets/fonts/...}). */
