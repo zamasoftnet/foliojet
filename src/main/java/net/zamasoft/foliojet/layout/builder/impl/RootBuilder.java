@@ -3813,7 +3813,7 @@ public class RootBuilder extends BreakableBuilder {
 						+ (floatBox.getParams() == null ? "-" : String.valueOf(floatBox.getParams().element)));
 			}
 			this.pageBox.getContainer().addFloating(floatBox, 0, pageAxis);
-			final double lineExtent = floatBox.getLineExtent(this.pageBox.getBlockParams().flow);
+			final double lineExtent = this.excludedLineExtent(floatBox);
 			if (!this.placingTopByTranslate && net.zamasoft.foliojet.layout.util.LayoutUtils.compare(lineExtent,
 					this.pageBox.getLineSize()) != 0) {
 				this.narrowTopPlacedWithTextBeside = true;
@@ -3831,6 +3831,25 @@ public class RootBuilder extends BreakableBuilder {
 		}
 		this.topPageFloatExclusionSnapshot = ExclusionSpace.copyOfSorted(this.topPageFloatExclusions);
 		this.refreshPageFloatExclusionSnapshot();
+	}
+
+	/**
+	 * Line extent a top float excludes from the body: its own, or the whole line when it fills the containing block its
+	 * width resolved against (2026-12-04, a reported book layout). The rest of the page's line is then that block's
+	 * margins, where none of its text goes. A {@code width: 100%} figure in a body with the default 8px margins was
+	 * 12pt narrower than the page, so it counted as text going beside it: the continuation of a bordered box drew its
+	 * background and borders from the page top under the figure.
+	 */
+	private double excludedLineExtent(final net.zamasoft.foliojet.layout.box.impl.FloatBlockBox floatBox) {
+		final net.zamasoft.foliojet.layout.box.params.WritingMode flow = this.pageBox.getBlockParams().flow;
+		final double lineExtent = floatBox.getLineExtent(flow);
+		final double containing = floatBox.containingLineSize();
+		if (Double.isNaN(containing) || containing <= 0
+				|| floatBox.getBlockParams().flow.isVertical() != flow.isVertical()
+				|| net.zamasoft.foliojet.layout.util.LayoutUtils.compare(lineExtent, containing) < 0) {
+			return lineExtent;
+		}
+		return Math.max(lineExtent, this.pageBox.getLineSize());
 	}
 
 	/**

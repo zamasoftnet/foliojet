@@ -1179,7 +1179,11 @@ figure.head {
 - If figures and tables do not fit, they move to subsequent pages in sequence (their order in the input
   is preserved).
 - If a figure or table is narrower than the type area, only adjacent lines become shorter to avoid it;
-  other lines keep their full width (the same wrapping as for normal floats). In vertical writing,
+  other lines keep their full width (the same wrapping as for normal floats). A figure or table as wide as the
+  element it is written in (<span class="cssdecl">width: 100%;</span>) leaves no room for body text beside it, even when
+  the left and right <span class="cssprop">margin</span> of <tt>body</tt> make it narrower than the type area. At the top
+  of a page the body text starts below it, as below one spanning the type area (tables and the continuations of
+  bordered boxes too)<span class="since">4.0.0</span>. In vertical writing,
   even a figure or table spanning the full type area width allows body text to flow into the remaining length of adjacent lines (below the figure or table for <tt>top</tt>, above it for <tt>bottom</tt>).
   However, a **figure or table that appears after body text in the input** cannot cause already laid-out lines to reflow beside it.
   Even if it is narrow, it occupies a band of its own height at the top of the page, and the body text

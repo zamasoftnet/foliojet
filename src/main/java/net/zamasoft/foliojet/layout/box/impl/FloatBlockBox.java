@@ -87,6 +87,22 @@ public class FloatBlockBox extends AbstractStaticBlockBox implements IFloatBox {
 		return this.fragmentStartSplitGrew;
 	}
 
+	/**
+	 * For a page float, the line length of the containing block its width was resolved against, in the float's own
+	 * writing mode; NaN when unknown or when the containing block's line runs on the other axis (2026-12-04). A float
+	 * this wide leaves no room beside it for that block's lines, though it is narrower than the page by the block's
+	 * margins (the body's 8px by default): {@code RootBuilder} starts the body below it as below a page-wide one.
+	 */
+	private double containingLineSize = Double.NaN;
+
+	public final void noteContainingLineSize(final double lineSize) {
+		this.containingLineSize = lineSize;
+	}
+
+	public final double containingLineSize() {
+		return this.containingLineSize;
+	}
+
 	protected final FloatPos pos;
 
 	public FloatBlockBox(final BlockParams params, final FloatPos pos) {
@@ -139,7 +155,12 @@ public class FloatBlockBox extends AbstractStaticBlockBox implements IFloatBox {
 	public net.zamasoft.foliojet.layout.fragment.FragmentRecipe fragmentRecipe() {
 		final BlockParams params = this.getBlockParams();
 		final FloatPos pos = this.getFloatPos();
-		return (state, container) -> new FloatBlockBox(params, pos, state.nextSize(), state.nextMinSize(),
-				state.nextFrame(), container);
+		final double containingLineSize = this.containingLineSize;
+		return (state, container) -> {
+			final FloatBlockBox next = new FloatBlockBox(params, pos, state.nextSize(), state.nextMinSize(),
+					state.nextFrame(), container);
+			next.containingLineSize = containingLineSize;
+			return next;
+		};
 	}
 }

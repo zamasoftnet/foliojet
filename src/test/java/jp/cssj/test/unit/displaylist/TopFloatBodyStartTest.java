@@ -43,6 +43,9 @@ public class TopFloatBodyStartTest extends TestCase {
 
 	private static final String FIGURE = "<div class=\"fig\"><div class=\"art\"></div><p>FIGCAP</p></div>";
 
+	/** The body's side margins of the reported book, which kept the browsers' default 8px. */
+	private static final String BODY_MARGINS = " body { margin: 0 6pt }";
+
 	private record Entry(double y, String kind, String text, double height) {
 	}
 
@@ -72,6 +75,31 @@ public class TopFloatBodyStartTest extends TestCase {
 		}
 		final List<List<Entry>> pages = layout(body(30) + FIGURE + box + "</div>");
 		assertBelowFigure(figurePage(pages, 2));
+	}
+
+	/**
+	 * The same in a body with side margins (2026-12-04, a reported book layout): a {@code width: 100%} figure is
+	 * narrower than the page by them, so it counted as a figure with text beside it, and the continuation of a
+	 * bordered box drew its background and borders from the page top under the figure.
+	 */
+	public void testBoxContinuationBelowCarriedFigureInBodyWithMargins() throws Exception {
+		final StringBuilder box = new StringBuilder("<div class=\"box\">");
+		for (int i = 1; i <= 8; ++i) {
+			box.append("<p>BOXTEXT ").append(i).append("</p>");
+		}
+		final List<List<Entry>> pages = layout(BODY_MARGINS, body(30) + FIGURE + box + "</div>");
+		assertBelowFigure(figurePage(pages, 2));
+	}
+
+	/** A figure narrower than the block it is in still has the body beside it, side margins or not. */
+	public void testBodyBesideNarrowCarriedFigureInBodyWithMargins() throws Exception {
+		final List<List<Entry>> pages = layout(BODY_MARGINS,
+				body(30) + FIGURE.replace("class=\"fig\"", "class=\"fig\" style=\"width: 50%\"") + body(30));
+		boolean beside = false;
+		for (final Entry entry : figurePage(pages, 2)) {
+			beside |= entry.text != null && entry.text.startsWith("BODY") && entry.y < 150;
+		}
+		assertTrue("body text beside the figure", beside);
 	}
 
 	/** A table right after a figure that opens the page starts below it, with its margin once. */
@@ -199,9 +227,15 @@ public class TopFloatBodyStartTest extends TestCase {
 	}
 
 	private static List<List<Entry>> layout(final String body) throws Exception {
+		return layout("", body);
+	}
+
+	/** Lays out the body with more style rules after those of {@link #HEAD}. */
+	private static List<List<Entry>> layout(final String css, final String body) throws Exception {
 		final File dir = Files.createTempDirectory("top-float-body-start").toFile();
 		final File input = new File(dir, "input.html");
-		Files.writeString(input.toPath(), HEAD + body + "</body></html>", StandardCharsets.UTF_8);
+		Files.writeString(input.toPath(), HEAD.replace("</style>", css + "</style>") + body + "</body></html>",
+				StandardCharsets.UTF_8);
 		try (DirectSession session = (DirectSession) new DirectDriver().getSession(URI.create("copper:direct:"), null);
 				ByteArrayOutputStream out = new ByteArrayOutputStream();
 				AutoCloseable dump = DisplayListDumper.scopedDir(dir.getPath())) {
