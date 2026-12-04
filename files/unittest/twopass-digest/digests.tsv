@@ -1573,7 +1573,7 @@ fuzz-repro/interline-break-with-page-float.html	1	1f32e1248fb05fc7d7f23aef8fdf6f
 fuzz-repro/interline-break-with-page-float.html	2	8599112fc8212291928a56aea0b5b27c89c4fe864399d775963559379ca1a1b0
 fuzz-repro/interline-break-with-page-float.html	3	a05c8e2881de137544b94728eeb92ef49cf5b71ace9fac906074c99bc56adc9d
 fuzz-repro/interline-break-with-page-float.html	4	6fd1c9c15007d15229b04dd73dc2881e8b02c801bb1e706578271494015ebc93
-fuzz-repro/nested-flex-in-page-float-footnote.html	1	49fcf54adcbd5eb7519348604e0235acc180c7742f0053a1481c35f057d640a7
+fuzz-repro/nested-flex-in-page-float-footnote.html	1	da7696afd8e4315cd29c4f6877c866f12a1e1f3bb1b6f6acaace82aa74682c35
 fuzz-repro/nested-flex-in-page-float-footnote.html	2	bb46a5b8de10cc758b684e944fcc2565c263f33b95c480be778aace99ad2fd2e
 fuzz-repro/nested-float-content-loss.html	1	b995b65e5adf95cbabf9613d16f6e7885a895faf04b47e65e23730588b87f061
 fuzz-repro/nested-float-content-loss.html	2	b792f638b70ad1676d9be37efca4fedd39237b5a995cdf52088317c8b0e8f645

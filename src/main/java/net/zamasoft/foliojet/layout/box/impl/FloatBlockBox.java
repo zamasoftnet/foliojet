@@ -95,12 +95,24 @@ public class FloatBlockBox extends AbstractStaticBlockBox implements IFloatBox {
 	 */
 	private double containingLineSize = Double.NaN;
 
-	public final void noteContainingLineSize(final double lineSize) {
+	/**
+	 * For a page float, where the content of the block it is written in starts on the line axis of the page, or NaN
+	 * when that block is not in the page's own flows (2026-12-04). The float goes there, in line with that block's
+	 * text, rather than at the edge of the page area.
+	 */
+	private double containingLineStart = Double.NaN;
+
+	public final void noteContainingLine(final double lineStart, final double lineSize) {
+		this.containingLineStart = lineStart;
 		this.containingLineSize = lineSize;
 	}
 
 	public final double containingLineSize() {
 		return this.containingLineSize;
+	}
+
+	public final double containingLineStart() {
+		return this.containingLineStart;
 	}
 
 	protected final FloatPos pos;
@@ -155,11 +167,11 @@ public class FloatBlockBox extends AbstractStaticBlockBox implements IFloatBox {
 	public net.zamasoft.foliojet.layout.fragment.FragmentRecipe fragmentRecipe() {
 		final BlockParams params = this.getBlockParams();
 		final FloatPos pos = this.getFloatPos();
-		final double containingLineSize = this.containingLineSize;
+		final double containingLineStart = this.containingLineStart, containingLineSize = this.containingLineSize;
 		return (state, container) -> {
 			final FloatBlockBox next = new FloatBlockBox(params, pos, state.nextSize(), state.nextMinSize(),
 					state.nextFrame(), container);
-			next.containingLineSize = containingLineSize;
+			next.noteContainingLine(containingLineStart, containingLineSize);
 			return next;
 		};
 	}

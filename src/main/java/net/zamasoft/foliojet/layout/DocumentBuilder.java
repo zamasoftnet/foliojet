@@ -1392,14 +1392,15 @@ public class DocumentBuilder implements TableBuilderHost {
 					}
 					this.finishTranslateBlockScope(entry);
 					if (this.pageContext() instanceof RootBuilder root) {
-						// The line its width resolved against: a float as wide has no text of that block beside it
-						// (2026-12-04, a reported book layout)
+						// The line its width resolved against: a float as wide has no text of that block beside it, and
+						// the float goes where that block's content starts (2026-12-04, a reported book layout)
 						final double spanned = net.zamasoft.foliojet.layout.builder.impl.BlockBuilder
 								.spanningPageFloatLine(parentBuilder, pageFloatBox);
 						final AbstractContainerBox containing = parentBuilder.getFlowBox();
-						pageFloatBox.noteContainingLineSize(!LayoutUtils.isNone(spanned) ? spanned
-								: containing.getBlockParams().flow.isVertical() == pageFloatBox.getBlockParams().flow
-										.isVertical() ? containing.getLineSize() : Double.NaN);
+						pageFloatBox.noteContainingLine(parentBuilder == root ? root.pageFloatLineStart() : Double.NaN,
+								!LayoutUtils.isNone(spanned) ? spanned
+										: containing.getBlockParams().flow.isVertical() == pageFloatBox.getBlockParams().flow
+												.isVertical() ? containing.getLineSize() : Double.NaN);
 						root.addPageFloat(pageFloatBox, pageFloatPos.top);
 					}
 					break;

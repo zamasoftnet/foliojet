@@ -941,6 +941,15 @@ public class RootBuilder extends BreakableBuilder {
 		return next;
 	}
 
+	/**
+	 * Where the content of the block being laid out starts on the page's line axis, for a page float written in it
+	 * (2026-12-04, a reported book layout: figures stood out 6pt left of the text by the body's default margin). NaN
+	 * when a flow on the path has another writing mode or a column is open: the float keeps the edge of the page area.
+	 */
+	public double pageFloatLineStart() {
+		return this.hasRootWritingModePath() && this.findColumnBreak() == null ? this.getFlow().lineAxis : Double.NaN;
+	}
+
 	/** True if all open flows up to the root have exactly the same WritingMode. */
 	private boolean hasRootWritingModePath() {
 		final WritingMode rootFlow = this.pageBox.getBlockParams().flow;
@@ -3482,7 +3491,7 @@ public class RootBuilder extends BreakableBuilder {
 		if (!this.bottomAtLineEnd(floatBox)) {
 			return this.topPageFloatStackEnd;
 		}
-		final double lineStart = this.pageBox.getLineSize() - floatBox.getLineExtent(this.pageBox.getBlockParams().flow);
+		final double lineStart = this.pageFloatLineAxis(floatBox, true);
 		double reach = 0;
 		for (final FloatExclusion exclusion : this.topPageFloatExclusions) {
 			if (net.zamasoft.foliojet.layout.util.LayoutUtils.compare(exclusion.lineSpan().end(), lineStart) > 0) {
@@ -3614,9 +3623,10 @@ public class RootBuilder extends BreakableBuilder {
 	 * the current footnote reservation.
 	 *
 	 * <p>
-	 * Drawing uses logical {@code lineAxis=0}: bottom left in horizontal-tb, top left in vertical-rl (right of
+	 * Drawing uses the logical line start, moved to where the content of the block the float is written in starts
+	 * ({@link #pageFloatLineAxis}, 2026-12-04): bottom left in horizontal-tb, top left in vertical-rl (right of
 	 * footnotes, if any), and top right in vertical-lr (left of footnotes, if any). Thus the logical exclusion is
-	 * {@code [0, inlineExtent]} on {@link FloatSide#START}. Changing it to the draft design's END-side rectangle would
+	 * {@code [lineAxis, lineAxis + inlineExtent]} on {@link FloatSide#START}. Changing it to the draft design's END-side rectangle would
 	 * intersect current drawing, so actual drawing coordinates are authoritative. However, physical {@code bottom} in
 	 * vertical writing goes at line end (paper bottom), with exclusion on {@link FloatSide#END} as well ({@link
 	 * #bottomAtLineEnd}, 2026-10-05).
@@ -3650,10 +3660,9 @@ public class RootBuilder extends BreakableBuilder {
 				}
 				final double lineExtent = floatBox.getLineExtent(flow);
 				final boolean lineEnd = this.bottomAtLineEnd(floatBox);
+				final double lineAxis = this.pageFloatLineAxis(floatBox, lineEnd);
 				exclusions.add(new FloatExclusion(order.longValue(), lineEnd ? FloatSide.END : FloatSide.START,
-						new AxisSpan(exclusionStart, exclusionEnd),
-						lineEnd ? new AxisSpan(this.pageBox.getLineSize() - lineExtent, this.pageBox.getLineSize())
-								: new AxisSpan(0, lineExtent)));
+						new AxisSpan(exclusionStart, exclusionEnd), new AxisSpan(lineAxis, lineAxis + lineExtent)));
 			}
 			pageAxis = placedEnd;
 		}
@@ -3707,9 +3716,7 @@ public class RootBuilder extends BreakableBuilder {
 				throw new IllegalStateException(
 						"bottom page float repeated on page generation " + this.pageGeneration);
 			}
-			final double lineAxis = this.bottomAtLineEnd(floatBox)
-					? this.pageBox.getLineSize() - floatBox.getLineExtent(this.pageBox.getBlockParams().flow)
-					: 0;
+			final double lineAxis = this.pageFloatLineAxis(floatBox, this.bottomAtLineEnd(floatBox));
 			this.pageBox.getContainer().addFloating(floatBox, lineAxis, pageAxis);
 			pageAxis += this.footnoteExtent(floatBox);
 			this.pageFloatProgressed = true;
@@ -3812,14 +3819,15 @@ public class RootBuilder extends BreakableBuilder {
 						+ " translate=" + this.placingTopByTranslate + " element="
 						+ (floatBox.getParams() == null ? "-" : String.valueOf(floatBox.getParams().element)));
 			}
-			this.pageBox.getContainer().addFloating(floatBox, 0, pageAxis);
-			final double lineExtent = this.excludedLineExtent(floatBox);
-			if (!this.placingTopByTranslate && net.zamasoft.foliojet.layout.util.LayoutUtils.compare(lineExtent,
+			final double lineAxis = this.pageFloatLineAxis(floatBox, false);
+			this.pageBox.getContainer().addFloating(floatBox, lineAxis, pageAxis);
+			final AxisSpan lineSpan = this.excludedLineSpan(floatBox, lineAxis);
+			if (!this.placingTopByTranslate && net.zamasoft.foliojet.layout.util.LayoutUtils.compare(lineSpan.extent(),
 					this.pageBox.getLineSize()) != 0) {
 				this.narrowTopPlacedWithTextBeside = true;
 			}
 			this.topPageFloatExclusions.add(new FloatExclusion(this.nextPageFloatOrder(), FloatSide.START,
-					new AxisSpan(placedStart, exclusionEnd), new AxisSpan(0, lineExtent)));
+					new AxisSpan(placedStart, exclusionEnd), lineSpan));
 			pageAxis = placedEnd;
 			this.topPageFloatStackEnd = pageAxis;
 			this.pageFloatProgressed = true;
@@ -3834,22 +3842,47 @@ public class RootBuilder extends BreakableBuilder {
 	}
 
 	/**
-	 * Line extent a top float excludes from the body: its own, or the whole line when it fills the containing block its
-	 * width resolved against (2026-12-04, a reported book layout). The rest of the page's line is then that block's
-	 * margins, where none of its text goes. A {@code width: 100%} figure in a body with the default 8px margins was
-	 * 12pt narrower than the page, so it counted as text going beside it: the continuation of a bordered box drew its
-	 * background and borders from the page top under the figure.
+	 * Line range a top float placed at {@code lineAxis} excludes from the body: its own, or the whole line when it fills
+	 * the containing block its width resolved against (2026-12-04, a reported book layout). The rest of the page's line
+	 * is then that block's margins, where none of its text goes. A {@code width: 100%} figure in a body with the default
+	 * 8px margins was 12pt narrower than the page, so it counted as text going beside it: the continuation of a bordered
+	 * box drew its background and borders from the page top under the figure.
 	 */
-	private double excludedLineExtent(final net.zamasoft.foliojet.layout.box.impl.FloatBlockBox floatBox) {
+	private AxisSpan excludedLineSpan(final net.zamasoft.foliojet.layout.box.impl.FloatBlockBox floatBox,
+			final double lineAxis) {
 		final net.zamasoft.foliojet.layout.box.params.WritingMode flow = this.pageBox.getBlockParams().flow;
 		final double lineExtent = floatBox.getLineExtent(flow);
 		final double containing = floatBox.containingLineSize();
 		if (Double.isNaN(containing) || containing <= 0
 				|| floatBox.getBlockParams().flow.isVertical() != flow.isVertical()
 				|| net.zamasoft.foliojet.layout.util.LayoutUtils.compare(lineExtent, containing) < 0) {
-			return lineExtent;
+			return new AxisSpan(lineAxis, lineAxis + lineExtent);
 		}
-		return Math.max(lineExtent, this.pageBox.getLineSize());
+		return new AxisSpan(0, Math.max(lineAxis + lineExtent, this.pageBox.getLineSize()));
+	}
+
+	/**
+	 * Line-axis position of a page float on the page: at the start of the content of the block it is written in, or at
+	 * the end for a physical bottom float in vertical writing, kept inside the page area (2026-12-04, a reported book
+	 * layout). Figures in a body with the default 8px margins stood 6pt outside the text column, their captions
+	 * starting left of the paragraphs. The edge of the page area, as before, when that block is unknown
+	 * ({@link net.zamasoft.foliojet.layout.box.impl.FloatBlockBox#containingLineStart}) or the float is as wide as the
+	 * page.
+	 */
+	private double pageFloatLineAxis(final net.zamasoft.foliojet.layout.box.impl.FloatBlockBox floatBox,
+			final boolean atLineEnd) {
+		final net.zamasoft.foliojet.layout.box.params.WritingMode flow = this.pageBox.getBlockParams().flow;
+		final double lineSize = this.pageBox.getLineSize();
+		final double lineExtent = floatBox.getLineExtent(flow);
+		final double edge = atLineEnd ? lineSize - lineExtent : 0;
+		final double start = floatBox.containingLineStart();
+		if (Double.isNaN(start) || floatBox.getBlockParams().flow.isVertical() != flow.isVertical()
+				|| net.zamasoft.foliojet.layout.util.LayoutUtils.compare(lineExtent, lineSize) >= 0) {
+			return edge;
+		}
+		final double containing = floatBox.containingLineSize();
+		final double at = !atLineEnd ? start : Double.isNaN(containing) ? edge : start + containing - lineExtent;
+		return Math.max(0, Math.min(at, lineSize - lineExtent));
 	}
 
 	/**

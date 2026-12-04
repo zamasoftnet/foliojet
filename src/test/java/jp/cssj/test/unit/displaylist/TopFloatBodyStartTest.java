@@ -46,7 +46,7 @@ public class TopFloatBodyStartTest extends TestCase {
 	/** The body's side margins of the reported book, which kept the browsers' default 8px. */
 	private static final String BODY_MARGINS = " body { margin: 0 6pt }";
 
-	private record Entry(double y, String kind, String text, double height) {
+	private record Entry(double x, double y, String kind, String text, double height) {
 	}
 
 	/** A table that does not fit after the figure moves to the next page, below the figure carried there. */
@@ -100,6 +100,40 @@ public class TopFloatBodyStartTest extends TestCase {
 			beside |= entry.text != null && entry.text.startsWith("BODY") && entry.y < 150;
 		}
 		assertTrue("body text beside the figure", beside);
+	}
+
+	/**
+	 * Page floats stand in line with the text of the block they are written in, not at the edge of the page area
+	 * (2026-12-04, a reported book layout: figures and their captions started 6pt left of the paragraphs, the body's
+	 * default margin).
+	 */
+	public void testCarriedFigureInLineWithBodyText() throws Exception {
+		final List<Entry> page = figurePage(layout(BODY_MARGINS, body(30) + FIGURE + body(5)), 2);
+		assertEquals("figure at the body's content edge", 6, art(page, 150).x, 0.01);
+		double bodyText = Double.NaN;
+		for (final Entry entry : page) {
+			if (entry.text != null && entry.text.startsWith("BODY")) {
+				bodyText = entry.x;
+				break;
+			}
+		}
+		assertEquals("caption in line with the body text", bodyText, text(page, "FIGCAP").x, 0.01);
+	}
+
+	/** The same for a figure at the bottom of the page, and for one narrower than the body. */
+	public void testBottomAndNarrowFiguresInLineWithBodyText() throws Exception {
+		final List<List<Entry>> pages = layout(BODY_MARGINS,
+				body(3) + illustration(100) + FIGURE.replace("class=\"fig\"", "class=\"fig\" style=\"width: 50%\"")
+						+ body(3));
+		assertEquals("illustration at the body's content edge", 6, sized(pages.get(0), 100).x, 0.01);
+		assertEquals("narrow figure at the body's content edge", 6, art(pages.get(0), 150).x, 0.01);
+	}
+
+	/** A figure wider than the body but not than the page stays inside the page area. */
+	public void testWideFigureStaysOnThePage() throws Exception {
+		final List<Entry> page = layout(BODY_MARGINS,
+				FIGURE.replace("class=\"fig\"", "class=\"fig\" style=\"width: 296pt\"") + body(3)).get(0);
+		assertEquals("figure moved back inside the page area", 4, art(page, 150).x, 0.01);
 	}
 
 	/** A table right after a figure that opens the page starts below it, with its margin once. */
@@ -161,6 +195,16 @@ public class TopFloatBodyStartTest extends TestCase {
 			}
 		}
 		return null;
+	}
+
+	/** The figure's art: the frame at the top of the page of this height. */
+	private static Entry art(final List<Entry> page, final double height) {
+		for (final Entry entry : page) {
+			if ("AbsoluteRectFrame".equals(entry.kind) && entry.y == 0 && Math.abs(entry.height - height) < 0.01) {
+				return entry;
+			}
+		}
+		throw new AssertionError("no art of height " + height);
 	}
 
 	private static String body(final int lines) {
@@ -251,7 +295,7 @@ public class TopFloatBodyStartTest extends TestCase {
 			final List<Entry> entries = new ArrayList<>();
 			final Matcher m = ENTRY.matcher(Files.readString(page.toPath(), StandardCharsets.UTF_8));
 			while (m.find()) {
-				entries.add(new Entry(Double.parseDouble(m.group(2)), m.group(3), m.group(4),
+				entries.add(new Entry(Double.parseDouble(m.group(1)), Double.parseDouble(m.group(2)), m.group(3), m.group(4),
 						m.group(6) == null ? Double.NaN : Double.parseDouble(m.group(6))));
 			}
 			pages.add(entries);
