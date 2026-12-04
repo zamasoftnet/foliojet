@@ -1927,7 +1927,7 @@ public class FuzzOraclePredicateTest extends TestCase {
 	 * Counterexamples 1–3: reverse-area mismatch within margins, default inline/table tags, em based on
 	 * inherited font size.
 	 */
-	public void testReversedRegionCodexCounterexamples() {
+	public void testReversedRegionCounterexamples() {
 		final String within = "<div style=\"writing-mode:vertical-lr\"><div style=\"width:8em\"><div style=\"width:54pt\">T0</div>"
 				+ "</div></div>";
 		assertFalse(RandomDocumentFuzzTest
@@ -1944,7 +1944,7 @@ public class FuzzOraclePredicateTest extends TestCase {
 	}
 
 	/** Counterexamples 4–6: width in table rules (fixed layout), zero-width borders, row font size. */
-	public void testTableColumnCodexCounterexamples() {
+	public void testTableColumnCounterexamples() {
 		final StringBuilder twelve = new StringBuilder("<table><tbody><tr>");
 		for (int i = 10; i < 16; ++i) {
 			twelve.append("<td colspan=\"2\">T").append(i).append("</td>");
