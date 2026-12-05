@@ -35,9 +35,9 @@
     "ja": "このセッションがローカル資源({@code file:}など)を取得してよいかを決めます。\n\n<p>\n<b>入出力プロパティではありません。</b> クライアントからは変更できず、\nサーバー(デーモン)が認証済みの利用者ごとに決めます。既定は許可なので、\n組み込み利用とコマンドラインの動作は変わりません——それらを動かす主体は\n元々そのプロセスのファイルを読めるためです。\n</p>\n\n<p>\n遠隔の利用者に許すと、変換対象として任意のローカルファイルを指定でき、\nサーバーの設定・鍵・{@code /proc}が読み出せます。公開するサーバーでは\n許可しないでください。クライアント自身が資源を送る経路(CTIPの\nリソース送信・要求時送信)は、この指定に関わらず使えます。\n</p>"
   },
   "net.zamasoft.foliojet.driver.OperatorLimits": {
-    "hash": "e94a5ecb82d5d416",
-    "en": "Operator-defined limits that users <b>cannot relax</b> (2026-10-03,\n{@code copperpdf4/docs/design/shared-service-limits-design.md} §3-2).\n\n<p>\nProfile ({@code jp.cssj.driver.default}) values are merely defaults when clients supply none,\nand clients or document processing instructions can remove them. The limits here take\n<b>the smaller value</b> regardless of where a setting originates: it can be tightened but never relaxed.\n</p>\n\n<p>\nStored in the {@code .properties} file named by {@value #FILE_KEY} (a system property). Only\nthe numeric limits in the table below are allowed; unknown names or unreadable values cause\n{@link IOException} (the server does not start). Since each property represents unlimited differently,\nthe table also defines comparison rules:\n</p>\n<ul>\n<li>Input, resources, pixel count, output size, page count: negative=unlimited; zero means a limit of zero</li>\n<li>{@code processing.time-limit} and {@code processing.retained-text-limit}: zero or less=unlimited</li>\n<li>{@code processing.concurrency}: zero or less=automatic (min(core count, 4))</li>\n</ul>",
-    "ja": "運用者が決めた、利用者が<b>緩められない</b>上限です(2026-10-03、\n{@code copperpdf4/docs/design/shared-service-limits-design.md} §3-2)。\n\n<p>\nプロファイル({@code jp.cssj.driver.default})の値は「クライアントが送らなかったときの既定」にすぎず、\nクライアントの指定や文書中の処理命令で外せる。ここに書いた上限は、どこで設定された値に対しても\n<b>小さい方</b>を取る——厳しくすることはできるが、緩めることはできない。\n</p>\n\n<p>\n置き場所は{@value #FILE_KEY}(システムプロパティ)で指す{@code .properties}ファイル。書けるのは\n下の表の数値の上限だけで、表に無い名前・読めない値は{@link IOException}(サーバーは起動しない)。\n「無制限」の表し方はプロパティごとに違うので、比較の規則も表で決める:\n</p>\n<ul>\n<li>入力・資源・画素数・出力の大きさ・頁数: 負=無制限、0 は「0 まで」</li>\n<li>{@code processing.time-limit}・{@code processing.retained-text-limit}: 0 以下=無制限</li>\n<li>{@code processing.concurrency}: 0 以下=自動(min(コア数, 4))</li>\n</ul>"
+    "hash": "7a4fc5b206fe7e30",
+    "en": "Operator-defined limits that users <b>cannot relax</b> (2026-10-03,\n{@code copperpdf4/docs/design/shared-service-limits-design.md} §3-2).\n\n<p>\nProfile ({@code jp.cssj.driver.default}) values are merely defaults when clients supply none,\nand clients or document processing instructions can remove them. The limits here take\n<b>the smaller value</b> regardless of where a setting originates: it can be tightened but never relaxed.\n</p>\n\n<p>\nStored in the {@code .properties} file named by {@value #FILE_KEY} (a system property). Only\nthe numeric limits in the table below are allowed; unknown names or unreadable values cause\n{@link IOException} (the server does not start). Since each property represents unlimited differently,\nthe table also defines comparison rules:\n</p>\n<ul>\n<li>Input, resources, pixel count, output size, page count: negative=unlimited; zero means a limit of zero</li>\n<li>{@code processing.time-limit} and {@code processing.retained-text-limit}: zero or less=unlimited</li>\n<li>{@code processing.concurrency}: zero or less=automatic (min(core count, 4))</li>\n</ul>\n\n<p>\n{@code input.filters} is the one list (2026-12-03): the input filters this server runs. A requested list keeps\nonly those, in its own order, so {@code input.filters=default-to-xhtml loose-html} keeps a server that takes\nuntrusted documents from running the XSLT a document names, which neither the time limit nor an abort stops.\n</p>",
+    "ja": "運用者が決めた、利用者が<b>緩められない</b>上限です(2026-10-03、\n{@code copperpdf4/docs/design/shared-service-limits-design.md} §3-2)。\n\n<p>\nプロファイル({@code jp.cssj.driver.default})の値は「クライアントが送らなかったときの既定」にすぎず、\nクライアントの指定や文書中の処理命令で外せる。ここに書いた上限は、どこで設定された値に対しても\n<b>小さい方</b>を取る——厳しくすることはできるが、緩めることはできない。\n</p>\n\n<p>\n置き場所は{@value #FILE_KEY}(システムプロパティ)で指す{@code .properties}ファイル。書けるのは\n下の表の数値の上限だけで、表に無い名前・読めない値は{@link IOException}(サーバーは起動しない)。\n「無制限」の表し方はプロパティごとに違うので、比較の規則も表で決める:\n</p>\n<ul>\n<li>入力・資源・画素数・出力の大きさ・頁数: 負=無制限、0 は「0 まで」</li>\n<li>{@code processing.time-limit}・{@code processing.retained-text-limit}: 0 以下=無制限</li>\n<li>{@code processing.concurrency}: 0 以下=自動(min(コア数, 4))</li>\n</ul>\n\n<p>\n{@code input.filters}だけはリストで、このサーバーが動かす入力フィルタを書く(2026-12-03)。要求されたリストは\nそのうちのものだけを、要求の順のまま残す。そのため{@code input.filters=default-to-xhtml loose-html}とすれば、\n信頼できない文書を受け取るサーバーが、文書の指定するXSLTを動かさずに済む(XSLTは時間の上限でも中断でも止まらない)。\n</p>"
   },
   "net.zamasoft.foliojet.driver.OperatorLimits#FILE_KEY": {
     "hash": "7ab34de362b67efc",
@@ -50,9 +50,9 @@
     "ja": "上限なし。"
   },
   "net.zamasoft.foliojet.driver.OperatorLimits#ceilings()": {
-    "hash": "9745aa509832fe03",
-    "en": "Property names with limits and their limit values.",
-    "ja": "上限を持つプロパティ名と上限値。"
+    "hash": "ca6a061f265fd5a8",
+    "en": "Property names with limits and their limit values, as written in the file.",
+    "ja": "上限を持つプロパティ名と、ファイルに書かれたままの上限値。"
   },
   "net.zamasoft.foliojet.driver.OperatorLimits#clamp(String,String)": {
     "hash": "097daa52f31c3bc1",
@@ -75,9 +75,9 @@
     "ja": "上限を1つも持たないか。"
   },
   "net.zamasoft.foliojet.driver.OperatorLimits#isLimitProperty(String)": {
-    "hash": "43705e8b13620866",
-    "en": "Whether the name is an allowed numeric limit in the limits file.",
-    "ja": "上限ファイルに書ける(数値の上限の)名前か。"
+    "hash": "e8799033932501f6",
+    "en": "Whether the name may be written in the limits file.",
+    "ja": "上限ファイルに書ける名前か。"
   },
   "net.zamasoft.foliojet.driver.OperatorLimits#loosens(String,String)": {
     "hash": "45b40ea75ca35829",
@@ -85,9 +85,14 @@
     "ja": "指定がこのサーバーの上限より緩いかを返します(警告を出すため)。"
   },
   "net.zamasoft.foliojet.driver.OperatorLimits#parse(Properties,String)": {
-    "hash": "3756da9ef16812f8",
-    "en": "Builds the limits table.\n\n@param props  names and limit values\n@param origin the source to report in errors\n@throws IOException if a name is unknown or a value is nonnumeric",
-    "ja": "上限の表を作ります。\n\n@param props  名前と上限値\n@param origin エラーに出す出どころ\n@throws IOException 表に無い名前、数値でない値"
+    "hash": "64fc82cba59f23bf",
+    "en": "Builds the limits table.\n\n@param props  names and limit values\n@param origin the source to report in errors\n@throws IOException if a name is unknown, a value is nonnumeric, or a filter is unknown",
+    "ja": "上限の表を作ります。\n\n@param props  名前と上限値\n@param origin エラーに出す出どころ\n@throws IOException 表に無い名前、数値でない値、知らないフィルタ"
+  },
+  "net.zamasoft.foliojet.driver.OperatorLimits#refusedFilters(String)": {
+    "hash": "204138f690f616f5",
+    "en": "The filters of a requested {@code input.filters} that this server does not run (empty if none).",
+    "ja": "要求された{@code input.filters}のうち、このサーバーが動かさないフィルタ(無ければ空)。"
   },
   "net.zamasoft.foliojet.driver.auth.Authenticator": {
     "hash": "5f8ac5aa76a0dffc",
@@ -169,6 +174,11 @@
     "en": "Warning: a fixed-layout EPUB item has no viewport; it is laid out on the default page (2026-10-08).",
     "ja": "固定レイアウトのEPUBの項目にビューポートが無い警告です(既定のページに組みます。2026-10-08)。"
   },
+  "net.zamasoft.foliojet.message.MessageCodes#WARN_EPUB_PAGE_COUNTS_CHANGED": {
+    "hash": "c6567191f4096f46",
+    "en": "Warning that a single pass laid out EPUB items to other page counts than {@code input.epub.page-counts}, so the\npages of the items after them are numbered from the given counts (2026-10-28). Argument: the items that\nchanged, as {@code 3:28→29} (one-based spine positions).",
+    "ja": "1回組みでEPUBの項目が{@code input.epub.page-counts}と違う頁数に組まれたので、その後の項目の頁番号は\n渡された頁数から数えたものになっている警告です(2026-10-28)。引数は変わった項目で、{@code 3:28→29}の形\n(spineの中の1起点の位置)。"
+  },
   "net.zamasoft.foliojet.message.MessageCodes#WARN_IGNORED_CSS_PROPERTY": {
     "hash": "ffc9ddfc00b3bb8d",
     "en": "Properties <b>intentionally unsupported</b> because they have no meaning in static layout\n(2026-08-28). Separated from {@link #WARN_UNSUPPORTED_CSS_PROPERTY} (unimplemented but\npotentially supported later): mixing these two prevents narrowing implementation candidates\nwhen counting warnings from real sites.",
@@ -184,15 +194,30 @@
     "en": "Warning that an image cannot be loaded. Arguments: {0} = URI without userinfo,\n{1} = failure stage ({@code resolve}, {@code fetch},\n{@code fetch: HTTP nnn}, {@code decode}).",
     "ja": "画像を読み込めない警告です。引数は {0}=userinfoを除いたURI、\n{1}=失敗段階({@code resolve}、{@code fetch}、\n{@code fetch: HTTP nnn}、{@code decode})です。"
   },
+  "net.zamasoft.foliojet.message.MessageCodes#WARN_MISSING_MEDIA": {
+    "hash": "713227abfea8a879",
+    "en": "Warning that an audio or video file cannot be read (2026-10-15). Arguments: {0} = URI without userinfo,\n{1} = reason. The element keeps its place and poster.",
+    "ja": "音声・動画のファイルを読めない警告です(2026-10-15)。引数は {0}=userinfoを除いたURI、\n{1}=理由です。要素は場所とポスターを保ちます。"
+  },
   "net.zamasoft.foliojet.message.MessageCodes#WARN_NO_ALPHA_IN_IMAGE_FORMAT": {
     "hash": "091ee1dd4989a890",
     "en": "A transparent image was requested, but the format cannot carry alpha.\n\n<p>\nSilently using white leaves users wondering \"why is it white when I requested transparency?\"\nExplain what happened.\n</p>",
     "ja": "透明な画像を求められたが、その形式はアルファを持てない。\n\n<p>\n黙って白にすると「透明にしたのに白い」と悩ませる。何が起きたかを言う。\n</p>"
   },
+  "net.zamasoft.foliojet.message.MessageCodes#WARN_OPERATOR_FILTERS": {
+    "hash": "43342253ae188e64",
+    "en": "Warning that the operator's limits file does not let this server run some of the requested input filters, so\nthey are left out (2026-12-03). Arguments: {0} = property name, {1} = the filters left out.",
+    "ja": "運用者の上限ファイルが、要求された入力フィルタの一部をこのサーバーで動かすことを許さないので、\nそれらを外した警告です(2026-12-03)。引数は {0}=プロパティ名、{1}=外したフィルタです。"
+  },
   "net.zamasoft.foliojet.message.MessageCodes#WARN_OPERATOR_LIMIT": {
     "hash": "1fd1854b31ca61b8",
     "en": "Warning for a setting looser than the operator's limit (uses the limit value; 2026-10-03).",
     "ja": "運用者の上限より緩い指定を受けた警告です(上限の値を使う。2026-10-03)。"
+  },
+  "net.zamasoft.foliojet.message.MessageCodes#WARN_UNCONVERGED_PAGE_REFERENCES": {
+    "hash": "071fe702a31b52cc",
+    "en": "Warning that a forward reference ({@code target-counter()}, {@code target-counters()}, {@code target-text()})\nchanged during the final pass, so processing.pass-count is too small (2026-10-20; before, only the server log\nsaid so and CTI clients could not tell). No arguments.",
+    "ja": "前方参照({@code target-counter()}、{@code target-counters()}、{@code target-text()})が最後のパスで\n変わった、つまりprocessing.pass-countが小さすぎる警告です(2026-10-20。以前はサーバーのログにしか出ず、\nCTIのクライアントには分からなかった)。引数はありません。"
   },
   "net.zamasoft.foliojet.plugin.Plugin": {
     "hash": "2384fccadd46f007",
@@ -419,6 +444,11 @@
     "en": "The default CSS stylesheet.",
     "ja": "デフォルトのCSSスタイルシートです。"
   },
+  "net.zamasoft.foliojet.ua.props.UAProps#INPUT_EPUB_PAGE_COUNTS": {
+    "hash": "654edf8e0367edd8",
+    "en": "The page count of every spine item of an EPUB from an earlier conversion, in spine order, separated by\n{@code ,} (2026-10-28, an e-book reader). Paged SVG lays out the items independently; with these counts a single\npass, and the first pass of several, number the pages and take their sides as in the whole book, and laying out\none chapter only ({@link #INPUT_EPUB_SPINE}) numbers it as in the whole book. The counts are of logical pages\n(those {@code counter(page)} counts). Ignored with a warning if their number differs from the spine's or a value\nis not a count; read only for items laid out independently.",
+    "ja": "以前の変換で得た、EPUBの全spine項目の頁数を、spineの順に{@code ,}で区切って並べたものです\n(2026-10-28、電子書籍の読み器)。Paged SVGは項目を互いに独立に組みます。この頁数があれば、1回組みと、\n複数回組みの1回目でも、本全体を通したときと同じに頁番号を振り、頁の左右を決めます。1章だけを組む\n({@link #INPUT_EPUB_SPINE})ときも、本全体の中での番号になります。頁数は論理頁({@code counter(page)}が\n数える頁)の数です。数がspineの項目数と違う、または値が頁数でなければ、警告を出して無視します。\n独立に組む項目でだけ読みます。"
+  },
   "net.zamasoft.foliojet.ua.props.UAProps#INPUT_EPUB_SPINE": {
     "hash": "867d2248bf9d212b",
     "en": "Which EPUB spine items to lay out (2026-09-02).\n\n<p>\nAn empty value (the default) selects all items. The value is a sequence separated by whitespace or\n{@code ,}. Each entry is an OPF {@code idref}, an item path ({@code OEBPS/ch3.xhtml} or\n{@code ch3.xhtml}), a 1-based number, or a range of numbers ({@code 3-5}).\n</p>\n\n<p>\nThis entry point lets an e-book reader <b>lay out only the chapter currently being read</b> when\nthe font size changes. Items are laid out independently, so laying out one chapter produces the\nsame result as that chapter in a full-book conversion. In Paged SVG, item numbers are fixed by\ntheir positions in the spine ({@code items/0003/}), so partial output can directly overlay\nthe output for the entire book.\n</p>",
@@ -635,9 +665,9 @@
     "ja": "背表紙幅です。"
   },
   "net.zamasoft.foliojet.ua.props.UAProps#OUTPUT_MEDIA_TYPES": {
-    "hash": "84a31382df87c04c",
-    "en": "The CSS media type to apply.",
-    "ja": "適用するCSSのメディアタイプです。"
+    "hash": "eca16c7c1b96a54d",
+    "en": "The CSS media type to apply. With {@code projection} the document is typeset as slides ({@link #slides}).",
+    "ja": "適用するCSSのメディアタイプです。{@code projection}なら文書をスライドとして組みます({@link #slides})。"
   },
   "net.zamasoft.foliojet.ua.props.UAProps#OUTPUT_META": {
     "hash": "eaf7b5cfa8288143",
@@ -763,6 +793,16 @@
     "hash": "8821b99d0c5c3689",
     "en": "Bookmarks (PDF outline). The default is true (2026-10-04). Previously it was false, which made\nmissing bookmarks in book PDFs easy to overlook. Prince and WeasyPrint also add them by default.",
     "ja": "ブックマークです。既定は true(2026-10-04。以前は false で、本の PDF に\nしおりが付かないことに気づきにくかった。Prince・WeasyPrint も既定で付ける)。"
+  },
+  "net.zamasoft.foliojet.ua.props.UAProps#OUTPUT_PDF_CMYK_INK_LIMIT": {
+    "hash": "0970224ba6bf4441",
+    "en": "The upper bound of the total ink C+M+Y+K in percent (100-400) for colors and images converted to CMYK. 0 means\nno limit (2026-10-20).",
+    "ja": "CMYKへ変換する色と画像の、インキの総量C+M+Y+Kの上限です(パーセント、100-400)。0は上限なし\n(2026-10-20)。"
+  },
+  "net.zamasoft.foliojet.ua.props.UAProps#OUTPUT_PDF_CMYK_NEUTRAL_TOLERANCE": {
+    "hash": "7e4c51b947b74dca",
+    "en": "How far apart (0-255, in 8-bit sRGB steps) the components of a solid color or of every gradient stop may be for\nthe color to be written with K only when converting to CMYK. 0 keeps only exact grays (2026-10-20).",
+    "ja": "CMYKへ変換するとき、ベタの色、またはグラデーションのすべての色標の成分が互いにどこまで離れていても\nKだけで書くかです(0-255、8ビットのsRGBの段階)。0は厳密なグレーだけ(2026-10-20)。"
   },
   "net.zamasoft.foliojet.ua.props.UAProps#OUTPUT_PDF_COMPRESSION": {
     "hash": "cb67b551ca11da77",
@@ -1073,6 +1113,11 @@
     "hash": "f7618a9eb285f034",
     "en": "The effective value for bookmarks and links (2026-10-04). If not explicitly specified, it uses\nthe default (true), except in PDF/UA-2, where it is false\n({@link OutputPdfVersion#keepsNavigationOffByDefault}).",
     "ja": "しおり・リンクの実効値です(2026-10-04)。明示が無ければ既定(true)だが、\nPDF/UA-2 では false({@link OutputPdfVersion#keepsNavigationOffByDefault})。"
+  },
+  "net.zamasoft.foliojet.ua.props.UAProps#slides(net.zamasoft.foliojet.ua.UserAgent)": {
+    "hash": "8c966b754489f5c1",
+    "en": "Whether the document is typeset as slides (2026-10-23): {@link #OUTPUT_MEDIA_TYPES} names {@code projection},\nthe CSS2 media type that Media Queries 4 retired and Opera Show used for slideshows. Pages break only where the\ndocument forces a break, and a page grows along the block axis to hold its content; {@code (overflow-block:\noptional-paged)} holds instead of {@code paged}.",
+    "ja": "文書をスライドとして組むかどうかです(2026-10-23): {@link #OUTPUT_MEDIA_TYPES}が{@code projection}\n(Media Queries 4が廃止した、Opera Showがスライドショーに使ったCSS2のメディアタイプ)を挙げているとき。\n頁は文書が改頁を強制する所でだけ分かれ、頁は内容が収まるようにブロック方向に伸びます。\n{@code paged}の代わりに{@code (overflow-block: optional-paged)}が成り立ちます。"
   },
   "net.zamasoft.foliojet.version.Version": {
     "hash": "ac37419c6ad0370c",

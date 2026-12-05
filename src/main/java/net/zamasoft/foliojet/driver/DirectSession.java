@@ -1306,13 +1306,6 @@ public class DirectSession extends AbstractCTISession
 	}
 
 	/**
-	 * Converts a document.
-	 *
-	 * @param source
-	 * @throws AbortException
-	 * @throws TranscoderException
-	 */
-	/**
 	 * Starts a pass of {@link #format}: the UA prepares for it, then learns the document's base URI and, for a counted
 	 * pass ({@code remaining > 0}), how many passes remain, which it also reports. In this order: {@code prepare()}
 	 * replaces the document context (2026-10-26, written four times until then).
@@ -1326,6 +1319,13 @@ public class DirectSession extends AbstractCTISession
 		}
 	}
 
+	/**
+	 * Converts a document.
+	 *
+	 * @param source
+	 * @throws AbortException
+	 * @throws TranscoderException
+	 */
 	protected void format(Source source) throws AbortException, TranscoderException {
 		final long inputLimit = UAProps.INPUT_SIZE_LIMIT.getLong(this.ua);
 		if (inputLimit >= 0) {
