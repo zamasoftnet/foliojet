@@ -18,6 +18,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.ObjIntConsumer;
 
 import jp.cssj.cti2.helpers.CTISessionHelper;
 import jp.cssj.cti2.results.SingleResult;
@@ -372,13 +373,22 @@ public final class RunningCaptureTest extends TestCase {
 	/** DirectSession conversion shared by three test classes. Retention tests do not save observed payloads. */
 	static Conversion convert(final String css, final String body, final boolean tagged,
 			final boolean dump, final boolean observe) throws Exception {
+		return convert(css, body, tagged, dump, observe, null);
+	}
+
+	/**
+	 * As above. When given, {@code pageEnd} runs on the layout thread after each visited page, with the pass
+	 * context and the 1-based page number. It should record, not assert.
+	 */
+	static Conversion convert(final String css, final String body, final boolean tagged,
+			final boolean dump, final boolean observe, final ObjIntConsumer<PassContext> pageEnd) throws Exception {
 		final String html = "<!DOCTYPE html><html><head><meta charset='UTF-8'><style>"
 				+ "@page{size:240pt 180pt;margin:20pt}html,body{margin:0;font-size:10pt}p{margin:0}"
 				+ css + "</style></head><body>" + body + "</body></html>";
 		final File dir = dump ? Files.createTempDirectory("foliojet-running-r1b-").toFile() : null;
 		final ByteArrayOutputStream output = new ByteArrayOutputStream();
 		final List<String> messages = new ArrayList<String>();
-		final CaptureUA ua = new CaptureUA(observe);
+		final CaptureUA ua = new CaptureUA(observe, pageEnd);
 		final DirectSession session = (DirectSession) new DirectDriver().getSession(URI.create("copper:direct:"), null);
 		try {
 			session.setUserAgent(ua);
@@ -425,9 +435,11 @@ public final class RunningCaptureTest extends TestCase {
 	private static final class CaptureUA extends PDFUserAgent {
 		final List<Observed> assignments = new ArrayList<Observed>();
 		final boolean observe;
+		final ObjIntConsumer<PassContext> pageEnd;
 
-		CaptureUA(final boolean observe) {
+		CaptureUA(final boolean observe, final ObjIntConsumer<PassContext> pageEnd) {
 			this.observe = observe;
+			this.pageEnd = pageEnd;
 		}
 
 		@Override
@@ -440,6 +452,14 @@ public final class RunningCaptureTest extends TestCase {
 				public void nextPage(final PDFGC gc) {
 					super.nextPage(gc);
 					++this.page;
+				}
+
+				@Override
+				public void endPage() {
+					super.endPage();
+					if (CaptureUA.this.pageEnd != null) {
+						CaptureUA.this.pageEnd.accept(CaptureUA.this.getPassContext(), this.page);
+					}
 				}
 
 				@Override
