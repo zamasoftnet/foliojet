@@ -775,13 +775,13 @@ tr[align=left], td[align=left], th[align=left],
 thead[align=left], tbody[align=left], tfoot[align=left],
 col[align=left], colgroup[align=left] {
 	text-align: left;
-	-cssj-html-align: start;
+	-cssj-html-align: left;
 }
 tr[align=right], td[align=right], th[align=right],
 thead[align=right], tbody[align=right], tfoot[align=right],
 col[align=right], colgroup[align=right] {
 	text-align: right;
-	-cssj-html-align: end;
+	-cssj-html-align: right;
 }
 tr[align=justify], td[align=justify], th[align=justify],
 thead[align=justify], tbody[align=justify], tfoot[align=justify],

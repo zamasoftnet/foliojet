@@ -26,13 +26,15 @@ import org.w3c.dom.Node;
  * both are written (an empty one is left alone: Batik would fail the whole SVG on it).</li>
  * <li>A colour Batik does not read in {@code fill}, {@code stroke}, {@code stop-color}, {@code flood-color},
  * {@code lighting-color} and {@code color} ({@code transparent}, {@code rgba()}, {@code hsl()}, {@code hsla()},
- * {@code rgb(r g b / a)}, {@code #RRGGBBAA}, {@code #RGBA}, {@code color()} of an RGB space taken as sRGB, and
- * {@code light-dark()}'s light colour, as on paper) becomes {@code rgb(r,g,b)} and its alpha goes to the
+ * {@code hwb()}, {@code rgb(r g b / a)}, {@code #RRGGBBAA}, {@code #RGBA}, {@code color()} of an RGB space taken as
+ * sRGB, and {@code light-dark()}'s light colour, as on paper) becomes {@code rgb(r,g,b)} and its alpha goes to the
  * matching {@code *-opacity}, multiplied with the opacity the element has or inherits; {@code transparent} paint
  * becomes {@code none}. Batik painted such a value black (Graphviz draws its background polygon with
  * {@code stroke="transparent"}: a black frame round every graph), and one such value in a {@code <style>} made it
  * drop the whole sheet. Attributes, {@code style} attributes and {@code <style>} elements are rewritten; a value
  * Batik already reads is left as written.</li>
+ * <li>{@code var()} in attributes and {@code style} attributes is replaced with the custom properties' values
+ * ({@link SvgVariables}, 2026-12-05).</li>
  * <li>CSS Writing Modes 3's {@code writing-mode} values ({@code vertical-rl} and so on) become SVG 1.1's
  * ({@code tb-rl}), and {@code text-orientation} becomes {@code glyph-orientation-vertical}: Batik dropped a whole
  * {@code <style>} for {@code vertical-rl} (2026-11-26).</li>
@@ -364,6 +366,9 @@ public final class SvgCompat {
 		if (!version.isEmpty() && !version.equals("1.0") && !version.equals("1.1") && !version.equals("1.2")) {
 			root.removeAttributeNS(null, "version");
 		}
+		// var() first: the colours it gives are rewritten below (an inline SVG has had those of the page around it,
+		// SVGInlineObject)
+		SvgVariables.resolve(doc, null);
 		// iterative: deep SVG (generated maps) must not exhaust the stack
 		final ArrayDeque<Element> elements = new ArrayDeque<Element>();
 		final ArrayDeque<Inherited> inherited = new ArrayDeque<Inherited>();
@@ -649,7 +654,7 @@ public final class SvgCompat {
 	record Color(String value, double alpha) {
 	}
 
-	private static final Pattern FUNCTION = Pattern.compile("(rgba?|hsla?)\\s*\\((.*)\\)",
+	private static final Pattern FUNCTION = Pattern.compile("(rgba?|hsla?|hwb)\\s*\\((.*)\\)",
 			Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
 	/** The colour spaces of color() whose components are red, green and blue. */
 	private static final java.util.Set<String> RGB_SPACES = java.util.Set.of("srgb", "srgb-linear", "display-p3",
@@ -778,7 +783,10 @@ public final class SvgCompat {
 		default -> n[0];
 		};
 		hue = ((hue % 360) + 360) % 360;
-		final double s = Math.max(0, Math.min(1, n[1] / 100)), l = Math.max(0, Math.min(1, n[2] / 100));
+		// hwb(h w b) (2026-12-05, DLMF's icons): the pure hue, hsl(h 100% 50%), mixed with white and black
+		final boolean hwb = name.equals("hwb");
+		final double s = hwb ? 1 : Math.max(0, Math.min(1, n[1] / 100)),
+				l = hwb ? 0.5 : Math.max(0, Math.min(1, n[2] / 100));
 		// CSS Color 4, 7.1 (hsl to rgb)
 		final double a = s * Math.min(l, 1 - l);
 		final double[] c = new double[3];
@@ -786,6 +794,13 @@ public final class SvgCompat {
 		for (int i = 0; i < 3; ++i) {
 			final double k = (k0[i] + hue / 30) % 12;
 			c[i] = 255 * (l - a * Math.max(-1, Math.min(Math.min(k - 3, 9 - k), 1)));
+		}
+		if (hwb) {
+			// CSS Color 4, 8.1: a white and a black that add up to 100% or more make a grey
+			final double white = Math.max(0, Math.min(1, n[1] / 100)), black = Math.max(0, Math.min(1, n[2] / 100));
+			for (int i = 0; i < 3; ++i) {
+				c[i] = white + black >= 1 ? 255 * white / (white + black) : c[i] * (1 - white - black) + 255 * white;
+			}
 		}
 		return new Color(rgb(c[0], c[1], c[2]), alpha);
 	}
@@ -978,7 +993,7 @@ public final class SvgCompat {
 	}
 
 	/** The declarations of a block, split at the semicolons outside parentheses, strings and comments. */
-	private static List<String> split(final String text) {
+	static List<String> split(final String text) {
 		final List<String> out = new ArrayList<String>();
 		int depth = 0, start = 0;
 		final int len = text.length();

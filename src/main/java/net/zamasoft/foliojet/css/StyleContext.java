@@ -209,6 +209,9 @@ public class StyleContext {
 		// Merge
 		final boolean guessed = (this.selectorFacts == null || !this.selectorFacts.isAcrossPasses())
 				&& top.isOpen();
+		if (guessed && hides(result)) {
+			result = this.showByGuess(result, buckets, top);
+		}
 		for (int i = 0; i < result.size(); ++i) {
 			Rule rule = (Rule) result.get(i);
 			if (guessed && hidesByGuess(rule)) {
@@ -255,17 +258,7 @@ public class StyleContext {
 	 * (figure:not(figure:has(> blockquote)) figcaption, decided by what came before the caption).
 	 */
 	private static boolean hidesByGuess(final Rule rule) {
-		if (!notHasOnSubject(rule.getSelector().getSimpleSelector())) {
-			return false;
-		}
-		final Declaration declaration = rule.getDeclaration();
-		for (int i = 0; i < declaration.getLength(); ++i) {
-			if (declaration.get(i) instanceof net.zamasoft.foliojet.css.property.CompositeProperty composite
-					&& hidesBox(composite)) {
-				return true;
-			}
-		}
-		return false;
+		return notHasOnSubject(rule.getSelector().getSimpleSelector()) && display(rule.getDeclaration()) < 0;
 	}
 
 	/** Whether the subject compound has a :not() with a :has() in it. */
@@ -289,15 +282,157 @@ public class StyleContext {
 		return false;
 	}
 
-	/** Whether the property is display: none. */
-	private static boolean hidesBox(final net.zamasoft.foliojet.css.property.CompositeProperty property) {
-		for (final net.zamasoft.foliojet.css.property.CompositeProperty.Entry entry : property.getEntries()) {
-			if (entry.getPrimitivePropertyInfo() == net.zamasoft.foliojet.css.impl.property.box.Display.INFO
-					&& entry.getValue() == net.zamasoft.foliojet.css.value.DisplayValue.NONE_VALUE) {
+	/**
+	 * The rules that matched an element still open (one pass), with those that show it by a :has() of its own, applied
+	 * as if the :has() held (2026-12-05). Called when the rules that matched hide the element. Its :has() is not known
+	 * yet and counts as false, so a box hidden until a :has() shows it stayed hidden: the technical specifications of
+	 * Apple's product pages, #sections .group-wrap-layout{display:none} and
+	 * #sections .group-wrap-layout:has(>*:not(.inactive)){display:grid}, were left out whole. As in
+	 * {@link #hidesByGuess}, the guess does not hide what may be content. A rule that hides the element after such a
+	 * rule (in the cascade) still does.
+	 */
+	private List<Rule> showByGuess(final List<Rule> result, final List<List<Rule>> buckets, final CSSElement top) {
+		List<Rule> shown = null;
+		for (final List<Rule> bucket : buckets) {
+			for (final Rule rule : bucket) {
+				final List<Condition> has = hasOnSubject(rule.getSelector().getSimpleSelector());
+				if (has == null || display(rule.getDeclaration()) <= 0 || result.contains(rule)
+						|| shown != null && shown.contains(rule)) {
+					continue;
+				}
+				if (top.withHasMatches(has,
+						() -> matchesFromPath(rule.getSelector(), this.elementStack, this.selectorFacts)
+								&& containerQueryMatches(rule.getContainerQuery(), this.elementStack))) {
+					if (shown == null) {
+						shown = new ArrayList<Rule>(result);
+					}
+					shown.add(rule);
+				}
+			}
+		}
+		if (shown == null) {
+			return result;
+		}
+		Collections.sort(shown, RuleComparator.INSTANCE);
+		return shown;
+	}
+
+	/**
+	 * The :has() conditions of the subject compound itself (not those in its :not()...) that may hold, or null. What
+	 * comes after the element ({@code :has(+ .x)}) is not its content, and stays false in one pass; an argument that
+	 * needs a reader's action ({@code :has(:hover)}) is false on paper; an arrangement of the content
+	 * ({@code :has(> .a:first-child + .b)}) is not guessed (see {@link #guessable}).
+	 */
+	private static List<Condition> hasOnSubject(final SimpleSelector subject) {
+		if (subject.getSelectorType() != SelectorType.ELEMENT_NODE_SELECTOR) {
+			return null;
+		}
+		List<Condition> has = null;
+		for (final Condition condition : ((ElementSelector) subject).getConditions()) {
+			if (condition.getConditionType() == Condition.ConditionType.HAS_CONDITION && guessable(condition)) {
+				if (has == null) {
+					has = new ArrayList<Condition>(1);
+				}
+				has.add(condition);
+			}
+		}
+		return has;
+	}
+
+	/**
+	 * Whether no argument of the :has() has a sibling combinator ({@code + x}, {@code ~ x}, {@code > a + b}) or a
+	 * compound with a pseudo-class of a reader's action, which never matches on paper, or of a position among siblings
+	 * ({@code :first-child}, {@code :nth-child()}...). What comes after the element is not its content; an arrangement of
+	 * the content picks one shape of it rather than asking for content, and is as likely false as true (2026-12-06:
+	 * Eleventy's tab panels after the first, hidden by
+	 * seven-minute-tabs:not(:defined) [role=tabpanel]~[role=tabpanel]{display:none}, were all shown by its layout rule
+	 * [role=tabpanel]:not([hidden]):has(>.codetitle:first-child+.syntax-highlight:last-child){display:flex}, which
+	 * none of them matched).
+	 */
+	private static boolean guessable(final Condition has) {
+		for (final Selector argument : ((SelectorListCondition) has).getSelectors()) {
+			Selector s = argument;
+			while (s instanceof CombinatorSelector c) {
+				if (byReader(c.getSimpleSelector()) || byPosition(c.getSimpleSelector())
+						|| c.getSelectorType() == SelectorType.DIRECT_ADJACENT_SELECTOR
+						|| c.getSelectorType() == SelectorType.GENERAL_ADJACENT_SELECTOR) {
+					return false;
+				}
+				s = c.getAncestorSelector();
+			}
+			// the leftmost compound: the element itself when the argument starts with a combinator
+			if (byReader(s.getSimpleSelector()) || byPosition(s.getSimpleSelector())) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/** Whether the compound has a pseudo-class of a position among siblings. */
+	private static boolean byPosition(final SimpleSelector compound) {
+		if (!(compound instanceof ElementSelector e)) {
+			return false;
+		}
+		for (final Condition c : e.getConditions()) {
+			switch (c.getConditionType()) {
+			case NTH_CHILD_CONDITION, NTH_OF_TYPE_CONDITION, NTH_LAST_CHILD_CONDITION, NTH_LAST_OF_TYPE_CONDITION,
+					LAST_CHILD_CONDITION, ONLY_CHILD_CONDITION, LAST_OF_TYPE_CONDITION, ONLY_OF_TYPE_CONDITION:
+				return true;
+			case PSEUDO_CLASS_CONDITION:
+				if ("first-child".equalsIgnoreCase(c.getValue())) {
+					return true;
+				}
+				break;
+			default:
+				break;
+			}
+		}
+		return false;
+	}
+
+	/** The pseudo-classes of a reader's action or of the address (never true on paper, see evaluateCondition). */
+	private static final java.util.Set<String> BY_READER = java.util.Set.of("hover", "active", "focus",
+			"focus-visible", "focus-within", "target", "target-within", "visited");
+
+	/** Whether the compound has a pseudo-class of {@link #BY_READER}. */
+	private static boolean byReader(final SimpleSelector compound) {
+		if (!(compound instanceof ElementSelector e)) {
+			return false;
+		}
+		for (final Condition c : e.getConditions()) {
+			if (c.getConditionType() == Condition.ConditionType.PSEUDO_CLASS_CONDITION && c.getValue() != null
+					&& BY_READER.contains(c.getValue().toLowerCase(java.util.Locale.ROOT))) {
 				return true;
 			}
 		}
 		return false;
+	}
+
+	/** Whether the last of the rules, in cascade order, that sets display sets none (rules hidesByGuess leaves out aside). */
+	private static boolean hides(final List<Rule> rules) {
+		for (int i = rules.size() - 1; i >= 0; --i) {
+			final Rule rule = rules.get(i);
+			final int display = display(rule.getDeclaration());
+			if (display != 0 && !hidesByGuess(rule)) {
+				return display < 0;
+			}
+		}
+		return false;
+	}
+
+	/** -1 when the declaration sets display: none, 1 when it sets another display, 0 when it sets none. */
+	private static int display(final Declaration declaration) {
+		int display = 0;
+		for (int i = 0; i < declaration.getLength(); ++i) {
+			if (declaration.get(i) instanceof net.zamasoft.foliojet.css.property.CompositeProperty composite) {
+				for (final net.zamasoft.foliojet.css.property.CompositeProperty.Entry entry : composite.getEntries()) {
+					if (entry.getPrimitivePropertyInfo() == net.zamasoft.foliojet.css.impl.property.box.Display.INFO) {
+						display = entry.getValue() == net.zamasoft.foliojet.css.value.DisplayValue.NONE_VALUE ? -1 : 1;
+					}
+				}
+			}
+		}
+		return display;
 	}
 
 	/** Whether any rule belongs to a layer (whether a reverse merge is worthwhile). */

@@ -454,15 +454,9 @@ public abstract class AbstractLineBox extends AbstractTextBox {
 				worklist.push(w -> drawer.visitDrawable(new TextSequenceDrawable(pageBox, outerClip, transform, run, 0,
 						1, this.getTextParams(), this.ascent, this.descent), ex, ey));
 			}
-			if (clip == null) {
-				clip = keep;
-			} else if (clip instanceof java.awt.geom.Rectangle2D rc) {
-				clip = rc.createIntersection(keep);
-			} else {
-				final java.awt.geom.Area area = new java.awt.geom.Area(clip);
-				area.intersect(new java.awt.geom.Area(keep));
-				clip = area;
-			}
+			// In the page's space, where the clip is (2026-12-05, ClipShapes)
+			clip = net.zamasoft.foliojet.layout.util.ClipShapes
+					.intersect(net.zamasoft.foliojet.layout.util.ClipShapes.toPage(keep, transform), clip);
 		}
 		switch (this.getLineParams().flow) {
 		case WritingMode.TB:

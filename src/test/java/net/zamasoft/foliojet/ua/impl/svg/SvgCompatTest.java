@@ -322,6 +322,28 @@ public class SvgCompatTest extends TestCase {
 		assertNull(SvgCompat.convert("fill", "color(xyz 0.1 0.2 0.3)"));
 	}
 
+	/**
+	 * var() in attributes and style attributes, from the SVG's own :root, a style attribute around it, or a fallback; one
+	 * with no value inherits (2026-12-05, DLMF's icon sprite). Batik reported every such value as an error (which fails
+	 * the build here) and drew the shapes black. hwb() too, which DLMF's custom properties hold.
+	 */
+	public void testCustomProperties() throws Exception {
+		final List<ShapeNode> s = build(HEAD + "<style>:root { --a: hwb(240 0 0); --n: var(--a) }</style>"
+				+ "<rect width='10' height='10' fill='var(--a)'/>"
+				+ "<g style='--b: #f00'><rect width='10' height='10' fill='var(--b)' stroke='var(--n)'/></g>"
+				+ "<rect width='10' height='10' style='fill: var(--none, rgb(0, 255, 0)); stroke: var(--none)'/>"
+				+ "<g fill='#00f'><rect width='10' height='10' fill='var(--none)'/></g>"
+				+ "<rect width='10' height='10' fill='hwb(0 50% 50%)'/></svg>");
+		assertEquals(Color.BLUE, fill(s.get(0)));
+		assertEquals(Color.RED, fill(s.get(1)));
+		assertEquals(Color.BLUE, stroke(s.get(1)));
+		assertEquals(Color.GREEN, fill(s.get(2)));
+		assertNull(stroke(s.get(2)));
+		assertEquals(Color.BLUE, fill(s.get(3)));
+		assertEquals(new Color(128, 128, 128), fill(s.get(4)));
+		assertEquals("rgb(54,113,128)", SvgCompat.convert("fill", "hwb(192 21 50)").value());
+	}
+
 	/** CSS Writing Modes 3 values: Batik dropped the whole sheet for vertical-rl (any error fails the build here). */
 	public void testWritingModes() throws Exception {
 		final List<ShapeNode> s = build(HEAD + "<style>.v{writing-mode:vertical-rl;text-orientation:upright}"

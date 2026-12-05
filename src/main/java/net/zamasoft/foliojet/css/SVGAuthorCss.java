@@ -122,6 +122,27 @@ public final class SVGAuthorCss {
 	}
 
 	/**
+	 * The value of the custom property {@code name} in {@code style}, its own var() resolved, as CSS text; null when
+	 * it has none (2026-12-05: the var() of an inline SVG's attributes, {@code SvgVariables}). The colours are
+	 * rewritten for Batik afterwards ({@code SvgCompat}), so the text is kept as it is, not narrowed as below.
+	 */
+	public static String customProperty(final CSSStyle style, final String name) {
+		final List<CssToken> tokens = VarSubstitution
+				.substitute(List.of(new CssToken.Func("var", List.of(new CssToken.Ident(name)))), style);
+		if (tokens == null) {
+			return null;
+		}
+		final StringBuilder text = new StringBuilder();
+		for (final CssToken token : tokens) {
+			if (text.length() > 0) {
+				text.append(' ');
+			}
+			text.append(token);
+		}
+		return text.toString();
+	}
+
+	/**
 	 * Serializes values into a form Batik's CSS2-era parser can read. Return null
 	 * (discard the entire declaration) for tokens whose readability is uncertain.
 	 * Keep acceptance narrow because one invalid value invalidates the entire stylesheet in Batik.

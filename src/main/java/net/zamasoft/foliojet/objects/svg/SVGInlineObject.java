@@ -207,6 +207,11 @@ public class SVGInlineObject extends SvgDocumentFactory
 		// Insert at the start of the root so existing <style> elements and style attributes
 		// inside the SVG can override it later (cascade source order)
 		final String svgAuthorCss = ua.getDocumentContext().getSVGAuthorCss().toCssText(this.hostStyle);
+		// var() in the SVG's attributes and style attributes, from the custom properties of the page around it too
+		// (2026-12-05): Batik drew Pico's logo, fill="var(--pico-logo-big-sparkle)", black
+		final net.zamasoft.foliojet.css.CSSStyle host = this.hostStyle;
+		net.zamasoft.foliojet.ua.impl.svg.SvgVariables.resolve(doc,
+				host == null ? null : name -> net.zamasoft.foliojet.css.SVGAuthorCss.customProperty(host, name));
 		final boolean running = this.isRunning();
 		this.hostStyle = null;
 		if (!svgAuthorCss.isEmpty()) {

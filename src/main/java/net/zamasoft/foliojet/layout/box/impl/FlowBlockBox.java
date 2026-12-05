@@ -199,6 +199,13 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 		return this.pos;
 	}
 
+	/** Whether the containing block is horizontal with {@code direction: rtl}: its line starts at the right. */
+	private static boolean rtlContainer(final AbstractContainerBox containerBox) {
+		final BlockParams params = containerBox.getBlockParams();
+		return !params.flow.isVertical()
+				&& params.direction == net.zamasoft.foliojet.layout.box.params.AbstractTextParams.DIRECTION_RTL;
+	}
+
 	public final void shrinkToFit(LayoutStack layoutStack, IntrinsicSizes sizes, boolean table) {
 		super.shrinkToFit(layoutStack, sizes, table);
 		final AbstractContainerBox containerBox;
@@ -251,15 +258,14 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 			// Fix the width
 			this.size = Dimension.create(0, this.height, LengthType.AUTO, LengthType.ABSOLUTE);
 		} else {
-			// Horizontal writing
-			if (align == Align.START) {
+			// Horizontal writing. The start of an rtl line is its right (2026-12-05).
+			final boolean rtl = rtlContainer(containerBox);
+			if (align == (rtl ? Align.END : Align.START)) {
 				Insets margin = this.getBlockParams().frame.margin;
-				if (margin.getLeftType() == LengthType.AUTO) {
-					if (margin.getRightType() == LengthType.AUTO) {
-						align = Align.CENTER;
-					} else {
-						align = Align.END;
-					}
+				final boolean left = margin.getLeftType() == LengthType.AUTO;
+				final boolean right = margin.getRightType() == LengthType.AUTO;
+				if (left || right) {
+					align = left && right ? Align.CENTER : left ? Align.END : Align.START;
 				}
 			}
 			final double remainder = containerBox.getLineSize() - this.width;
@@ -273,7 +279,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 			// with margin: 0 auto is extremely common (found in wave 3 with Statistics Bureau pages; PLAN §3).
 			// A type area wider than the paper overflows anyway, but **protecting the start keeps it readable**.
 			if (remainder < 0) {
-				align = Align.START;
+				align = rtl ? Align.END : Align.START;
 			}
 			switch (unsizedOrthogonal ? null : align) {
 			case null:
@@ -876,6 +882,11 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 						// is extremely common (found with Statistics Bureau pages; PLAN §3).
 						marginLeft = LayoutUtils.isNone(marginLeft) ? 0 : marginLeft;
 						marginRight = LayoutUtils.isNone(marginRight) ? 0 : marginRight;
+						if (rtlContainer(containerBox)) {
+							// The start of a horizontal rtl line is its right (2026-12-05): the box overflows at the left
+							// (an Urdu newspaper's header of width: 5221px put its logo 3,200pt right of the paper)
+							marginLeft += autoRemainder;
+						}
 					} else if (LayoutUtils.isNone(marginLeft) && LayoutUtils.isNone(marginRight)) {
 						// Make the left and right margins equal
 						marginLeft = marginRight = autoRemainder / 2.0;

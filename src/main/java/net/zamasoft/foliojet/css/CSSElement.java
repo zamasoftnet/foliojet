@@ -381,6 +381,22 @@ public class CSSElement implements StructureElement {
 		return false;
 	}
 
+	/**
+	 * Whether {@code test} holds with {@code conditions} taken as true for this element too (2026-12-05, the guess of
+	 * {@code StyleContext} for an element still open); what was found before is kept as it was.
+	 */
+	boolean withHasMatches(final java.util.List<Condition> conditions, final java.util.function.BooleanSupplier test) {
+		final Condition[] found = this.hasMatches;
+		try {
+			for (final Condition c : conditions) {
+				this.setHasMatch(c);
+			}
+			return test.getAsBoolean();
+		} finally {
+			this.hasMatches = found;
+		}
+	}
+
 	/** Records that {@code hasCondition} is true for this element; once true it stays true. */
 	void setHasMatch(final Condition hasCondition) {
 		if (this.hasMatches == null) {

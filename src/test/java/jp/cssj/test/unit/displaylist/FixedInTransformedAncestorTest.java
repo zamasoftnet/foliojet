@@ -119,6 +119,32 @@ public class FixedInTransformedAncestorTest extends TestCase {
 		}
 	}
 
+	/**
+	 * An absolutely positioned flex or grid container is built as an outer box and an inner one: its transform moves
+	 * the items once (2026-12-05). The inner box kept it too, so the items moved twice: forward.com's print header,
+	 * {@code left:50%; transform:translateX(-50%)}, put its logo half a page to the left, off the paper.
+	 */
+	public void testAbsoluteFlexAndGridItemsMoveOnce() throws Exception {
+		for (final String display : new String[] { "flex", "grid" }) {
+			final File[] pages = convert("abs-" + display, HEAD + ".c{position:absolute;left:0;top:0;display:" + display
+					+ ";width:200pt;height:30pt;transform:translateX(50pt);background:#eee}"
+					+ ".i{width:60pt;height:20pt;background:orange}</style></head><body>"
+					+ "<div class='c'><div class='i'></div></div></body></html>");
+			double[] box = null, item = null;
+			for (final double[] f : frames(pages[0])) {
+				if (Math.abs(f[2] - 200) < 0.05) {
+					box = f;
+				} else if (Math.abs(f[2] - 60) < 0.05) {
+					item = f;
+				}
+			}
+			assertNotNull(display, box);
+			assertNotNull(display, item);
+			assertEquals(display + ": the item moves with its container, once", box[0] + box[4], item[0] + item[4],
+					0.05);
+		}
+	}
+
 	/** {x, y, w, h, tx, ty} of each box frame of a page dump. */
 	private static List<double[]> frames(final File page) throws Exception {
 		final List<double[]> out = new ArrayList<>();

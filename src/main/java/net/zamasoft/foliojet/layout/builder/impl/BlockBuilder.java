@@ -1330,9 +1330,9 @@ public class BlockBuilder implements Builder, LayoutContext {
 	 * {@code lineSize} after this calculation.
 	 * </p>
 	 */
-	private static void resolveAutoMargins(final boolean vertical, final AbsoluteRectFrame frame, final Insets margin,
-			final AbsoluteInsets amargin, final double cLineSize, double lineSize, final double xMarginStart,
-			final double xMarginEnd, final Align align) {
+	private static void resolveAutoMargins(final boolean vertical, final boolean rtl, final AbsoluteRectFrame frame,
+			final Insets margin, final AbsoluteInsets amargin, final double cLineSize, double lineSize,
+			final double xMarginStart, final double xMarginEnd, final Align align) {
 		double frameSize, marginStart, marginEnd;
 		if (vertical) {
 			frameSize = frame.getFrameHeight();
@@ -1359,6 +1359,10 @@ public class BlockBuilder implements Builder, LayoutContext {
 		if (autoRemainder < 0 && (LayoutUtils.isNone(marginStart) || LayoutUtils.isNone(marginEnd))) {
 			marginStart = LayoutUtils.isNone(marginStart) ? 0 : marginStart;
 			marginEnd = LayoutUtils.isNone(marginEnd) ? 0 : marginEnd;
+			if (rtl) {
+				// The start of a horizontal rtl line is its right (2026-12-05): the box overflows at the left
+				marginStart += autoRemainder;
+			}
 		} else if (LayoutUtils.isNone(marginStart) && LayoutUtils.isNone(marginEnd)) {
 			// Make left and right margins equal.
 			marginStart = marginEnd = autoRemainder / 2.0;
@@ -1534,8 +1538,9 @@ public class BlockBuilder implements Builder, LayoutContext {
 		if (align != null
 				&& !(flowBox instanceof net.zamasoft.foliojet.layout.box.impl.FlowBlockBox fb
 						&& fb.coordinatorOwnsAutoMargins())) {
-			resolveAutoMargins(vertical, frame, margin, amargin, cLineSize, lineSize, xMarginStart, xMarginEnd,
-					align);
+			resolveAutoMargins(vertical,
+					!vertical && params.direction == net.zamasoft.foliojet.layout.box.params.AbstractTextParams.DIRECTION_RTL,
+					frame, margin, amargin, cLineSize, lineSize, xMarginStart, xMarginEnd, align);
 		}
 		if (isStreamedColumnFlex(flow.box)) {
 			// A table or replaced flex item does not collapse its margin with the preceding item's.

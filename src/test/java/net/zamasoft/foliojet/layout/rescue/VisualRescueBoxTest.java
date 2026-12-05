@@ -419,16 +419,36 @@ public class VisualRescueBoxTest extends TestCase {
 		assertEquals(SOURCE_LINE_EXTENT, clip.getHeight(), 0);
 	}
 
-	/** A clip shape that cannot be intersected throws ClassCastException, as in the existing implementation. */
-	public void testNonRectangularClipIsRejectedLikeTheExistingClipConvention() {
+	/**
+	 * A clip of another shape (a rounded overflow clip or a clip-path above) is intersected as a shape, as
+	 * AbstractContainerBox.clip() does (2026-12-05: it threw ClassCastException).
+	 */
+	public void testNonRectangularClipIsIntersectedAsAShape() {
 		final FakeSource src = source(WritingMode.TB);
 		final VisualRescueBox box = fragment(src, WritingMode.TB, 0, 30);
-		try {
-			box.clip(new Ellipse2D.Double(0, 0, 10, 10), 0, 0);
-			fail("矩形以外のクリップはAbstractContainerBox.clip()と同様に扱えない");
-		} catch (final ClassCastException expected) {
-			// As expected (follows the existing approach).
-		}
+		final java.awt.Shape clip = box.clip(new Ellipse2D.Double(0, 0, 10, 10), new AffineTransform(), 0, 0);
+		final Rectangle2D bounds = clip.getBounds2D();
+		assertEquals(0.0, bounds.getX(), 1e-9);
+		assertEquals(0.0, bounds.getY(), 1e-9);
+		assertEquals(10.0, bounds.getWidth(), 1e-9);
+		assertEquals(10.0, bounds.getHeight(), 1e-9);
+		assertTrue(clip.contains(5, 5));
+		assertFalse("the corner outside the ellipse is kept", clip.contains(0.5, 0.5));
+	}
+
+	/**
+	 * The fragment's rectangle is mapped to the page by the ancestors' transform, where the drawables set their clip
+	 * (2026-12-05).
+	 */
+	public void testClipFollowsTheTransform() {
+		final FakeSource src = source(WritingMode.TB);
+		final VisualRescueBox box = fragment(src, WritingMode.TB, 40, 30);
+		box.draw(null, new Drawer(0), null, null, AffineTransform.getTranslateInstance(5, 7), 0, 0, 10, 200);
+		final Rectangle2D clip = (Rectangle2D) src.drawClip;
+		assertEquals(15.0, clip.getX(), 0);
+		assertEquals(207.0, clip.getY(), 0);
+		assertEquals(SOURCE_LINE_EXTENT, clip.getWidth(), 0);
+		assertEquals(30.0, clip.getHeight(), 0);
 	}
 
 	// ------------------------------------------------------------------

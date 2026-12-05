@@ -39,6 +39,15 @@ final class NeutralItemParams {
 		params.zIndexType = Params.Z_INDEX_AUTO;
 		params.zIndexValue = 0;
 		params.transform = new AffineTransform();
+		// The container's percentage translation, zoom and clip-path apply to the container's box, which already
+		// draws the item inside it. Kept here, translateX(50%) moved anonymous text by half the item's own width,
+		// zoom: 2 drew it 4 times as large, and clip-path cut it again at the item's box (2026-12-05).
+		params.transformTxRatio = 0;
+		params.transformTyRatio = 0;
+		params.transformTxRatioH = 0;
+		params.transformTyRatioW = 0;
+		params.zoom = 1;
+		params.clipPath = null;
 		params.columns = Columns.NONE_COLUMNS;
 		// Do not inherit the container's align-content (2026-08-29). The item box is
 		// created from the container's params, so otherwise the container's

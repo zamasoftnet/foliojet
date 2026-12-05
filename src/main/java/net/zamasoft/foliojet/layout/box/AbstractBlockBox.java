@@ -189,7 +189,7 @@ public abstract class AbstractBlockBox extends AbstractContainerBox {
 		this.visitFrame(pageBox, drawer, clip, transform, x, y,
 				this.textClipped() ? AbsoluteRectFrame.Part.DECORATIONS : AbsoluteRectFrame.Part.ALL);
 
-		clip = this.clip(clip, x, y);
+		clip = this.clip(clip, transform, x, y);
 
 		x += this.frame.getFrameLeft();
 		y += this.frame.getFrameTop();
@@ -222,7 +222,7 @@ public abstract class AbstractBlockBox extends AbstractContainerBox {
 			return;
 		}
 		// clip-path also clips the box's own background and border (unlike overflow).
-		final Shape frameClip = this.clipWithClipPath(clip, x, y);
+		final Shape frameClip = this.clipWithClipPath(clip, transform, x, y);
 		final AbsoluteRectFrameDrawable frameDrawable = switch (part) {
 		case ALL -> new AbsoluteRectFrameDrawable(pageBox, frameClip, this.params.opacity, transform, this.frame,
 				this.getWidth(), this.getHeight(), null);
@@ -287,7 +287,7 @@ public abstract class AbstractBlockBox extends AbstractContainerBox {
 			this.visitFrame(pageBox, drawer, clip, transform, x, y, AbsoluteRectFrame.Part.BACKGROUND);
 		}
 
-		clip = this.clip(clip, x, y);
+		clip = this.clip(clip, transform, x, y);
 
 		x += this.frame.getFrameLeft();
 		y += this.frame.getFrameTop();

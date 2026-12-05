@@ -538,6 +538,9 @@ public final class SelectorConverter {
 			if ((first == '"' || first == '\'') && value.charAt(value.length() - 1) == first) {
 				value = value.substring(1, value.length() - 1);
 			}
+			// The escapes of the value (2026-12-05): ar5iv's [style*=--ltx-fg-color\:] looked for a backslash in the
+			// style attribute, and its red notices came out black
+			value = Tokens.unescape(value);
 		}
 		if (attribute.getOperator() == null || value == null) {
 			return new AttributeCondition(ConditionType.ATTRIBUTE_CONDITION, name, null);

@@ -298,21 +298,19 @@ public class VisualRescueBox extends AbstractBox {
 	}
 
 	/**
-	 * Intersects the fragment rectangle with the existing clip.
-	 * Follows the same approach as {@code AbstractContainerBox.clip()}
-	 * ({@link Rectangle2D#createIntersection(Rectangle2D)}).
+	 * Intersects the fragment rectangle with the existing clip, as {@code AbstractContainerBox.clip()} does: the
+	 * rectangle is mapped to the page's space by the ancestors' transform, and the existing clip may be any shape (a
+	 * rounded overflow clip or a {@code clip-path} above, 2026-12-05).
 	 *
 	 * @param clip existing clip (may be {@code null} )
+	 * @param transform the composite transform of the ancestors
 	 * @param x fragment's physical X
 	 * @param y fragment's physical Y
 	 * @return the intersected clip
 	 */
-	public final Shape clip(final Shape clip, final double x, final double y) {
-		final Rectangle2D.Double newClip = this.fragmentRect(x, y);
-		if (clip == null) {
-			return newClip;
-		}
-		return newClip.createIntersection((Rectangle2D) clip);
+	public final Shape clip(final Shape clip, final AffineTransform transform, final double x, final double y) {
+		return net.zamasoft.foliojet.layout.util.ClipShapes.intersect(
+				net.zamasoft.foliojet.layout.util.ClipShapes.toPage(this.fragmentRect(x, y), transform), clip);
 	}
 
 	/**
@@ -345,7 +343,7 @@ public class VisualRescueBox extends AbstractBox {
 	public void pushDrawSteps(final PageBox pageBox, final Drawer drawer, final Visitor visitor, final Shape clip,
 			final AffineTransform transform, final double contextX, final double contextY, final double x,
 			final double y, final Deque<DrawStep> worklist) {
-		final Shape sliceClip = this.clip(clip, x, y);
+		final Shape sliceClip = this.clip(clip, transform, x, y);
 		// Emit continuation fragments ({@code offset > 0}) as artifacts.
 		// The sole criterion is offset>0, which switches both (a) the display-list artifact flag
 		// and (b) a side-effect-free Visitor. The first fragment uses
@@ -369,7 +367,7 @@ public class VisualRescueBox extends AbstractBox {
 	 * </p>
 	 *
 	 * <p>
-	 * Simply cutting the frame with {@link #clip(Shape, double, double)} naturally slices decorations,
+	 * Simply cutting the frame with {@link #clip(Shape, AffineTransform, double, double)} naturally slices decorations,
 	 * just as in the drawing pass (only the first fragment contains the top border, only the final fragment
 	 * contains the bottom border, and no line appears at the cut).
 	 * Continuation fragments receive the same artifact treatment.
@@ -390,7 +388,7 @@ public class VisualRescueBox extends AbstractBox {
 			return;
 		}
 		worklist.push(net.zamasoft.foliojet.layout.box.AbstractContainerBox.framesStep(containerBox, pageBox,
-				this.isContinuation() ? drawer.artifactView() : drawer, this.clip(clip, x, y), transform,
+				this.isContinuation() ? drawer.artifactView() : drawer, this.clip(clip, transform, x, y), transform,
 				this.sourceDrawX(x), this.sourceDrawY(y)));
 	}
 

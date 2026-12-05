@@ -525,9 +525,16 @@ public class AbsoluteBlockBox extends AbstractBlockBox implements IAbsoluteBox {
 			// Do not apply this to flow content: print bleed, crop marks, and table
 			// borders legitimately draw outside the type area (observed in imageTest's marks/border-collapse
 			// groups).
-			final java.awt.geom.Rectangle2D.Double icb = new java.awt.geom.Rectangle2D.Double(0, 0,
-					pageBox.getWidth(), pageBox.getHeight());
-			clip = clip == null ? icb : icb.createIntersection((java.awt.geom.Rectangle2D) clip);
+			// The type area is the page box's content box. Its origin is the inner edge of the page margins, where
+			// the page's drawing starts (2026-12-06: this took the sheet's size from that origin, so the clip ran
+			// past the right and bottom edges of the type area by the margins, and an off-canvas drawer moved to the
+			// right by translateX(100%) showed in the right margin of every page - kanken.or.jp's menu, the Japan
+			// Post's side panel - once the clip of its scrolling box moved with its transform).
+			final net.zamasoft.foliojet.layout.part.AbsoluteRectFrame pageFrame = pageBox.getFrame();
+			final java.awt.geom.Rectangle2D.Double icb = new java.awt.geom.Rectangle2D.Double(
+					pageFrame.getFrameLeft() - pageFrame.margin.left, pageFrame.getFrameTop() - pageFrame.margin.top,
+					pageBox.getInnerWidth(), pageBox.getInnerHeight() + pageBox.getFootInset());
+			clip = net.zamasoft.foliojet.layout.util.ClipShapes.intersect(icb, clip);
 		}
 		if (this.params.zIndexType == Params.Z_INDEX_SPECIFIED) {
 			final Drawer newDrawer = new Drawer(this.params, transform);

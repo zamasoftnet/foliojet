@@ -715,9 +715,11 @@ public abstract class AbstractReplacedBox extends AbstractBox {
 	 * The clip combined with {@code clip-path} (2026-08-29). Replaced elements do not go through
 	 * {@link net.zamasoft.foliojet.layout.box.AbstractContainerBox}, so apply the same rule here:
 	 * resolve the shape using the actual reference-box dimensions and intersect it with the existing clip.
-	 * Clip the background, frame, and image of {@code <img>} together (css-masking-1).
+	 * Clip the background, frame, and image of {@code <img>} together (css-masking-1). The shape is mapped to the
+	 * page's space by {@code transform} (2026-12-05, {@link net.zamasoft.foliojet.layout.util.ClipShapes}).
 	 */
-	private Shape clipWithClipPath(final Shape clip, final double x, final double y) {
+	private Shape clipWithClipPath(final Shape clip, final AffineTransform transform, final double x,
+			final double y) {
 		final ClipPathShape clipPath = this.params.clipPath;
 		if (clipPath == null) {
 			return clip;
@@ -738,7 +740,8 @@ public abstract class AbstractReplacedBox extends AbstractBox {
 		case CONTENT_BOX -> new Rectangle2D.Double(x + ml + bl + pl, y + mt + bt + pt, this.width - mw - bw - pw,
 				this.height - mh - bh - ph);
 		};
-		final Shape shape = clipPath.resolve(ref.x, ref.y, ref.width, ref.height);
+		final Shape shape = net.zamasoft.foliojet.layout.util.ClipShapes
+				.toPage(clipPath.resolve(ref.x, ref.y, ref.width, ref.height), transform);
 		if (clip == null) {
 			return shape;
 		}
@@ -769,7 +772,7 @@ public abstract class AbstractReplacedBox extends AbstractBox {
 			// text attaches to the figure rather than the enclosing block.
 			// No-op for non-image replaced content and when untagged.
 			final int structCount = pageBox.beginStruct(drawer, this.params.element, x, y);
-			clip = this.clipWithClipPath(clip, x, y);
+			clip = this.clipWithClipPath(clip, transform, x, y);
 			final Drawable drawable = new ReplacedBoxDrawable(pageBox, clip, this.params.opacity, transform, this.frame,
 					this.params.image, this.params.objectFit, this.params.objectPosition, this.getWidth(),
 					this.getHeight()).withBlendMode(this.params.blendMode).withFilter(this.params.filter);

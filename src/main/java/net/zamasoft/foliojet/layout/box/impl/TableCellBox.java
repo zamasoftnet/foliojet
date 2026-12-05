@@ -310,7 +310,7 @@ public class TableCellBox extends AbstractContainerBox {
 			drawer.visitDrawable(drawable, x, y);
 		}
 
-		clip = this.clip(clip, x, y);
+		clip = this.clip(clip, transform, x, y);
 
 		x += this.frame.getFrameLeft();
 		y += this.frame.getFrameTop();
@@ -331,7 +331,7 @@ public class TableCellBox extends AbstractContainerBox {
 
 		if (this.params.overflow.clipsPaint()) {
 			// Clipping
-			clip = this.clip(clip, x, y);
+			clip = this.clip(clip, transform, x, y);
 		}
 		x += this.frame.getFrameLeft();
 		y += this.frame.getFrameTop();
@@ -375,7 +375,7 @@ public class TableCellBox extends AbstractContainerBox {
 			}
 		}
 		drawer.adoptTransform(this.params, transform);
-		clip = this.clip(clip, x, y);
+		clip = this.clip(clip, transform, x, y);
 
 		x += this.frame.getFrameLeft();
 		y += this.frame.getFrameTop();

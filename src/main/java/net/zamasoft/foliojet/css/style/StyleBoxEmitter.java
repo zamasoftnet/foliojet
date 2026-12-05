@@ -599,7 +599,7 @@ public final class StyleBoxEmitter {
 			.newSetFromMap(new java.util.IdentityHashMap<>());
 
 	/**
-	 * Removes the frame, background, and dimensions handled by the outer box from the
+	 * Removes the frame, background, dimensions, transform and clip handled by the outer box from the
 	 * wrapped inner anonymous container's box parameters. Leaves container-specific
 	 * values, such as tracks and item alignment, unchanged.
 	 */
@@ -609,6 +609,17 @@ public final class StyleBoxEmitter {
 		inner.minSize = net.zamasoft.foliojet.layout.box.params.Dimension.ZERO_DIMENSION;
 		inner.maxSize = net.zamasoft.foliojet.layout.box.params.Dimension.AUTO_DIMENSION;
 		inner.boxSizing = net.zamasoft.foliojet.layout.box.params.BoxSizingMode.CONTENT_BOX;
+		// The outer box already transforms and clips everything inside it. Kept on the inner box, the element's
+		// transform and zoom moved, turned or scaled the items a second time, and its clip-path cut them again at the
+		// inner box, inside the outer box's padding (2026-12-05, forward.com: the print header's
+		// translateX(-50%) put its logo half a page to the left, off the paper).
+		inner.transform = new java.awt.geom.AffineTransform();
+		inner.transformTxRatio = 0;
+		inner.transformTyRatio = 0;
+		inner.transformTxRatioH = 0;
+		inner.transformTyRatioW = 0;
+		inner.zoom = 1;
+		inner.clipPath = null;
 	}
 
 	/** Captured data for one opening level (display/position/htmlRoot at correction time). */

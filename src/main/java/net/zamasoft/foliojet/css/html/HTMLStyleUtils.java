@@ -40,7 +40,6 @@ import net.zamasoft.foliojet.css.impl.property.box.Margin;
 import net.zamasoft.foliojet.css.impl.property.border.BorderWidth;
 import net.zamasoft.foliojet.css.impl.property.border.BorderStyle;
 import net.zamasoft.foliojet.ua.AbsoluteFontSize;
-import net.zamasoft.foliojet.ua.BorderWidthKeyword;
 public final class HTMLStyleUtils {
 	private HTMLStyleUtils() {
 		// unused
@@ -325,14 +324,9 @@ public final class HTMLStyleUtils {
 				return;
 			}
 		} else {
-			width = AbsoluteLengthValue.ZERO;
-			for (CSSStyle parentStyle = style.getParentStyle(); parentStyle != null; parentStyle = parentStyle
-					.getParentStyle()) {
-				if (parentStyle.getCSSElement().isPseudoClass(CSSElement.PC_LINK)) {
-					width = ua.getBorderWidth(BorderWidthKeyword.MEDIUM);
-					break;
-				}
-			}
+			// No border without the attribute, in a link too (2026-12-05): the medium border old browsers drew around
+			// a linked image framed logos in the link color (Rick Steves, Google Cloud); browsers stopped long ago
+			return;
 		}
 		if (!width.isZero()) {
 			style.set(BorderWidth.TOP, width);
@@ -476,10 +470,10 @@ public final class HTMLStyleUtils {
 					style.set(CSSJHtmlAlign.INFO, CSSJHtmlAlignValue.CENTER_VALUE);
 				} else if (align.equalsIgnoreCase("left")) {
 					style.set(TextAlign.INFO, TextAlignValue.LEFT_VALUE);
-					style.set(CSSJHtmlAlign.INFO, CSSJHtmlAlignValue.START_VALUE);
+					style.set(CSSJHtmlAlign.INFO, CSSJHtmlAlignValue.LEFT_VALUE);
 				} else if (align.equalsIgnoreCase("right")) {
 					style.set(TextAlign.INFO, TextAlignValue.RIGHT_VALUE);
-					style.set(CSSJHtmlAlign.INFO, CSSJHtmlAlignValue.END_VALUE);
+					style.set(CSSJHtmlAlign.INFO, CSSJHtmlAlignValue.RIGHT_VALUE);
 				} else if (align.equalsIgnoreCase("justify")) {
 					style.set(TextAlign.INFO, TextAlignValue.JUSTIFY_VALUE);
 					style.set(CSSJHtmlAlign.INFO, CSSJHtmlAlignValue.START_VALUE);

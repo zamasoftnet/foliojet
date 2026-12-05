@@ -174,6 +174,9 @@ public class CSSStyleSheetBuilder {
 		// Implicitly close an unclosed comment at the end (see DeclarationParser;
 		// ph-css lexical analysis cannot recover here and discards the entire sheet).
 		css = DeclarationParser.closeUnterminatedComment(css);
+		// Unknown at-rules without a block (Tailwind's @apply): ph-css loses the rest of the stylesheet after one (see
+		// BlocklessAtRuleRemover); first, so that the rewriters below never see them
+		css = net.zamasoft.foliojet.css.parser.BlocklessAtRuleRemover.remove(css);
 		// Unquoted attribute values that ph-css lexes as keywords ([data-active=false]) drop the rule; before the
 		// preludes, so that selector() conditions see them quoted too.
 		// ::placeholder and :placeholder-shown as the selectors of an empty field showing its placeholder (they matched

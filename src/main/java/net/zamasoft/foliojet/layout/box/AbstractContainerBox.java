@@ -27,6 +27,7 @@ import net.zamasoft.foliojet.layout.fragment.PreparedColumnCut;
 import net.zamasoft.foliojet.layout.fragment.SplitResult;
 import net.zamasoft.foliojet.layout.draw.Drawer;
 import net.zamasoft.foliojet.layout.part.AbsoluteRectFrame;
+import net.zamasoft.foliojet.layout.util.ClipShapes;
 import net.zamasoft.foliojet.layout.util.LayoutUtils;
 
 /**
@@ -770,7 +771,12 @@ public abstract class AbstractContainerBox extends AbstractBox
 		worklist.push(w -> container.pushFinishLayoutChildren(containerBox, w));
 	}
 
-	protected final Shape clip(Shape clip, double x, double y) {
+	/**
+	 * The clip for the box's content: the incoming clip with the box's overflow clip and {@code clip-path}. Both are
+	 * built at {@code x, y} in the box's layout space and mapped to the page's space by {@code transform}, the
+	 * composite transform of the box and its ancestors (2026-12-05, {@link ClipShapes}).
+	 */
+	protected final Shape clip(Shape clip, AffineTransform transform, double x, double y) {
 		final BlockParams params = this.getBlockParams();
 		final boolean rectClip = params.overflow.clipsPaint() || params.paintClip;
 		final net.zamasoft.foliojet.layout.box.params.ClipPathShape clipPath = params.clipPath;
@@ -779,37 +785,65 @@ public abstract class AbstractContainerBox extends AbstractBox
 		}
 		Shape newClip = null;
 		if (rectClip) {
-			newClip = new Rectangle2D.Double(
-					x + this.frame.frame.border.getLeft().width + this.frame.margin.left,
-					y + this.frame.frame.border.getTop().width + this.frame.margin.top,
-					this.width + this.frame.padding.getFrameWidth(),
-					this.height + this.frame.padding.getFrameHeight());
+			final net.zamasoft.foliojet.layout.box.params.RectBorder border = this.frame.frame.border;
+			final double px = x + border.getLeft().width + this.frame.margin.left;
+			final double py = y + border.getTop().width + this.frame.margin.top;
+			final double pw = this.width + this.frame.padding.getFrameWidth();
+			final double ph = this.height + this.frame.padding.getFrameHeight();
+			// Rounded corners round the overflow clip too (2026-12-05): a round avatar of overflow: hidden and
+			// border-radius: 50% showed its square photo over its ring (Ars Technica's authors)
+			newClip = params.overflow.clipsPaint() && border.isRounded() ? paddingEdgeCurve(border, px, py, pw, ph)
+					: new Rectangle2D.Double(px, py, pw, ph);
 		}
 		if (clipPath != null) {
 			// clip-path (2026-08-22): resolve the shape using the reference box's actual size.
 			final Rectangle2D.Double ref = this.clipPathReferenceRect(clipPath.referenceBox, x, y);
 			final Shape shape = clipPath.resolve(ref.x, ref.y, ref.width, ref.height);
-			newClip = newClip == null ? shape : intersectClips(newClip, shape);
+			newClip = newClip == null ? shape : ClipShapes.intersect(newClip, shape);
 		}
-		if (clip == null) {
-			return newClip;
-		}
-		return intersectClips(newClip, clip);
+		return ClipShapes.intersect(ClipShapes.toPage(newClip, transform), clip);
+	}
+
+	/**
+	 * The padding edge curve of a box with rounded corners, where overflow clips (CSS Backgrounds 3 §5.3): the outer
+	 * radii, fitted to the border box, less the border widths. The padding box is at {@code x, y, w, h}.
+	 */
+	private static Shape paddingEdgeCurve(final net.zamasoft.foliojet.layout.box.params.RectBorder border,
+			final double x, final double y, final double w, final double h) {
+		final double l = border.getLeft().width, t = border.getTop().width;
+		final double r = border.getRight().width, b = border.getBottom().width;
+		final double bw = w + l + r, bh = h + t + b;
+		final net.zamasoft.foliojet.layout.box.params.RectBorder.Radius[] outer = net.zamasoft.foliojet.layout.box.params.RectBorder.Radius
+				.fit(bw, bh, border.getTopLeft().resolve(bw, bh), border.getTopRight().resolve(bw, bh),
+						border.getBottomLeft().resolve(bw, bh), border.getBottomRight().resolve(bw, bh));
+		return net.zamasoft.foliojet.layout.util.BorderRenderer.INSTANCE.getRoundedShape(x, y, w, h,
+				innerRadius(outer[0], l, t), innerRadius(outer[1], r, t), innerRadius(outer[2], l, b),
+				innerRadius(outer[3], r, b));
+	}
+
+	/** A corner's radius less the widths of the borders beside it, at least 0. */
+	private static net.zamasoft.foliojet.layout.box.params.RectBorder.Radius innerRadius(
+			final net.zamasoft.foliojet.layout.box.params.RectBorder.Radius outer, final double horizontal,
+			final double vertical) {
+		return net.zamasoft.foliojet.layout.box.params.RectBorder.Radius.create(Math.max(0, outer.hr - horizontal),
+				Math.max(0, outer.vr - vertical));
 	}
 
 	/**
 	 * A clip combining only {@code clip-path}, excluding the overflow clip. overflow does not clip
 	 * the box's own background/frame, whereas clip-path clips all of its drawing, including
-	 * background and borders (css-masking-1). Use this before creating the frame Drawable.
+	 * background and borders (css-masking-1). Use this before creating the frame Drawable. The shape is mapped to the
+	 * page's space by {@code transform}, as in {@link #clip(Shape, AffineTransform, double, double)}.
 	 */
-	protected final Shape clipWithClipPath(final Shape clip, final double x, final double y) {
+	protected final Shape clipWithClipPath(final Shape clip, final AffineTransform transform, final double x,
+			final double y) {
 		final net.zamasoft.foliojet.layout.box.params.ClipPathShape clipPath = this.getBlockParams().clipPath;
 		if (clipPath == null) {
 			return clip;
 		}
 		final Rectangle2D.Double ref = this.clipPathReferenceRect(clipPath.referenceBox, x, y);
 		final Shape shape = clipPath.resolve(ref.x, ref.y, ref.width, ref.height);
-		return clip == null ? shape : intersectClips(shape, clip);
+		return ClipShapes.intersect(ClipShapes.toPage(shape, transform), clip);
 	}
 
 	/** The {@code clip-path} reference-box rectangle (physical coordinates). */
@@ -833,20 +867,6 @@ public abstract class AbstractContainerBox extends AbstractBox
 				this.height + this.frame.padding.getFrameHeight());
 		case CONTENT_BOX -> new Rectangle2D.Double(x + ml + bl + pl, y + mt + bt + pt, this.width, this.height);
 		};
-	}
-
-	/**
-	 * Intersects clips. Uses lightweight rectangle intersection if both are rectangles;
-	 * if either is an arbitrary shape, intersects with {@link java.awt.geom.Area}
-	 * (2026-08-22: generalized the rectangle assumption for clip-path support).
-	 */
-	private static Shape intersectClips(final Shape a, final Shape b) {
-		if (a instanceof Rectangle2D ra && b instanceof Rectangle2D rb) {
-			return ra.createIntersection(rb);
-		}
-		final java.awt.geom.Area area = new java.awt.geom.Area(a);
-		area.intersect(new java.awt.geom.Area(b));
-		return area;
 	}
 
 	protected abstract AbstractContainerBox splitPage(Container container, double pageLimit, boolean columnSpanning);
