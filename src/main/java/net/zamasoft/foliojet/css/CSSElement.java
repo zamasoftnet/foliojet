@@ -241,6 +241,14 @@ public class CSSElement implements StructureElement {
 	}
 
 	/**
+	 * Whether the element opened and has not closed yet (2026-12-05): in one pass, what is in it is still to come when
+	 * its own style is built.
+	 */
+	public boolean isOpen() {
+		return this.content > 0;
+	}
+
+	/**
 	 * Constructs an HTML element.
 	 *
 	 * @param uri

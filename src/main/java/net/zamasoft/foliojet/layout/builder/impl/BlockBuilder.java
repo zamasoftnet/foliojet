@@ -411,11 +411,25 @@ public class BlockBuilder implements Builder, LayoutContext {
 		}
 	}
 
+	/**
+	 * A grid item whose height is a percentage: it resolves against the grid area, which the rows size only after the
+	 * item is laid out, so its content sees the height as auto (2026-12-05). Taken as the reference, its height of 0
+	 * so far made an image of height: 100% inside 0 by 0 (the figure thumbnails of frontiersin.org); Chrome gives the
+	 * image its own size.
+	 */
+	private static boolean indefiniteGridItemHeight(final AbstractContainerBox box) {
+		return box instanceof net.zamasoft.foliojet.layout.box.impl.GridItemBox
+				&& !box.getBlockParams().flow.isVertical()
+				&& box.getBlockParams().size.getHeightType().needsReference() && !box.isSpecifiedPageSize();
+	}
+
 	public AbstractContainerBox getFixedHeightContextBox() {
 		AbstractContainerBox box = this.getRootBox();
 		if (box.getBlockParams().size.getHeightType() != LengthType.AUTO) {
 			if (!box.getBlockParams().size.getHeightType().needsReference() || !box.getType().isTableInternal()) {
-				return box;
+				if (!indefiniteGridItemHeight(box)) {
+					return box;
+				}
 			}
 		}
 		// Absolute boxes sized on the page axis by both ends (2026-10-04): the reference for inner % sizes.

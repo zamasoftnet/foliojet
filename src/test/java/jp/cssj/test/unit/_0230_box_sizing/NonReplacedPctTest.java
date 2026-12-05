@@ -45,7 +45,9 @@ public class NonReplacedPctTest extends AbstractTestCase {
 			System.out.println(box.getWidth());
 			System.out.println(box.getHeight());
 			assertEquals(300, box.getWidth(), 1);
-			assertEquals(280, box.getHeight(), 1);
+			// 30% of 600pt is 180pt with border-box, less than its border and padding (200pt): no room is left for
+			// the content, as along the width (2026-12-05; it was 280, a content height of -20pt)
+			assertEquals(300, box.getHeight(), 1);
 			return true;
 		}
 		return false;

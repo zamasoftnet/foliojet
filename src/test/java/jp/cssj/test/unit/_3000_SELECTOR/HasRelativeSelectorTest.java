@@ -51,4 +51,24 @@ public class HasRelativeSelectorTest extends TestCase {
 		final String adjacent = "<i class=\"h\">h</i><i class=\"w\">w</i><p>Q3</p>";
 		assertEquals("[Q3]", shown(css, adjacent, 1).toString());
 	}
+
+	/**
+	 * In one pass the :has() of an element with nothing in it yet counts as false, and :not(:has()) holds, as for most
+	 * elements; but such a guess does not hide the element (2026-12-05: ul:not(:has(> li, > ul, > a)) { display: none }
+	 * hid the address list in the footer of courts.go.jp). Two passes know.
+	 */
+	public void testNotHasOfAnElementWithNothingYet() throws Exception {
+		assertEquals("[L1]", shown("ul:not(:has(> li)) { display: none }", "<ul><li>L1</li></ul>", 1).toString());
+		// Important declarations of layers are merged again in reverse order
+		assertEquals("[L2]", shown("@layer x, y; @layer x { ul:not(:has(> li)) { display: none !important } }"
+				+ " @layer y { ul { color: red } }", "<ul><li>L2</li></ul>", 1).toString());
+		final String body = "<p>P1</p><p><b>b</b>P2</p>";
+		assertEquals("[P1, P2]", shown("p:not(:has(> b)) { display: block }", body, 1).toString());
+		assertEquals("[P1]", shown("p:not(:has(> b)) { display: block }", body, 2).toString());
+		// Once something has come into an element, it decides, and a closed element is known
+		assertEquals("[F1]", shown("div:not(div:has(> i)) p { display: block }", "<div><b>x</b><p>F1</p></div>", 1)
+				.toString());
+		final String closed = "<div class=\"x\"><i>i</i></div><p>A1</p><div class=\"x\"><b>b</b></div><p>A2</p>";
+		assertEquals("[A1]", shown(".x:not(:has(b)) + p { display: block }", closed, 1).toString());
+	}
 }

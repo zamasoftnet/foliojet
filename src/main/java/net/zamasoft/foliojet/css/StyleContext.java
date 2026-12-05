@@ -207,8 +207,13 @@ public class StyleContext {
 		}
 
 		// Merge
+		final boolean guessed = (this.selectorFacts == null || !this.selectorFacts.isAcrossPasses())
+				&& top.isOpen();
 		for (int i = 0; i < result.size(); ++i) {
 			Rule rule = (Rule) result.get(i);
+			if (guessed && hidesByGuess(rule)) {
+				continue;
+			}
 			Declaration tempDecl = rule.getDeclaration();
 			if (userAgentOut != null && rule.getOrigin() == Origin.USER_AGENT) {
 				if (userAgentOut[0] == null) {
@@ -227,11 +232,72 @@ public class StyleContext {
 			Collections.sort(importantRules, RuleComparator.IMPORTANT);
 			final Declaration importantDecl = new Declaration();
 			for (int i = 0; i < importantRules.size(); ++i) {
+				if (guessed && hidesByGuess(importantRules.get(i))) {
+					continue;
+				}
 				importantDecl.merge(importantRules.get(i).getDeclaration());
 			}
 			importantOut[0] = importantDecl;
 		}
 		return declaration;
+	}
+
+	/**
+	 * Whether a rule that matched an element still open (one pass) hides it, with a :not() of the element that has a
+	 * :has() in it (2026-12-05); such a rule is not applied. The element's own style is built at its start, before its
+	 * children, so a :has() of its own is not known yet and counts as false: :not(:has(...)) holds, as it does for most
+	 * elements, which have no such child (arXiv's .ltx_table:not(:has(>.ltx_flex_table)){overflow:auto hidden}). The
+	 * guess does not hide what may be content: ul:not(:has(> li, > ul, > a)){display:none} hid the address list in
+	 * the footer of courts.go.jp. The whole rule is left out, not only its display: none: the rest of such a rule
+	 * collapses what it hides, and the width: 0 and height: 0 left of div.badge-list:not(:has(*)){display:none;width:0;
+	 * height:0} stacked the badges of lrt.lt over the headline under the image. A first form that did not match such a :not() at all lost the
+	 * overflow of arXiv's tables (the text after a wide table ran over it) and the caption style of bram.us
+	 * (figure:not(figure:has(> blockquote)) figcaption, decided by what came before the caption).
+	 */
+	private static boolean hidesByGuess(final Rule rule) {
+		if (!notHasOnSubject(rule.getSelector().getSimpleSelector())) {
+			return false;
+		}
+		final Declaration declaration = rule.getDeclaration();
+		for (int i = 0; i < declaration.getLength(); ++i) {
+			if (declaration.get(i) instanceof net.zamasoft.foliojet.css.property.CompositeProperty composite
+					&& hidesBox(composite)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Whether the subject compound has a :not() with a :has() in it. */
+	private static boolean notHasOnSubject(final SimpleSelector subject) {
+		if (subject.getSelectorType() != SelectorType.ELEMENT_NODE_SELECTOR) {
+			return false;
+		}
+		for (Condition condition : ((ElementSelector) subject).getConditions()) {
+			if (condition.getConditionType() == Condition.ConditionType.NOT_CONDITION) {
+				for (Selector nested : ((SelectorListCondition) condition).getSelectors()) {
+					for (Selector s = nested; s != null; s = s instanceof CombinatorSelector c
+							? c.getAncestorSelector()
+							: null) {
+						if (containsHas(s.getSimpleSelector())) {
+							return true;
+						}
+					}
+				}
+			}
+		}
+		return false;
+	}
+
+	/** Whether the property is display: none. */
+	private static boolean hidesBox(final net.zamasoft.foliojet.css.property.CompositeProperty property) {
+		for (final net.zamasoft.foliojet.css.property.CompositeProperty.Entry entry : property.getEntries()) {
+			if (entry.getPrimitivePropertyInfo() == net.zamasoft.foliojet.css.impl.property.box.Display.INFO
+					&& entry.getValue() == net.zamasoft.foliojet.css.value.DisplayValue.NONE_VALUE) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** Whether any rule belongs to a layer (whether a reverse merge is worthwhile). */

@@ -153,12 +153,17 @@ public class AbsoluteBlockBox extends AbstractBlockBox implements IAbsoluteBox {
 				|| intrinsic.hasArgument())) {
 			size = this.resolveIntrinsicLine(intrinsic, minLineAxis, maxLineAxis, availableLine, cLine);
 		}
-		double maxLine = LayoutUtils.computeDimensionLine(this.params.maxSize, flow, cLine);
+		// The limits count the border and padding with border-box as the size does (2026-12-05; a box of max-width:
+		// 200px and padding 20px came out 240px wide)
+		final double borderBoxLine = this.params.boxSizing == BoxSizingMode.BORDER_BOX
+				? this.frame.getBorderLineExtent(flow)
+				: 0;
+		double maxLine = contentBox(LayoutUtils.computeDimensionLine(this.params.maxSize, flow, cLine), borderBoxLine);
 		if (this.params.intrinsicMaxLine != null) {
 			maxLine = this.resolveIntrinsicLine(this.params.intrinsicMaxLine, minLineAxis, maxLineAxis, availableLine,
 					cLine);
 		}
-		double minLine = LayoutUtils.computeDimensionLine(this.minSize, flow, cLine);
+		double minLine = contentBox(LayoutUtils.computeDimensionLine(this.minSize, flow, cLine), borderBoxLine);
 		if (this.params.intrinsicMinLine != null) {
 			minLine = this.resolveIntrinsicLine(this.params.intrinsicMinLine, minLineAxis, maxLineAxis, availableLine,
 					cLine);
@@ -342,11 +347,7 @@ public class AbsoluteBlockBox extends AbstractBlockBox implements IAbsoluteBox {
 			this.definitePageAxis = LayoutUtils.NONE;
 			return;
 		}
-		double resolved = this.resolvePageAxis(containerBox, 0).size();
-		if (this.params.boxSizing == BoxSizingMode.BORDER_BOX) {
-			resolved -= vertical ? this.frame.getBorderWidth() : this.frame.getBorderHeight();
-		}
-		this.definitePageAxis = Math.max(0, resolved);
+		this.definitePageAxis = Math.max(0, this.resolvePageAxis(containerBox, 0).size());
 	}
 
 	/** Page-axis size and position (CSS2.1 10.6.4). {@code contentSize} is the actual content size. */
@@ -362,14 +363,21 @@ public class AbsoluteBlockBox extends AbstractBlockBox implements IAbsoluteBox {
 		// A table's wrapper takes none of the table's page-axis sizes, as in FlowBlockBox (2026-10-24).
 		final Dimension maxSize = this.params.getType() == ParamsType.TABLE ? Dimension.AUTO_DIMENSION
 				: this.params.maxSize;
+		// The sizes the author gave count the border and padding with border-box: take them off here, before the sizes
+		// meet the content's size and the size from both insets, which never count them (2026-12-05). They came off
+		// the result instead, so an auto height lost them too: Frontiers' fixed bar (*{box-sizing:border-box}, a 1px
+		// border) came out 4px short on the first page and 4px shorter on each page after, the text over it by page 16.
+		final double borderBox = this.params.boxSizing == BoxSizingMode.BORDER_BOX
+				? (vertical ? this.frame.getBorderWidth() : this.frame.getBorderHeight())
+				: 0;
 		return AbsoluteSizing.resolvePage(new AbsoluteSizing.PageInput( //
 				cPage, //
-				vertical ? LayoutUtils.computeDimensionWidth(this.size, cWidth)
-						: LayoutUtils.computeDimensionHeight(this.size, cHeight), //
-				vertical ? LayoutUtils.computeDimensionWidth(maxSize, cWidth)
-						: LayoutUtils.computeDimensionHeight(maxSize, cHeight), //
-				vertical ? LayoutUtils.computeDimensionWidth(this.minSize, cWidth)
-						: LayoutUtils.computeDimensionHeight(this.minSize, cHeight), //
+				contentBox(vertical ? LayoutUtils.computeDimensionWidth(this.size, cWidth)
+						: LayoutUtils.computeDimensionHeight(this.size, cHeight), borderBox), //
+				contentBox(vertical ? LayoutUtils.computeDimensionWidth(maxSize, cWidth)
+						: LayoutUtils.computeDimensionHeight(maxSize, cHeight), borderBox), //
+				contentBox(vertical ? LayoutUtils.computeDimensionWidth(this.minSize, cWidth)
+						: LayoutUtils.computeDimensionHeight(this.minSize, cHeight), borderBox), //
 				vertical ? LayoutUtils.computeInsetsLeft(pos.location, cWidth)
 						: LayoutUtils.computeInsetsTop(pos.location, cHeight), //
 				vertical ? LayoutUtils.computeInsetsRight(pos.location, cWidth)
@@ -379,6 +387,11 @@ public class AbsoluteBlockBox extends AbstractBlockBox implements IAbsoluteBox {
 				contentSize, //
 				vertical ? border.getFrameWidth() + padding.getFrameWidth()
 						: border.getFrameHeight() + padding.getFrameHeight()));
+	}
+
+	/** A size the author gave, less the border and padding it counts with border-box; none stays none. */
+	private static double contentBox(final double size, final double borderBox) {
+		return LayoutUtils.isNone(size) || borderBox == 0 ? size : Math.max(0, size - borderBox);
 	}
 
 	public final void finishLayoutSelf(final IFramedBox containerBox) {
@@ -405,9 +418,6 @@ public class AbsoluteBlockBox extends AbstractBlockBox implements IAbsoluteBox {
 			this.offsetX = result.insetStart();
 			this.frame.margin.left = result.marginStart();
 			this.frame.margin.right = result.marginEnd();
-			if (this.params.boxSizing == BoxSizingMode.BORDER_BOX) {
-				size -= this.frame.getBorderWidth();
-			}
 			this.width = size;
 		} else {
 			assert !LayoutUtils.isNone(margin.right);
@@ -415,9 +425,6 @@ public class AbsoluteBlockBox extends AbstractBlockBox implements IAbsoluteBox {
 			this.offsetY = result.insetStart();
 			this.frame.margin.top = result.marginStart();
 			this.frame.margin.bottom = result.marginEnd();
-			if (this.params.boxSizing == BoxSizingMode.BORDER_BOX) {
-				size -= this.frame.getBorderHeight();
-			}
 			this.height = size;
 		}
 		assert !LayoutUtils.isNone(this.width);
