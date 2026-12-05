@@ -363,6 +363,14 @@ public class HTMLStyle {
 	 * (2026-08-20). Chooses the highest density for density descriptors (2x)
 	 * and the greatest width for width descriptors (640w). No descriptor means 1x.
 	 * Returns null if parsing fails.
+	 *
+	 * <p>
+	 * Candidates are read as the HTML parser reads them (HTML §4.8.4.3.10): the URL runs up to whitespace, so it may
+	 * hold commas, and a comma ends the descriptors. Until 2026-12-05 the attribute was split on every comma, which
+	 * cut image CDN URLs such as {@code rect=0,4,1911,1076}, {@code c_fill,w_120} and
+	 * {@code data:image/gif;base64,...}: the image was lost, and a long alt text was drawn in its place over the
+	 * text around it (The Met, round 15; 27 pages of rounds 6 to 15, among them every Wikipedia map).
+	 * </p>
 	 */
 	public static String pickFromSrcset(final String srcset) {
 		if (srcset == null || srcset.isEmpty()) {
@@ -370,20 +378,46 @@ public class HTMLStyle {
 		}
 		String bestUrl = null;
 		double bestScore = -1;
-		for (final String part : srcset.split(",")) {
-			final String cand = part.trim();
-			if (cand.isEmpty()) {
-				continue;
+		final int n = srcset.length();
+		int pos = 0;
+		while (true) {
+			while (pos < n && (net.zamasoft.foliojet.xml.vocab.XHTML.isAsciiWhitespace(srcset.charAt(pos)) || srcset.charAt(pos) == ',')) {
+				++pos;
 			}
-			// The URL and the descriptor may be on two lines (2026-12-01)
-			final int sp = net.zamasoft.foliojet.xml.vocab.XHTML.indexOfAsciiWhitespace(cand);
-			final String url;
-			double score = 1;
-			if (sp < 0) {
-				url = cand;
+			if (pos >= n) {
+				break;
+			}
+			final int start = pos;
+			while (pos < n && !net.zamasoft.foliojet.xml.vocab.XHTML.isAsciiWhitespace(srcset.charAt(pos))) {
+				++pos;
+			}
+			String url = srcset.substring(start, pos);
+			String desc = "";
+			if (url.endsWith(",")) {
+				// A trailing comma ends the candidate: it has no descriptors
+				int end = url.length();
+				while (end > 0 && url.charAt(end - 1) == ',') {
+					--end;
+				}
+				url = url.substring(0, end);
 			} else {
-				url = cand.substring(0, sp);
-				final String desc = cand.substring(sp + 1).trim().toLowerCase(java.util.Locale.ROOT);
+				// The descriptors (may be on the next line, 2026-12-01) run to a comma outside parentheses
+				final int descStart = pos;
+				int depth = 0;
+				for (; pos < n; ++pos) {
+					final char c = srcset.charAt(pos);
+					if (c == '(') {
+						++depth;
+					} else if (c == ')' && depth > 0) {
+						--depth;
+					} else if (c == ',' && depth == 0) {
+						break;
+					}
+				}
+				desc = srcset.substring(descStart, pos).trim().toLowerCase(java.util.Locale.ROOT);
+			}
+			double score = 1;
+			if (!desc.isEmpty()) {
 				try {
 					if (desc.endsWith("x")) {
 						score = Double.parseDouble(desc.substring(0, desc.length() - 1));

@@ -266,10 +266,18 @@ public abstract class AbstractStaticBlockBox extends AbstractBlockBox {
 			// as indefinite, falling through to AUTO and becoming 0.
 			// This overwrote the correct value firstPassLayout had derived from the parent's line axis (2026-08-10:
 			// discovered when all reference illustration pages in an actual book failed).
+			// An inline-block takes the gate of a replaced element (2026-12-05, real-site A/B): it counted as
+			// specified whatever its containing block, and its percentage resolved against the nearest ancestor of a
+			// specified size. A button of height: 100% in an auto-high block came out as tall as the page
+			// (ProPublica's callout, a page of black with one line of text on it); Chrome takes auto. A grid item
+			// counts only by a size of its own, as a block does: its rows are sized after its content, and the nearest
+			// ancestor of a specified size stood in for its area (the page, in a grid of auto height).
 			final boolean orthogonal = cParams.flow.isVertical() != flow.isVertical();
+			final boolean inlineDefinite = this.getPos().getType() == PosType.INLINE
+					&& !(containerBox instanceof net.zamasoft.foliojet.layout.box.impl.GridItemBox)
+					&& LayoutUtils.pageAxisDefinite(containerBox);
 			this.specifiedPageAxis = pageType == LengthType.ABSOLUTE || (pageType.needsReference() && (!table
-					&& (this.getPos().getType() == PosType.INLINE || orthogonal
-							|| containerBox.isSpecifiedPageSize())));
+					&& (inlineDefinite || orthogonal || containerBox.isSpecifiedPageSize())));
 		}
 
 		//

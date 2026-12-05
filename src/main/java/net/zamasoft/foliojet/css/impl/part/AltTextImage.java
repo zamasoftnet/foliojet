@@ -1,5 +1,7 @@
 package net.zamasoft.foliojet.css.impl.part;
 
+import java.awt.geom.Rectangle2D;
+
 import net.zamasoft.foliojet.layout.util.LayoutUtils;
 import net.zamasoft.foliojet.ua.UserAgent;
 import net.zamasoft.pdfg2d.gc.GC;
@@ -54,7 +56,13 @@ public class AltTextImage implements Image {
 
 	public void drawTo(GC gc) throws GraphicsException {
 		if (this.alt != null && this.alt.length() > 0) {
-			LayoutUtils.drawText(gc, this.ua.getDefaultFontPolicy().asFontPolicyList(), 5, this.alt, 3, 3, WIDTH - 6);
+			try (final var state = gc.begin()) {
+				// The alt string stays inside the image. It is set in this 40pt square and scaled with it to the
+				// element's box, so a long alt in a large box ran far below it over the next text (The Met, 2026-12-05)
+				gc.clip(new Rectangle2D.Double(0, 0, WIDTH, HEIGHT));
+				LayoutUtils.drawText(gc, this.ua.getDefaultFontPolicy().asFontPolicyList(), 5, this.alt, 3, 3,
+						WIDTH - 6);
+			}
 		}
 	}
 }

@@ -1,6 +1,7 @@
 package net.zamasoft.foliojet.css.impl.part;
 
 import java.awt.geom.GeneralPath;
+import java.awt.geom.Rectangle2D;
 
 import net.zamasoft.foliojet.css.util.ColorValueUtils;
 import net.zamasoft.foliojet.layout.util.LayoutUtils;
@@ -76,9 +77,10 @@ public class BrokenImage implements Image {
 			gc.draw(path);
 
 			if (this.alt != null) {
+				// The alt string stays inside the image, as for AltTextImage
+				gc.clip(new Rectangle2D.Double(0, 0, WIDTH, HEIGHT));
 				LayoutUtils.drawText(gc, this.ua.getDefaultFontPolicy().asFontPolicyList(), 5, this.alt, 3, 3, WIDTH - 6);
-		}
-
+			}
 		}
 	}
 }

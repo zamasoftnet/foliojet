@@ -246,6 +246,28 @@ class MyHttpSourceResolver implements SourceResolver {
 	private final java.util.Set<String> throttledHosts = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
 	/**
+	 * Hosts (scheme, host and port) that could not be connected to in this session, with the first failure
+	 * (2026-12-05, real-site A/B). Later requests to them fail at once. Without it, a listing on ftp.gnu.org,
+	 * whose host did not answer, asked again for the same few icons at each {@code img}, waiting about 45 s for each
+	 * connection, and passed the 600 s limit. Discarded on {@link #close()}, like the session-local store.
+	 */
+	private final ConcurrentHashMap<String, IOException> unreachableHosts = new ConcurrentHashMap<>();
+
+	private static String hostKey(final URI uri) {
+		final String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(java.util.Locale.ROOT);
+		final int port = uri.getPort() != -1 ? uri.getPort() : "https".equals(scheme) ? 443 : 80;
+		return scheme + "://" + uri.getHost() + ":" + port;
+	}
+
+	/** Remembers the host of {@code uri} when {@code e} is a failure to connect to it (not an HTTP error). */
+	private void noteUnreachable(final URI uri, final IOException e) {
+		if (uri.getHost() != null
+				&& (e instanceof java.net.ConnectException || e instanceof java.net.http.HttpConnectTimeoutException)) {
+			this.unreachableHosts.putIfAbsent(hostKey(uri), e);
+		}
+	}
+
+	/**
 	 * A session-local store of prefetch results (keyed by request URI). Kept separately from
 	 * the process-wide {@link HttpResponseCache} because Set-Cookie on the main-document response
 	 * (e.g., Wikipedia's GeoIP) makes all subsequent requests to that domain ineligible for request-side
@@ -560,6 +582,7 @@ class MyHttpSourceResolver implements SourceResolver {
 		this.prefetching.clear();
 		this.hostSlots.clear();
 		this.throttledHosts.clear();
+		this.unreachableHosts.clear();
 		this.prefetched.clear();
 		this.prefetchedBytes.set(0);
 
@@ -977,7 +1000,9 @@ class MyHttpSourceResolver implements SourceResolver {
 			try {
 				this.response = this.responseFuture.join();
 			} catch (CancellationException | CompletionException e) {
-				throw this.toIOException(e);
+				final IOException failure = this.toIOException(e);
+				noteUnreachable(this.request.uri(), failure);
+				throw failure;
 			}
 			this.status = this.response.statusCode();
 			this.followRedirects();
@@ -1057,7 +1082,9 @@ class MyHttpSourceResolver implements SourceResolver {
 				try {
 					this.response = this.responseFuture.join();
 				} catch (CancellationException | CompletionException e) {
-					throw this.toIOException(e);
+					final IOException failure = this.toIOException(e);
+					noteUnreachable(next, failure);
+					throw failure;
 				}
 				this.status = this.response.statusCode();
 			}
@@ -1065,6 +1092,15 @@ class MyHttpSourceResolver implements SourceResolver {
 
 		private void startConnection() {
 			this.status = -1;
+			final IOException earlier = unreachableHosts.get(hostKey(this.request.uri()));
+			if (earlier != null) {
+				// A new exception each time: rethrowing the first one would show the stack of another request. The first
+				// one by its class too: the HTTP client's ConnectException often has no message ("(null)" on ftp.gnu.org)
+				this.responseFuture = CompletableFuture.failedFuture(new java.net.ConnectException(
+						"not connecting again to a host that could not be connected to earlier: " + this.request.uri()
+								+ " (" + earlier + ")"));
+				return;
+			}
 			this.responseFuture = this.httpClient.sendAsync(this.request, HttpResponse.BodyHandlers.ofInputStream());
 		}
 

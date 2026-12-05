@@ -76,10 +76,15 @@ public final class XHTML {
 	 */
 	public static final String ASCII_WHITESPACE = " \t\n\f\r";
 
+	/** Whether {@code c} is {@link #ASCII_WHITESPACE}. */
+	public static boolean isAsciiWhitespace(final char c) {
+		return ASCII_WHITESPACE.indexOf(c) != -1;
+	}
+
 	/** The index of the first {@link #ASCII_WHITESPACE} in {@code s}, or -1. */
 	public static int indexOfAsciiWhitespace(final String s) {
 		for (int i = 0; i < s.length(); ++i) {
-			if (ASCII_WHITESPACE.indexOf(s.charAt(i)) != -1) {
+			if (isAsciiWhitespace(s.charAt(i))) {
 				return i;
 			}
 		}

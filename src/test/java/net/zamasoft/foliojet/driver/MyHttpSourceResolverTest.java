@@ -26,6 +26,36 @@ public class MyHttpSourceResolverTest extends TestCase {
 	 * HttpClient does not decompress this automatically, so raw compressed bytes reach the parser,
 	 * appearing as extensive garbled text. This reproduces that real bug and guards against regression.
 	 */
+	/**
+	 * A host that could not be connected to is not asked again in the session (2026-12-05, real-site A/B): a listing
+	 * on ftp.gnu.org, whose host did not answer, asked again for the same icons at each img, about 45 s each.
+	 */
+	public void testUnreachableHostIsNotAskedAgain() throws Exception {
+		final String host = InetAddress.getLoopbackAddress().getHostAddress();
+		final int port;
+		try (java.net.ServerSocket socket = new java.net.ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+			port = socket.getLocalPort();
+		}
+		final MyHttpSourceResolver resolver = new MyHttpSourceResolver();
+		try {
+			try {
+				resolver.resolve(new URI("http", null, host, port, "/a.gif", null, null)).getInputStream();
+				fail("nothing listens on the port");
+			} catch (final IOException e) {
+				assertFalse(String.valueOf(e.getMessage()), String.valueOf(e.getMessage()).contains("earlier"));
+			}
+			try {
+				resolver.resolve(new URI("http", null, host, port, "/b.gif", null, null)).getInputStream();
+				fail("nothing listens on the port");
+			} catch (final IOException e) {
+				assertTrue(String.valueOf(e.getMessage()),
+						String.valueOf(e.getMessage()).contains("could not be connected to earlier"));
+			}
+		} finally {
+			resolver.close();
+		}
+	}
+
 	public void testGzipContentEncodingIsDecompressedEvenWithoutBeingRequested() throws Exception {
 		String text = "こんにちは、世界。gzip圧縮された応答のテストです。";
 		ByteArrayOutputStream gzipped = new ByteArrayOutputStream();

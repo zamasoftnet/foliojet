@@ -886,9 +886,10 @@ public final class LayoutUtils {
 	 * them, and flex items not made definite by their container ({@code FlexItemBox.contentPageDefinite}). The rest
 	 * keep the nearest box of a specified size as before: the page, grid items, table cells, absolutely positioned
 	 * boxes, a flex item's neutral wrapper (its own rules follow) and the areas of footnotes, page floats and margin
-	 * notes.
+	 * notes. An inline-block's own percentage page-axis size takes the same gate
+	 * ({@code AbstractStaticBlockBox.shrinkToFit}, 2026-12-05).
 	 */
-	private static boolean pageAxisDefinite(final AbstractContainerBox containerBox) {
+	public static boolean pageAxisDefinite(final AbstractContainerBox containerBox) {
 		if (containerBox.isSpecifiedPageSize()) {
 			// A length, or a percentage of a definite containing block (html, body { height: 100% } and what is in
 			// them); not one of an auto-high one

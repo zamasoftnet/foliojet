@@ -64,6 +64,36 @@ public class RectBorder {
 			return create(this.hr + width * this.hrRatio, this.vr + height * this.vrRatio);
 		}
 
+		/**
+		 * The used radii of the corners of a {@code width}×{@code height} box (CSS Backgrounds §5.5): where the
+		 * radii of two corners on one side sum to more than the side, all of them shrink by one factor. Each axis was
+		 * cut to half the side on its own until 2026-12-05, so the common {@code border-radius: 9999px} pill came out
+		 * as an ellipse and the ends of its text stood out past the background (GitHub's labels, round 15). The radii
+		 * must be resolved; the order of the corners is kept.
+		 */
+		public static Radius[] fit(final double width, final double height, final Radius... corners) {
+			assert corners.length == 4;
+			final Radius tl = corners[0], tr = corners[1], bl = corners[2], br = corners[3];
+			double f = 1;
+			f = shrink(f, width, tl.hr + tr.hr);
+			f = shrink(f, width, bl.hr + br.hr);
+			f = shrink(f, height, tl.vr + bl.vr);
+			f = shrink(f, height, tr.vr + br.vr);
+			if (f >= 1) {
+				return corners;
+			}
+			final Radius[] fitted = new Radius[4];
+			for (int i = 0; i < 4; ++i) {
+				final Radius r = corners[i];
+				fitted[i] = r == ZERO_RADIUS ? r : create(r.hr * f, r.vr * f);
+			}
+			return fitted;
+		}
+
+		private static double shrink(final double f, final double side, final double sum) {
+			return sum > side ? Math.min(f, Math.max(0, side) / sum) : f;
+		}
+
 		public boolean equals(Object o) {
 			final Radius r = (Radius) o;
 			return r.hr == this.hr && r.vr == this.vr && r.hrRatio == this.hrRatio && r.vrRatio == this.vrRatio;

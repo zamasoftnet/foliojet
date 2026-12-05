@@ -905,6 +905,7 @@ public class BorderRenderer {
 	 */
 	public Shape getRoundedShape(double x, double y, double w, double h, Radius topLeft, Radius topRight,
 			Radius bottomLeft, Radius bottomRight) {
+		final Radius[] used = Radius.fit(w, h, topLeft, topRight, bottomLeft, bottomRight);
 		/* NoAndroid begin */
 		if (topLeft == Radius.ZERO_RADIUS && topRight == Radius.ZERO_RADIUS && bottomLeft == Radius.ZERO_RADIUS
 				&& bottomRight == Radius.ZERO_RADIUS) {
@@ -913,19 +914,19 @@ public class BorderRenderer {
 		}
 		if (topLeft.equals(topRight) && topLeft.equals(bottomLeft) && topLeft.equals(bottomRight)) {
 			// Simple rounded rectangle
-			Radius radius = topLeft;
+			final Radius radius = used[0];
 			return new RoundRectangle2D.Double(x, y, w, h, radius.hr * 2, radius.vr * 2);
 		}
 		/* NoAndroid end */
 
-		final double topLeftHr = Math.min(w / 2, topLeft.hr);
-		final double topLeftVr = Math.min(h / 2, topLeft.vr);
-		final double topRightHr = Math.min(w / 2, topRight.hr);
-		final double topRightVr = Math.min(h / 2, topRight.vr);
-		final double bottomLeftHr = Math.min(w / 2, bottomLeft.hr);
-		final double bottomLeftVr = Math.min(h / 2, bottomLeft.vr);
-		final double bottomRightHr = Math.min(w / 2, bottomRight.hr);
-		final double bottomRightVr = Math.min(h / 2, bottomRight.vr);
+		final double topLeftHr = used[0].hr;
+		final double topLeftVr = used[0].vr;
+		final double topRightHr = used[1].hr;
+		final double topRightVr = used[1].vr;
+		final double bottomLeftHr = used[2].hr;
+		final double bottomLeftVr = used[2].vr;
+		final double bottomRightHr = used[3].hr;
+		final double bottomRightVr = used[3].vr;
 
 		GeneralPath path = new GeneralPath();
 
@@ -1003,20 +1004,19 @@ public class BorderRenderer {
 		final Border right = border.getRight();
 		final Border bottom = border.getBottom();
 
-		// Resolve border-radius percentages here, after box dimensions are finalized
-		final Radius topLeft = border.getTopLeft().resolve(w, h);
-		final Radius topRight = border.getTopRight().resolve(w, h);
-		final Radius bottomLeft = border.getBottomLeft().resolve(w, h);
-		final Radius bottomRight = border.getBottomRight().resolve(w, h);
+		// Resolve border-radius percentages here, after box dimensions are finalized, and shrink them to fit
+		final Radius[] used = Radius.fit(w, h, border.getTopLeft().resolve(w, h), border.getTopRight().resolve(w, h),
+				border.getBottomLeft().resolve(w, h), border.getBottomRight().resolve(w, h));
+		final Radius topLeft = used[0], topRight = used[1], bottomLeft = used[2], bottomRight = used[3];
 
-		final double topLeftHr = Math.min(w / 2, topLeft.hr);
-		final double topLeftVr = Math.min(h / 2, topLeft.vr);
-		final double topRightHr = Math.min(w / 2, topRight.hr);
-		final double topRightVr = Math.min(h / 2, topRight.vr);
-		final double bottomLeftHr = Math.min(w / 2, bottomLeft.hr);
-		final double bottomLeftVr = Math.min(h / 2, bottomLeft.vr);
-		final double bottomRightHr = Math.min(w / 2, bottomRight.hr);
-		final double bottomRightVr = Math.min(h / 2, bottomRight.vr);
+		final double topLeftHr = topLeft.hr;
+		final double topLeftVr = topLeft.vr;
+		final double topRightHr = topRight.hr;
+		final double topRightVr = topRight.vr;
+		final double bottomLeftHr = bottomLeft.hr;
+		final double bottomLeftVr = bottomLeft.vr;
+		final double bottomRightHr = bottomRight.hr;
+		final double bottomRightVr = bottomRight.vr;
 
 		if (left.isVisible()) {
 			// Check whether all border styles are identical
