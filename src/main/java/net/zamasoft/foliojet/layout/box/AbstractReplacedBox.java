@@ -10,6 +10,8 @@ import java.awt.geom.Rectangle2D;
 import net.zamasoft.foliojet.layout.box.content.ReplacedBoxImage;
 import net.zamasoft.foliojet.layout.box.impl.PageBox;
 import net.zamasoft.foliojet.layout.box.params.AbstractStaticPos;
+import net.zamasoft.foliojet.layout.box.params.AbsolutePos;
+import net.zamasoft.foliojet.layout.box.params.Fiducial;
 import net.zamasoft.foliojet.layout.box.params.LengthType;
 import net.zamasoft.foliojet.layout.box.params.ObjectFitMode;
 import net.zamasoft.foliojet.layout.box.params.Offset;
@@ -468,8 +470,8 @@ public abstract class AbstractReplacedBox extends AbstractBox {
 			//
 			// ■ Calculate the relative position
 			//
-			this.offsetX = LayoutUtils.computeOffsetX(pos.offset, containerBox);
-			this.offsetY = LayoutUtils.computeOffsetY(pos.offset, containerBox);
+			this.offsetX = LayoutUtils.computeOffsetX(pos);
+			this.offsetY = LayoutUtils.computeOffsetY(pos);
 		}
 
 		assert !LayoutUtils.isNone(this.width);
@@ -753,10 +755,18 @@ public abstract class AbstractReplacedBox extends AbstractBox {
 	public final void pushDrawSteps(PageBox pageBox, Drawer drawer, Visitor visitor, Shape clip,
 			AffineTransform transform, double contextX, double contextY, double x, double y,
 			java.util.Deque<DrawStep> worklist) {
+		if (this.getPos() instanceof AbsolutePos absolute && absolute.fiducial != Fiducial.CONTEXT) {
+			// Match fixed blocks before applying element transforms (2026-12-07: fixed SVGs at left:100%
+			// painted into the paper margin on both the first and repeated pages).
+			clip = pageBox.clipToFixedViewport(clip);
+		}
 		if (this.params.zIndexType == Params.Z_INDEX_SPECIFIED) {
 			final Drawer newDrawer = new Drawer(this.params, transform);
 			drawer.visitDrawer(newDrawer);
 			drawer = newDrawer;
+		} else if ((this.getPos() instanceof AbstractStaticPos pos && pos.offset != null)
+				|| this.getPos() instanceof AbsolutePos) {
+			drawer = drawer.createPositionedLayer(this.params, transform);
 		}
 
 		x += this.offsetX;

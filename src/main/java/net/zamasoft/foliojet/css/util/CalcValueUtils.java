@@ -103,6 +103,20 @@ public final class CalcValueUtils {
 	}
 
 	/**
+	 * An {@code <integer>} written as a math function, rounded to the nearest integer (CSS Values 4, 10.9): Tailwind
+	 * CSS writes its negative z-index and order utilities as {@code calc(10 * -1)}, so dropping it turned a
+	 * {@code -z-10} highlight behind code into an {@code auto} box painted over the text (2026-12-07).
+	 *
+	 * @return the integer, or null when the token is not a math function or does not evaluate to a finite number
+	 */
+	public static Integer toInteger(CssToken token) {
+		if (toCalc(null, token) instanceof RealValue real && Double.isFinite(real.getReal())) {
+			return (int) Math.max(Integer.MIN_VALUE, Math.min(Integer.MAX_VALUE, Math.round(real.getReal())));
+		}
+		return null;
+	}
+
+	/**
 	 * Internal evaluation representation: either {@code <number>} or {@code <length-percentage>}.
 	 *
 	 * <p>

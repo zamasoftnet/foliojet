@@ -128,7 +128,8 @@ public class Absolutes {
 				// non-fixed items, breaking the original traversal order).
 				this.absolutes.remove(i);
 				worklist.push(w -> pageBox.addFixed(drawer, visitor, c.box, xx, yy));
-			} else {
+			} else if (!LayoutUtils.isNone(xx) && !LayoutUtils.isNone(yy)) {
+				// (No containing block on this piece: a continuation of a sliced box, drawn with the first piece)
 				worklist.push(IBox.drawStep(c.box, pageBox, drawer, visitor, clip, transform, contextX, contextY, xx,
 						yy));
 			}

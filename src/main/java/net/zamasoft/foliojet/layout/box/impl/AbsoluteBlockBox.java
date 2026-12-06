@@ -328,6 +328,24 @@ public class AbsoluteBlockBox extends AbstractBlockBox implements IAbsoluteBox {
 						: LayoutUtils.computeInsetsBottom(pos.location, 0));
 	}
 
+	/**
+	 * Whether the line-axis position of a box of definite line size comes from the size of a containing block that is a
+	 * relatively positioned inline, known only when its line is finished: the end inset alone, or a percentage inset.
+	 * Such a box waits for it like one of auto line size (2026-12-07: `right: 0` was resolved against the enclosing
+	 * block's width, past the page). Not for other containing blocks: waiting replays the body when the page is
+	 * finished, after its bottom page floats were placed, so a `float: bottom` in the box went to the next page.
+	 */
+	public final boolean isLineAxisFromInline() {
+		final AbsolutePos pos = this.getAbsolutePos();
+		if (pos.fiducial != Fiducial.CONTEXT || !pos.inlineContainingBlock) {
+			return false;
+		}
+		final boolean vertical = this.params.flow.isVertical();
+		final LengthType start = vertical ? pos.location.getTopType() : pos.location.getLeftType();
+		final LengthType end = vertical ? pos.location.getBottomType() : pos.location.getRightType();
+		return start == LengthType.AUTO && end != LengthType.AUTO || start.needsReference() || end.needsReference();
+	}
+
 	private void resolveDefinitePageAxis(final IFramedBox containerBox) {
 		final double cWidth = containerBox.getInnerWidth() + containerBox.getFrame().padding.getFrameWidth();
 		final double cHeight = containerBox.getInnerHeight() + containerBox.getFrame().padding.getFrameHeight();
@@ -517,7 +535,7 @@ public class AbsoluteBlockBox extends AbstractBlockBox implements IAbsoluteBox {
 			AffineTransform transform, double contextX, double contextY, double x, double y,
 			java.util.Deque<DrawStep> worklist) {
 		this.resolveUnfinishedMargins();
-		if (this.getAbsolutePos().fiducial != Fiducial.CONTEXT && !pageBox.isReplayPage()) {
+		if (this.getAbsolutePos().fiducial != Fiducial.CONTEXT) {
 			// position:fixed attaches to the viewport (= type area). Since scrolling cannot reach
 			// outside the viewport, browsers do not draw beyond any of its four edges.
 			// Without clipping, edges of off-canvas UI moved to negative coordinates (such as kanaloco.jp's
@@ -530,16 +548,16 @@ public class AbsoluteBlockBox extends AbstractBlockBox implements IAbsoluteBox {
 			// past the right and bottom edges of the type area by the margins, and an off-canvas drawer moved to the
 			// right by translateX(100%) showed in the right margin of every page - kanken.or.jp's menu, the Japan
 			// Post's side panel - once the clip of its scrolling box moved with its transform).
-			final net.zamasoft.foliojet.layout.part.AbsoluteRectFrame pageFrame = pageBox.getFrame();
-			final java.awt.geom.Rectangle2D.Double icb = new java.awt.geom.Rectangle2D.Double(
-					pageFrame.getFrameLeft() - pageFrame.margin.left, pageFrame.getFrameTop() - pageFrame.margin.top,
-					pageBox.getInnerWidth(), pageBox.getInnerHeight() + pageBox.getFootInset());
-			clip = net.zamasoft.foliojet.layout.util.ClipShapes.intersect(icb, clip);
+			clip = pageBox.clipToFixedViewport(clip);
 		}
 		if (this.params.zIndexType == Params.Z_INDEX_SPECIFIED) {
 			final Drawer newDrawer = new Drawer(this.params, transform);
 			drawer.visitDrawer(newDrawer);
 			drawer = newDrawer;
+		} else {
+			// Fixed auto boxes participate in the same tree order as absolute ones, on every page (2026-12-07:
+			// leaving them as parent commands let an earlier absolute layer cover a later fixed label).
+			drawer = drawer.createPositionedLayer(this.params, transform);
 		}
 
 		this.frames(pageBox, drawer, clip, transform, x, y);

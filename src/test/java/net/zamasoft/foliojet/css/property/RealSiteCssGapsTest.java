@@ -203,7 +203,13 @@ public class RealSiteCssGapsTest extends TestCase {
 	public void testRevertIsDroppedSilently() {
 		final Probe probe = new Probe();
 		assertNull(parse(probe, "height: revert-layer"));
-		assertNull(parse(probe, "color: revert"));
+		// revert goes back to the user agent's value (2026-12-06), of every longhand of a shorthand
+		for (final String declaration : new String[] { "color: revert", "margin: revert", "all: revert" }) {
+			final int colon = declaration.indexOf(':');
+			assertTrue(declaration, ElementPropertySet.getInstance().parseDeclaration(declaration.substring(0, colon),
+					tokens(declaration), probe.ua, URI.create("file:///test.css"),
+					false) instanceof net.zamasoft.foliojet.css.property.RevertProperty);
+		}
 		assertTrue("revertは警告しない: " + probe.warnings, probe.warnings.isEmpty());
 	}
 

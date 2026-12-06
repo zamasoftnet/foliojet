@@ -5,6 +5,7 @@ import java.util.List;
 
 import net.zamasoft.foliojet.css.property.CustomProperty;
 import net.zamasoft.foliojet.css.property.Property;
+import net.zamasoft.foliojet.css.property.RevertProperty;
 
 /**
  * A style declaration.
@@ -17,6 +18,8 @@ import net.zamasoft.foliojet.css.property.Property;
  */
 public class Declaration {
 	private final List<Property> properties = new ArrayList<Property>();
+	/** Whether a property is a {@link RevertProperty}. */
+	private boolean revert;
 
 	/**
 	 * Merges style declarations.
@@ -54,6 +57,15 @@ public class Declaration {
 	 */
 	public void addProperty(Property property) {
 		this.properties.add(property);
+		this.revert |= property instanceof RevertProperty;
+	}
+
+	/**
+	 * Whether a declaration is {@code revert} (2026-12-06): its cascade then keeps the values before the author's
+	 * ({@link CSSStyle#keepRevertValues}).
+	 */
+	public boolean hasRevert() {
+		return this.revert;
 	}
 
 	/** Whether applying these declarations can set the given property ({@link Property#mayApply}). */

@@ -321,6 +321,9 @@ public class TableRowBox extends AbstractInnerTableBox implements IPageBreakable
 			drawer.visitDrawer(newDrawer);
 			drawer = newDrawer;
 			this.pendingDrawer = newDrawer;
+		} else if (this.getTableRowPos().offset != null) {
+			drawer = drawer.createPositionedLayer(this.params, transform);
+			this.pendingDrawer = drawer;
 		}
 		if (this.params.background.isVisible()) {
 			Drawable drawable = new BackgroundBorderDrawable(pageBox, clip, this.params.opacity, transform,
@@ -398,6 +401,9 @@ public class TableRowBox extends AbstractInnerTableBox implements IPageBreakable
 
 	public final void floats(PageBox pageBox, Drawer drawer, Visitor visitor, Shape clip, AffineTransform transform,
 			double contextX, double contextY, double x, double y) {
+		if (this.params.zIndexType == Params.Z_INDEX_AUTO && this.pendingDrawer != null) {
+			drawer = this.pendingDrawer;
+		}
 		if (this.params.opacity == 0) {
 			return;
 		}
@@ -461,14 +467,19 @@ public class TableRowBox extends AbstractInnerTableBox implements IPageBreakable
 		if (this.params.opacity == 0) {
 			return;
 		}
-		if (this.params.zIndexType == Params.Z_INDEX_SPECIFIED) {
+		if (this.params.zIndexType == Params.Z_INDEX_SPECIFIED || this.getTableRowPos().offset != null) {
 			if (this.pendingDrawer != null) {
+				if (this.params.zIndexType == Params.Z_INDEX_AUTO) {
+					this.pendingDrawer.setCurrentStructRef(drawer.getCurrentStructRef());
+				}
 				drawer = this.pendingDrawer;
 				this.pendingDrawer = null;
-			} else {
+			} else if (this.params.zIndexType == Params.Z_INDEX_SPECIFIED) {
 				final Drawer newDrawer = new Drawer(this.params, transform);
 				drawer.visitDrawer(newDrawer);
 				drawer = newDrawer;
+			} else {
+				drawer = drawer.createPositionedLayer(this.params, transform);
 			}
 		}
 		if (this.cells == null) {

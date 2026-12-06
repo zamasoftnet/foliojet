@@ -1096,6 +1096,16 @@ public class DocumentBuilder implements TableBuilderHost {
 			// Streaming constraints require buffering their contents temporarily, as for floats.
 			if (params.flow.isVertical() == builder.getRootBox().getBlockParams().flow.isVertical()
 					&& !blockBox.isFixedMulticolumn() && !params.hasIntrinsicLine()) {
+				// Resolve the streamed column item's basis before choosing its own coordinator, in both
+				// recording and replay. BlockBuilder also does this for box restyles, but TwoPass does not:
+				// otherwise a nested flex can record anonymous items with a definite main size and replay
+				// them without a coordinator after its basis has changed that size to auto (or vice versa).
+				final AbstractContainerBox container = builder.getFlowBox();
+				if (BlockBuilder.isStreamedColumnFlex(container)
+						&& !(blockBox instanceof net.zamasoft.foliojet.layout.box.impl.FlexItemBox)
+						&& params.flow.isVertical() == container.getBlockParams().flow.isVertical()) {
+					blockBox.applyStreamedFlexBasis(pos.flexItem);
+				}
 				builder.startFlowBlock(blockBox);
 				// Start the Grid itself: if eligible, push a construction coordinator and turn
 				// subsequent direct children into items. Otherwise, retain
@@ -1570,8 +1580,11 @@ public class DocumentBuilder implements TableBuilderHost {
 						// Build.
 						TwoPassBlockBuilder contentBuilder = (TwoPassBlockBuilder) entry.builder;
 						if (absoluteBox.getAbsolutePos().fiducial != Fiducial.CONTEXT) {
-							// For position: fixed;, build here.
-							IFramedBox containerBox = this.pageContextBuilder().getRootBox();
+							// Source replay is rooted at its host, which may itself be fixed or absolute.
+							// Viewport-fixed descendants take both axes from the actual page, not that host.
+							final RootBuilder page = this.pageContext();
+							final IFramedBox containerBox = page == null ? this.pageContextBuilder().getRootBox()
+									: page.getRootBox();
 							absoluteBox.shrinkToFit(containerBox, this.shrinkToFitSizes(absoluteBox, contentBuilder,
 									sizes -> absoluteBox.shrinkToFit(containerBox, sizes)));
 							BlockBuilder absoluteBuilder = new BlockBuilder(this.pageContextBuilder(), absoluteBox);

@@ -1,5 +1,4 @@
 drawer z=0
-  x=0.00 y=0.00 AbsoluteRectFrame[w=82.00 h=0.00]
   x=0.00 y=0.00 AbsoluteRectFrame[w=82.00 h=66.00]
   x=6.00 y=0.00 Text["C" asc=7.73 desc=3.07]
   x=13.50 y=73.50 BackgroundBorder[w=115.45 h=27.30]

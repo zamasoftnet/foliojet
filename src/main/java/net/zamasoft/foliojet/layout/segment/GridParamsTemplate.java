@@ -20,7 +20,7 @@ import net.zamasoft.foliojet.layout.box.params.WritingMode;
  */
 public record GridParamsTemplate(BlockParamsFields common, List<GridTrackListValue.TrackSize> templateColumns,
 		List<GridTrackListValue.TrackSize> templateRows, double rowGap, boolean rowGapNormal, double columnGap,
-		boolean columnGapNormal,
+		boolean columnGapNormal, double columnGapRatio,
 		net.zamasoft.foliojet.layout.box.params.BoxAlignment justifyItems,
 		net.zamasoft.foliojet.layout.box.params.BoxAlignment alignItems,
 		net.zamasoft.foliojet.layout.box.params.BoxAlignment justifyContent,
@@ -32,6 +32,7 @@ public record GridParamsTemplate(BlockParamsFields common, List<GridTrackListVal
 	public static GridParamsTemplate freeze(final GridParams source) {
 		return new GridParamsTemplate(BlockParamsFields.freeze(source), source.templateColumns,
 				source.templateRows, source.rowGap, source.rowGapNormal, source.columnGap, source.columnGapNormal,
+				source.columnGapRatio,
 				source.justifyItems, source.alignItems,
 				source.justifyContent, source.alignContent, source.columnLineNames, source.rowLineNames,
 				source.templateAreas, source.autoColumns, source.autoRows, source.autoFlowColumn,
@@ -53,6 +54,8 @@ public record GridParamsTemplate(BlockParamsFields common, List<GridTrackListVal
 		p.rowGapNormal = this.rowGapNormal;
 		p.columnGap = this.columnGap;
 		p.columnGapNormal = this.columnGapNormal;
+		// The percentage part of column-gap (2026-12-07: it was 0 when the grid was laid out again from its recording)
+		p.columnGapRatio = this.columnGapRatio;
 		p.justifyItems = this.justifyItems;
 		p.alignItems = this.alignItems;
 		p.justifyContent = this.justifyContent;

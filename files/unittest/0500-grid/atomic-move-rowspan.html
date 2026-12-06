@@ -2,7 +2,7 @@
 <html>
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-<title>grid G6: rowSpanありは行分割の対象外(atomicのまま丸ごと移動)</title>
+<title>grid G6: overlapping row spans stay atomic (moved whole)</title>
 <style type="text/css">
 body { font-size: 12pt; margin: 0; }
 p { margin: 0; }
@@ -10,15 +10,15 @@ p { margin: 0; }
 </head>
 <body>
 <!--
-  行分割(G6)のゲート検査: rowSpanが1でないitemを含むgridは行境界の
-  帳簿が付かず、従来どおりPageAtomicBox——ページ残量に入らなければ
-  丸ごと次ページへ移る(旧atomic-move.htmlの契約の引き継ぎ先。
-  atomic-move.html自体は行分割の対象になった)。
+  The atomic gate of grid row splitting: a grid whose items span rows AND overlap gets no
+  row-band ledger and stays a PageAtomicBox - it moves whole to the next page when it does
+  not fit (2026-12-06: grids with row spans but no overlap now split between row bands,
+  GridRowSpanSplitTest; this fixture took an overlap to keep the atomic contract covered).
 -->
 <div style="height: 750pt">filler</div>
 <div id="g" style="display: grid; grid-template-columns: 100pt 1fr">
-<p style="grid-row: 1 / span 2">alpha</p>
-<p>beta</p>
+<p style="grid-row: 1 / span 2; grid-column: 1">alpha</p>
+<p style="grid-row: 2; grid-column: 1">beta</p>
 <p>gamma</p>
 <p>delta</p>
 </div>

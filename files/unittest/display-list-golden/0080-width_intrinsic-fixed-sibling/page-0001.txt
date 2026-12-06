@@ -37,16 +37,10 @@ drawer z=0
   x=11.39 y=231.44 Text["absolute" asc=9.00 desc=3.41]
   x=47.22 y=231.44 Text["/" asc=9.00 desc=3.41]
   x=52.50 y=231.44 Text["広い→狭い" asc=9.00 desc=3.41]
-  x=0.00 y=255.06 AbsoluteRectFrame[w=82.00 h=18.00]
-  x=1.00 y=256.06 AbsoluteRectFrame[w=80.00 h=8.00]
-  x=1.00 y=264.06 AbsoluteRectFrame[w=20.00 h=8.00]
   x=0.00 y=292.26 Text["F:" asc=9.00 desc=3.41]
   x=10.84 y=292.26 Text["absolute" asc=9.00 desc=3.41]
   x=46.67 y=292.26 Text["/" asc=9.00 desc=3.41]
   x=51.95 y=292.26 Text["狭い→広い" asc=9.00 desc=3.41]
-  x=0.00 y=315.87 AbsoluteRectFrame[w=82.00 h=18.00]
-  x=1.00 y=316.87 AbsoluteRectFrame[w=20.00 h=8.00]
-  x=1.00 y=324.87 AbsoluteRectFrame[w=80.00 h=8.00]
   x=0.00 y=353.07 Text["G:" asc=9.00 desc=3.41]
   x=12.50 y=353.07 Text["フレックス項目" asc=9.00 desc=3.41]
   x=85.00 y=353.07 Text["/" asc=9.00 desc=3.41]
@@ -62,3 +56,13 @@ drawer z=0
   x=0.00 y=482.30 AbsoluteRectFrame[w=82.00 h=18.00]
   x=1.00 y=483.30 AbsoluteRectFrame[w=80.00 h=8.00]
   x=1.00 y=491.30 AbsoluteRectFrame[w=20.00 h=8.00]
+  drawer z=0
+  drawer z=0
+    x=0.00 y=255.06 AbsoluteRectFrame[w=82.00 h=18.00]
+    x=1.00 y=256.06 AbsoluteRectFrame[w=80.00 h=8.00]
+    x=1.00 y=264.06 AbsoluteRectFrame[w=20.00 h=8.00]
+  drawer z=0
+  drawer z=0
+    x=0.00 y=315.87 AbsoluteRectFrame[w=82.00 h=18.00]
+    x=1.00 y=316.87 AbsoluteRectFrame[w=20.00 h=8.00]
+    x=1.00 y=324.87 AbsoluteRectFrame[w=80.00 h=8.00]

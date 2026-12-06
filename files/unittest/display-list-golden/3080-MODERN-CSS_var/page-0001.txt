@@ -25,5 +25,6 @@ drawer z=0
   x=0.00 y=96.00 Text["IMPORTANTTEST" asc=9.00 desc=3.00]
   x=0.00 y=108.00 Text["INVALIDVAR" asc=9.00 desc=3.00]
   x=0.00 y=120.00 Text["INHERITEDCOMPUTED" asc=9.00 desc=3.00]
-  x=0.00 y=0.00 AbsoluteRectFrame[w=90.00 h=52.00]
-  x=20.00 y=20.00 Text["SHORTHANDMARGIN" asc=9.00 desc=3.00]
+  drawer z=0
+    x=0.00 y=0.00 AbsoluteRectFrame[w=90.00 h=52.00]
+    x=20.00 y=20.00 Text["SHORTHANDMARGIN" asc=9.00 desc=3.00]

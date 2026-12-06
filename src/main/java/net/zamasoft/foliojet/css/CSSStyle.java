@@ -84,6 +84,11 @@ public class CSSStyle {
 	/** Records consumed declarations whose value was {@code inherit} (for {@link #isDeclaredInherit}). */
 	private java.util.BitSet consumedInherit = null;
 	private boolean[] importants = null;
+	/**
+	 * The values before the author's declarations, while an element's cascade has a {@code revert} declaration
+	 * ({@link #keepRevertValues}); null otherwise.
+	 */
+	private Value[] revertValues = null;
 
 	/**
 	 * Cascade order of the values stored on this element (2026-10-08): the n-th value {@link #set} stores gets n. A
@@ -489,6 +494,36 @@ public class CSSStyle {
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * Keeps the values set so far, the user agent's and the HTML attributes', as what {@code revert} goes back to
+	 * ({@link net.zamasoft.foliojet.css.property.RevertProperty}, 2026-12-06), until {@link #dropRevertValues}. The
+	 * spec puts presentational hints in the author origin; COPPER keeps them, as they also carry user agent defaults
+	 * (a link's underline and colour).
+	 */
+	public void keepRevertValues() {
+		this.revertValues = this.values != null ? this.values.clone() : new Value[ElementPropertySet.getCodeSize()];
+	}
+
+	/** Ends {@link #keepRevertValues}. */
+	public void dropRevertValues() {
+		this.revertValues = null;
+	}
+
+	/**
+	 * {@code revert} on one longhand: the value kept by {@link #keepRevertValues}, or none, as if never declared. A
+	 * cascade that kept nothing (a pseudo-element's, a page's, where the user agent's rules and the author's are
+	 * merged) ignores the declaration, as before.
+	 */
+	public void revert(final PrimitivePropertyInfo info, final byte mode) {
+		if (this.revertValues == null) {
+			return;
+		}
+		final short code = ElementPropertySet.getCode(info);
+		if (code != -1) {
+			this.set(info, this.revertValues[code], mode);
+		}
 	}
 
 	public void set(PrimitivePropertyInfo info, Value value) {

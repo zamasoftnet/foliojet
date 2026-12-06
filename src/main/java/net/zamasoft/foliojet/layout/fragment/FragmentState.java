@@ -32,10 +32,35 @@ import net.zamasoft.foliojet.layout.util.LayoutUtils;
  * @param nextSize       continuation fragment's specified size (remainder on the page axis)
  * @param nextMinSize    continuation fragment's minimum size (remainder on the page axis)
  * @param prevPageExtent preceding fragment's page-axis usage
+ * @param prevPaint      preceding fragment's paint-only geometry, or null to use its layout geometry
+ * @param nextPaint      continuation fragment's paint-only geometry, or null to use its layout geometry
  * @author MIYABE Tatsuhiko
  */
 public record FragmentState(AbsoluteRectFrame prevFrame, AbsoluteRectFrame nextFrame, Dimension nextSize,
-		Dimension nextMinSize, double prevPageExtent) {
+		Dimension nextMinSize, double prevPageExtent, Decoration prevPaint, Decoration nextPaint) {
+
+	public FragmentState(AbsoluteRectFrame prevFrame, AbsoluteRectFrame nextFrame, Dimension nextSize,
+			Dimension nextMinSize, double prevPageExtent) {
+		this(prevFrame, nextFrame, nextSize, nextMinSize, prevPageExtent, null, null);
+	}
+
+	/**
+	 * Paint-only content-box extent and frame. A null frame means an exhausted continuation, which paints nothing;
+	 * a zero extent with a frame still paints the borders and padding of an originally zero-sized box.
+	 * The resolved insets are copied because layout may resolve them again during restyle (2026-12-07).
+	 */
+	public record Decoration(AbsoluteRectFrame frame, double pageExtent) {
+		public static final Decoration EMPTY = new Decoration(null, 0);
+
+		public Decoration {
+			if (frame != null) {
+				final AbsoluteRectFrame copy = new AbsoluteRectFrame(frame.frame);
+				copy.margin.set(frame.margin);
+				copy.padding.set(frame.padding);
+				frame = copy;
+			}
+		}
+	}
 
 	/**
 	 * Calculates fragment state for a split (pure function).
@@ -93,11 +118,21 @@ public record FragmentState(AbsoluteRectFrame prevFrame, AbsoluteRectFrame nextF
 			final AbsoluteRectFrame frame, final Dimension size, final Dimension minSize, final double pageExtent,
 			final double contentLimit, final double ownerExtent, final double contentSize, final boolean specifiedPageSize,
 			final boolean preserveSpecifiedPageSize) {
+		return of(flow, columnSpanning, frame, size, minSize, pageExtent, contentLimit, ownerExtent, contentSize,
+				specifiedPageSize, preserveSpecifiedPageSize, null);
+	}
+
+	/** Carries decoration separately from layout, including when a previously cut fragment is split again. */
+	public static FragmentState of(final WritingMode flow, final boolean columnSpanning,
+			final AbsoluteRectFrame frame, final Dimension size, final Dimension minSize, final double pageExtent,
+			final double contentLimit, final double ownerExtent, final double contentSize, final boolean specifiedPageSize,
+			final boolean preserveSpecifiedPageSize, final Decoration paint) {
 		final boolean vertical = flow.isVertical();
 		double limit = Math.max(ownerExtent, 0);
 
+		final boolean keepFrame = columnSpanning && LayoutUtils.compare(contentLimit, 0) > 0;
 		final AbsoluteRectFrame prevFrame, nextFrame;
-		if (columnSpanning && LayoutUtils.compare(contentLimit, 0) > 0) {
+		if (keepFrame) {
 			// For multiple columns, keep the boundary and size the height to the content
 			prevFrame = nextFrame = frame;
 			limit = Math.max(limit, contentSize);
@@ -139,6 +174,18 @@ public record FragmentState(AbsoluteRectFrame prevFrame, AbsoluteRectFrame nextF
 		} else {
 			nextMinSize = minSize;
 		}
-		return new FragmentState(prevFrame, nextFrame, nextSize, nextMinSize, limit);
+		final Decoration prevPaint, nextPaint;
+		if (paint == null || paint.frame() == null) {
+			prevPaint = nextPaint = paint;
+		} else {
+			// 2026-12-07: visible overflow still consumes the cut for layout (shrinking it lost Angular pages),
+			// but the frame ends at the box's own end. Keep that end border only in the piece containing it.
+			final double rest = Math.max(0, paint.pageExtent() - (preserveSpecifiedPageSize ? 0 : limit));
+			prevPaint = new Decoration(keepFrame || LayoutUtils.compare(paint.pageExtent(), limit) < 0
+					? paint.frame() : paint.frame().cutPageEnd(flow), Math.min(paint.pageExtent(), limit));
+			nextPaint = rest == 0 ? Decoration.EMPTY
+					: new Decoration(keepFrame ? paint.frame() : paint.frame().cutPageStart(flow), rest);
+		}
+		return new FragmentState(prevFrame, nextFrame, nextSize, nextMinSize, limit, prevPaint, nextPaint);
 	}
 }

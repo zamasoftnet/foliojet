@@ -13,9 +13,11 @@ import net.zamasoft.foliojet.layout.box.IBox;
  *
  * <p>
  * Since 2026-08-10 (grid row splitting), this contract remains only for configurations without
- * row-boundary bookkeeping (rowSpan&gt;1, etc.). The fixture was replaced with one containing rowSpan
+ * row-boundary bookkeeping. The fixture was replaced with one containing rowSpan
  * to serve as a regression test for this gate. Splitting behavior for configurations with bookkeeping
  * is covered by the row-split-carry / row-split-force / min-height-slack goldens.
+ * Since 2026-12-06 row spans without overlap split between row bands too ({@code GridRowSpanSplitTest}),
+ * so the fixture makes its spanning item overlap another one to keep this gate covered.
  * </p>
  */
 public class GridAtomicTest extends AbstractTestCase {

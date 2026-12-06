@@ -68,10 +68,9 @@ public abstract class AbstractContainerBox extends AbstractBox
 	 * <b>Resolves relative-positioning offsets</b> (added on 2026-08-06).
 	 *
 	 * <p>
-	 * This calculation <b>does not need the containing block at all</b>: {@code LayoutUtils.computeOffsetX/Y}
-	 * does not use its container argument, simply returning the value for absolute lengths and zero
-	 * for percentages or auto (percentages remain unimplemented, an existing TODO). Thus,
-	 * <b>the result is the same whenever called</b>. It converges to the same result relative to
+	 * The containing block's percentage bases are captured during layout in the positioning parameters.
+	 * No live ancestor is needed here, and <b>the result is the same whenever called</b>.
+	 * It converges to the same result relative to
 	 * {@link #baseOffsetX}/{@link #baseOffsetY} each time, so repeated calls are safe.
 	 * </p>
 	 *
@@ -79,16 +78,16 @@ public abstract class AbstractContainerBox extends AbstractBox
 	 * <b>Why not leave this to the sizing traversal?</b> In streaming, containers on finalized pages
 	 * can leave that traversal, so their boxes never pass through {@code finishLayoutSelf}.
 	 * Offsets have no sentinel value, so <b>they silently remain zero and go unnoticed</b>
-	 * (measured: {@code top:20pt} had no effect in github-readme). Values that do not need
-	 * a containing block need not depend on traversal; resolve them immediately before drawing too.
+	 * (measured: {@code top:20pt} had no effect in github-readme). Resolve from the captured bases
+	 * immediately before drawing too; neither this box nor the positioned draw context is the containing block.
 	 * </p>
 	 */
-	protected final void resolveRelativeOffset(final net.zamasoft.foliojet.layout.box.params.Offset offset) {
-		if (offset == null) {
+	protected final void resolveRelativeOffset(final net.zamasoft.foliojet.layout.box.params.AbstractStaticPos pos) {
+		if (pos.offset == null) {
 			return;
 		}
-		this.offsetX = this.baseOffsetX + net.zamasoft.foliojet.layout.util.LayoutUtils.computeOffsetX(offset, this);
-		this.offsetY = this.baseOffsetY + net.zamasoft.foliojet.layout.util.LayoutUtils.computeOffsetY(offset, this);
+		this.offsetX = this.baseOffsetX + net.zamasoft.foliojet.layout.util.LayoutUtils.computeOffsetX(pos);
+		this.offsetY = this.baseOffsetY + net.zamasoft.foliojet.layout.util.LayoutUtils.computeOffsetY(pos);
 	}
 
 	protected Container container;

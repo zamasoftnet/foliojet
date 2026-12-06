@@ -18,6 +18,12 @@ public class AbsolutePos implements Pos {
 	public AutoPosition autoPosition = AutoPosition.BLOCK;
 
 	/**
+	 * Whether the containing block is a relatively positioned inline reached through inlines (2026-12-07), whose size
+	 * is known only when its line is finished. Only on the inline route.
+	 */
+	public boolean inlineContainingBlock;
+
+	/**
 	 * Positioning reference.
 	 */
 	public Fiducial fiducial = Fiducial.CONTEXT;

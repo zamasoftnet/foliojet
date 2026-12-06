@@ -1087,11 +1087,10 @@ public abstract class AbstractTextBox extends AbstractBox {
 		 * If neither is available, use the same 12-layer translucent approximation as {@code box-shadow}
 		 * ({@link net.zamasoft.foliojet.layout.util.BoxDecorationRenderer#BLUR_STEPS}):
 		 * overlay each layer's glyphs with "fill + outward stroke of width 2d"
-		 * (d = the layer edge position, σ = blur/2). Each layer's alpha is {@code 1-(1-α)^(1/N)},
-		 * so the center, where all layers overlap, reaches the specified color's alpha (capped at 0.98).
-		 * Inward-shrunk layers use only a fill because glyphs cannot be shrunk (the center always has
-		 * the specified opacity; just inside the outline, the stroke and fill overlap and are slightly
-		 * darker, but this lies under the text glyph itself and is invisible in practice).
+		 * (d = the layer edge position, σ = blur/2). Scale the target alpha by the Gaussian-blurred
+		 * peak of an estimated stem width, so thin glyphs do not acquire an almost opaque halo.
+		 * Inward-shrunk layers use only a fill because glyphs cannot be shrunk. This remains an
+		 * approximation: it preserves the layer extents, not the exact Gaussian profile or ink density.
 		 * For zero blur, draw once as before (preserving existing output).
 		 */
 		private void drawBlurredShadow(GC gc, TextShadow shadow, double x, double y) throws GraphicsException {
@@ -1120,10 +1119,13 @@ public abstract class AbstractTextBox extends AbstractBox {
 			net.zamasoft.foliojet.layout.util.ApproximationGC.report(gc, "text-shadow", "2822.text-blur-rings");
 			final double[] steps = net.zamasoft.foliojet.layout.util.BoxDecorationRenderer.BLUR_STEPS;
 			final int n = steps.length;
-			// An opaque shadow (α=1) would also have alpha 1 per layer,
-			// producing a solid mass all the way to the outer edge. Cap the center's composite alpha at 0.98
-			// so even opaque colors fade at the edges (about 0.28 per layer).
-			final float layerAlpha = (float) (1 - Math.pow(1 - Math.min(alpha, 0.98), 1.0 / n));
+			// The Gaussian peak of a straight stem is erf(w / (2 * sqrt(2) * sigma)).
+			// Estimate w from this sequence's style; wide boxes need no such attenuation.
+			final double stemWidth = this.params.fontStyle.getSize()
+					* (this.params.fontStyle.getWeight().w >= 600 ? 0.15 : 0.1);
+			final double peak = erf(stemWidth / (2 * Math.sqrt(2) * sigma));
+			// Keep the cap for stems much wider than sigma, so the outer layers still fade.
+			final float layerAlpha = (float) (1 - Math.pow(1 - Math.min(alpha * peak, 0.98), 1.0 / n));
 			gc.setStrokePaint(shadow.color);
 			gc.setFillAlpha(layerAlpha);
 			gc.setStrokeAlpha(layerAlpha);
@@ -1153,6 +1155,17 @@ public abstract class AbstractTextBox extends AbstractBox {
 					}
 				}
 			}
+		}
+
+		/** Abramowitz-Stegun 7.1.26; maximum absolute error is about 1.5e-7. */
+		private static double erf(final double x) {
+			if (x == 0) {
+				return x;
+			}
+			final double t = 1 / (1 + 0.3275911 * Math.abs(x));
+			final double value = 1 - (((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t
+					- 0.284496736) * t + 0.254829592) * t) * Math.exp(-x * x);
+			return Math.copySign(value, x);
 		}
 
 		/**
@@ -2107,8 +2120,12 @@ public abstract class AbstractTextBox extends AbstractBox {
 							? y + LayoutUtils.inlineToPhysical(lineParams, inlineExtent, yy - y, yy - y)
 							: yy;
 				}
-				localSteps.add(IBox.drawStep(absoluteBox, pageBox, drawer, visitor, clip, transform, contextX,
-						contextY, xxx, yyy));
+				// No containing block on this piece (a continuation of a sliced line, VisualRescueBox): the box was
+				// drawn with the first piece
+				if (!LayoutUtils.isNone(xxx) && !LayoutUtils.isNone(yyy)) {
+					localSteps.add(IBox.drawStep(absoluteBox, pageBox, drawer, visitor, clip, transform, contextX,
+							contextY, xxx, yyy));
+				}
 			}
 
 			case Control control -> {

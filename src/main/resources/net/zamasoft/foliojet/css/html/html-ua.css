@@ -847,7 +847,9 @@ select:not([size]):not([multiple]) option ~ optgroup option[selected] {
 	top: 1pt;
 	left: 1pt;
 	right: 16pt;
-	height: 1em;
+	/* The first option's line, which a line-height the author gives the select makes taller than 1em (2026-12-06:
+	   Bootstrap's "select { line-height: inherit }" left the descenders of the first option below the cover) */
+	height: 1lh;
 	background-color: inherit;
 }
 /* A drop-down without options (filled by a script) keeps its row: 1em and the frame (thin border and thin padding,

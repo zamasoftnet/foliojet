@@ -53,6 +53,10 @@ public abstract class AbstractBox implements IBox {
 	public final void setSourceAnchor(final long id) {
 		assert this.sourceAnchor == -1 : "アンカーは付与後不変: " + this.sourceAnchor + " -> " + id;
 		this.sourceAnchor = id;
+		if (id >= 0) {
+			// Params are shared by continuation fragments; source anchors deliberately are not.
+			this.getParams().paintOrder = id;
+		}
 	}
 
 	public final boolean isSourceReplayable() {

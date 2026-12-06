@@ -35,8 +35,10 @@ import net.zamasoft.foliojet.layout.util.LayoutUtils;
  * the original is the table-row contract ({@code TableRowGroupBox}/{@code TableRowBox}):
  * "leave fitting rows alone, forcibly split all items in the boundary row at the same physical
  * cut line, and move later rows whole to the next fragment".
- * Configurations without a ledger (rowSpan&gt;1, explicit placement with non-row-major flow order,
- * vertical writing, or leading space from align-content) remain atomic as before:
+ * Since 2026-12-06, rows joined by spanning items form one band, with item offsets measured
+ * from the band's start. The same split contract applies to these bands, including vertical writing.
+ * Configurations without a ledger (overlapping spanning items, explicit placement that cannot
+ * be reordered safely, row-spanning subgrids, or leading space from align-content) remain atomic:
  * move whole or fall back to visual rescue. Extra space from min-height is already distributed
  * to row heights by the default align-content:stretch, so row splitting handles it directly
  * (the root fix for the leading blank page on gigazine.net).
@@ -51,7 +53,9 @@ import net.zamasoft.foliojet.layout.util.LayoutUtils;
 public class GridBox extends FlowBlockBox implements PageAtomicBox, RowSplitBox {
 
 	/**
-	 * The page-axis ledger for one grid row (2026-08-10, row splitting).
+	 * The page-axis ledger for one grid row or a band of rows joined by spanning items.
+	 * A band includes the gaps between its rows; no item crosses from one band to another.
+	 * Single-row grids retain their original row records (2026-08-10).
 	 *
 	 * <p>
 	 * Unlike {@link FlexBox.Line}, this explicitly carries {@code start}: rowGap, empty rows
@@ -63,7 +67,7 @@ public class GridBox extends FlowBlockBox implements PageAtomicBox, RowSplitBox 
 	 * @param itemCount number of items in this row
 	 * @param start     page-axis start position of the row (origin at the container's inner edge;
 	 *                  {@code rowStarts[r]} in {@code GridBuilder.bind})
-	 * @param extent    page-axis size of the row (including align-content:stretch distribution)
+	 * @param extent    page-axis size of the row/band (including internal gaps and align-content:stretch distribution)
 	 * @param itemsEnd  actual end of items in the row (relative to row start; maximum including
 	 *                  align-self offsets). If {@code extent} exceeds this due to min-height
 	 *                  distribution, etc., the difference is blank space. This ledger allows
@@ -72,17 +76,39 @@ public class GridBox extends FlowBlockBox implements PageAtomicBox, RowSplitBox 
 	 * @param gapBefore the space between the end of the previous row and the start of this one as GridBuilder placed
 	 *                  them (row-gap, empty tracks; 0 for the first row), kept through splits (2026-10-09, as
 	 *                  {@link FlexBox.Line#gapBefore}). NaN until {@link #setGridRows} takes it from the geometry.
+	 * @param band      internal row boundaries for a spanning band; null for the single-row ledger
 	 */
-	public record Row(int startFlow, int itemCount, double start, double extent, double itemsEnd, double gapBefore) {
+	public record Row(int startFlow, int itemCount, double start, double extent, double itemsEnd, double gapBefore,
+			Band band) {
 		/** A row as GridBuilder places it; {@link #setGridRows} takes its gap from the geometry. */
 		public Row(final int startFlow, final int itemCount, final double start, final double extent,
 				final double itemsEnd) {
 			this(startFlow, itemCount, start, extent, itemsEnd, Double.NaN);
 		}
+
+		public Row(final int startFlow, final int itemCount, final double start, final double extent,
+				final double itemsEnd, final double gapBefore) {
+			this(startFlow, itemCount, start, extent, itemsEnd, gapBefore, null);
+		}
 	}
 
 	/**
-	 * Row boundaries (row-major order, matching the order of {@code addFlow} in
+	 * Internal row geometry of a band, relative to its start. Item row ends are inclusive. Arrays are read-only;
+	 * each split or expansion creates new geometry (2026-12-07). Original overflow is allowed to keep overflowing:
+	 * only extra space needed by continuation content expands a row.
+	 */
+	public record Band(double[] ends, int[] itemStarts, int[] itemEnds, double[] overflow) {
+		private Band after(final double consumed) {
+			final double[] ends = new double[this.ends.length];
+			for (int r = 0; r < ends.length; ++r) {
+				ends[r] = Math.max(0, this.ends[r] - consumed);
+			}
+			return new Band(ends, this.itemStarts, this.itemEnds, this.overflow);
+		}
+	}
+
+	/**
+	 * Row/band boundaries (band-major order, matching the order of {@code addFlow} in
 	 * {@code GridBuilder.bind}). null or empty means "not eligible for row splitting",
 	 * so {@link #split} uses the previous atomic fallback.
 	 */
@@ -96,8 +122,9 @@ public class GridBox extends FlowBlockBox implements PageAtomicBox, RowSplitBox 
 	private List<GridItemBox> rowItems;
 
 	/**
-	 * The page-axis offset of each item of {@link #rowItems} from its row start: the space {@code align-self: center}
-	 * or {@code end} puts before a shorter item (2026-10-09). null when every item is at its row start.
+	 * The page-axis offset of each item of {@link #rowItems} from its row/band start: its row's
+	 * distance from the band start plus the space from {@code align-self: center} or {@code end}.
+	 * null when every item is at its row/band start.
 	 */
 	private double[] rowItemOffsets;
 
@@ -163,7 +190,8 @@ public class GridBox extends FlowBlockBox implements PageAtomicBox, RowSplitBox 
 				}
 				final double gap = i == 0 ? 0
 						: Math.max(0, row.start() - (rows.get(i - 1).start() + rows.get(i - 1).extent()));
-				withGaps.set(i, new Row(row.startFlow(), row.itemCount(), row.start(), row.extent(), row.itemsEnd(), gap));
+				withGaps.set(i, new Row(row.startFlow(), row.itemCount(), row.start(), row.extent(), row.itemsEnd(), gap,
+						row.band()));
 			}
 		}
 		this.rows = withGaps;
@@ -197,7 +225,7 @@ public class GridBox extends FlowBlockBox implements PageAtomicBox, RowSplitBox 
 			final Row old = this.rows.get(i);
 			if (old.start() != starts[i]) {
 				this.rows.set(i, new Row(old.startFlow(), old.itemCount(), starts[i], old.extent(),
-						old.itemsEnd(), old.gapBefore()));
+						old.itemsEnd(), old.gapBefore(), old.band()));
 			}
 		}
 	}
@@ -208,9 +236,76 @@ public class GridBox extends FlowBlockBox implements PageAtomicBox, RowSplitBox 
 			final Row old = this.rows.get(i);
 			if (old.start() != starts[i] || old.extent() != extents[i]) {
 				this.rows.set(i, new Row(old.startFlow(), old.itemCount(), starts[i], extents[i], old.itemsEnd(),
-						old.gapBefore()));
+						old.gapBefore(), old.band()));
 			}
 		}
+	}
+
+	/**
+	 * Expands the internal rows of a continuation band after its items have been laid out again (2026-12-07).
+	 * A tall line sent whole to the next page can outgrow its row's remaining slice. Keeping only the band's
+	 * outer boundary put later rows on top of that line (b1: TAIL at 40pt over a 70pt B2). Constraints apply at
+	 * each item's last row, so a spanning item does not push rows that it is meant to run alongside.
+	 *
+	 * @return item shifts in flow order, or null when no band grew; the container applies these to flows and anchors
+	 */
+	public final double[] expandBandRows() {
+		if (!this.hasRowSplitLines()) {
+			return null;
+		}
+		double[] shifts = null;
+		final WritingMode flow = this.getBlockParams().flow;
+		for (int ri = 0; ri < this.rows.size(); ++ri) {
+			final Row row = this.rows.get(ri);
+			final Band band = row.band();
+			if (band == null || !Double.isNaN(row.itemsEnd())) {
+				continue;
+			}
+			// Bucket by ending row: one forward sweep handles transitive spans without pairwise comparisons.
+			final int[] first = new int[band.ends().length];
+			java.util.Arrays.fill(first, -1);
+			final int[] next = new int[row.itemCount()];
+			for (int k = 0; k < next.length; ++k) {
+				final int end = band.itemEnds()[k];
+				next[k] = first[end];
+				first[end] = k;
+			}
+			final double[] ends = new double[first.length];
+			final double[] rowShifts = new double[first.length];
+			double down = 0;
+			for (int r = 0; r < first.length; ++r) {
+				rowShifts[r] = down;
+				ends[r] = band.ends()[r] + down;
+				double required = ends[r];
+				for (int k = first[r]; k >= 0; k = next[k]) {
+					final int index = row.startFlow() + k;
+					required = Math.max(required, this.itemOffset(index) + rowShifts[band.itemStarts()[k]]
+							+ this.rowItems.get(index).getPageExtent(flow) - band.overflow()[k]);
+				}
+				if (LayoutUtils.compare(required, ends[r]) > 0) {
+					down += required - ends[r];
+					ends[r] = required;
+				}
+			}
+			if (down == 0) {
+				continue;
+			}
+			if (shifts == null) {
+				shifts = new double[this.rowItems.size()];
+				if (this.rowItemOffsets == null) {
+					this.rowItemOffsets = new double[this.rowItems.size()];
+				}
+			}
+			for (int k = 0; k < row.itemCount(); ++k) {
+				final int index = row.startFlow() + k;
+				shifts[index] = rowShifts[band.itemStarts()[k]];
+				this.rowItemOffsets[index] += shifts[index];
+			}
+			this.rows.set(ri, new Row(row.startFlow(), row.itemCount(), row.start(),
+					Math.max(row.extent(), ends[ends.length - 1]), Double.NaN, row.gapBefore(),
+					new Band(ends, band.itemStarts(), band.itemEnds(), band.overflow())));
+		}
+		return shifts;
 	}
 
 	/** Records that track placement ran (called by {@code GridBuilder.bind}). */
@@ -319,7 +414,7 @@ public class GridBox extends FlowBlockBox implements PageAtomicBox, RowSplitBox 
 		if (crosses) {
 			final double remaining = pageLimit - boundaryRow.start();
 			final GridItemBox[] boundaryItems = new GridItemBox[boundaryRow.itemCount()];
-			// An item that align-self put below its row start splits at the cut line as it lies in the item
+			// An item in a later row of a band, or offset by align-self, splits at the cut line as it lies in the item
 			// (2026-10-09). Splitting it at the cut line as it lies in the row kept an item the cut line passed
 			// above (a centered item in a row taller than the rest of the page) whole on this page, below the paper
 			// (smolcss: the tags beside a long CodePen form at y=1103 on a 770pt page).
@@ -395,7 +490,7 @@ public class GridBox extends FlowBlockBox implements PageAtomicBox, RowSplitBox 
 					for (int j = boundary + 1; j < this.rows.size(); ++j) {
 						final Row old = this.rows.get(j);
 						contRows.add(new Row(shift, old.itemCount(), old.start() - pageLimit, old.extent(),
-								old.itemsEnd(), j == boundary + 1 ? 0 : old.gapBefore()));
+								old.itemsEnd(), j == boundary + 1 ? 0 : old.gapBefore(), old.band()));
 						shift += old.itemCount();
 					}
 					contItems.addAll(this.rowItems.subList(nextRow.startFlow(), this.rowItems.size()));
@@ -496,7 +591,8 @@ public class GridBox extends FlowBlockBox implements PageAtomicBox, RowSplitBox 
 				final List<Row> contRows = new ArrayList<>();
 				// The remainders' painted end is not known before they are laid out: NaN has the next split
 				// measure them (itemsEnd). The lower bound of the row height stood in for it until 2026-10-09.
-				contRows.add(new Row(0, boundaryItems.length, 0, newRowExtent, Double.NaN, 0));
+				contRows.add(new Row(0, boundaryItems.length, 0, newRowExtent, Double.NaN, 0,
+						boundaryRow.band() == null ? null : boundaryRow.band().after(consumed)));
 				if (boundary + 1 < this.rows.size()) {
 					final Row nextRow = this.rows.get(boundary + 1);
 					// The later rows keep their gap after the remainder row (2026-10-09, as FlexBox.split)
@@ -507,7 +603,7 @@ public class GridBox extends FlowBlockBox implements PageAtomicBox, RowSplitBox 
 					for (int j = boundary + 1; j < this.rows.size(); ++j) {
 						final Row old = this.rows.get(j);
 						contRows.add(new Row(shift, old.itemCount(), old.start() - keptEnd + down, old.extent(),
-								old.itemsEnd(), old.gapBefore()));
+								old.itemsEnd(), old.gapBefore(), old.band()));
 						shift += old.itemCount();
 					}
 					contItems.addAll(this.rowItems.subList(nextRow.startFlow(), this.rowItems.size()));
@@ -657,7 +753,7 @@ public class GridBox extends FlowBlockBox implements PageAtomicBox, RowSplitBox 
 		for (int j = fromIndex; j < rows.size(); ++j) {
 			final Row old = rows.get(j);
 			result.add(new Row(old.startFlow() - flowShift, old.itemCount(), old.start() - keptExtent, old.extent(),
-					old.itemsEnd(), j == fromIndex ? 0 : old.gapBefore()));
+					old.itemsEnd(), j == fromIndex ? 0 : old.gapBefore(), old.band()));
 		}
 		return result;
 	}

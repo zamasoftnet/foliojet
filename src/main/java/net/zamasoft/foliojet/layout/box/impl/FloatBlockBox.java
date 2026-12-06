@@ -154,6 +154,8 @@ public class FloatBlockBox extends AbstractStaticBlockBox implements IFloatBox {
 			final Drawer newDrawer = new Drawer(this.params, transform);
 			drawer.visitDrawer(newDrawer);
 			drawer = newDrawer;
+		} else if (this.getFloatPos().offset != null) {
+			drawer = drawer.createPositionedLayer(this.params, transform);
 		}
 
 		this.frames(pageBox, drawer, clip, transform, x, y);

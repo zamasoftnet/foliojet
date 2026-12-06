@@ -6,6 +6,7 @@ import net.zamasoft.foliojet.css.CSSStyle;
 import net.zamasoft.foliojet.css.property.AbstractPrimitivePropertyInfo;
 import net.zamasoft.foliojet.css.property.PrimitivePropertyInfo;
 import net.zamasoft.foliojet.css.property.PropertyException;
+import net.zamasoft.foliojet.css.util.CalcValueUtils;
 import net.zamasoft.foliojet.css.value.IntegerValue;
 import net.zamasoft.foliojet.css.value.PositionValue;
 import net.zamasoft.foliojet.css.value.Value;
@@ -54,10 +55,14 @@ public class ZIndex extends AbstractPrimitivePropertyInfo {
 		final CssToken lu = tokens.next();
 		if (lu instanceof CssToken.Ident ident) {
 			if (ident.is("auto")) {
-				return IntegerValue.ZERO;
+				// Not 0: an explicit auto makes no stacking context, so a child of z-index -1 goes under the box's
+				// background as with the initial value (2026-12-07; it was drawn over it).
+				return KeywordValue.AUTO;
 			}
 		} else if (lu instanceof CssToken.Num num && num.integer()) {
 			return IntegerValue.create(num.intValue());
+		} else if (CalcValueUtils.toInteger(lu) instanceof Integer calc) {
+			return IntegerValue.create(calc);
 		}
 		throw new PropertyException();
 	}

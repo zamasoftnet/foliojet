@@ -557,6 +557,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 
 	public void calculateSize(LayoutStack layoutStack, double xmargin, double lineSize) {
 		final AbstractContainerBox containerBox = layoutStack.getFlowBox();
+		LayoutUtils.recordRelativeOffsetBase(this, containerBox);
 		final BlockParams cParams = containerBox.getBlockParams();
 		// If a neutral Flex wrapper has taken over the line-axis size specification,
 		// the direct child resolves its line-axis size as fill (auto) (2026-08-08: resolving percentages
@@ -1182,6 +1183,8 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 			final Drawer newDrawer = new Drawer(this.params, transform);
 			drawer.visitDrawer(newDrawer);
 			drawer = newDrawer;
+		} else if (this.getFlowPos().offset != null) {
+			drawer = drawer.createPositionedLayer(this.params, transform);
 		}
 
 		if (this.getFlowPos().offset != null || this.params.isStackingContext()) {

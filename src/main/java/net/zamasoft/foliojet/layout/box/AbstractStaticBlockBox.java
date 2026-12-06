@@ -255,6 +255,7 @@ public abstract class AbstractStaticBlockBox extends AbstractBlockBox {
 		if (!columnFootnote && !table && containerBox.getType() == BoxType.TABLE_CELL) {
 			table = true;
 		}
+		LayoutUtils.recordRelativeOffsetBase(this, containerBox);
 		final BlockParams cParams = containerBox.getBlockParams();
 		final double lineSize = columnFootnote ? hostLineSize : containerBox.getLineSize();
 		final WritingMode flow = this.params.flow;
@@ -716,8 +717,8 @@ public abstract class AbstractStaticBlockBox extends AbstractBlockBox {
 			//
 			// ■ Calculate the relative position
 			//
-			this.offsetX = LayoutUtils.computeOffsetX(pos.offset, containerBox);
-			this.offsetY = LayoutUtils.computeOffsetY(pos.offset, containerBox);
+			this.offsetX = LayoutUtils.computeOffsetX(pos);
+			this.offsetY = LayoutUtils.computeOffsetY(pos);
 		}
 	}
 }

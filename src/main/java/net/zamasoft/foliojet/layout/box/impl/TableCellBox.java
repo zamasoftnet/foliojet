@@ -296,6 +296,9 @@ public class TableCellBox extends AbstractContainerBox {
 			drawer.visitDrawer(newDrawer);
 			drawer = newDrawer;
 			this.pendingDrawer = newDrawer;
+		} else if (this.getTableCellPos().offset != null) {
+			drawer = drawer.createPositionedLayer(this.params, transform);
+			this.pendingDrawer = drawer;
 		}
 		x += this.offsetX;
 		y += this.offsetY;
@@ -364,14 +367,19 @@ public class TableCellBox extends AbstractContainerBox {
 			return;
 		}
 
-		if (this.params.zIndexType == Params.Z_INDEX_SPECIFIED) {
+		if (this.params.zIndexType == Params.Z_INDEX_SPECIFIED || this.getTableCellPos().offset != null) {
 			if (this.pendingDrawer != null) {
+				if (this.params.zIndexType == Params.Z_INDEX_AUTO) {
+					this.pendingDrawer.setCurrentStructRef(drawer.getCurrentStructRef());
+				}
 				drawer = this.pendingDrawer;
 				this.pendingDrawer = null;
-			} else {
+			} else if (this.params.zIndexType == Params.Z_INDEX_SPECIFIED) {
 				final Drawer newDrawer = new Drawer(this.params, transform);
 				drawer.visitDrawer(newDrawer);
 				drawer = newDrawer;
+			} else {
+				drawer = drawer.createPositionedLayer(this.params, transform);
 			}
 		}
 		drawer.adoptTransform(this.params, transform);
@@ -392,7 +400,8 @@ public class TableCellBox extends AbstractContainerBox {
 		final Drawer fdrawer = drawer;
 		final double fx = x, fy = y, fcontextX = contextX, fcontextY = contextY;
 		final Shape flowsClip = clip;
-		final Shape absolutesClip = contextBox ? clip : null;
+		// A non-positioned cell may release ancestor box clips, but never the document viewport clip.
+		final Shape absolutesClip = contextBox ? clip : pageBox.getViewportOverflowClip();
 		// To preserve the original execution order (floatings[contextBox only] → flows → absolutes → endStruct),
 		// push onto the stack in reverse order.
 		worklist.push(w -> pageBox.endStruct(fdrawer, this.params.element, structCount, fx, fy));

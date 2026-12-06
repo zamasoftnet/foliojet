@@ -2,6 +2,7 @@ package net.zamasoft.foliojet.layout.segment;
 
 import net.zamasoft.foliojet.layout.box.content.ReplacedBoxImage;
 import net.zamasoft.foliojet.layout.box.params.BoxSizingMode;
+import net.zamasoft.foliojet.layout.box.params.ClipPathShape;
 import net.zamasoft.foliojet.layout.box.params.Dimension;
 import net.zamasoft.foliojet.layout.box.params.ObjectFitMode;
 import net.zamasoft.foliojet.layout.box.params.Offset;
@@ -67,11 +68,12 @@ public final class ReplacedParamsTemplate {
 	private final Image image;
 	private final double aspectRatio;
 	private final boolean aspectRatioAuto;
+	private final ClipPathShape clipPath;
 
 	private ReplacedParamsTemplate(final TextParamsFields common, final Dimension size, final Dimension minSize,
 			final Dimension maxSize, final BoxSizingMode boxSizing, final ObjectFitMode objectFit,
 			final Offset objectPosition, final RectFrame frame, final double lineHeight, final Image image,
-			final double aspectRatio, final boolean aspectRatioAuto) {
+			final double aspectRatio, final boolean aspectRatioAuto, final ClipPathShape clipPath) {
 		this.common = common;
 		this.size = size;
 		this.minSize = minSize;
@@ -84,6 +86,7 @@ public final class ReplacedParamsTemplate {
 		this.image = image;
 		this.aspectRatio = aspectRatio;
 		this.aspectRatioAuto = aspectRatioAuto;
+		this.clipPath = clipPath;
 	}
 
 	/**
@@ -96,7 +99,7 @@ public final class ReplacedParamsTemplate {
 		final Image image = source.image instanceof ReplacedBoxImage unsafe ? unsafe.duplicate() : source.image;
 		return new ReplacedParamsTemplate(TextParamsFields.freeze(source), source.size, source.minSize,
 				source.maxSize, source.boxSizing, source.objectFit, source.objectPosition, source.frame,
-				source.lineHeight, image, source.aspectRatio, source.aspectRatioAuto);
+				source.lineHeight, image, source.aspectRatio, source.aspectRatioAuto, source.clipPath);
 	}
 
 
@@ -114,6 +117,9 @@ public final class ReplacedParamsTemplate {
 		params.lineHeight = this.lineHeight;
 		params.aspectRatio = this.aspectRatio; // 2026-08-29
 		params.aspectRatioAuto = this.aspectRatioAuto;
+		// Immutable, shared as BlockParamsFields does (2026-12-07: an image laid out again from its recording, as in a
+		// flex item, lost its clip-path)
+		params.clipPath = this.clipPath;
 		// Distribute a copy of ReplacedBoxImage on each materialize call. Sharing the frozen copy
 		// itself would make multiple replay boxes compete
 		// for the setReplacedBox back-reference, violating the contract that

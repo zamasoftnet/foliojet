@@ -524,7 +524,9 @@ public final class TwoPassDigestParityTest extends TestCase {
 				value(step.path() + ".paintCount", count);
 				final List<?> children = (List<?>) get(drawer, "stackingContexts");
 				final List<Object> sorted = children == null ? new ArrayList<>() : new ArrayList<>(children);
+				// Drawer.sortedContexts: z, source order (Long.MAX_VALUE when unknown), insertion order
 				sorted.sort(Comparator.comparingInt((Object child) -> (int) get(get(child, "drawer"), "z"))
+						.thenComparingLong(child -> (long) get(child, "sourceOrder"))
 						.thenComparingInt(child -> (int) get(child, "insertionOrdinal")));
 				value(step.path() + ".childCount", sorted.size());
 				int split = 0;

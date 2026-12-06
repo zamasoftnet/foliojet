@@ -757,7 +757,30 @@ public class PageBox extends AbstractBlockBox {
 		return out;
 	}
 
+	/** The viewport clip while collecting document flow, excluding page decorations and margin boxes. */
+	private java.awt.Shape viewportOverflowClip;
+
+	public final java.awt.Shape getViewportOverflowClip() {
+		return this.viewportOverflowClip;
+	}
+
+	/** Clips fixed blocks and replaced elements to the same page-space initial containing block. */
+	public final java.awt.Shape clipToFixedViewport(final java.awt.Shape clip) {
+		if (this.isReplayPage()) {
+			return clip;
+		}
+		final java.awt.geom.Rectangle2D.Double icb = new java.awt.geom.Rectangle2D.Double(
+				this.frame.getFrameLeft() - this.frame.margin.left, this.frame.getFrameTop() - this.frame.margin.top,
+				this.getInnerWidth(), this.getInnerHeight() + this.getFootInset());
+		return net.zamasoft.foliojet.layout.util.ClipShapes.intersect(icb, clip);
+	}
+
 	public final void drawFlow(Drawer drawer, Visitor visitor) {
+		this.drawFlow(drawer, visitor, false);
+	}
+
+	/** Draws document overflow through the page area's line axis, never through an element's page-axis extent. */
+	public final void drawFlow(Drawer drawer, Visitor visitor, final boolean clipViewportOverflow) {
 		double x = -this.frame.margin.left;
 		double y = -this.frame.margin.top;
 		if (this.pageBackground.isVisible()) {
@@ -769,8 +792,41 @@ public class PageBox extends AbstractBlockBox {
 			drawer.visitDrawable(new BackgroundBorderDrawable(this, null, 1f, new AffineTransform(),
 					this.pageBackground, null, null, this.getWidth() + b * 2, this.getHeight() + b * 2), x - b, y - b);
 		}
-		this.frames(this, drawer, null, new AffineTransform(), x, y);
-		this.draw(this, drawer, visitor, null, new AffineTransform(), x, y, x, y);
+		if (clipViewportOverflow && !this.isReplayPage()) {
+			// Match position:fixed's ICB on the line axis, in page space (unaffected by element transforms).
+			// The other axis spans the whole sheet with its bleed, which is all that can show. Not a huge band: PDF
+			// output clamps every number to +-32767, so a +-1e8 rectangle became [-32767, 0] and hid the whole
+			// page (2026-12-07, round 17: musashi.ed.jp's body with overflow-x: hidden printed blank pages).
+			// Footnote bands are part of the type area: a top band lowered the content origin by its extent
+			// (reserveHeadArea), a bottom one shortened the inner height (2026-12-07: a vertical body's headnotes
+			// were cut off).
+			final double b = this.bleed;
+			this.viewportOverflowClip = this.getBlockParams().flow.isVertical()
+					? new java.awt.geom.Rectangle2D.Double(x - b,
+							this.frame.getFrameTop() - this.frame.margin.top - this.getHeadInset(),
+							this.getWidth() + b * 2,
+							this.getHeadInset() + this.getInnerHeight() + this.getFootInset())
+					: new java.awt.geom.Rectangle2D.Double(this.frame.getFrameLeft() - this.frame.margin.left,
+							y - b, this.getInnerWidth(), this.getHeight() + b * 2);
+		}
+		try {
+			final java.util.Deque<net.zamasoft.foliojet.layout.box.FramesStep> frames = new java.util.ArrayDeque<>();
+			this.pushFramesSteps(this, drawer, null, new AffineTransform(), x, y, frames);
+			// The page drawer is the root stacking context: children with a negative z-index go above the canvas
+			// background (the html/body background promoted to the page) and below the in-flow content (CSS 2.1
+			// Appendix E). Without the marker they were drawn first and the canvas background covered them (2026-12-06,
+			// round 17: a `::before { z-index: -1 }` dark panel behind white text vanished)
+			// Mark after the page step, before running descendant frame steps. frames() also collected their
+			// backgrounds, so a negative white layer covered an in-flow black panel (2026-12-07).
+			drawer.markOwnDecorationEnd();
+			while (!frames.isEmpty()) {
+				frames.pop().run(frames);
+			}
+			this.draw(this, drawer, visitor, this.viewportOverflowClip, new AffineTransform(), x, y, x, y);
+		} finally {
+			// Margin boxes and independent replays must not inherit the document viewport clip.
+			this.viewportOverflowClip = null;
+		}
 	}
 
 	/**

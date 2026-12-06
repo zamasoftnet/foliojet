@@ -12,6 +12,7 @@ import net.zamasoft.foliojet.layout.box.impl.RowGeometryFinalizer;
 import net.zamasoft.foliojet.layout.box.impl.RowSubgridLink;
 import net.zamasoft.foliojet.layout.box.params.BlockParams;
 import net.zamasoft.foliojet.layout.box.params.BoxAlignment;
+import net.zamasoft.foliojet.layout.box.params.Dimension;
 import net.zamasoft.foliojet.layout.box.params.FlowPos;
 import net.zamasoft.foliojet.layout.box.params.LengthType;
 import net.zamasoft.foliojet.layout.box.params.GridItemSpec;
@@ -323,6 +324,11 @@ public final class GridBuilder
 			return;
 		}
 		GRID_ITEM_RECORDS.incrementAndGet();
+		// Synthetic wrappers have no source anchor of their own. Keep the child's paint order through
+		// fragmentation too (2026-12-07); band-major registration is only a layout order.
+		if (anchor >= 0) {
+			itemBox.getParams().paintOrder = anchor;
+		}
 		builder.tagItemKind(anonymous, takeover);
 		builder.sealBodyForRangeBind(anchor, anonymous
 				? net.zamasoft.foliojet.layout.fragment.RangeHandle.ReplayMode.ANONYMOUS_CHILDREN
@@ -902,23 +908,130 @@ public final class GridBuilder
 	}
 
 	/**
-	 * Whether any items overlap in grid areas (row splitting excludes overlaps because reordering flow
-	 * registration would violate the specified paint order = document order).
+	 * Whether any items overlap in grid areas. Overlapping areas retain the atomic pagination fallback;
+	 * paint order is restored independently when the page is finalized.
 	 */
 	private static boolean hasOverlap(final GridPlacementResolver.Plan plan, final int count) {
-		for (int a = 0; a < count; ++a) {
-			final GridPlacementResolver.GridArea x = plan.areas().get(a);
-			for (int b = a + 1; b < count; ++b) {
-				final GridPlacementResolver.GridArea y = plan.areas().get(b);
-				final boolean rowsMeet = x.row() < y.row() + y.rowSpan() && y.row() < x.row() + x.rowSpan();
-				final boolean colsMeet = x.column() < y.column() + y.columnSpan()
-						&& y.column() < x.column() + x.columnSpan();
-				if (rowsMeet && colsMeet) {
+		// Sweep row events instead of comparing every pair. Column bit sets are bounded by
+		// GridPlacementResolver.LIMIT, so the sweep costs O(items + rows) for supported grids.
+		final int[] starts = new int[plan.rowCount() + 1];
+		final int[] ends = new int[starts.length];
+		java.util.Arrays.fill(starts, -1);
+		java.util.Arrays.fill(ends, -1);
+		final int[] nextStart = new int[count];
+		final int[] nextEnd = new int[count];
+		for (int i = 0; i < count; ++i) {
+			final GridPlacementResolver.GridArea area = plan.areas().get(i);
+			nextStart[i] = starts[area.row()];
+			starts[area.row()] = i;
+			final int end = area.row() + area.rowSpan();
+			nextEnd[i] = ends[end];
+			ends[end] = i;
+		}
+		final java.util.BitSet occupied = new java.util.BitSet(plan.columnCount());
+		for (int r = 0; r < plan.rowCount(); ++r) {
+			for (int i = ends[r]; i >= 0; i = nextEnd[i]) {
+				final GridPlacementResolver.GridArea area = plan.areas().get(i);
+				occupied.clear(area.column(), area.column() + area.columnSpan());
+			}
+			for (int i = starts[r]; i >= 0; i = nextStart[i]) {
+				final GridPlacementResolver.GridArea area = plan.areas().get(i);
+				final int occupiedColumn = occupied.nextSetBit(area.column());
+				if (occupiedColumn >= 0 && occupiedColumn < area.column() + area.columnSpan()) {
 					return true;
 				}
+				// Until the first overlap all active ranges are disjoint, so clearing an end
+				// event cannot remove another item's occupancy.
+				occupied.set(area.column(), area.column() + area.columnSpan());
 			}
 		}
 		return false;
+	}
+
+	/** Row-to-band starts, exclusive band ends indexed by start row, and stable band-major item order. */
+	private record RowBands(int[] starts, int[] ends, Integer[] order) {
+	}
+
+	/** Joins rows crossed by an item, including transitive joins, in O(items + rows). */
+	private static RowBands rowBands(final GridPlacementResolver.Plan plan, final int count) {
+		final int[] starts = new int[plan.rowCount()];
+		final int[] ends = new int[starts.length];
+		for (int i = 0; i < count; ++i) {
+			final GridPlacementResolver.GridArea area = plan.areas().get(i);
+			ends[area.row()] = Math.max(ends[area.row()], area.row() + area.rowSpan());
+		}
+		for (int first = 0; first < starts.length;) {
+			int end = Math.max(first + 1, ends[first]);
+			for (int r = first; r < end; ++r) {
+				end = Math.max(end, ends[r]);
+				starts[r] = first;
+			}
+			ends[first] = end;
+			first = end;
+		}
+		// Counting sort keeps document order inside each band, even when row numbers decrease.
+		final int[] positions = new int[starts.length];
+		for (int i = 0; i < count; ++i) {
+			++positions[starts[plan.areas().get(i).row()]];
+		}
+		int position = 0;
+		for (int r = 0; r < positions.length; ++r) {
+			final int size = positions[r];
+			positions[r] = position;
+			position += size;
+		}
+		final Integer[] order = new Integer[count];
+		for (int i = 0; i < count; ++i) {
+			order[positions[starts[plan.areas().get(i).row()]]++] = i;
+		}
+		return new RowBands(starts, ends, order);
+	}
+
+	/** Registers occupied bands; uncovered empty rows remain gaps/trailing space, as in the single-row ledger. */
+	private void setBandRows(final GridPlacementResolver.Plan plan, final RowBands bands,
+			final double[] rowStarts, final double[] rowHeights, final double[] yOffsets,
+			final double[] itemPageEnds) {
+		final List<GridBox.Row> rows = new ArrayList<>();
+		final List<GridItemBox> items = new ArrayList<>(bands.order().length);
+		final double[] offsets = new double[bands.order().length];
+		for (int first = 0; first < bands.order().length;) {
+			final int band = bands.starts()[plan.areas().get(bands.order()[first]).row()];
+			int next = first;
+			double itemsEnd = 0;
+			while (next < bands.order().length) {
+				final int i = bands.order()[next];
+				final int row = plan.areas().get(i).row();
+				if (bands.starts()[row] != band) {
+					break;
+				}
+				final double rowOffset = rowStarts[row] - rowStarts[band];
+				offsets[next] = rowOffset + yOffsets[i];
+				itemsEnd = Math.max(itemsEnd, rowOffset + itemPageEnds[i]);
+				items.add(this.items.get(i).itemBox);
+				++next;
+			}
+			final int last = bands.ends()[band] - 1;
+			final double[] ends = new double[last - band + 1];
+			for (int r = band; r <= last; ++r) {
+				ends[r - band] = rowStarts[r] - rowStarts[band] + rowHeights[r];
+			}
+			final int[] itemStarts = new int[next - first];
+			final int[] itemEnds = new int[itemStarts.length];
+			final double[] overflow = new double[itemStarts.length];
+			for (int k = first; k < next; ++k) {
+				final GridPlacementResolver.GridArea area = plan.areas().get(bands.order()[k]);
+				itemStarts[k - first] = area.row() - band;
+				itemEnds[k - first] = area.row() + area.rowSpan() - band - 1;
+				overflow[k - first] = Math.max(0, offsets[k]
+						+ items.get(k).getPageExtent(this.gridBox.getBlockParams().flow)
+						- ends[itemEnds[k - first]]);
+			}
+			rows.add(new GridBox.Row(first, next - first, rowStarts[band],
+					rowStarts[last] + rowHeights[last] - rowStarts[band], itemsEnd, Double.NaN,
+					new GridBox.Band(ends, itemStarts, itemEnds, overflow)));
+			first = next;
+		}
+		this.gridBox.setGridRows(rows, items, offsets);
 	}
 
 	/** Column contribution of each item based on the plan (including spans). */
@@ -1434,6 +1547,7 @@ public final class GridBuilder
 		final int count = this.items.size();
 		final double[] itemWidths = new double[count];
 		final double[] itemXOffsets = new double[count];
+		final Dimension[] areaBases = new Dimension[count];
 		final BoxAlignment[] aligns = new BoxAlignment[count];
 		for (int i = 0; i < count; ++i) {
 			final GridItemContent item = this.items.get(i);
@@ -1442,6 +1556,21 @@ public final class GridBuilder
 			for (int c = area.column(); c < area.column() + area.columnSpan(); ++c) {
 				areaWidth += widths[c];
 			}
+			// 2026-12-07: relative offsets use the grid area, not the whole grid or the item's inner size.
+			// Only rows resolved before body replay supply a definite page-axis base (including zero).
+			double areaHeight = this.rowGap * (area.rowSpan() - 1);
+			LengthType pageType = LengthType.ABSOLUTE;
+			for (int r = area.row(); r < area.row() + area.rowSpan(); ++r) {
+				if (LayoutUtils.isNone(preResolvedRowHeights[r])) {
+					areaHeight = 0;
+					pageType = LengthType.AUTO;
+					break;
+				}
+				areaHeight += preResolvedRowHeights[r];
+			}
+			areaBases[i] = params.flow.isVertical()
+					? Dimension.create(areaHeight, areaWidth, pageType, LengthType.ABSOLUTE)
+					: Dimension.create(areaWidth, areaHeight, LengthType.ABSOLUTE, pageType);
 			final BoxAlignment justify = BoxAlignment.resolve(item.spec.justifySelf(), params.justifyItems);
 			aligns[i] = BoxAlignment.resolve(item.spec.alignSelf(), params.alignItems);
 			// A takeover item (2026-08-29) has **its own frame**. areaWidth is the margin-box
@@ -1521,7 +1650,7 @@ public final class GridBuilder
 						this.usedColumnGap(),
 						this.columnLines.subList(area.column(), area.column() + area.columnSpan() + 1),
 						this.rowGap, this.rowLines.subList(area.row(), area.row() + area.rowSpan() + 1), link));
-				item.bind(target, itemWidths[i]);
+				item.bind(target, itemWidths[i], areaBases[i]);
 				GRID_ITEM_BINDS.incrementAndGet();
 				extents[i] = item.itemBox.getPageExtent(params.flow);
 				// Do not leave closures on persistent boxes for items that were not row subgrids either.
@@ -1641,16 +1770,15 @@ public final class GridBuilder
 		// Page-axis offset from the align used value (area = spanned rows + inner gaps).
 		// stretch uses a top-aligned approximation compatible with current behavior;
 		// true used-height stretch follows later. Clamp negative free space to 0.
-		// Check row splitting eligibility and reorder flow registration to row-major order if needed.
-		// The ledger (GridBox.Row) represents rows as contiguous ranges in the flow list,
-		// so registration must be row-major. For explicit placement whose source order is not row-major
-		// (gigazine.net .content: an item pinned to the first row by grid-row appears later
-		// in the DOM), reorder to row-major **only if items do not overlap**.
-		// Use a stable sort to preserve source order within rows. CSS specifies document order
-		// for painting overlapping items, so grids with overlaps retain their order and
-		// fall back to atomic as before (preserves the explicit-overlap regression).
+		// The ledger represents rows/bands as contiguous flow ranges. Preserve source order
+		// within each range and only reorder nonoverlapping areas (gigazine.net pins a later
+		// DOM item to the first row). Keep the original single-row path, including its overlap gate.
 		final boolean ledgerEligible = !this.items.isEmpty() && contentY == 0
 				&& allSingleRowSpan(plan, count);
+		// Preserve the single-row ledger exactly. Spanning grids use bands and retain the
+		// atomic fallback for overlapping areas. Painting is independent of this layout order.
+		final RowBands bands = !this.items.isEmpty() && contentY == 0 && !ledgerEligible
+				&& !hasOverlap(plan, count) ? rowBands(plan, count) : null;
 		Integer[] order = new Integer[count];
 		for (int i = 0; i < count; ++i) {
 			order[i] = i;
@@ -1660,6 +1788,9 @@ public final class GridBuilder
 			java.util.Arrays.sort(order,
 					java.util.Comparator.comparingInt(i -> plan.areas().get(i).row()));
 			rowMajor = true;
+		}
+		if (bands != null) {
+			order = bands.order();
 		}
 		final double[] itemPageEnds = new double[count];
 		final double[] yOffsets = new double[count];
@@ -1706,13 +1837,9 @@ public final class GridBuilder
 			}
 		}
 		this.gridBox.setPageAxis(pageExtent);
-		// **Record row boundaries for page breaks** (2026-08-10, row splitting;
-		// same structure as FlexBuilder.placeRow). Only applies when flow order (= source order) is
-		// contiguous row-major, all items have rowSpan=1, and align-content has no leading space
-		// (includes vertical writing — 2026-10-05. Previously excluded, which caused a vertical-writing
-		// grid too large for a page to move intact to the next page). Without a ledger, GridBox.split
-		// is not called; the existing PageAtomicBox atomic path (move intact/visual rescue)
-		// applies, so failing this eligibility gate cannot make behavior worse than before.
+		// Preserve the original single-row records, including their floating-point arithmetic.
+		// Spanning grids register bands instead, in both horizontal and vertical writing.
+		// Neither path admits leading align-content space; without a ledger the grid stays atomic.
 		if (rowMajor) {
 			final java.util.List<GridBox.Row> gridRows = new ArrayList<>();
 			final java.util.List<GridItemBox> gridRowItems = new ArrayList<>(count);
@@ -1737,6 +1864,8 @@ public final class GridBuilder
 			gridRows.add(new GridBox.Row(rowStartFlow, count - rowStartFlow, rowStarts[currentRow],
 					rowHeights[currentRow], itemsEnd));
 			this.gridBox.setGridRows(gridRows, gridRowItems, gridRowOffsets);
+		} else if (bands != null) {
+			this.setBandRows(plan, bands, rowStarts, rowHeights, yOffsets, itemPageEnds);
 		}
 		final LayoutContext.Flow active = target.getFlow();
 		assert active.box == this.gridBox : "Grid bindでactive flowがGridではない: " + active.box;

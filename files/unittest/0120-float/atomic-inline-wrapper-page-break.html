@@ -14,7 +14,9 @@
 	/* Yahoo!ニュースではriff-inline-blockより詳細度の高い規則が勝ち、
 	   実際のcomputed displayはblock、固定高親と同じ100%高になる。 */
 	.root { display: block; width: 100%; height: 100%; overflow: hidden; position: relative; }
-	.root::before { content: ""; position: absolute; inset: 0; background: #eee; }
+	/* The absolutely positioned placeholder stays for the layout path, without its #eee: a positioned box paints
+	   above the in-flow img (CSS 2.1 Appendix E; Chrome too), so the colour hid the image (2026-12-07). */
+	.root::before { content: ""; position: absolute; inset: 0; }
     .root img { display: block; width: 200px; height: 200px; object-fit: contain; }
     .caption { margin: 0; height: 40px; line-height: 20px; }
     .text { margin: 0; line-height: 20px; }

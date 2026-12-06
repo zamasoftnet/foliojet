@@ -304,8 +304,38 @@ final class BoxStyleMapper {
 				pos.autoPosition = AutoPosition.BLOCK;
 				break;
 			}
+			// A relatively positioned inline is the containing block of a block-level absolute box in it only on the
+			// inline route: the block route registers the box with the flow, which reaches the block ancestors alone,
+			// so a positioned ::before { display: block; inset: ... } of a highlighted word (Tailwind CSS's
+			// before:block before:absolute) was sized and placed on the whole page (2026-12-07). The route also
+			// decides the static position, so this is taken only when neither axis uses it.
+			if (pos.autoPosition == AutoPosition.BLOCK && CSSPosition.get(style) == PositionValue.ABSOLUTE
+					&& (pos.location.getTopType() != LengthType.AUTO || pos.location.getBottomType() != LengthType.AUTO)
+					&& (pos.location.getLeftType() != LengthType.AUTO || pos.location.getRightType() != LengthType.AUTO)
+					&& isInRelativeInline(style)) {
+				pos.autoPosition = AutoPosition.INLINE;
+			}
+			pos.inlineContainingBlock = pos.autoPosition == AutoPosition.INLINE
+					&& CSSPosition.get(style) == PositionValue.ABSOLUTE && isInRelativeInline(style);
 			break;
 		}
+	}
+
+	/**
+	 * Whether the nearest positioned ancestor is a relatively positioned inline reached through inlines only (an
+	 * absolutely positioned inline has become an inline-block and does not count).
+	 */
+	private static boolean isInRelativeInline(final CSSStyle style) {
+		for (CSSStyle s = style.getParentStyle(); s != null; s = s.getParentStyle()) {
+			if (Display.get(s) != DisplayValue.INLINE) {
+				return false;
+			}
+			final byte position = CSSPosition.get(s);
+			if (position != PositionValue.STATIC) {
+				return position == PositionValue.RELATIVE;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -907,6 +937,10 @@ final class BoxStyleMapper {
 		params.aspectRatio = net.zamasoft.foliojet.css.impl.property.box.AspectRatio.get(style).getRatio();
 
 		params.overflow = Overflow.get(style);
+		if (pageSequence != null && pageSequence.promoteViewportOverflow(style, params.overflow)) {
+			// Keep computed CSS values for inheritance and root/body selection; only the used value changes.
+			params.overflow = OverflowMode.VISIBLE;
+		}
 		params.flowRoot = style.get(Display.INFO) == DisplayValue.FLOW_ROOT_VALUE;
 		// -webkit-line-clamp: N means cut off after N lines and hide the rest (2026-08-29).
 		// Carry the count in BlockParams.lineClamp; TextBuilder discards lines after the Nth

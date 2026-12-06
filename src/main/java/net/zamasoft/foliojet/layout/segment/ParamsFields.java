@@ -28,8 +28,8 @@ import net.zamasoft.foliojet.layout.box.params.Params;
  * same logical element = same instance.
  * </p>
  */
-record ParamsFields(StructureElement element, long footnoteId, int zIndexValue, byte zIndexType, float opacity,
-		AffineTransform transform, double transformTxRatio, double transformTyRatio, double transformTxRatioH,
+record ParamsFields(StructureElement element, long paintOrder, long footnoteId, int zIndexValue, byte zIndexType,
+		float opacity, AffineTransform transform, double transformTxRatio, double transformTyRatio, double transformTxRatioH,
 		double transformTyRatioW, Offset transformOrigin, net.zamasoft.pdfg2d.gc.paint.BlendMode blendMode,
 		double zoom, net.zamasoft.foliojet.css.value.css3.FilterValue filter,
 		net.zamasoft.foliojet.layout.box.params.BookmarkSpec bookmark) {
@@ -38,7 +38,7 @@ record ParamsFields(StructureElement element, long footnoteId, int zIndexValue, 
 	}
 
 	static ParamsFields freeze(final Params source) {
-		return new ParamsFields(StructureToken.freeze(source.element), source.footnoteId, source.zIndexValue,
+		return new ParamsFields(StructureToken.freeze(source.element), source.paintOrder, source.footnoteId, source.zIndexValue,
 				source.zIndexType, source.opacity, source.transform, source.transformTxRatio, source.transformTyRatio,
 				source.transformTxRatioH, source.transformTyRatioW, source.transformOrigin, source.blendMode,
 				source.zoom, source.filter, source.bookmark);
@@ -46,6 +46,7 @@ record ParamsFields(StructureElement element, long footnoteId, int zIndexValue, 
 
 	void materializeInto(final Params target) {
 		target.element = this.element;
+		target.paintOrder = this.paintOrder;
 		target.footnoteId = this.footnoteId;
 		target.zIndexValue = this.zIndexValue;
 		target.zIndexType = this.zIndexType;

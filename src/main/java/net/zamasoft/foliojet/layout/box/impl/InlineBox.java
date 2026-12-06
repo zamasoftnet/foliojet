@@ -169,6 +169,7 @@ public class InlineBox extends AbstractTextBox implements IInlineBox, INonReplac
 	}
 
 	public final void fixLineAxis(AbstractContainerBox containerBox) {
+		LayoutUtils.recordRelativeOffsetBase(this, containerBox);
 		this.fixLineAxis(containerBox.getBlockParams().flow.isVertical(), containerBox.getLineSize());
 	}
 
@@ -276,8 +277,8 @@ public class InlineBox extends AbstractTextBox implements IInlineBox, INonReplac
 			//
 			// ■ Calculate the relative-positioning offset
 			//
-			this.offsetX = LayoutUtils.computeOffsetX(pos.offset, containerBox);
-			this.offsetY = LayoutUtils.computeOffsetY(pos.offset, containerBox);
+			this.offsetX = LayoutUtils.computeOffsetX(pos);
+			this.offsetY = LayoutUtils.computeOffsetY(pos);
 		}
 	}
 
@@ -294,6 +295,8 @@ public class InlineBox extends AbstractTextBox implements IInlineBox, INonReplac
 				final Drawer newDrawer = new Drawer(this.params, transform);
 				drawer.visitDrawer(newDrawer);
 				drawer = newDrawer;
+			} else if (this.getInlinePos().offset != null) {
+				drawer = drawer.createPositionedLayer(this.params, transform);
 			}
 
 			if (this.frame.isVisible()) {
@@ -303,6 +306,13 @@ public class InlineBox extends AbstractTextBox implements IInlineBox, INonReplac
 				Drawable drawable = new AbsoluteRectFrameDrawable(pageBox, clip, this.params.opacity, transform,
 						this.frame, this.getWidth(), this.getHeight(), textClip).withBlendMode(this.params.blendMode).withFilter(this.params.filter);
 				drawer.visitDrawable(drawable, x, y);
+			}
+			if (this.getInlinePos().offset != null) {
+				// The containing block of the absolutely positioned boxes inside starts at the padding edge (CSS 2.1
+				// 10.1): taken after the content offset, `left: 0` was at the first character, and caa.go.jp's
+				// header icons of `a { position: relative; padding-left: 25px }` covered it (2026-12-07).
+				contextX = x + this.frame.margin.left + this.frame.frame.border.getLeft().width;
+				contextY = y + this.frame.margin.top + this.frame.frame.border.getTop().width;
 			}
 			if (this.getTextParams().flow.isVertical()) {
 				// Vertical writing
@@ -314,11 +324,6 @@ public class InlineBox extends AbstractTextBox implements IInlineBox, INonReplac
 				// Left of the content
 				x += this.frame.getFrameLeft();
 				// Baseline calculation includes borders, so do not offset by the top and bottom borders.
-			}
-
-			if (this.getInlinePos().offset != null) {
-				contextX = x;
-				contextY = y;
 			}
 
 			// Draw the internal text and inlines

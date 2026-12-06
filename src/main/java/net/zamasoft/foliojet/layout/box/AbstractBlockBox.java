@@ -20,6 +20,7 @@ import net.zamasoft.foliojet.layout.box.params.RectFrame;
 import net.zamasoft.foliojet.layout.draw.AbsoluteRectFrameDrawable;
 import net.zamasoft.foliojet.layout.draw.Drawable;
 import net.zamasoft.foliojet.layout.draw.Drawer;
+import net.zamasoft.foliojet.layout.fragment.FragmentState.Decoration;
 import net.zamasoft.foliojet.layout.part.AbsoluteRectFrame;
 import net.zamasoft.foliojet.layout.util.LayoutUtils;
 import net.zamasoft.foliojet.layout.visitor.Visitor;
@@ -36,6 +37,9 @@ import net.zamasoft.pdfg2d.gc.text.TextRole;
 public abstract class AbstractBlockBox extends AbstractContainerBox {
 
 	protected final BlockParams params;
+
+	/** Paint-only geometry of a definite-size fragment with visible overflow; never used for layout. */
+	private Decoration decoration;
 
 	public AbstractBlockBox(final BlockParams params) {
 		super(params.getType() == ParamsType.TABLE ? Dimension.AUTO_DIMENSION : params.size,
@@ -174,10 +178,9 @@ public abstract class AbstractBlockBox extends AbstractContainerBox {
 
 	public final void pushFramesSteps(PageBox pageBox, Drawer drawer, Shape clip, AffineTransform transform, double x,
 			double y, Deque<FramesStep> worklist) {
-		// Resolve relative-positioning offsets here too (the values do not use the containing block,
-		// so any call produces the same result; see resolveRelativeOffset for the reason).
+		// Resolve from captured percentage bases here too; repeated calls give the same result.
 		if (this.getPos() instanceof net.zamasoft.foliojet.layout.box.params.AbstractStaticPos sp) {
-			this.resolveRelativeOffset(sp.offset);
+			this.resolveRelativeOffset(sp);
 		}
 		// SPEC CSS 2.1 9.9.1 #1
 		x += this.offsetX;
@@ -190,6 +193,10 @@ public abstract class AbstractBlockBox extends AbstractContainerBox {
 				this.textClipped() ? AbsoluteRectFrame.Part.DECORATIONS : AbsoluteRectFrame.Part.ALL);
 
 		clip = this.clip(clip, transform, x, y);
+		if (this == pageBox) {
+			// The viewport clips document content, after the canvas/page frame has been painted.
+			clip = net.zamasoft.foliojet.layout.util.ClipShapes.intersect(clip, pageBox.getViewportOverflowClip());
+		}
 
 		x += this.frame.getFrameLeft();
 		y += this.frame.getFrameTop();
@@ -211,7 +218,28 @@ public abstract class AbstractBlockBox extends AbstractContainerBox {
 
 	private void visitFrame(final PageBox pageBox, final Drawer drawer, final Shape clip,
 			final AffineTransform transform, final double x, final double y, final AbsoluteRectFrame.Part part) {
-		final RectFrame f = this.frame.frame;
+		AbsoluteRectFrame paintFrame = this.frame;
+		double paintWidth = this.getWidth(), paintHeight = this.getHeight(), paintX = x;
+		if (this.decoration != null && !this.params.overflow.clipsPaint()) {
+			if (this.decoration.frame() == null) {
+				return;
+			}
+			final boolean vertical = this.params.flow.isVertical();
+			if (LayoutUtils.compare(this.decoration.pageExtent(), vertical ? this.width : this.height) <= 0) {
+				// 2026-12-07: overflow may fill a page below a 10px box. Only its decoration stops at that size;
+				// the layout extent and the content's coordinates, transforms and clips must still reach the cut.
+				paintFrame = this.decoration.frame();
+				if (vertical) {
+					paintWidth = this.decoration.pageExtent() + paintFrame.getFrameWidth();
+					if (this.params.flow == WritingMode.RL) {
+						paintX += this.getWidth() - paintWidth;
+					}
+				} else {
+					paintHeight = this.decoration.pageExtent() + paintFrame.getFrameHeight();
+				}
+			}
+		}
+		final RectFrame f = paintFrame.frame;
 		// A fragment of a box-decoration-break: clone box may have nothing left but the sides a break cut away
 		final boolean visible = switch (part) {
 		case ALL -> f.isVisible() || f.paintsCutBorder();
@@ -224,15 +252,15 @@ public abstract class AbstractBlockBox extends AbstractContainerBox {
 		// clip-path also clips the box's own background and border (unlike overflow).
 		final Shape frameClip = this.clipWithClipPath(clip, transform, x, y);
 		final AbsoluteRectFrameDrawable frameDrawable = switch (part) {
-		case ALL -> new AbsoluteRectFrameDrawable(pageBox, frameClip, this.params.opacity, transform, this.frame,
-				this.getWidth(), this.getHeight(), null);
+		case ALL -> new AbsoluteRectFrameDrawable(pageBox, frameClip, this.params.opacity, transform, paintFrame,
+				paintWidth, paintHeight, null);
 		case DECORATIONS -> new AbsoluteRectFrameDrawable.WithoutBackground(pageBox, frameClip, this.params.opacity,
-				transform, this.frame, this.getWidth(), this.getHeight());
+				transform, paintFrame, paintWidth, paintHeight);
 		case BACKGROUND -> new AbsoluteRectFrameDrawable.BackgroundOnly(pageBox, frameClip, this.params.opacity,
-				transform, this.frame, this.getWidth(), this.getHeight(), this.textClip(pageBox, x, y));
+				transform, paintFrame, paintWidth, paintHeight, this.textClip(pageBox, x, y));
 		};
 		final Drawable drawable = frameDrawable.withBlendMode(this.params.blendMode).withFilter(this.params.filter);
-		drawer.visitDrawable(drawable, x, y);
+		drawer.visitDrawable(drawable, paintX, y);
 	}
 	
 
@@ -309,7 +337,8 @@ public abstract class AbstractBlockBox extends AbstractContainerBox {
 		// untagged or non-PDF; deduplicated per element by PageBox.
 		final int structCount = pageBox.beginStruct(drawer, this.params.element, x, y);
 
-		final Shape absolutesClip = contextBox ? clip : null;
+		// Ancestor box clips stop at the containing block; the document viewport clip never does.
+		final Shape absolutesClip = contextBox ? clip : pageBox.getViewportOverflowClip();
 		final double fx = x, fy = y;
 		if (textRole != null) {
 			worklist.push(w -> pageBox.popTextRole());
@@ -361,6 +390,10 @@ public abstract class AbstractBlockBox extends AbstractContainerBox {
 	 */
 	public final void joinPageSide(final boolean end) {
 		this.frame = this.frame.joinPageSide(this.params.flow, end);
+		if (this.decoration != null && this.decoration.frame() != null) {
+			this.decoration = new Decoration(this.decoration.frame().joinPageSide(this.params.flow, end),
+					this.decoration.pageExtent());
+		}
 	}
 
 	/**
@@ -609,11 +642,15 @@ public abstract class AbstractBlockBox extends AbstractContainerBox {
 		final boolean specified = this.isSpecifiedPageSize()
 				&& (this.params.getType() != ParamsType.TABLE || this.params.aspectRatio > 0);
 		final double extent = vertical ? this.width : this.height;
+		final double specifiedExtent = Double.isNaN(this.continuedPageAxis) ? extent
+				: Math.min(extent, this.continuedPageAxis);
+		final Decoration paint = this.decoration != null ? this.decoration
+				: specified && !this.params.overflow.clipsPaint() ? new Decoration(this.frame, specifiedExtent) : null;
 		final net.zamasoft.foliojet.layout.fragment.FragmentState state = net.zamasoft.foliojet.layout.fragment.FragmentState
 				.of(this.params.flow, columnSpanning, this.frame, this.size,
-						minSize, Double.isNaN(this.continuedPageAxis) ? extent : Math.min(extent, this.continuedPageAxis),
-						contentLimit, ownerExtent, this.container.getContentSize(), specified,
-						preserveSpecifiedPageSize);
+						minSize, specifiedExtent, contentLimit, ownerExtent, this.container.getContentSize(), specified,
+						preserveSpecifiedPageSize, paint);
+		this.decoration = state.prevPaint();
 		if (vertical) {
 			this.width = state.prevPageExtent();
 		} else {
@@ -668,6 +705,8 @@ public abstract class AbstractBlockBox extends AbstractContainerBox {
 			final net.zamasoft.foliojet.layout.fragment.FragmentState state, final Container container,
 			final double crossExtent) {
 		final AbstractBlockBox nextBlock = recipe.instantiate(state, container);
+		// A recipe that builds its box without the state may be given none (stub fragments in tests).
+		nextBlock.decoration = state == null ? null : state.nextPaint();
 		if (nextBlock.params.flow.isVertical()) {
 			nextBlock.height = crossExtent;
 		} else {

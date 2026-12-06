@@ -82,12 +82,23 @@ public abstract class PropertySet {
 				return new DeferredProperty(name, ph, value, ua, uri, important);
 			}
 			if (isRevert(value)) {
-				// revert/revert-layer (css-cascade-4/5, 2026-08-29). Discarding the declaration
-				// is the closest approximation: revert-layer restores the preceding layer's
-				// value, and revert restores the UA/user-origin value. Both match or approximate
-				// the cascade result without this declaration (differences arise only when
-				// the same layer or origin contains another declaration).
-				// Previously, these produced invalid-value warnings, but the result was the same.
+				// revert-layer (css-cascade-5, 2026-08-29): discarding the declaration is the closest approximation,
+				// the preceding layer's value (it differs only when the same layer has another declaration).
+				// revert goes back to the user agent's value (2026-12-06, RevertProperty): discarding it kept the
+				// author's earlier value, and "all: unset; display: revert" made a whole form inline.
+				if (((CssToken.Ident) value.get(0)).is("revert-layer")) {
+					return null;
+				}
+				try {
+					// The same declaration with unset names the longhands: every property takes the CSS-wide
+					// keywords, shorthands expand them
+					if (ph.parse(new TokenStream(List.of(CssToken.Keyword.UNSET)), ua, uri,
+							important) instanceof CompositeProperty longhands) {
+						return new RevertProperty(longhands);
+					}
+				} catch (PropertyException e) {
+					LOG.log(Level.FINE, name + ": revert", e);
+				}
 				return null;
 			}
 			TokenStream tokens = new TokenStream(value);

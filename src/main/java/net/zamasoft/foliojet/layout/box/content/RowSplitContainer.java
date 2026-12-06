@@ -1,11 +1,17 @@
 package net.zamasoft.foliojet.layout.box.content;
 
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import net.zamasoft.foliojet.layout.box.IFlowBox;
+import net.zamasoft.foliojet.layout.box.FinishLayoutStep;
+import net.zamasoft.foliojet.layout.box.IFramedBox;
+import net.zamasoft.foliojet.layout.box.impl.GridBox;
+import net.zamasoft.foliojet.layout.box.params.FlowPos;
 import net.zamasoft.foliojet.layout.builder.impl.BlockBuilder;
 import net.zamasoft.foliojet.layout.fragment.Continuation.SourceRange;
 import net.zamasoft.foliojet.layout.fragment.OpenShape;
@@ -60,6 +66,24 @@ public final class RowSplitContainer extends FlowContainer {
 	 * measure.
 	 */
 	private boolean movedWhole;
+
+	@Override
+	public void pushFinishLayoutChildren(final IFramedBox containerBox, final Deque<FinishLayoutStep> worklist) {
+		// The page is already cut; keep band-major order through all layout, then restore order-modified
+		// document order for both frame and content painting (2026-12-07). Disjoint grid areas can still paint
+		// over each other through margins or overflow (b6). No stacking context or shared params are changed.
+		if (this.box instanceof GridBox grid && grid.isPageAtomicNow()) {
+			worklist.push(w -> {
+				if (this.flows != null) {
+					this.flows.sort(Comparator.comparingInt((Flow f) -> f.box.getPos() instanceof FlowPos pos
+							? pos.flexItem.order() : 0)
+							.thenComparingLong(f -> f.box.getParams().paintOrder < 0 ? Long.MAX_VALUE
+									: f.box.getParams().paintOrder));
+				}
+			});
+		}
+		super.pushFinishLayoutChildren(containerBox, worklist);
+	}
 
 	/**
 	 * Anchors the current items, accepting post-restyle dimensions only for the first
@@ -243,6 +267,12 @@ public final class RowSplitContainer extends FlowContainer {
 				item.restoreExtents(want.width(), want.height());
 			}
 		}
+		if (this.box instanceof GridBox grid) {
+			final double[] shifts = grid.expandBandRows();
+			for (int i = 0; shifts != null && i < shifts.length && i < this.flows.size(); ++i) {
+				this.shiftFlow(i, shifts[i]);
+			}
+		}
 		this.pushDownOverlappingRows();
 		if (builder != null) {
 			// Rewind the builder cursor advanced by vertical-stack registration by the difference
@@ -297,6 +327,19 @@ public final class RowSplitContainer extends FlowContainer {
 		return flow.box == this.box && LayoutUtils.compare(flow.pageAxis + trueEnd, limit) <= 0;
 	}
 
+	/** Shifts an item and its anchor together, so later restyles keep the corrected row position. */
+	private void shiftFlow(final int index, final double delta) {
+		if (delta == 0) {
+			return;
+		}
+		final Flow f = this.flows.get(index);
+		this.flows.set(index, new Flow(f.serial, f.box, f.pageAxis + delta));
+		final Anchor a = this.anchored.get(f.box);
+		if (a != null) {
+			this.anchored.put(f.box, new Anchor(a.pageAxis() + delta, a.width(), a.height(), a.restoreExtent()));
+		}
+	}
+
 	/**
 	 * <b>After restoration, pushes down rows that overlap the preceding row's actual content</b> (2026-08-19).
 	 *
@@ -341,14 +384,7 @@ public final class RowSplitContainer extends FlowContainer {
 				final int from = (int) rows[r][0];
 				final int count = (int) rows[r][1];
 				for (int k = from; k < from + count && k < this.flows.size(); ++k) {
-					final Flow f = this.flows.get(k);
-					this.flows.set(k, new Flow(f.serial, f.box, f.pageAxis + delta));
-					final Anchor a = this.anchored.get(f.box);
-					if (a != null) {
-						// Update the anchors too, so the next restyle does not undo the downward shift.
-						this.anchored.put(f.box,
-								new Anchor(a.pageAxis() + delta, a.width(), a.height(), a.restoreExtent()));
-					}
+					this.shiftFlow(k, delta);
 				}
 				start = required;
 				shifted = true;

@@ -22,6 +22,9 @@ public abstract class Params {
 	 */
 	public StructureElement element = null;
 
+	/** Source event order for painting, retained by fragments independently of replay eligibility. */
+	public long paintOrder = -1;
+
 	/**
 	 * The logical identifier of a footnote (2026-07-31).
 	 * This engine-owned, monotonically increasing sequence number is not exposed to CSS. The body box of the

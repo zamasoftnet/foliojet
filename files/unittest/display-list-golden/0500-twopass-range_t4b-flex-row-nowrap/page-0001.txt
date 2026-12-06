@@ -1,14 +1,18 @@
 drawer z=0
-  x=0.00 y=0.00 AbsoluteRectFrame[w=39.39 h=120.00]
-  x=5.00 y=5.00 Text["gamma" asc=9.59 desc=4.41]
-  x=5.00 y=19.00 Text["delta" asc=9.59 desc=4.41]
-  x=5.00 y=33.00 Text["epsilon" asc=9.59 desc=4.41]
-  x=43.39 y=0.00 AbsoluteRectFrame[w=42.87 h=120.00]
-  x=48.39 y=5.00 Text["alpha" asc=9.59 desc=4.41]
-  x=48.39 y=19.00 Text["beta" asc=9.59 desc=4.41]
-  x=90.26 y=0.00 AbsoluteRectFrame[w=42.87 h=120.00]
-  x=95.26 y=5.00 Text["zeta" asc=9.59 desc=4.41]
-  x=113.86 y=5.00 Text["eta" asc=9.59 desc=4.41]
-  x=95.26 y=19.00 Text["theta" asc=9.59 desc=4.41]
-  x=137.13 y=0.00 AbsoluteRectFrame[w=42.87 h=120.00]
-  x=142.13 y=5.00 Text["iota" asc=9.59 desc=4.41]
+  drawer z=0
+    x=43.39 y=0.00 AbsoluteRectFrame[w=42.87 h=120.00]
+    x=48.39 y=5.00 Text["alpha" asc=9.59 desc=4.41]
+    x=48.39 y=19.00 Text["beta" asc=9.59 desc=4.41]
+  drawer z=0
+    x=0.00 y=0.00 AbsoluteRectFrame[w=39.39 h=120.00]
+    x=5.00 y=5.00 Text["gamma" asc=9.59 desc=4.41]
+    x=5.00 y=19.00 Text["delta" asc=9.59 desc=4.41]
+    x=5.00 y=33.00 Text["epsilon" asc=9.59 desc=4.41]
+  drawer z=0
+    x=90.26 y=0.00 AbsoluteRectFrame[w=42.87 h=120.00]
+    x=95.26 y=5.00 Text["zeta" asc=9.59 desc=4.41]
+    x=113.86 y=5.00 Text["eta" asc=9.59 desc=4.41]
+    x=95.26 y=19.00 Text["theta" asc=9.59 desc=4.41]
+  drawer z=0
+    x=137.13 y=0.00 AbsoluteRectFrame[w=42.87 h=120.00]
+    x=142.13 y=5.00 Text["iota" asc=9.59 desc=4.41]

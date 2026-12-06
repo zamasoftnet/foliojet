@@ -28,16 +28,14 @@ import net.zamasoft.pdfg2d.pdf.StructureRef;
 import net.zamasoft.pdfg2d.pdf.gc.PDFGC;
 
 /**
- * Display list for one stacking context. Holds a sequence of paint commands and child stacking contexts (drawn in
- * z-index order).
+ * Display list for a stacking context or a positioned auto layer. Holds paint commands and child contexts.
  *
  * <p>
- * Drawing order is children with negative z-index → own paint commands → children with nonnegative z-index (CSS 2.1
- * Appendix E). Sort child contexts by (z, insertion order). Previously relied implicitly on {@code
- * Collections.sort} stability; insertion order became an explicit sort key (2026-07-30). This total order
- * gives the same result on repeated sorts, so dump/draw share the same order. Appendix E's further distinction,
- * placing children between the parent's own background and inline content, requires paint-command classification
- * and is outside this change's scope.
+ * Drawing order is own decoration → negative children → own content → nonnegative children (CSS 2.1 Appendix E).
+ * Child contexts sort by (z, source event order, insertion order); contexts without a source order come last within
+ * their z. Source order includes generated content and survives source replay and fragmentation.
+ * Positioned auto layers contain only their non-positioned content:
+ * their positioned descendants and real stacking contexts are siblings in the nearest real stacking context.
  * </p>
  *
  * @author MIYABE Tatsuhiko
@@ -139,13 +137,16 @@ public class Drawer {
 		}
 	}
 
-	/** Child stacking context and insertion order (sort key for equal z). */
+	/** Child context and its source-order key, when known, plus the stable insertion order. */
 	private static final class StackingContextEntry implements Comparable<StackingContextEntry> {
 		private final Drawer drawer;
+		private final long sourceOrder;
 		private final int insertionOrdinal;
 
 		StackingContextEntry(final Drawer drawer, final int insertionOrdinal) {
 			this.drawer = drawer;
+			this.sourceOrder = drawer.params == null || drawer.params.paintOrder < 0
+					? Long.MAX_VALUE : drawer.params.paintOrder;
 			this.insertionOrdinal = insertionOrdinal;
 		}
 
@@ -153,6 +154,10 @@ public class Drawer {
 		public int compareTo(final StackingContextEntry o) {
 			if (this.drawer.z != o.drawer.z) {
 				return this.drawer.z < o.drawer.z ? -1 : 1;
+			}
+			final int sourceComparison = Long.compare(this.sourceOrder, o.sourceOrder);
+			if (sourceComparison != 0) {
+				return sourceComparison;
 			}
 			return Integer.compare(this.insertionOrdinal, o.insertionOrdinal);
 		}
@@ -245,6 +250,10 @@ public class Drawer {
 	}
 	private List<StackingContextEntry> stackingContexts = null;
 
+	/** Non-null only for positioned auto layers; points directly to the nearest real stacking context. */
+	private Drawer stackingParent = null;
+	private final boolean positionedAuto;
+
 	/**
 	 * Whether content subsequently added to this Drawer is emitted as an artifact (added 2026-07-25, rescue splitting;
 	 * <b>not yet set by production paths</b>).
@@ -292,6 +301,7 @@ public class Drawer {
 
 	public Drawer(int z) {
 		this.z = z;
+		this.positionedAuto = false;
 		this.params = null;
 		this.fallbackTransform = null;
 	}
@@ -301,13 +311,29 @@ public class Drawer {
 	}
 
 	public Drawer(final Params params, final AffineTransform fallbackTransform) {
-		this.z = params.zIndexValue;
+		this(params, fallbackTransform, false);
+	}
+
+	private Drawer(final Params params, final AffineTransform fallbackTransform, final boolean positionedAuto) {
+		this.z = positionedAuto ? 0 : params.zIndexValue;
+		this.positionedAuto = positionedAuto;
 		this.params = params;
 		this.fallbackTransform = fallbackTransform == null ? null : new AffineTransform(fallbackTransform);
 		final FilterValue own = params.filter.own();
 		if (own.needsGroup()) {
 			this.filter = own;
 		}
+	}
+
+	/**
+	 * Adds a positioned auto layer (Appendix E, step 8). Unlike an artifact view, this deliberately moves
+	 * the box's own content above non-positioned content. Descendant layers bypass it, so it cannot trap
+	 * negative z-index children or impose an extra stacking context. Attach before adding any content.
+	 */
+	public Drawer createPositionedLayer(final Params params, final AffineTransform transform) {
+		final Drawer layer = new Drawer(params, transform, true);
+		this.visitDrawer(layer);
+		return layer;
 	}
 
 	/** Adopts the composite transform computed by the same element only once, on the first call (2026-09-03). */
@@ -335,8 +361,9 @@ public class Drawer {
 	 * artifacts (added 2026-07-25, rescue splitting).
 	 *
 	 * <p>
-	 * Important: never add a wrapper Drawer <b>as a child</b>. The current {@link #draw(GC)} draws negative children,
-	 * self, then nonnegative children, so adding a child level changes existing stacking order.
+	 * Important: never add an artifact wrapper Drawer <b>as a child</b>: adding a child level changes stacking order.
+	 * {@link #createPositionedLayer} intentionally changes paint order for positioned boxes and forwards their
+	 * descendant layers; it is not a wrapper for the same display list.
 	 * This view creates no new z level; it forwards additions directly to this Drawer's display list and only marks
 	 * PaintCommand.
 	 * </p>
@@ -414,25 +441,31 @@ public class Drawer {
 
 	/**
 	 * Adds a child stacking context. If {@code artifact} is true, propagates it to the child and its descendants.
-	 * Insertion order is the sort key for equal z.
+	 * Source order breaks equal-z ties; insertion order breaks the rest.
 	 */
 	protected void addDrawer(Drawer drawer, boolean artifact) {
 		if (artifact) {
 			drawer.markArtifact();
 		}
-		if (this.stackingContexts == null) {
-			this.stackingContexts = new ArrayList<StackingContextEntry>();
-		}
 		// Pass the current structure reference to the child stacking context; even when drawn in z order,
-		// the child's content belongs to its document-order parent element.
+		// the child's content belongs to its document-order parent element, not the forwarding destination.
 		drawer.currentStructRef = this.currentStructRef;
-		this.stackingContexts.add(new StackingContextEntry(drawer, this.stackingContexts.size()));
+		final Drawer owner = this.stackingParent == null ? this : this.stackingParent;
+		if (drawer.positionedAuto) {
+			drawer.stackingParent = owner;
+		}
+		if (owner.stackingContexts == null) {
+			owner.stackingContexts = new ArrayList<StackingContextEntry>();
+		}
+		owner.stackingContexts.add(new StackingContextEntry(drawer, owner.stackingContexts.size()));
 	}
 
 	/**
-	 * Returns child contexts sorted by (z, insertion order). Idempotent because the order is total.
+	 * Returns child contexts sorted by z, then source order (contexts without one last), then insertion order.
 	 */
 	private List<StackingContextEntry> sortedContexts() {
+		// A total order, so repeated traversals (dump and draw) give the same result. Keeping contexts without a
+		// source order at their insertion positions changed nothing in the corpus (2026-12-07), so it was dropped.
 		Collections.sort(this.stackingContexts);
 		return this.stackingContexts;
 	}

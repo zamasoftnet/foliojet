@@ -1013,8 +1013,8 @@ public class RootBuilder extends BreakableBuilder {
 	/** A relative offset, a transform or a zoom of the box, applied when it is drawn. */
 	private static boolean movedWhenDrawn(final net.zamasoft.foliojet.layout.box.IBox box) {
 		if (box.getPos() instanceof net.zamasoft.foliojet.layout.box.params.AbstractStaticPos pos && pos.offset != null
-				&& (net.zamasoft.foliojet.layout.util.LayoutUtils.computeOffsetX(pos.offset, box) != 0
-						|| net.zamasoft.foliojet.layout.util.LayoutUtils.computeOffsetY(pos.offset, box) != 0)) {
+				&& (net.zamasoft.foliojet.layout.util.LayoutUtils.computeOffsetX(pos) != 0
+						|| net.zamasoft.foliojet.layout.util.LayoutUtils.computeOffsetY(pos) != 0)) {
 			return true;
 		}
 		final var params = box.getParams();

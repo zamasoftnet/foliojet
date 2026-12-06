@@ -350,8 +350,15 @@ public class VisualRescueBox extends AbstractBox {
 		// the real Visitor and real content as usual.
 		final Drawer sliceDrawer = this.isContinuation() ? drawer.artifactView() : drawer;
 		final Visitor sliceVisitor = this.isContinuation() ? ArtifactVisitor.INSTANCE : visitor;
-		worklist.push(IBox.drawStep(this.source, pageBox, sliceDrawer, sliceVisitor, sliceClip, transform, contextX,
-				contextY, this.sourceDrawX(x), this.sourceDrawY(y)));
+		// A continuation has no containing block outside the source: an absolutely positioned box placed against one
+		// (an inset given against the page or a positioned ancestor) is one box, drawn with the first fragment only.
+		// Passing the context on drew it at the same place on every page: a decorative html>body::before wave
+		// in the line of an article that is an inline-block taller than a page, at the top of every page of
+		// tiobe.com (2026-12-07). Boxes whose containing block is inside the source take their own context there.
+		final double sliceContextX = this.isContinuation() ? LayoutUtils.NONE : contextX;
+		final double sliceContextY = this.isContinuation() ? LayoutUtils.NONE : contextY;
+		worklist.push(IBox.drawStep(this.source, pageBox, sliceDrawer, sliceVisitor, sliceClip, transform,
+				sliceContextX, sliceContextY, this.sourceDrawX(x), this.sourceDrawY(y)));
 	}
 
 	/**

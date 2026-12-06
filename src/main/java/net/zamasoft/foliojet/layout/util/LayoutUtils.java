@@ -11,6 +11,7 @@ import net.zamasoft.foliojet.layout.box.IBox;
 import net.zamasoft.foliojet.layout.box.params.LengthType;
 import net.zamasoft.foliojet.layout.box.params.PosType;
 import net.zamasoft.foliojet.layout.box.params.AbstractTextParams;
+import net.zamasoft.foliojet.layout.box.params.AbstractStaticPos;
 import net.zamasoft.foliojet.layout.box.params.BlockParams;
 import net.zamasoft.foliojet.layout.box.params.BoxSizingMode;
 import net.zamasoft.foliojet.layout.box.params.Dimension;
@@ -170,7 +171,7 @@ public final class LayoutUtils {
 		if (blockBox.getPos().getType() == PosType.ABSOLUTE) {
 			return lineType != LengthType.ABSOLUTE
 					|| blockBox instanceof net.zamasoft.foliojet.layout.box.impl.AbsoluteBlockBox absolute
-							&& absolute.isPageAxisFromContainer();
+							&& (absolute.isPageAxisFromContainer() || absolute.isLineAxisFromInline());
 		}
 		if (net.zamasoft.foliojet.layout.sizing.CyclicPercent.active()
 				&& (lineType == LengthType.RELATIVE || lineType == LengthType.MIXED)) {
@@ -628,14 +629,62 @@ public final class LayoutUtils {
 		}
 	}
 
-	public static double computeOffsetX(Offset offset, IBox containerBox) {
+	/**
+	 * Captures the containing block's physical percentage bases once, before fragmentation changes its size.
+	 * Sizing passes with provisional dimensions must not call this. Continuations share their first fragment's pos;
+	 * replay templates preserve a captured value and leave uncaptured values for the actual layout to resolve.
+	 */
+	public static void recordRelativeOffsetBase(final IBox box, final AbstractContainerBox containerBox) {
+		final AbstractStaticPos pos = relativeOffsetPosToRecord(box);
+		if (pos != null) {
+			pos.relativeOffsetBase = offsetBase(containerBox);
+			pos.relativeOffsetWrapper = isRelativeOffsetWrapper(box);
+		}
+	}
+
+	/** Captures an already resolved physical base, including grid areas whose page size may be indefinite. */
+	public static void recordRelativeOffsetBase(final IBox box, final Dimension base) {
+		final AbstractStaticPos pos = relativeOffsetPosToRecord(box);
+		if (pos != null) {
+			pos.relativeOffsetBase = base;
+			pos.relativeOffsetWrapper = isRelativeOffsetWrapper(box);
+		}
+	}
+
+	private static AbstractStaticPos relativeOffsetPosToRecord(final IBox box) {
+		if (!(box.getPos() instanceof AbstractStaticPos pos) || pos.relativeOffsetBase != null) {
+			return null;
+		}
+		// Capture authored items too, so a continuation cannot mistake one for a neutral wrapper.
+		final boolean item = box instanceof net.zamasoft.foliojet.layout.box.impl.FlexItemBox
+				|| box instanceof net.zamasoft.foliojet.layout.box.impl.GridItemBox;
+		if (!item && (pos.offset == null
+				|| !pos.offset.getXType().needsReference() && !pos.offset.getYType().needsReference())) {
+			return null;
+		}
+		return pos;
+	}
+
+	/** Neutral item wrappers carry their parent's bases for the authored element immediately inside them. */
+	private static boolean isRelativeOffsetWrapper(final IBox box) {
+		return box instanceof net.zamasoft.foliojet.layout.box.impl.FlexItemBox flex && flex.isNeutralLineFill()
+				|| box instanceof net.zamasoft.foliojet.layout.box.impl.GridItemBox grid && !grid.isTakeover();
+	}
+
+	/** The horizontal relative offset, using the containing block captured during layout, never the draw context. */
+	public static double computeOffsetX(final AbstractStaticPos pos) {
+		final Offset offset = pos.offset;
+		if (offset.getXType().needsReference()
+				&& (pos.relativeOffsetBase == null || pos.relativeOffsetBase.getWidthType() == LengthType.AUTO)) {
+			return 0;
+		}
 		switch (offset.getXType()) {
 		case ABSOLUTE:
 			return offset.getX();
 		case RELATIVE:
+			return offset.getX() * pos.relativeOffsetBase.getWidth();
 		case MIXED:
-			// Like RELATIVE, this path is unimplemented (existing TODO; for now, also treat MIXED
-			// like RELATIVE to at least avoid an exception).
+			return offset.getX() + offset.getXRatio() * pos.relativeOffsetBase.getWidth();
 		case AUTO:
 			return 0;
 		default:
@@ -643,14 +692,42 @@ public final class LayoutUtils {
 		}
 	}
 
-	public static double computeOffsetY(Offset offset, IBox containerBox) {
+	/**
+	 * The base of a percentage offset of a relatively positioned box (2026-12-06, round 17 of the real-site test): the
+	 * containing block's available line size and definite page size, as a percentage of an indefinite page size
+	 * is auto (CSS 2.1 §9.3.2). Percentages used to be taken as 0, and a heading centered by
+	 * {@code position: relative; top: 50%; transform: translateY(-50%)} in a {@code height: 100vh} section went up by
+	 * half its height, off the top of the page (Colorlib's themes).
+	 */
+	private static Dimension offsetBase(final AbstractContainerBox container) {
+		if (container.getPos() instanceof AbstractStaticPos pos && pos.relativeOffsetWrapper) {
+			return pos.relativeOffsetBase == null ? Dimension.AUTO_DIMENSION : pos.relativeOffsetBase;
+		}
+		final boolean vertical = container.getBlockParams().flow.isVertical();
+		// 2026-12-07: percentages in columns use the column's line size, also on the physical Y axis.
+		final double lineSize = container.getLineSize();
+		final boolean definitePage = container.isSpecifiedPageSize();
+		final double pageSize = definitePage ? container.getInnerPageExtent(container.getBlockParams().flow) : 0;
+		// 2026-12-07: indefinite is not definite zero; a mixed percentage offset must become auto as a whole.
+		final LengthType pageType = definitePage ? LengthType.ABSOLUTE : LengthType.AUTO;
+		return vertical ? Dimension.create(pageSize, lineSize, pageType, LengthType.ABSOLUTE)
+				: Dimension.create(lineSize, pageSize, LengthType.ABSOLUTE, pageType);
+	}
+
+	/** The vertical relative offset; a percentage with an indefinite base makes the whole offset auto. */
+	public static double computeOffsetY(final AbstractStaticPos pos) {
+		final Offset offset = pos.offset;
+		if (offset.getYType().needsReference()
+				&& (pos.relativeOffsetBase == null || pos.relativeOffsetBase.getHeightType() == LengthType.AUTO)) {
+			return 0;
+		}
 		switch (offset.getYType()) {
 		case ABSOLUTE:
 			return offset.getY();
 		case RELATIVE:
+			return offset.getY() * pos.relativeOffsetBase.getHeight();
 		case MIXED:
-			// Like RELATIVE, this path is unimplemented (existing TODO; for now, also treat MIXED
-			// like RELATIVE to at least avoid an exception).
+			return offset.getY() + offset.getYRatio() * pos.relativeOffsetBase.getHeight();
 		case AUTO:
 			return 0;
 		default:
@@ -659,6 +736,9 @@ public final class LayoutUtils {
 	}
 
 	public static void calculateReplacedSize(Builder builder, AbstractReplacedBox replacedBox) {
+		if (!builder.isTwoPass()) {
+			recordRelativeOffsetBase(replacedBox, builder.getFlowBox());
+		}
 		//
 		// ■ Width and height calculation
 		//

@@ -48,7 +48,15 @@ public final class ClipShapes {
 			return a;
 		}
 		if (a instanceof Rectangle2D ra && b instanceof Rectangle2D rb) {
-			return ra.createIntersection(rb);
+			// Disjoint rectangles intersect with a negative width or height. Java treats that as empty, but PDF's
+			// `re` draws it the other way round, a real clip beside the two (2026-12-07, round 17 review: an
+			// off-canvas overflow:hidden panel outside the viewport clip painted its content into the margin).
+			final Rectangle2D r = ra.createIntersection(rb);
+			if (r.getWidth() < 0 || r.getHeight() < 0) {
+				return new Rectangle2D.Double(r.getX(), r.getY(), Math.max(0, r.getWidth()),
+						Math.max(0, r.getHeight()));
+			}
+			return r;
 		}
 		final Area area = new Area(a);
 		area.intersect(new Area(b));

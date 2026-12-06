@@ -225,6 +225,48 @@ final class PageSequence {
 		return false;
 	}
 
+	/** Whether document overflow clips the viewport's line axis, independently of any element's box. */
+	private boolean clipViewportOverflow;
+
+	/** The first HTML body child considered for propagation; retained to make repeated mapping idempotent. */
+	private CSSElement overflowBody;
+
+	/**
+	 * CSS Overflow 3 section 3.3: the root's overflow belongs to the viewport. If an HTML root is visible on both
+	 * axes, use its first HTML body child's overflow instead. The source element gets used overflow: visible.
+	 * Test only the element and its immediate parent, without a tree walk or a change to computed CSS values.
+	 */
+	boolean promoteViewportOverflow(final CSSStyle style, final OverflowMode overflow) {
+		final CSSElement element = style.getCSSElement();
+		if (style.isAnonStyle() || element == null || element.isPseudoElement()) {
+			return false;
+		}
+		// PC_ROOT also marks nested html elements in XML input; use the document's actual root identity.
+		final CSSStyle root = this.ua.getDocumentContext().getRootStyle();
+		if (root == null) {
+			return false;
+		}
+		if (element != root.getCSSElement()) {
+			final CSSStyle parent = style.getParentStyle();
+			if (!net.zamasoft.foliojet.xml.vocab.XHTML.BODY_ELEM.equalsElement(element) || parent == null
+					|| parent.isAnonStyle() || parent.getCSSElement() != root.getCSSElement()
+					|| !net.zamasoft.foliojet.xml.vocab.XHTML.HTML_ELEM.equalsElement(root.getCSSElement())
+					|| net.zamasoft.foliojet.css.impl.property.box.Overflow.get(root) != OverflowMode.VISIBLE) {
+				return false;
+			}
+			if (this.overflowBody == null) {
+				this.overflowBody = element;
+			} else if (this.overflowBody != element) {
+				return false;
+			}
+		}
+		if (overflow == OverflowMode.VISIBLE) {
+			return false;
+		}
+		this.clipViewportOverflow = true;
+		return true;
+	}
+
 	PageBreakMode getPageSide() {
 		if (this.pageElement.isPseudoClass(CSSElement.PC_EVEN)) {
 			return PageBreakMode.VERSO;
@@ -723,7 +765,7 @@ final class PageSequence {
 		final Drawer drawer = new Drawer(0);
 
 		// Flow
-		pageBox.drawFlow(drawer, visitor);
+		pageBox.drawFlow(drawer, visitor, this.clipViewportOverflow);
 		for (final var assignment : assignments) {
 			visitor.visitAssignment(assignment);
 		}

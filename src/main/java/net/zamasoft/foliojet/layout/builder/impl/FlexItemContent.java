@@ -63,6 +63,7 @@ final class FlexItemContent {
 	 *                     {@link #NO_PAGE_SIZE} when that size follows from the content
 	 */
 	void bind(final BlockBuilder host, final double mainSize, final double insetBase, final double usedPageSize) {
+		net.zamasoft.foliojet.layout.util.LayoutUtils.recordRelativeOffsetBase(this.itemBox, host.getFlowBox());
 		// **Resolve used frame sizes** (2026-08-04). For normal flow boxes,
 		// firstPassLayout / calculateSize converts relative padding/margin values (% and em)
 		// to used sizes (AbsoluteInsets). **Flex item boxes pass through neither**,
@@ -131,6 +132,7 @@ final class FlexItemContent {
 	 * fills its line: its outer line extent is the line's, whatever its own width says ({@code flex: 1; width: 50%}).
 	 */
 	void stream(final BlockBuilder host, final double insetBase, final double lineExtent) {
+		net.zamasoft.foliojet.layout.util.LayoutUtils.recordRelativeOffsetBase(this.itemBox, host.getFlowBox());
 		// The item fills its line, so its auto margins are 0; the block rules would not resolve them for an item
 		final net.zamasoft.foliojet.layout.part.AbsoluteRectFrame frame = this.itemBox.getFrame();
 		net.zamasoft.foliojet.layout.util.LayoutUtils.computePaddings(frame.padding, frame.frame.padding, insetBase);

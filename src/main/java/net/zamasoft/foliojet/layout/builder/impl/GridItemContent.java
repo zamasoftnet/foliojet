@@ -1,6 +1,7 @@
 package net.zamasoft.foliojet.layout.builder.impl;
 
 import net.zamasoft.foliojet.layout.box.impl.GridItemBox;
+import net.zamasoft.foliojet.layout.box.params.Dimension;
 import net.zamasoft.foliojet.layout.fragment.ContinuationStats;
 import net.zamasoft.foliojet.layout.fragment.RangeHandle;
 import net.zamasoft.foliojet.layout.fragment.ReplayIntent;
@@ -80,7 +81,9 @@ final class GridItemContent {
 	 * record → measure → bind, like a float's
 	 * {@code contentBuilder.bind(floatBuilder); floatBuilder.close()}).
 	 */
-	void bind(final BlockBuilder host, final double trackWidth) {
+	void bind(final BlockBuilder host, final double trackWidth, final Dimension areaBase) {
+		// Capture before replay so a neutral wrapper passes the same area to its authored child.
+		net.zamasoft.foliojet.layout.util.LayoutUtils.recordRelativeOffsetBase(this.itemBox, areaBase);
 		// Actual frame sizes have already been resolved where GridBuilder determines the width
 		// (relative to the grid area's width; 2026-08-29).
 		this.itemBox.setTrackWidth(trackWidth);

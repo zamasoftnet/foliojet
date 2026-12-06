@@ -7,6 +7,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 
 import net.zamasoft.foliojet.layout.box.impl.PageBox;
+import net.zamasoft.foliojet.layout.box.params.Fiducial;
 import net.zamasoft.foliojet.layout.box.params.Params;
 import net.zamasoft.foliojet.layout.box.params.Pos;
 import net.zamasoft.foliojet.layout.box.params.WritingMode;
@@ -222,6 +223,13 @@ public interface IBox {
 	 */
 	public static FinishLayoutStep step(final IBox box, final IFramedBox containerBox) {
 		return worklist -> {
+			if (box instanceof IAbsoluteBox absolute && absolute.getAbsolutePos().fiducial != Fiducial.CONTEXT
+					&& !(containerBox instanceof PageBox)) {
+				// PageBox.addFixed finalizes this subtree against the page before drawing it. Finalizing it
+				// against an ancestor first would resolve page-axis sizes and deferred children against that
+				// ancestor. Fixed descendants held by transforms remain CONTEXT and follow the normal path.
+				return;
+			}
 			box.finishLayoutSelf(containerBox);
 			box.pushFinishLayoutChildren(containerBox, worklist);
 		};
