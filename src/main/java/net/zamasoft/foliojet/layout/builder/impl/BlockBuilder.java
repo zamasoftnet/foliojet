@@ -43,6 +43,7 @@ import net.zamasoft.foliojet.layout.box.IBox;
 import net.zamasoft.foliojet.layout.box.IFloatBox;
 import net.zamasoft.foliojet.layout.box.IFlowBox;
 import net.zamasoft.foliojet.layout.box.impl.AbsoluteBlockBox;
+import net.zamasoft.foliojet.layout.box.impl.FlexItemBox;
 import net.zamasoft.foliojet.layout.box.impl.FlowBlockBox;
 import net.zamasoft.foliojet.layout.box.impl.TableBox;
 import net.zamasoft.foliojet.layout.box.params.LengthType;
@@ -1312,6 +1313,14 @@ public class BlockBuilder implements Builder, LayoutContext {
 		}
 		this.pageAxis += frameEnd;
 
+		// The negative end margin of a box split across pages does not take the cursor above the start of its
+		// continuation, so the boxes after it stay on the page (2026-12-07, round 18, shinchosha-book: the split
+		// gallery's margin-bottom: -585px put the price and the description above the second sheet, where they were
+		// clipped away). The pending margin is kept, so a smaller negative margin of the next box does not either.
+		if (flowBox.isContinuation() && this.pageAxis < flow.pageAxis) {
+			this.pageAxis = flow.pageAxis;
+		}
+
 		parentFlow.box.setPageAxisAtChildEnd(this.pageAxis - parentFlow.pageAxis);
 		// **Undo exactly the amount pushed.** Do not reread it from frame:
 		// margin:auto is resolved inside the flow, so the values can differ, such as
@@ -2267,11 +2276,31 @@ public class BlockBuilder implements Builder, LayoutContext {
 	 * size, but this is unknown before content flows in).
 	 */
 	private boolean fitsBeside(final FlowBlockBox flowBox, final BlockParams cParams, final AxisSpan band) {
-		if (flowBox.getBlockParams().size.getLineType(cParams.flow) != LengthType.AUTO) {
+		final LengthType type = flowBox.getBlockParams().size.getLineType(cParams.flow);
+		if (type == LengthType.AUTO) {
+			return LayoutUtils.compare(flowBox.getInnerLineExtent(cParams.flow),
+					flowBox.getBlockParams().fontStyle.getSize()) >= 0;
+		}
+		if (!type.needsReference()) {
 			return LayoutUtils.compare(this.placedLineExtent(flowBox, cParams, band), band.extent()) <= 0;
 		}
-		return LayoutUtils.compare(flowBox.getInnerLineExtent(cParams.flow),
-				flowBox.getBlockParams().fontStyle.getSize()) >= 0;
+		// A percentage size refers to the containing block, not to the band beside the floats (CSS 2.1 §10.2): decide
+		// the fit with the box at that size, plus its frame and positive specified margins; a box that fits keeps its
+		// band-based size (2026-12-07, round 18, ltn-tw: width:100% footer links resolved to 0 beside a full-width
+		// float, "fitted", and became a clipped one-character column).
+		final double lineSize = this.getFlowBox().getLineSize();
+		final AbsoluteRectFrame frame = flowBox.getFrame();
+		final Insets margin = frame.frame.margin;
+		final double base = FlexItemBox.elementInsetBase(this.getFlowBox(), lineSize);
+		final boolean vertical = cParams.flow.isVertical();
+		final double start = vertical ? LayoutUtils.computeInsetsTop(margin, base)
+				: LayoutUtils.computeInsetsLeft(margin, base);
+		final double end = vertical ? LayoutUtils.computeInsetsBottom(margin, base)
+				: LayoutUtils.computeInsetsRight(margin, base);
+		final double needed = flowBox.getFloatFitLineExtent(cParams.flow, lineSize)
+				+ frame.getBorderLineExtent(cParams.flow) + (LayoutUtils.isNone(start) ? 0 : Math.max(0, start))
+				+ (LayoutUtils.isNone(end) ? 0 : Math.max(0, end));
+		return LayoutUtils.compare(needed, band.extent()) <= 0;
 	}
 
 	/**

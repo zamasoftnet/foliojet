@@ -173,8 +173,9 @@ final class DeclarationParser {
 				declarations = CSSReaderDeclarationList.readFromString(
 						net.zamasoft.foliojet.css.parser.DelimiterValueRewriter
 								.rewrite(net.zamasoft.foliojet.css.parser.MathFunctionArgumentRewriter
-										.rewrite(net.zamasoft.foliojet.css.parser.CustomPropertyNameRewriter
-												.rewrite(closeUnterminatedComment(css)))),
+										.rewrite(net.zamasoft.foliojet.css.parser.EmptyCustomPropertyRewriter
+												.rewrite(net.zamasoft.foliojet.css.parser.CustomPropertyNameRewriter
+														.rewrite(closeUnterminatedComment(css))))),
 						settings());
 			} catch (TokenMgrException e) {
 				// The lexer's error for text it cannot split into tokens. It is unchecked, and the reader of
@@ -202,7 +203,10 @@ final class DeclarationParser {
 			UserAgent ua, URI uri) {
 		for (CSSDeclaration declaration : declarations) {
 			List<CssToken> tokens = Tokens.fromExpression(declaration.getExpression());
-			if (tokens.isEmpty()) {
+			if (net.zamasoft.foliojet.css.parser.EmptyCustomPropertyRewriter.isEmpty(tokens)) {
+				// A custom property's empty value, kept through ph-css (see EmptyCustomPropertyRewriter)
+				tokens = List.of();
+			} else if (tokens.isEmpty()) {
 				continue;
 			}
 			Property property = propertySet.parseDeclaration(declaration.getProperty(), tokens, ua, uri,

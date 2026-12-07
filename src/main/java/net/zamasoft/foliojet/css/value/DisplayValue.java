@@ -45,7 +45,14 @@ public enum DisplayValue implements Value {
 	 * block; only the creation of an independent BFC differs. It shares the BLOCK type code,
 	 * and {@code BlockParams.flowRoot} carries whether it establishes a BFC.
 	 */
-	FLOW_ROOT_VALUE(DisplayValue.BLOCK);
+	FLOW_ROOT_VALUE(DisplayValue.BLOCK),
+
+	/**
+	 * {@code display: inline-flex} (2026-12-07). Laid out as a block-level flex container (the approximation in
+	 * {@code Display}): it shares the FLEX type code, and its auto inline size in the flow is fit-content
+	 * ({@code CSSJAutoWidth.fitContent}), as an inline-level box's is, not the line's.
+	 */
+	INLINE_FLEX_VALUE(DisplayValue.FLEX);
 	public static final byte NONE = 0;
 
 	public static final byte BLOCK = 1;

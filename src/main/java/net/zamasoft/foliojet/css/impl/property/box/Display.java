@@ -330,7 +330,12 @@ public class Display extends AbstractPrimitivePropertyInfo {
 					// Small inline-flex elements within a line (badges, etc.) produce more line breaks
 					// than intended. The choice between these errors was based on
 					// imageTest measurements.
-					return DisplayValue.FLEX_VALUE;
+					// Its auto width is fit-content, not the line's (2026-12-07, round 18): todoist.com's
+					// call-to-action, an inline-flex wrapper of a button and a width: 100% shadow, printed the
+					// shadow as a pale bar across the column, and every inline-flex button with a background as a
+					// coloured band (DisplayValue.INLINE_FLEX_VALUE, CSSJAutoWidth.fitContent). inline-grid is not:
+					// a grid's fit-content width lost its columns' widths (a 2-column grid kept 1 column's).
+					return DisplayValue.INLINE_FLEX_VALUE;
 				} else if (ident.equals("inline-grid")) {
 					// Same approximation as inline-flex (see above).
 					return DisplayValue.GRID_VALUE;
@@ -342,10 +347,11 @@ public class Display extends AbstractPrimitivePropertyInfo {
 				switch (ident) {
 				case "-webkit-flex":
 				case "-moz-flex":
-				case "-webkit-inline-flex":
-					// 2012 flexbox. Same as current flex (inline-* uses the same approximation
-					// as inline-flex above).
+					// 2012 flexbox. Same as current flex.
 					return DisplayValue.FLEX_VALUE;
+				case "-webkit-inline-flex":
+					// The same approximation as inline-flex above.
+					return DisplayValue.INLINE_FLEX_VALUE;
 				case "-webkit-box":
 				case "-moz-box":
 				case "-webkit-inline-box":

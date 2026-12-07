@@ -22,7 +22,8 @@ def dependencyVersions = [
     xmlApis          : '1.4.01',
     okapiBarcode     : '0.5.5',
     commonmark       : '0.29.0',
-    brotli4j         : '1.23.0'
+    brotli4j         : '1.23.0',
+    brotliDec        : '0.1.2'
 ]
 
 repositories {
@@ -128,6 +129,9 @@ dependencies {
     api "org.commonmark:commonmark:${dependencyVersions.commonmark}"
     api "org.commonmark:commonmark-ext-gfm-tables:${dependencyVersions.commonmark}"
     implementation "com.aayushatharva.brotli4j:brotli4j:${dependencyVersions.brotli4j}"
+    // HTTP の応答の Content-Encoding: br を解く(頼まなくても br で返す CDN がある)。純 Java の復号器で、
+    // pdfg2d-font が WOFF2 のために既に引いている版と同じ
+    implementation "org.brotli:dec:${dependencyVersions.brotliDec}"
     // Paged SVGのWOFF2はRFC 7932の実圧縮を使う。製品jarは一つなので、
     // 対応する全OS/CPUの公式Brotli native providerを同梱する。
     runtimeOnly "com.aayushatharva.brotli4j:native-linux-x86_64:${dependencyVersions.brotli4j}"

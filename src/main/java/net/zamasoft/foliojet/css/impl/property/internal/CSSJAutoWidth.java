@@ -46,9 +46,12 @@ public class CSSJAutoWidth extends AbstractPrimitivePropertyInfo {
 	 * Whether the inline size of a box whose computed inline size is auto is fit-content (2026-10-11): a button's in the
 	 * flow, whatever its display, as in Chrome (bbc's display: block "BBC in other languages" filled the line: 487pt,
 	 * Chrome 154.5pt). In a flex or grid container, or absolutely positioned, it stretches as other boxes.
+	 * An inline-flex box's too (2026-12-07): it is laid out as a block-level flex container, and filled the line
+	 * ({@link net.zamasoft.foliojet.css.value.DisplayValue#INLINE_FLEX_VALUE}).
 	 */
 	public static boolean fitContent(final CSSStyle style) {
-		if (get(style) != KeywordValue.FIT_CONTENT) {
+		if (get(style) != KeywordValue.FIT_CONTENT
+				&& style.get(net.zamasoft.foliojet.css.impl.property.box.Display.INFO) != net.zamasoft.foliojet.css.value.DisplayValue.INLINE_FLEX_VALUE) {
 			return false;
 		}
 		final byte parent = net.zamasoft.foliojet.css.impl.property.box.Display.getFlattenedParentDisplay(style);

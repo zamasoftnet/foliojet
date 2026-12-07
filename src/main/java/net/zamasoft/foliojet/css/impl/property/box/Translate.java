@@ -50,10 +50,7 @@ public class Translate extends AbstractPrimitivePropertyInfo {
 	}
 
 	public Value getComputedValue(final Value value, final CSSStyle style) {
-		if (value == KeywordValue.NONE) {
-			return TransformValue.IDENTITY_TRANSFORM_VALUE;
-		}
-		return value;
+		return Transform.compute(value, style);
 	}
 
 	public Value parseValue(final TokenStream tokens, final UserAgent ua, final URI uri) throws PropertyException {
@@ -64,11 +61,12 @@ public class Translate extends AbstractPrimitivePropertyInfo {
 			}
 			throw new PropertyException();
 		}
+		final Transform.Lengths lengths = new Transform.Lengths();
 		final double[] pct = new double[2];
-		final double tx = Transform.lengthOrRatio(ua, first, pct, 0);
+		final double tx = Transform.lengthOrRatio(ua, first, pct, 0, lengths, null);
 		double ty = 0;
 		if (tokens.hasNext()) {
-			ty = Transform.lengthOrRatio(ua, tokens.next(), pct, 1);
+			ty = Transform.lengthOrRatio(ua, tokens.next(), pct, 1, lengths, null);
 			if (tokens.hasNext()) {
 				// z component. Cannot project onto paper, so only validate it as a length.
 				Transform.toLength(ua, tokens.next());
@@ -77,6 +75,6 @@ public class Translate extends AbstractPrimitivePropertyInfo {
 		if (tokens.hasNext()) {
 			throw new PropertyException();
 		}
-		return TransformValue.create(AffineTransform.getTranslateInstance(tx, ty), pct[0], pct[1]);
+		return lengths.value(TransformValue.create(AffineTransform.getTranslateInstance(tx, ty), pct[0], pct[1]));
 	}
 }

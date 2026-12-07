@@ -66,6 +66,11 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 	 */
 	private boolean continuation;
 
+	/** Whether this flow box was rebuilt by its continuation recipe. */
+	public final boolean isContinuation() {
+		return this.continuation;
+	}
+
 	public FlowBlockBox(BlockParams params, FlowPos pos) {
 		super(params);
 		this.pos = pos;
@@ -544,6 +549,25 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 			return specified;
 		}
 		return Math.max(0, specified - (lineIsHeight ? this.frame.getBorderHeight() : this.frame.getBorderWidth()));
+	}
+
+	/**
+	 * The content extent the box would have with its line size resolved against {@code lineSize}, the containing
+	 * block's, to decide whether a percentage-sized box fits beside floats (2026-12-07, round 18, ltn-tw: footer links
+	 * beside a full-width float became a clipped one-character column). The used frame and size stay as they are:
+	 * calculateSize would also consume the one-shot restyle dimensions.
+	 */
+	public final double getFloatFitLineExtent(final WritingMode flow, final double lineSize) {
+		final double used = this.getInnerLineExtent(flow);
+		final boolean vertical = flow.isVertical();
+		double extent = this.lineMinMaxToContent(LayoutUtils.computeDimensionLine(this.size, flow, lineSize), vertical);
+		final double max = LayoutUtils.computeDimensionLine(this.params.maxSize, flow, lineSize);
+		if (!LayoutUtils.isNone(max)) {
+			extent = Math.min(extent, this.lineMinMaxToContent(max, vertical));
+		}
+		final double min = LayoutUtils.computeDimensionLine(this.minSize, flow, lineSize);
+		extent = Math.max(extent, this.lineMinMaxToContent(min, vertical));
+		return Math.max(used, extent);
 	}
 
 	/**

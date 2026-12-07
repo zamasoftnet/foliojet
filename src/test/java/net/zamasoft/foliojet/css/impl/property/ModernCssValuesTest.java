@@ -170,7 +170,7 @@ public class ModernCssValuesTest extends TestCase {
 	public void testDisplayAliases() {
 		assertSame(DisplayValue.FLEX_VALUE, this.single("display", "-webkit-flex"));
 		assertSame(DisplayValue.FLEX_VALUE, this.single("display", "-moz-flex"));
-		assertSame(DisplayValue.FLEX_VALUE, this.single("display", "-webkit-inline-flex"));
+		assertSame(DisplayValue.INLINE_FLEX_VALUE, this.single("display", "-webkit-inline-flex"));
 		// The 2009 box form becomes block (preserve the line-clamp idiom).
 		assertSame(DisplayValue.BLOCK_VALUE, this.single("display", "-webkit-box"));
 		assertSame(DisplayValue.BLOCK_VALUE, this.single("display", "-moz-box"));

@@ -764,6 +764,23 @@ public class PageBox extends AbstractBlockBox {
 		return this.viewportOverflowClip;
 	}
 
+	// The clip of the nearest containing block in the current draw walk, in page space (2026-12-07, round 18): an
+	// absolutely positioned box in a static wrapper took the viewport's clip instead, so the closed LANGUAGE menu of
+	// ibkr-stock-commissions, a white panel shifted off the page by its containing block's transform, covered the prices
+	// on every page. Each containing block sets it and restores it once its descendants are drawn; every walk starts at
+	// one (the page, a fixed box). Flow boxes' own overflow clips stay out of it.
+	private java.awt.Shape containingBlockClip;
+
+	public final java.awt.Shape getContainingBlockClip() {
+		return this.containingBlockClip;
+	}
+
+	public final java.awt.Shape setContainingBlockClip(final java.awt.Shape clip) {
+		final java.awt.Shape previous = this.containingBlockClip;
+		this.containingBlockClip = clip;
+		return previous;
+	}
+
 	/** Clips fixed blocks and replaced elements to the same page-space initial containing block. */
 	public final java.awt.Shape clipToFixedViewport(final java.awt.Shape clip) {
 		if (this.isReplayPage()) {

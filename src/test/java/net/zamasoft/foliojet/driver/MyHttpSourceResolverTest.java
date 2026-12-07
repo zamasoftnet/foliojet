@@ -101,6 +101,45 @@ public class MyHttpSourceResolverTest extends TestCase {
 	}
 
 	/**
+	 * A CDN serves the Brotli body it cached for browsers without being asked (2026-12-07: the team logos of nfl.com
+	 * failed to decode as images).
+	 */
+	public void testBrotliContentEncodingIsDecompressedEvenWithoutBeingRequested() throws Exception {
+		String text = "<svg xmlns='http://www.w3.org/2000/svg'><rect width='10' height='10'/></svg>";
+		com.aayushatharva.brotli4j.Brotli4jLoader.ensureAvailability();
+		byte[] body = com.aayushatharva.brotli4j.encoder.Encoder.compress(text.getBytes(StandardCharsets.UTF_8));
+
+		HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+		server.createContext("/logo", exchange -> {
+			try {
+				exchange.getResponseHeaders().set("Content-Type", "image/svg+xml");
+				exchange.getResponseHeaders().set("Content-Encoding", "br");
+				exchange.sendResponseHeaders(200, body.length);
+				exchange.getResponseBody().write(body);
+			} finally {
+				exchange.close();
+			}
+		});
+		server.start();
+
+		MyHttpSourceResolver resolver = new MyHttpSourceResolver();
+		Source source = null;
+		try {
+			URI uri = new URI("http", null, server.getAddress().getHostString(), server.getAddress().getPort(),
+					"/logo", null, null);
+			source = resolver.resolve(uri);
+			String actual = new String(source.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+			assertEquals("The Brotli body is decompressed", text, actual);
+		} finally {
+			if (source != null) {
+				resolver.release(source);
+			}
+			resolver.close();
+			server.stop(0);
+		}
+	}
+
+	/**
 	 * 2026-07-18: Without a User-Agent, HttpClient uses its default "Java-http-client/x.x",
 	 * preventing content retrieval from sites with bot policies (actual example: Wikipedia;
 	 * 403 rejection confirmed in a real-world test).

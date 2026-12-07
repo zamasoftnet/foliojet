@@ -1449,7 +1449,7 @@
 3080-MODERN-CSS/clip-path-path.html	1	c0a6c682db7f9fe290d98d354e62fa53f44f2a27e151b136d1198333985bd4f7
 3080-MODERN-CSS/content-visibility.html	1	484e984553f44c62b8c812b141597d4c06bf0388eff520e4ce2ad9a63d3fd5df
 3080-MODERN-CSS/counter-style.html	1	d74614bd0572c01374590a9b7e609fed408314639ba6a1ad150167d00db2a0e3
-3080-MODERN-CSS/external-link-pseudo-mask.html	1	bd57c781ef2c41ac4dc67dc289d88d736a39c926a6b7f4b75c7fdf9746eae18e
+3080-MODERN-CSS/external-link-pseudo-mask.html	1	8e90e24eb7de4610fa1e86cdec30f7bed96ba54c517efcb2c250ccd6f017b155
 3080-MODERN-CSS/filter.html	1	a5a8dd88fd554850346020143780c7e1a206d2c971c52cedec626d6e7e57fcbf
 3080-MODERN-CSS/form-controls.html	1	c8f12efa7be538880240e138588de3ab5a80c23fd475a34dd7efc774c7ba06b6
 3080-MODERN-CSS/gradients.html	1	9ee0bf334c790ace1aa52169b6a0effd65edaea5e722004da9b4975121da3ae7
@@ -1458,7 +1458,7 @@
 3080-MODERN-CSS/initial-unset.html	1	f8c8f94a8a2b784c2eba8f6e588dca3d01db5077adb54e4f7bcf13df54fa33e7
 3080-MODERN-CSS/inset-center.html	1	c5b7c5a27496036015e57d57eb4b19d42268d30c3a493a7385676be6584b6392
 3080-MODERN-CSS/layer-important.html	1	19bcfcf8fc18edc89cba0712f87e28df199bb65555dc61cd2152002f30fadb5c
-3080-MODERN-CSS/lh-unit.html	1	d0ce2f658b3182db51e6181ffce27273e10ce12085f33dfb4c05b16f36bf9a7c
+3080-MODERN-CSS/lh-unit.html	1	4fea17849c20bb82356ce4bf476ca7493e117e2c7c5bb9fcc739a5660c103e33
 3080-MODERN-CSS/logical-borders.html	1	63260412cf923b45e7d772de4528978d36fde497ec3941a557ea640a95bacdad
 3080-MODERN-CSS/logical-properties.html	1	71b451cac6eb3e1e0f4ec02dd90f061a6286e52045c66947ee18ffd12951cad8
 3080-MODERN-CSS/mask-image-clip.html	1	ec550c4a20c054cc1dec144340e958f3323c87d19a26b5a4b00552ce0a0282a8
@@ -2171,7 +2171,7 @@ imageTest/legacy/0500-html/130-HEADING.html	1	d64115f689c0532dd264a590d4430e6971
 imageTest/legacy/0500-html/140-META.html	1	a74ddad66bf39b466a42422b9c39b47007ce3715b869d6b0806d2f5156f342dc
 imageTest/legacy/0500-html/150-BASE.html	1	e6df32f2e8cc89ac38c918dcfc81f65e77e21add29f4dc9c7e7d58710390b585
 imageTest/legacy/0500-html/170-IMG.html	1	98cb74129d9b35f10e1f4d0ae716fc886a62bdfb2375a01332c76d7289db2853
-imageTest/legacy/0500-html/180-FORM.html	1	cfaa8cbf847ce20f53aa2d64319dcec8c52f5683d27e675318b6e7b92a06c13d
+imageTest/legacy/0500-html/180-FORM.html	1	356035bb84476ed598f2ccdaa1168c2a72879dd21bdeec9cf2a1dd5fdc2129a4
 imageTest/legacy/0500-html/190-QUOTE.html	1	4a44f6c19d70546e533e838eec774951f386b4abd0f60c367bc627b11926d828
 imageTest/legacy/0500-html/200-COLOR.html	1	abcdb67974770f6271fa5230c7af238c067f7f3f4b8083aafc651908409844dc
 imageTest/legacy/0500-html/210-LIST.html	1	a291e4f10d5879ba4acb0ff8e194de283a5844ab107c7e3b5e14df48db19fe34

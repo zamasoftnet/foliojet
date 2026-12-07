@@ -862,9 +862,14 @@ class MyHttpSourceResolver implements SourceResolver {
 				case "deflate":
 					body = new InflaterInputStream(body);
 					break;
+				case "br":
+					// Not requested, but a CDN serves a Brotli body it has cached for browsers to any client
+					// (2026-12-07: 26 of the 32 team logos on nfl.com, Cloudinary, were read as an image as they
+					// were and failed to decode)
+					body = new org.brotli.dec.BrotliInputStream(body);
+					break;
 				default:
-					// Pass unsupported encodings such as br (Brotli) through unchanged (normally unreachable,
-					// since br is not currently requested).
+					// Pass other encodings through unchanged
 					break;
 				}
 			}

@@ -396,12 +396,13 @@ public class TableCellBox extends AbstractContainerBox {
 		if (contextBox) {
 			contextX = x;
 			contextY = y;
+			final Shape previousClip = pageBox.setContainingBlockClip(clip);
+			worklist.push(w -> pageBox.setContainingBlockClip(previousClip));
 		}
 		final Drawer fdrawer = drawer;
 		final double fx = x, fy = y, fcontextX = contextX, fcontextY = contextY;
 		final Shape flowsClip = clip;
-		// A non-positioned cell may release ancestor box clips, but never the document viewport clip.
-		final Shape absolutesClip = contextBox ? clip : pageBox.getViewportOverflowClip();
+		final Shape absolutesClip = pageBox.getContainingBlockClip();
 		// To preserve the original execution order (floatings[contextBox only] → flows → absolutes → endStruct),
 		// push onto the stack in reverse order.
 		worklist.push(w -> pageBox.endStruct(fdrawer, this.params.element, structCount, fx, fy));

@@ -330,6 +330,8 @@ public abstract class AbstractBlockBox extends AbstractContainerBox {
 		if (contextBox) {
 			contextX = contentBoxX - this.frame.padding.left;
 			contextY = contentBoxY - this.frame.padding.top;
+			final Shape previousClip = pageBox.setContainingBlockClip(clip);
+			worklist.push(w -> pageBox.setContainingBlockClip(previousClip));
 		}
 
 		// Tagged PDF: open a structure element for a mappable HTML block so the
@@ -337,8 +339,7 @@ public abstract class AbstractBlockBox extends AbstractContainerBox {
 		// untagged or non-PDF; deduplicated per element by PageBox.
 		final int structCount = pageBox.beginStruct(drawer, this.params.element, x, y);
 
-		// Ancestor box clips stop at the containing block; the document viewport clip never does.
-		final Shape absolutesClip = contextBox ? clip : pageBox.getViewportOverflowClip();
+		final Shape absolutesClip = pageBox.getContainingBlockClip();
 		final double fx = x, fy = y;
 		if (textRole != null) {
 			worklist.push(w -> pageBox.popTextRole());

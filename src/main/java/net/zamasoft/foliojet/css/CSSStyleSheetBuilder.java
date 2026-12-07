@@ -185,6 +185,9 @@ public class CSSStyleSheetBuilder {
 		// Custom properties named with a digit first (--100dvh): ph-css drops the rest of the block after one (see
 		// CustomPropertyNameRewriter; style attributes go through it too, DeclarationParser.parseInline)
 		css = net.zamasoft.foliojet.css.parser.CustomPropertyNameRewriter.rewrite(css);
+		// The empty value of a custom property (--x: ;), which ph-css drops (see EmptyCustomPropertyRewriter; style
+		// attributes go through it too)
+		css = net.zamasoft.foliojet.css.parser.EmptyCustomPropertyRewriter.rewrite(css);
 		// Sums and products as arguments of min()/max()/clamp(): ph-css reads them only inside calc() and drops the
 		// declaration (see MathFunctionArgumentRewriter; style attributes go through it too)
 		css = net.zamasoft.foliojet.css.parser.MathFunctionArgumentRewriter.rewrite(css);
@@ -1262,13 +1265,7 @@ public class CSSStyleSheetBuilder {
 		if (feature.endsWith("aspect-ratio") && !feature.contains("device")) {
 			return this.evaluateAspectRatio(feature, valueText);
 		}
-		AbsoluteLengthValue value = ValueUtils.toAbsoluteLength(this.ua, false, valueText);
-		if (value == null) {
-			value = this.mediaFontRelativeLength(valueText);
-		}
-		if (value == null) {
-			value = this.mediaCalcLength(expression.getValue());
-		}
+		final AbsoluteLengthValue value = this.mediaLength(expression.getValue());
 		if (value == null) {
 			return false;
 		}
@@ -1398,6 +1395,10 @@ public class CSSStyleSheetBuilder {
 		if (tokens.size() != 1) {
 			return null;
 		}
+		if (tokens.get(0) instanceof net.zamasoft.foliojet.css.token.CssToken.Dim) {
+			// viewport units on the page area, as everywhere else (2026-12-07, for the lengths of sizes)
+			return ValueUtils.toAbsoluteLength(this.ua, tokens.get(0));
+		}
 		final net.zamasoft.foliojet.css.value.Value value = net.zamasoft.foliojet.css.util.CalcValueUtils
 				.toCalc(this.ua, tokens.get(0));
 		if (value instanceof AbsoluteLengthValue length) {
@@ -1405,6 +1406,113 @@ public class CSSStyleSheetBuilder {
 		}
 		if (value instanceof net.zamasoft.foliojet.css.value.CalcFontRelativeValue relative) {
 			return AbsoluteLengthValue.create(this.ua, relative.approximateAbsolute(this.ua));
+		}
+		return null;
+	}
+
+	/** A media feature's length: absolute units, em and rem at the initial font size, viewport units, math functions. */
+	private AbsoluteLengthValue mediaLength(final com.helger.css.decl.CSSExpression expression) {
+		final String valueText = expression.getAsCSSString(MEDIA_WRITER_SETTINGS, 0);
+		AbsoluteLengthValue value = ValueUtils.toAbsoluteLength(this.ua, false, valueText);
+		if (value == null) {
+			value = this.mediaFontRelativeLength(valueText);
+		}
+		if (value == null) {
+			value = this.mediaCalcLength(expression);
+		}
+		return value;
+	}
+
+	/**
+	 * The source size an img's {@code sizes} attribute gives, in this user agent's units (HTML §4.8.4.3.10,
+	 * 2026-12-07): the length of the first entry whose media condition holds as {@code @media} evaluates it, read as a
+	 * media feature's length is; 100vw when there is no attribute or no entry holds. {@code auto} is passed over: it
+	 * asks for the laid-out width, which is not known when the image is chosen.
+	 *
+	 * @param sizes the attribute's value, or null
+	 * @return the source size, or -1 when an entry holds but its length does not parse
+	 */
+	public double sourceSize(final String sizes) {
+		if (sizes != null) {
+			for (final String raw : splitTopLevelCommas(sizes)) {
+				final String entry = raw.trim();
+				final int at = sourceSizeValueStart(entry);
+				if (at == -1) {
+					continue;
+				}
+				final String condition = entry.substring(0, at).trim();
+				if (!condition.isEmpty() && !this.mediaMatches(condition)) {
+					continue;
+				}
+				final AbsoluteLengthValue length = this.mediaFeatureLength(entry.substring(at).trim());
+				return length != null && length.getLength() >= 0 ? length.getLength() : -1;
+			}
+		}
+		return net.zamasoft.foliojet.css.util.ConfiguredPage.contentArea(this.ua)[0];
+	}
+
+	/** Splits at the commas outside parentheses (a calc() holds none, but min() and max() do). */
+	private static List<String> splitTopLevelCommas(final String text) {
+		final List<String> parts = new ArrayList<>();
+		int depth = 0, start = 0;
+		for (int i = 0; i < text.length(); ++i) {
+			final char c = text.charAt(i);
+			if (c == '(') {
+				++depth;
+			} else if (c == ')' && depth > 0) {
+				--depth;
+			} else if (c == ',' && depth == 0) {
+				parts.add(text.substring(start, i));
+				start = i + 1;
+			}
+		}
+		parts.add(text.substring(start));
+		return parts;
+	}
+
+	/**
+	 * Where the length at the end of a sizes entry starts: its last word, or a function such as calc(); -1 for none
+	 * (an empty entry, auto, or a media condition alone).
+	 */
+	private static int sourceSizeValueStart(final String entry) {
+		if (entry.isEmpty() || entry.equalsIgnoreCase("auto")) {
+			return -1;
+		}
+		int i = entry.length();
+		if (entry.charAt(i - 1) == ')') {
+			int depth = 0;
+			for (--i; i >= 0; --i) {
+				final char c = entry.charAt(i);
+				if (c == ')') {
+					++depth;
+				} else if (c == '(' && --depth == 0) {
+					break;
+				}
+			}
+			final int open = i;
+			while (i > 0 && (Character.isLetter(entry.charAt(i - 1)) || entry.charAt(i - 1) == '-')) {
+				--i;
+			}
+			return open <= 0 || i == open ? -1 : i;
+		}
+		while (i > 0 && !Character.isWhitespace(entry.charAt(i - 1))) {
+			--i;
+		}
+		return i;
+	}
+
+	/** A length as a media feature's value reads it ({@link #mediaLength}), or null. */
+	private AbsoluteLengthValue mediaFeatureLength(final String length) {
+		try {
+			final CascadingStyleSheet sheet = this.toSheet("@media (min-width: " + length + ") {}");
+			if (sheet.getRuleCount() == 1 && sheet.getRuleAtIndex(0) instanceof CSSMediaRule rule
+					&& rule.getAllMediaQueries().size() == 1
+					&& rule.getAllMediaQueries().get(0).getAllMediaExpressions().size() == 1) {
+				final CSSMediaExpression expression = rule.getAllMediaQueries().get(0).getAllMediaExpressions().get(0);
+				return expression.getValue() == null ? null : this.mediaLength(expression.getValue());
+			}
+		} catch (final CSSException e) {
+			// not a length
 		}
 		return null;
 	}

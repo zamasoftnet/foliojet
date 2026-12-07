@@ -627,6 +627,11 @@ public abstract class AbstractStaticBlockBox extends AbstractBlockBox {
 				|| containerBox.getBlockParams().flow.isVertical() != flow.isVertical()) {
 			return false;
 		}
+		// FlexItemContent assigns the used line size before binding or measuring the item's content (2026-12-07,
+		// round 18, portland-compost: a category badge ran under the article-type badge after its flex item shrank).
+		if (containerBox instanceof net.zamasoft.foliojet.layout.box.impl.FlexItemBox) {
+			return true;
+		}
 		final PosType type = containerBox.getPos().getType();
 		// A block in normal flow that is the root of its own builder (orthogonal to its parent, sized like a float) is sized
 		// before its content too: a float of width: 59% in a horizontal-tb block of auto width in vertical-rl writing took

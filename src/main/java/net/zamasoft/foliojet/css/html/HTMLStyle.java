@@ -373,10 +373,23 @@ public class HTMLStyle {
 	 * </p>
 	 */
 	public static String pickFromSrcset(final String srcset) {
+		final SrcsetCandidate candidate = pickSrcset(srcset);
+		return candidate == null ? null : candidate.url();
+	}
+
+	/**
+	 * A candidate of {@code srcset} and its descriptor (2026-12-07): the density of its pixels ({@code 2x}; 1 when
+	 * there is no descriptor), or the width they are said to have ({@code 640w}; 0 for a density).
+	 */
+	public record SrcsetCandidate(String url, double density, double width) {
+	}
+
+	/** The candidate {@link #pickFromSrcset} picks, with its descriptor; null when there is none. */
+	public static SrcsetCandidate pickSrcset(final String srcset) {
 		if (srcset == null || srcset.isEmpty()) {
 			return null;
 		}
-		String bestUrl = null;
+		SrcsetCandidate best = null;
 		double bestScore = -1;
 		final int n = srcset.length();
 		int pos = 0;
@@ -416,15 +429,17 @@ public class HTMLStyle {
 				}
 				desc = srcset.substring(descStart, pos).trim().toLowerCase(java.util.Locale.ROOT);
 			}
-			double score = 1;
+			double score = 1, density = 1, width = 0;
 			if (!desc.isEmpty()) {
 				try {
 					if (desc.endsWith("x")) {
-						score = Double.parseDouble(desc.substring(0, desc.length() - 1));
+						density = score = Double.parseDouble(desc.substring(0, desc.length() - 1));
 					} else if (desc.endsWith("w")) {
 						// Width descriptors use a different scale from density; divide by 1000 to keep
 						// the magnitudes comparable rather than letting density dominate (choosing the widest is enough).
-						score = Double.parseDouble(desc.substring(0, desc.length() - 1)) / 1000.0;
+						width = Double.parseDouble(desc.substring(0, desc.length() - 1));
+						density = 0;
+						score = width / 1000.0;
 					}
 				} catch (final NumberFormatException e) {
 					continue;
@@ -432,10 +447,40 @@ public class HTMLStyle {
 			}
 			if (score > bestScore && !url.isEmpty()) {
 				bestScore = score;
-				bestUrl = url;
+				best = new SrcsetCandidate(url, density, width);
 			}
 		}
-		return bestUrl;
+		return best;
+	}
+
+	/**
+	 * The image at the size its {@code srcset} candidate gives it (HTML §4.8.4.3.5, 2026-12-07): a density's pixels
+	 * shrunk by it, and a width's image fitted to the source size of {@code sizes}. Until then the candidate printed at
+	 * its pixels: a 2x image at twice its size, and on Huel's page (round 18) a logo of 64px by its sizes, picked as its
+	 * 3840w candidate, at 402pt and a page tall. A width's image takes the source size itself, not its pixels over the
+	 * density the descriptor gives: an image CDN serves fewer pixels than the descriptor says when the original is
+	 * smaller (536 for that 3840w), and the density would have made it 9px. Only images with a size of their own.
+	 */
+	private static Image naturalSize(final UserAgent ua, final Image image, final SrcsetCandidate candidate,
+			final String sizes) {
+		if (image.getIntrinsic() != Image.Intrinsic.SIZE || !(image.getWidth() > 0)) {
+			return image;
+		}
+		final double scale;
+		if (candidate.width() > 0) {
+			final double size = new net.zamasoft.foliojet.css.CSSStyleSheetBuilder(ua).sourceSize(sizes);
+			if (!(size > 0)) {
+				return image;
+			}
+			scale = size / image.getWidth();
+		} else {
+			if (!(candidate.density() > 0) || candidate.density() == 1) {
+				return image;
+			}
+			scale = 1 / candidate.density();
+		}
+		return new net.zamasoft.pdfg2d.gc.image.util.TransformedImage(image,
+				java.awt.geom.AffineTransform.getScaleInstance(scale, scale));
 	}
 
 	/** Whether the conversion system can read the image type (a missing type attribute is allowed). */
@@ -521,18 +566,18 @@ public class HTMLStyle {
 	}
 
 	private static void applyImage(CSSStyle style, String src, final String type, String alt) {
-		applyImage(style, src, type, alt, false);
+		applyImage(style, src, type, alt, false, null, null);
 	}
 
 	private static void applyImage(CSSStyle style, String src, final String type, String alt,
-			boolean fallbackContent) {
+			boolean fallbackContent, final SrcsetCandidate candidate, final String sizes) {
 		if (src != null) {
 			final UserAgent ua = style.getUserAgent();
 			final Image image = ImageLoadDiagnostics.loadImage(ua, src,
 					() -> imageURI(ua.getDocumentContext().getEncoding(), ua.getDocumentContext().getBaseURI(), src),
 					type, true);
 			if (image != null) {
-				CSSJInternalImage.setImage(style, image);
+				CSSJInternalImage.setImage(style, candidate == null ? image : naturalSize(ua, image, candidate, sizes));
 				return;
 			}
 			HTMLStyle.applyBrokenImage(style, alt, fallbackContent);
@@ -788,7 +833,11 @@ public class HTMLStyle {
 	 * The following {@code <img>} consumes the first candidate. Null outside picture
 	 * to avoid accidentally collecting {@code <source>} from video/audio.
 	 */
-	private java.util.List<String> pictureSources = null;
+	private java.util.List<PictureSource> pictureSources = null;
+
+	/** A source of a picture: its candidate and the sizes it is measured with (2026-12-07). */
+	private record PictureSource(SrcsetCandidate candidate, String sizes) {
+	}
 
 	private ImageMap imageMap = null;
 
@@ -1116,21 +1165,23 @@ public class HTMLStyle {
 			String src = ce.atts.getValue("src");
 			// Prefer the picture>source candidate (HTML selection order). If absent, use the highest
 			// resolution from the image itself via srcset; if that is absent too, use src (2026-08-20).
+			// Even when both src and srcset exist, prefer the high-resolution candidate for print
+			// (density descriptors assume different resolutions of the same image).
+			final SrcsetCandidate candidate;
+			final String sizes;
 			if (this.pictureSources != null && !this.pictureSources.isEmpty()) {
-				src = this.pictureSources.get(0);
+				candidate = this.pictureSources.get(0).candidate();
+				sizes = this.pictureSources.get(0).sizes();
 			} else {
-				final String fromSrcset = pickFromSrcset(ce.atts.getValue("srcset"));
-				if (fromSrcset != null && (src == null || src.isEmpty())) {
-					src = fromSrcset;
-				} else if (fromSrcset != null) {
-					// Even when both src and srcset exist, prefer the high-resolution candidate for print
-					// (density descriptors assume different resolutions of the same image).
-					src = fromSrcset;
-				}
+				candidate = pickSrcset(ce.atts.getValue("srcset"));
+				sizes = ce.atts.getValue("sizes");
+			}
+			if (candidate != null) {
+				src = candidate.url();
 			}
 			this.pictureSources = null;
 			String alt = ce.atts.getValue("alt");
-			HTMLStyle.applyImage(style, src, null, alt);
+			HTMLStyle.applyImage(style, src, null, alt, false, candidate, sizes);
 			HTMLStyleUtils.applyImageBorder("IMG", style);
 		}
 			break;
@@ -1253,7 +1304,7 @@ public class HTMLStyle {
 			String type = ce.atts.getValue("type");
 			String alt = ce.atts.getValue("alt");
 			// object children are HTML-specified fallback content (see applyBrokenImage).
-			HTMLStyle.applyImage(style, src, type, alt, true);
+			HTMLStyle.applyImage(style, src, type, alt, true, null, null);
 			HTMLStyleUtils.applyImageBorder("OBJECT", style);
 		}
 			break;
@@ -1275,9 +1326,9 @@ public class HTMLStyle {
 				// static evaluation for print and fall back to an unconditional source or img.
 				// Accept only types the conversion system can read.
 				if (media == null && isSupportedImageType(type)) {
-					final String picked = pickFromSrcset(ce.atts.getValue("srcset"));
+					final SrcsetCandidate picked = pickSrcset(ce.atts.getValue("srcset"));
 					if (picked != null) {
-						this.pictureSources.add(picked);
+						this.pictureSources.add(new PictureSource(picked, ce.atts.getValue("sizes")));
 					}
 				}
 			}

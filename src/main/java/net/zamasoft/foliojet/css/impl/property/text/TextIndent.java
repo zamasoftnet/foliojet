@@ -8,9 +8,7 @@ import net.zamasoft.foliojet.css.property.PrimitivePropertyInfo;
 import net.zamasoft.foliojet.css.property.PropertyException;
 import net.zamasoft.foliojet.css.util.ValueUtils;
 import net.zamasoft.foliojet.css.value.AbsoluteLengthValue;
-import net.zamasoft.foliojet.css.value.PercentageValue;
 import net.zamasoft.foliojet.css.value.Value;
-import net.zamasoft.foliojet.layout.box.params.LengthType;
 import net.zamasoft.foliojet.layout.box.params.Length;
 import net.zamasoft.foliojet.ua.UserAgent;
 import net.zamasoft.foliojet.css.token.CssToken;
@@ -23,14 +21,7 @@ public class TextIndent extends AbstractPrimitivePropertyInfo {
 	public static final PrimitivePropertyInfo INFO = new TextIndent();
 
 	public static Length get(CSSStyle style) {
-		Value value = style.get(INFO);
-		if (value instanceof PercentageValue percentage) {
-			return Length.create(percentage.getRatio(), LengthType.RELATIVE);
-		}
-		if (value instanceof AbsoluteLengthValue length) {
-			return Length.create(length.getLength(), LengthType.ABSOLUTE);
-		}
-		throw new IllegalStateException(String.valueOf(value));
+		return net.zamasoft.foliojet.css.util.BoxValueUtils.toLength(style.get(INFO));
 	}
 
 	public TextIndent() {
@@ -51,6 +42,15 @@ public class TextIndent extends AbstractPrimitivePropertyInfo {
 
 	public Value parseValue(TokenStream tokens, UserAgent ua, URI uri) throws PropertyException {
 		final CssToken lu = tokens.next();
+		// A math function, as for margins (2026-12-07, round 18: hydroottawa.com hides the names of its social links
+		// with text-indent: calc(var(--spacing) * -2499.75); dropped, the names were drawn over the icons)
+		final Value calc = net.zamasoft.foliojet.css.util.CalcValueUtils.toCalc(ua, lu);
+		if (calc != null) {
+			if (net.zamasoft.foliojet.css.util.CalcValueUtils.isLengthPercentage(calc)) {
+				return calc;
+			}
+			throw new PropertyException();
+		}
 		Value value = ValueUtils.toLength(ua, lu);
 		if (value == null) {
 			value = ValueUtils.toPercentage(lu);

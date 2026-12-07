@@ -7,6 +7,7 @@ import net.zamasoft.foliojet.css.property.AbstractPrimitivePropertyInfo;
 import net.zamasoft.foliojet.css.property.PrimitivePropertyInfo;
 import net.zamasoft.foliojet.css.property.PropertyException;
 import net.zamasoft.foliojet.css.util.CalcValueUtils;
+import net.zamasoft.foliojet.css.value.DisplayValue;
 import net.zamasoft.foliojet.css.value.IntegerValue;
 import net.zamasoft.foliojet.css.value.PositionValue;
 import net.zamasoft.foliojet.css.value.Value;
@@ -27,10 +28,22 @@ public class ZIndex extends AbstractPrimitivePropertyInfo {
 		return ((IntegerValue) value).getInteger();
 	}
 
+	/**
+	 * Whether z-index makes a stacking context: on a positioned box, and on a flex or grid item even when it is static
+	 * (CSS Flexbox §4.3, CSS Grid §9.5; 2026-12-07, round 18: the label of todoist.com's button, a static flex item of
+	 * z-index 10, was drawn under the absolutely positioned glare of z-index 0 beside it, and could not be read).
+	 */
 	public static byte getType(CSSStyle style) {
 		Value value = style.get(INFO);
-		if (value == KeywordValue.AUTO || CSSPosition.get(style) == PositionValue.STATIC) {
+		if (value == KeywordValue.AUTO) {
 			return Params.Z_INDEX_AUTO;
+		}
+		if (CSSPosition.get(style) == PositionValue.STATIC) {
+			// inline-flex and inline-grid are flex and grid here (Display)
+			final byte parent = Display.getFlattenedParentDisplay(style);
+			if (parent != DisplayValue.FLEX && parent != DisplayValue.GRID) {
+				return Params.Z_INDEX_AUTO;
+			}
 		}
 		return Params.Z_INDEX_SPECIFIED;
 	}

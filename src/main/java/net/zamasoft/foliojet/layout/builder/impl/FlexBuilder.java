@@ -465,6 +465,13 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 		if (stretchedCross) {
 			crossType = LengthType.ABSOLUTE;
 		}
+		if (crossType == LengthType.AUTO && p.image.getIntrinsic() != net.zamasoft.pdfg2d.gc.image.Image.Intrinsic.SIZE) {
+			// Nothing gives an image without a natural size a size along the line: no suggestion, as in Chrome, where
+			// it shrinks with its container. The measured min-content is the size the image reports, its viewBox
+			// (2026-12-07, round 18: a viewBox-only icon of 512 in tuta.com's 24px inline-flex span stayed 384pt
+			// wide over the label beside it)
+			return 0;
+		}
 		if (percentage(vertical ? p.minSize.getWidthType() : p.minSize.getHeightType())
 				|| percentage(vertical ? p.maxSize.getWidthType() : p.maxSize.getHeightType())) {
 			// The measured min-content resolves a percentage limit (max-height: 50% of a 40pt row: 40 x 20, Chrome)

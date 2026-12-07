@@ -2,6 +2,8 @@ package net.zamasoft.foliojet.css.impl.property.box;
 
 import java.awt.geom.AffineTransform;
 import java.net.URI;
+import java.util.ArrayList;
+import java.util.List;
 
 import net.zamasoft.foliojet.css.CSSStyle;
 import net.zamasoft.foliojet.css.property.AbstractPrimitivePropertyInfo;
@@ -11,6 +13,9 @@ import net.zamasoft.foliojet.css.util.CalcValueUtils;
 import net.zamasoft.foliojet.css.util.ValueUtils;
 import net.zamasoft.foliojet.css.value.AbsoluteLengthValue;
 import net.zamasoft.foliojet.css.value.AngleValue;
+import net.zamasoft.foliojet.css.value.CalcFontRelativeValue;
+import net.zamasoft.foliojet.css.value.CalcLengthValue;
+import net.zamasoft.foliojet.css.value.RelativeLengthValue;
 import net.zamasoft.foliojet.css.value.RealValue;
 import net.zamasoft.foliojet.css.value.Value;
 import net.zamasoft.foliojet.css.value.css3.TransformValue;
@@ -65,14 +70,74 @@ public class Transform extends AbstractPrimitivePropertyInfo {
 	}
 
 	public Value getComputedValue(Value value, CSSStyle style) {
+		return compute(value, style);
+	}
+
+	static Value compute(Value value, CSSStyle style) {
+		if (value instanceof FontRelativeTransform relative) {
+			return relative.resolve(style);
+		}
 		if (value == KeywordValue.NONE) {
 			return TransformValue.IDENTITY_TRANSFORM_VALUE;
 		}
 		return value;
 	}
 
+	// 2026-12-07, round 18, buttondown-pricing: the 100 counter showed fragments of
+	// 766 and 877. Keep font-relative translations until the element's font is known.
+	// Like percentages, each length contributes through the preceding matrix's linear
+	// part; later translations/rotations/scales do not change that contribution.
+	private record Translation(Value length, double x, double y) {
+	}
+
+	private record FontRelativeTransform(TransformValue base, List<Translation> translations) implements Value {
+		TransformValue resolve(CSSStyle style) {
+			double tx = 0, ty = 0;
+			for (final Translation translation : this.translations) {
+				final Value value = ValueUtils.emExToAbsoluteLength(translation.length(), style);
+				final double length;
+				if (value instanceof AbsoluteLengthValue absolute) {
+					length = absolute.getLength();
+				} else if (value instanceof CalcLengthValue mixed) {
+					length = mixed.getAbsolute();
+				} else {
+					// A calc() whose absolute part is zero resolves to a percentage.
+					length = 0;
+				}
+				tx += length * translation.x();
+				ty += length * translation.y();
+			}
+			final AffineTransform at = new AffineTransform(this.base.getTransform());
+			at.preConcatenate(AffineTransform.getTranslateInstance(tx, ty));
+			return TransformValue.create(at, this.base.getTxRatio(), this.base.getTyRatio(),
+					this.base.getTxRatioH(), this.base.getTyRatioW());
+		}
+	}
+
+	static final class Lengths {
+		private final List<Translation> translations = new ArrayList<>();
+
+		double length(Value value, AffineTransform prefix, int axis) {
+			if (value instanceof AbsoluteLengthValue absolute) {
+				return absolute.getLength();
+			}
+			final double x = prefix == null ? (axis == 0 ? 1 : 0)
+					: (axis == 0 ? prefix.getScaleX() : prefix.getShearX());
+			final double y = prefix == null ? (axis == 0 ? 0 : 1)
+					: (axis == 0 ? prefix.getShearY() : prefix.getScaleY());
+			this.translations.add(new Translation(value, x, y));
+			return 0;
+		}
+
+		Value value(TransformValue base) {
+			return this.translations.isEmpty() ? base
+					: new FontRelativeTransform(base, List.copyOf(this.translations));
+		}
+	}
+
 	public Value parseValue(TokenStream tokens, UserAgent ua, URI uri) throws PropertyException {
 		AffineTransform at = null;
+		final Lengths lengths = new Lengths();
 		// Percentage components of translate(). Cannot fold them into the matrix because they need element dimensions
 		// (see the TransformValue Javadoc). Even after rotation/scaling, decompose percentages
 		// linearly and add to the coefficient vector (2026-08-29): if the accumulated matrix A precedes
@@ -97,8 +162,8 @@ public class Transform extends AbstractPrimitivePropertyInfo {
 				double b = getFloatValue(params);
 				double c = getFloatValue(params);
 				double d = getFloatValue(params);
-				double tx = getLengthValue(ua, params);
-				double ty = getLengthValue(ua, params);
+				double tx = lengths.length(toLength(ua, nextParam(params)), at, 0);
+				double ty = lengths.length(toLength(ua, nextParam(params)), at, 1);
 				AffineTransform t = new AffineTransform(a, b, c, d, tx, ty);
 				if (at == null) {
 					at = t;
@@ -183,14 +248,14 @@ public class Transform extends AbstractPrimitivePropertyInfo {
 				}
 			} else if (func.is("translate") || func.is("translate3d")) {
 				final double[] pct = new double[2];
-				double tx = getLengthOrRatio(ua, params, pct, 0);
+				double tx = getLengthOrRatio(ua, params, pct, 0, lengths, at);
 				double ty;
 				if (!params.hasNext()) {
 					ty = 0;
 				} else {
-					ty = getLengthOrRatio(ua, params, pct, 1);
+					ty = getLengthOrRatio(ua, params, pct, 1, lengths, at);
 					if (params.hasNext()) {
-						getLengthValue(ua, params); // z of translate3d
+						toLength(ua, nextParam(params)); // z of translate3d
 					}
 				}
 				accumulateRatio(at, pct, ratio);
@@ -201,7 +266,7 @@ public class Transform extends AbstractPrimitivePropertyInfo {
 				}
 			} else if (func.is("translateX")) {
 				final double[] pct = new double[2];
-				double tx = getLengthOrRatio(ua, params, pct, 0);
+				double tx = getLengthOrRatio(ua, params, pct, 0, lengths, at);
 				accumulateRatio(at, pct, ratio);
 				if (at == null) {
 					at = AffineTransform.getTranslateInstance(tx, 0);
@@ -210,7 +275,7 @@ public class Transform extends AbstractPrimitivePropertyInfo {
 				}
 			} else if (func.is("translateY")) {
 				final double[] pct = new double[2];
-				double ty = getLengthOrRatio(ua, params, pct, 1);
+				double ty = getLengthOrRatio(ua, params, pct, 1, lengths, at);
 				accumulateRatio(at, pct, ratio);
 				if (at == null) {
 					at = AffineTransform.getTranslateInstance(0, ty);
@@ -231,13 +296,13 @@ public class Transform extends AbstractPrimitivePropertyInfo {
 			}
 		}
 		if (ratio[0] != 0 || ratio[1] != 0 || ratio[2] != 0 || ratio[3] != 0) {
-			return TransformValue.create(at == null ? new AffineTransform() : at, ratio[0], ratio[1], ratio[2],
-					ratio[3]);
+			return lengths.value(TransformValue.create(at == null ? new AffineTransform() : at,
+					ratio[0], ratio[1], ratio[2], ratio[3]));
 		}
 		if (at == null) {
 			return KeywordValue.NONE;
 		}
-		return TransformValue.create(at);
+		return lengths.value(TransformValue.create(at));
 	}
 
 	/**
@@ -321,17 +386,18 @@ public class Transform extends AbstractPrimitivePropertyInfo {
 	 * Translation amount. <b>Does not resolve percentages here</b>; accumulates them in {@code ratio}.
 	 * They are relative to the element's own border box, whose dimensions are unavailable during parsing.
 	 */
-	private double getLengthOrRatio(UserAgent ua, TokenStream params, double[] ratio, int axis)
-			throws PropertyException {
-		return lengthOrRatio(ua, nextParam(params), ratio, axis);
+	private double getLengthOrRatio(UserAgent ua, TokenStream params, double[] ratio, int axis,
+			Lengths lengths, AffineTransform prefix) throws PropertyException {
+		return lengthOrRatio(ua, nextParam(params), ratio, axis, lengths, prefix);
 	}
 
 	/**
-	 * Splits one {@code <length-percentage>} token into an absolute length (the return value)
-	 * and a percentage (added to {@code ratio[axis]}). Shared with the individual
+	 * Splits one {@code <length-percentage>} token into an absolute length (the return value),
+	 * a deferred font-relative length, and a percentage (added to {@code ratio[axis]}). Shared with the individual
 	 * {@code translate} property (2026-08-29).
 	 */
-	static double lengthOrRatio(UserAgent ua, CssToken token, double[] ratio, int axis) throws PropertyException {
+	static double lengthOrRatio(UserAgent ua, CssToken token, double[] ratio, int axis,
+			Lengths lengths, AffineTransform prefix) throws PropertyException {
 		if (token instanceof CssToken.Percent percent) {
 			ratio[axis] += percent.value() / 100.0;
 			return 0;
@@ -353,41 +419,23 @@ public class Transform extends AbstractPrimitivePropertyInfo {
 				ratio[axis] += mixed.getRatio();
 				return mixed.getAbsolute();
 			}
-			if (calc instanceof net.zamasoft.foliojet.css.value.CalcFontRelativeValue fontRel) {
-				// Approximate font-relative components using the default font size (see this method's Javadoc).
+			if (calc instanceof CalcFontRelativeValue fontRel) {
 				ratio[axis] += fontRel.getRatio();
-				return fontRel.approximateAbsolute(ua);
+				return lengths.length(fontRel, prefix, axis);
 			}
 		}
-		return toLength(ua, token);
+		return lengths.length(toLength(ua, token), prefix, axis);
 	}
 
-	private double getLengthValue(UserAgent ua, TokenStream params) throws PropertyException {
-		return toLength(ua, nextParam(params));
-	}
-
-	static double toLength(UserAgent ua, CssToken token) throws PropertyException {
-		AbsoluteLengthValue length = ValueUtils.toAbsoluteLength(ua, token);
-		if (length == null && ValueUtils.toLength(ua,
-				token) instanceof net.zamasoft.foliojet.css.value.RelativeLengthValue relative) {
-			// A font-relative length (translateY(.0625em)) at the default font size, as in calc() (getLengthOrRatio)
-			// (2026-11-29). It made the whole transform invalid: GitHub's breadcrumb separators lost their tilt.
-			final int i = net.zamasoft.foliojet.css.value.CalcFontRelativeValue.indexOf(relative.getUnit());
-			if (i >= 0) {
-				final double[] font = net.zamasoft.foliojet.css.value.CalcFontRelativeValue.newComponents();
-				font[i] = relative.getValue();
-				return ((net.zamasoft.foliojet.css.value.CalcFontRelativeValue) net.zamasoft.foliojet.css.value.CalcFontRelativeValue
-						.create(0, 0, font)).approximateAbsolute(ua);
-			}
+	static Value toLength(UserAgent ua, CssToken token) throws PropertyException {
+		final Value length = ValueUtils.toLength(ua, token);
+		if (length instanceof AbsoluteLengthValue || length instanceof RelativeLengthValue) {
+			return length;
 		}
-		if (length == null) {
-			if (token instanceof CssToken.Num num) {
-				length = AbsoluteLengthValue.create(ua, num.value(), Unit.PX);
-			} else {
-				throw new PropertyException();
-			}
+		if (token instanceof CssToken.Num num) {
+			return AbsoluteLengthValue.create(ua, num.value(), Unit.PX);
 		}
-		return length.getLength();
+		throw new PropertyException();
 	}
 
 }
