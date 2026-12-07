@@ -177,6 +177,9 @@ public class CSSStyleSheetBuilder {
 		// Unknown at-rules without a block (Tailwind's @apply): ph-css loses the rest of the stylesheet after one (see
 		// BlocklessAtRuleRemover); first, so that the rewriters below never see them
 		css = net.zamasoft.foliojet.css.parser.BlocklessAtRuleRemover.remove(css);
+		// url(none), on which ph-css throws and ends the conversion (see NoneUrlRewriter; style attributes go through
+		// it too)
+		css = net.zamasoft.foliojet.css.parser.NoneUrlRewriter.rewrite(css);
 		// Unquoted attribute values that ph-css lexes as keywords ([data-active=false]) drop the rule; before the
 		// preludes, so that selector() conditions see them quoted too.
 		// ::placeholder and :placeholder-shown as the selectors of an empty field showing its placeholder (they matched
@@ -977,12 +980,12 @@ public class CSSStyleSheetBuilder {
 	 * then inject &lt;style&gt; into the SVG document so Batik can apply the cascade.
 	 *
 	 * <p>
-	 * Pass only selectors that Batik's CSS2-era parser can read (tag, class, id,
-	 * descendant, {@code >}, and {@code *}). Discard pseudo-classes, attribute selectors,
-	 * and escaped class names. HTML ancestors do not exist inside the SVG document,
+	 * Pass simple selectors and unqualified attribute selectors. SVGAttributeSelectors resolves
+	 * substring conditions on the completed DOM before injection; Batik reads the remaining selectors.
+	 * Pseudo-classes and escaped class names remain excluded. HTML ancestors do not exist inside the SVG document,
 	 * so selectors requiring that context cannot be evaluated correctly anyway.
 	 * For the same reason, descendant selectors including HTML ancestors fail to match
-	 * (avoiding over-application). Discard declarations containing var(), which Batik cannot resolve.
+	 * (avoiding over-application). Resolve var() at injection in the host element context.
 	 * </p>
 	 */
 	private void collectSVGStyleRule(final List<String> selectorTexts,
@@ -1020,7 +1023,7 @@ public class CSSStyleSheetBuilder {
 		StringBuilder sels = null;
 		for (final String text : selectorTexts) {
 			final String t = text.trim();
-			if (t.isEmpty() || !BATIK_SAFE_SELECTOR.matcher(t).matches()) {
+			if (t.isEmpty() || !SVGAttributeSelectors.accepts(t)) {
 				continue;
 			}
 			if (sels == null) {
@@ -1057,10 +1060,6 @@ public class CSSStyleSheetBuilder {
 			"color", "display", "visibility", //
 			"font-family", "font-size", "font-weight", "font-style", //
 			"letter-spacing", "word-spacing");
-
-	/** Selector forms safe to pass to Batik's CSS2-era parser. */
-	private static final java.util.regex.Pattern BATIK_SAFE_SELECTOR = java.util.regex.Pattern
-			.compile("[-_a-zA-Z0-9.#*>\\s]+");
 
 	/**
 	 * Budget for the selectors of one nested rule after expansion: the total length of the combined selector

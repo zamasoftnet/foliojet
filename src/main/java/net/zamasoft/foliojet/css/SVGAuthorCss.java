@@ -36,7 +36,7 @@ public final class SVGAuthorCss {
 	public record Decl(String property, List<CssToken> tokens, boolean important) {
 	}
 
-	/** One rule (selectors filtered to a Batik-safe form plus declarations). */
+	/** One rule (selectors accepted by SVGAttributeSelectors plus declarations). */
 	public record Rule(String selectors, List<Decl> declarations) {
 	}
 
@@ -59,11 +59,12 @@ public final class SVGAuthorCss {
 	 * in {@code varContext} (the style of the SVG element receiving injection),
 	 * discarding those that cannot resolve (undefined with no fallback, etc.).
 	 */
-	public synchronized String toCssText(CSSStyle varContext) {
+	public synchronized String toCssText(CSSStyle varContext, org.w3c.dom.Document document) {
 		if (this.rules.isEmpty()) {
 			return "";
 		}
 		final StringBuilder buff = new StringBuilder();
+		SVGAttributeSelectors attributes = null;
 		for (final Rule rule : this.rules.values()) {
 			StringBuilder decls = null;
 			for (final Decl d : rule.declarations()) {
@@ -115,7 +116,15 @@ public final class SVGAuthorCss {
 				}
 			}
 			if (decls != null) {
-				buff.append(rule.selectors()).append('{').append(decls).append("}\n");
+				String selectors = rule.selectors();
+				if (selectors.indexOf('[') >= 0) {
+					if (attributes == null) {
+						attributes = new SVGAttributeSelectors(document,
+								String.join("\n", this.rules.values().stream().map(Rule::selectors).toList()));
+					}
+					selectors = attributes.rewrite(selectors);
+				}
+				buff.append(selectors).append('{').append(decls).append("}\n");
 			}
 		}
 		return buff.toString();

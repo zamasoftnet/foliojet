@@ -886,6 +886,7 @@ final class BoxStyleMapper {
 
 	void setupBlockParams(BlockParams params, CSSStyle style, CSSStyle currentStyle, boolean inBody, PageSequence pageSequence) {
 		this.setupAbstractLineParams(params, style);
+		params.subtreeOpacityZero = Opacity.get(style) == 0f;
 		params.pageBreakInside = PageBreakInside.get(style);
 		params.orphans = (byte) Math.min(Byte.MAX_VALUE, Orphans.get(style));
 		params.widows = (byte) Math.min(Byte.MAX_VALUE, Widows.get(style));

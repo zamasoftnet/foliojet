@@ -75,6 +75,52 @@ public abstract class AbstractBlockBox extends AbstractContainerBox {
 		return this.params;
 	}
 
+	private boolean measuresScrollBackground() {
+		final RectFrame f = this.frame.frame;
+		return !(this instanceof PageBox) && this.params.frame.slicesBackground()
+				&& f.background.hasScrollImage() && f.background.getBackgroundPaint() == null
+				&& !f.border.isVisible() && f.shadows == null && f.outline == null && !f.paintsCutBorder();
+	}
+
+	@Override
+	protected double framePaintedPageExtent(final WritingMode flow) {
+		if (!this.measuresScrollBackground()) {
+			return super.framePaintedPageExtent(flow);
+		}
+		return this.scrollBackgroundExtent(flow, true);
+	}
+
+	private double scrollBackgroundExtent(final WritingMode flow, final boolean includeMargin) {
+		// 2026-12-07, round 19, freedesktop-desktop-entries: an exhausted top image kept a third,
+		// textless page alive. Measure the same image placement and clip used by drawing.
+		AbsoluteRectFrame f = this.frame;
+		double width = this.getWidth(), height = this.getHeight();
+		if (this.decoration != null && !this.params.overflow.clipsPaint()) {
+			if (this.decoration.frame() == null) {
+				return 0;
+			}
+			if (LayoutUtils.compare(this.decoration.pageExtent(), flow.isVertical() ? this.width : this.height) <= 0) {
+				f = this.decoration.frame();
+				if (flow.isVertical()) {
+					width = this.decoration.pageExtent() + f.getFrameWidth();
+				} else {
+					height = this.decoration.pageExtent() + f.getFrameHeight();
+				}
+			}
+		}
+		width -= f.margin.getFrameWidth();
+		height -= f.margin.getFrameHeight();
+		final double end = f.frame.background.paintedPageExtent(flow, width, height, f.frame.border,
+				f.frame.padding, f.backgroundSlice);
+		return end > 0 ? Math.max(0, end + (includeMargin ? f.getMarginPageStart(flow) : 0)) : 0;
+	}
+
+	@Override
+	protected boolean framePaintsAnything() {
+		return this.measuresScrollBackground() ? this.scrollBackgroundExtent(this.params.flow, false) > 0
+				: super.framePaintsAnything();
+	}
+
 	/**
 	 * Resolves intrinsic size keywords (2026-08-29) to a used inline size (content-box).
 	 *

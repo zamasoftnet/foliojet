@@ -26,7 +26,8 @@
 # 2026-11-30 bolder を CSS Fonts 4 の表にした直し(400 の bolder が 500→700。FontWeightValue)で、022-NEST p1 の範囲側 digest を更新(差は字の太さだけ)。旧経路の digest は凍結のまま。
 # 2026-12-03 インラインの箱のアセント・ディセントを書体の並びの最大から最初に使える書体の値にした直し(FontListMetrics。digest の項目名も maxAscent→ascent)で、例外の 4 頁の範囲側 digest を更新。旧経路の digest は凍結のまま。
 # 2026-12-07 実サイト 17 陣の直し(位置指定の z-index: auto を原文の順で描く・頁の地を負の z の子より先に描く ほか)で、022-NEST p1 の範囲側 digest を更新。HEAD の直列化と並べて描画命令は同じ集合で順序だけの変化と確認。旧経路の digest は凍結のまま。
-fuzz-repro/vertical-table-first-cell-reading-order.html	2	LEGACY_STRUT_REUSE	945399d8f7ce34204f16c67c1a89e65ded9f62ce6981c61ea74f3702c2eaf4d9	67bac81fd1a76a5d1a9e69aeee0c3486b9974b00e31e47ee6858d3923c12a06a
-fuzz-repro/vertical-table-first-cell-reading-order.html	3	LEGACY_STRUT_REUSE	74031c2ff4c07d429b72de2c23ab09d8098f726003f617416d6cc3850f47275d	625f36ceb76d592b515beb1afa1aa8bd55d4881ca00d4af67abb02d6fc4ffd26
-fuzz-repro/vertical-table-first-cell-reading-order.html	4	LEGACY_STRUT_REUSE	2dd61fae06837e58ae0dfa44371acf69f67e3b38cf5cb7929e0ac1b7cd9985cc	2654817dedb784e56d8f572788ff3488ef41383e97cc2a1eb3dab1668bb7c855
-imageTest/legacy/0110-absolute/022-NEST.html	1	LEGACY_STATIC_ABSOLUTE_ORDER	f831403be50a008a1e11f3a28df9b7c700aef1129f64b8d0f2f978577c4dadc7	ee72d197cca4439e461afbf7256df72d234a89cbc32d2792d45ca84e6209d201
+# 2026-12-07 実サイト 19 陣の直し(slice の背景画像の座標を続きの断片へ持ち越すため AbsoluteRectFrame に欄 backgroundSlice を足した)で、例外の 4 頁の範囲側 digest を更新。null の欄が直列化に 1 行増えただけで、その欄を書かない形で回すと全 4 シャードの差は asahi・yahoo の 7 頁(slice の背景の効果、画像で確認)だけだった。旧経路の digest は凍結のまま。
+fuzz-repro/vertical-table-first-cell-reading-order.html	2	LEGACY_STRUT_REUSE	945399d8f7ce34204f16c67c1a89e65ded9f62ce6981c61ea74f3702c2eaf4d9	dec5f28f096d9440506664841e0bbb5cab15bd70053bdc26bd5be15764de45b1
+fuzz-repro/vertical-table-first-cell-reading-order.html	3	LEGACY_STRUT_REUSE	74031c2ff4c07d429b72de2c23ab09d8098f726003f617416d6cc3850f47275d	fd3ae9735dae5dc6c213f0fd9c0d36cfa980f3c89570f44a481081fc43483b8e
+fuzz-repro/vertical-table-first-cell-reading-order.html	4	LEGACY_STRUT_REUSE	2dd61fae06837e58ae0dfa44371acf69f67e3b38cf5cb7929e0ac1b7cd9985cc	497c2adde54e20d869bb970e779d4f884c26f99d3fe67e38530c507ebc968841
+imageTest/legacy/0110-absolute/022-NEST.html	1	LEGACY_STATIC_ABSOLUTE_ORDER	f831403be50a008a1e11f3a28df9b7c700aef1129f64b8d0f2f978577c4dadc7	32b0a6a5c2908e0b34ec88475227b535c05da7b3117127de069b2b8a2d153d8f

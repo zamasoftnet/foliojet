@@ -69,7 +69,7 @@ public final class UnbreakableContent {
 		if (box.getType() == BoxType.BLOCK) {
 			final BlockParams params = ((AbstractContainerBox) box).getBlockParams();
 			if (PaginationContract.isChainAtomicBoundary(flow, params.flow)
-					|| PaginationContract.clipsDefinitePageExtent(params)) {
+					|| PaginationContract.suppressesPageOverflow(params)) {
 				return true;
 			}
 			if (params.pageBreakInside != PageBreakMode.AVOID) {

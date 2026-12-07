@@ -1093,11 +1093,7 @@ public class StyleContext {
 				return false;
 			}
 			AttributeCondition attrCondition = (AttributeCondition) condition;
-			String value = attrCondition.getValue();
 			String attr = ce.atts.getValue(attrCondition.getLocalName());
-			if (attr == null || value == null || value.isEmpty()) {
-				return false;
-			}
 			// **Case-sensitive** (fixed on 2026-08-05). In CSS Selectors,
 			// attribute selector value comparison is case-sensitive by default, becoming
 			// case-insensitive only with the `i` flag. This code unconditionally lowercased both sides,
@@ -1112,14 +1108,7 @@ public class StyleContext {
 			// of attributes whose values compare without regard to case
 			// (type/align/valign, etc.). That list does not apply to prefix, suffix,
 			// or substring matches, so only this code is changed to follow the standard.
-			switch (condition.getConditionType()) {
-			case PREFIX_ATTRIBUTE_CONDITION:
-				return attr.startsWith(value);
-			case SUFFIX_ATTRIBUTE_CONDITION:
-				return attr.endsWith(value);
-			default:
-				return attr.contains(value);
-			}
+			return attrCondition.matchesSubstring(attr);
 		}
 
 		// :not pseudo-class condition (supports descendant, child, adjacent sibling, and general sibling

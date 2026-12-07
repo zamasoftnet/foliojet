@@ -78,6 +78,28 @@ public final class PaginationContract {
 	}
 
 	/**
+	 * A definite block whose entire subtree is transparent (2026-12-07, round 19,
+	 * hillwalk-west-highland / hillwalk-dingle-way: a 100px carousel inserted two blank pages).
+	 * Keep its specified space, but do not paginate its invisible overflow. Visibility alone
+	 * is not proof: a descendant may become visible. Auto size and max-size alone stay unchanged.
+	 */
+	public static boolean hasInvisibleDefinitePageExtent(
+			final net.zamasoft.foliojet.layout.box.params.BlockParams params) {
+		if (!params.subtreeOpacityZero
+				|| params.columns != net.zamasoft.foliojet.layout.box.params.Columns.NONE_COLUMNS
+				|| params.size.getPageType(params.flow) != net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE) {
+			return false;
+		}
+		final var element = params.element;
+		return element == null || !"html".equals(element.lName()) && !"body".equals(element.lName());
+	}
+
+	/** Whether overflowing content cannot require pages beyond this block's definite extent. */
+	public static boolean suppressesPageOverflow(final net.zamasoft.foliojet.layout.box.params.BlockParams params) {
+		return clipsDefinitePageExtent(params) || hasInvisibleDefinitePageExtent(params);
+	}
+
+	/**
 	 * Variant that examines the box itself (added for grid, 2026-07-31).
 	 * Boxes marked with {@link net.zamasoft.foliojet.layout.box.PageAtomicBox}
 	 * (always unsplittable, such as Grid) form atomic boundaries regardless of writing direction.
@@ -103,7 +125,7 @@ public final class PaginationContract {
 			// allow direct calls to split(), and never admit the box into the chain.
 			return true;
 		}
-		return isChainAtomicBoundary(outer, box.getBlockParams().flow) || clipsDefinitePageExtent(box.getBlockParams());
+		return isChainAtomicBoundary(outer, box.getBlockParams().flow) || suppressesPageOverflow(box.getBlockParams());
 	}
 
 	/**
@@ -151,7 +173,7 @@ public final class PaginationContract {
 				&& !isRowSplitEligible(box)) {
 			return false;
 		}
-		if (clipsDefinitePageExtent(box.getBlockParams())) {
+		if (suppressesPageOverflow(box.getBlockParams())) {
 			return false;
 		}
 		return splitsInPageAxis(outer, box.getBlockParams().flow, fragmentStart);

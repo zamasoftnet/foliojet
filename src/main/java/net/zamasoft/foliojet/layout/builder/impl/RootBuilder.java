@@ -4279,6 +4279,10 @@ public class RootBuilder extends BreakableBuilder {
 	private record FootnoteScanContext(net.zamasoft.foliojet.layout.box.AbstractContainerBox outer) {
 	}
 
+	/** Restores the scan mode after the shared source of a rescue fragment. */
+	private record FootnoteRescueScanEnd(boolean outer) {
+	}
+
 	private static FootnoteCallScan scanFootnoteCalls(final java.util.ArrayDeque<Object> work,
 			final net.zamasoft.foliojet.layout.box.AbstractContainerBox root, final boolean bindAbsolute) {
 		// As in finishLayout: an absolutely positioned box in a block that is not its containing block gets that one, or
@@ -4287,14 +4291,31 @@ public class RootBuilder extends BreakableBuilder {
 		final java.util.Set<Long> ids = new java.util.HashSet<>();
 		final java.util.List<net.zamasoft.foliojet.layout.box.impl.FootnoteLabelImage> labels = new java.util.ArrayList<>();
 		boolean contentful = false;
+		boolean rescuedSource = false;
 		while (!work.isEmpty()) {
 			final Object node = work.pop();
 			if (node instanceof FootnoteScanContext end) {
 				context = end.outer();
 				continue;
 			}
-			if (node instanceof net.zamasoft.foliojet.layout.box.AbstractReplacedBox
-					|| node instanceof net.zamasoft.foliojet.layout.box.AbstractLineBox) {
+			if (node instanceof FootnoteRescueScanEnd end) {
+				rescuedSource = end.outer();
+				continue;
+			}
+			if (node instanceof net.zamasoft.foliojet.layout.rescue.VisualRescueFlowBox fragment) {
+				// 2026-12-07, round 19, review of the in-place cut: notes in a rescued box held later notes
+				// until after END. Attribute calls and their labels to the first fragment, as getText does.
+				// The shared source must neither bind deferred absolutes nor make this page contentful:
+				// its lines may be invisible or lie in a later slice. Continuations must not count them again.
+				if (fragment.isFirstFragment()) {
+					work.push(new FootnoteRescueScanEnd(rescuedSource));
+					rescuedSource = true;
+					work.push(fragment.getSource());
+				}
+				continue;
+			}
+			if (!rescuedSource && (node instanceof net.zamasoft.foliojet.layout.box.AbstractReplacedBox
+					|| node instanceof net.zamasoft.foliojet.layout.box.AbstractLineBox)) {
 				contentful = true;
 			}
 			if (node instanceof net.zamasoft.foliojet.layout.box.IBox box) {
@@ -4313,7 +4334,7 @@ public class RootBuilder extends BreakableBuilder {
 					work.push(new FootnoteScanContext(context));
 					context = container;
 				}
-				pushFootnoteChildren(container.getContainer(), context, bindAbsolute, work);
+				pushFootnoteChildren(container.getContainer(), context, bindAbsolute && !rescuedSource, work);
 			} else if (node instanceof net.zamasoft.foliojet.layout.box.impl.TableBox table) {
 				// Tables: row groups in header → body → footer order, rows, and original cells
 				// (skip extended cells because they refer to the same box).

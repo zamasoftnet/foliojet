@@ -850,7 +850,7 @@ public class FlowContainer implements Container {
 								|| net.zamasoft.foliojet.layout.fragment.PaginationContract.isChainAtomicBoundary(flow,
 										blockBox.getBlockParams().flow)
 								|| net.zamasoft.foliojet.layout.fragment.PaginationContract
-										.clipsDefinitePageExtent(blockBox.getBlockParams())) {
+										.suppressesPageOverflow(blockBox.getBlockParams())) {
 							pageAxis = bottom;
 							break;
 						}
@@ -933,7 +933,7 @@ public class FlowContainer implements Container {
 							&& (net.zamasoft.foliojet.layout.fragment.PaginationContract.isChainAtomicBoundary(flow,
 									blockBox.getBlockParams().flow)
 									|| net.zamasoft.foliojet.layout.fragment.PaginationContract
-											.clipsDefinitePageExtent(blockBox.getBlockParams())))) {
+											.suppressesPageOverflow(blockBox.getBlockParams())))) {
 						final double frameStart = blockBox.getFrame().getFramePageStart(flow);
 						final double inner = keepLines && blockBox.getContainer() instanceof FlowContainer innerFlows
 								? innerFlows.cutPointBelow(pageAxis - f.pageAxis - frameStart, true)
@@ -1885,8 +1885,21 @@ public class FlowContainer implements Container {
 					}
 					outcome = ProbeOutcome.KEEP;
 				} else {
-					// Send to the next page.
-					outcome = moveOutcome;
+					// Send to the next page. An invisible box of a definite extent is cut where it crosses the cut line
+					// instead (2026-12-07, round 19, berkeley-rooms: a 100vh section waiting at opacity 0 for a script
+					// went whole to the next page and left a blank page behind it): there is nothing in it to keep
+					// together, it is kept whole only so that its invisible overflow takes no page. Not a box open at
+					// the break point, as for the relaxed avoid below.
+					final IFlowBox rescued = prevFlow.box.getType() == BoxType.BLOCK
+							&& net.zamasoft.foliojet.layout.fragment.PaginationContract.hasInvisibleDefinitePageExtent(
+									((AbstractContainerBox) prevFlow.box).getBlockParams())
+							&& !(plan != null && plan.selects(prevFlow.box))
+							&& !net.zamasoft.foliojet.layout.fragment.OpenBoxes.isOpen(prevFlow.box)
+									? this.rescueSplit(i, prevFlow, splitLine,
+											mode instanceof AutoBreakMode auto ? auto.fragmentCapacity : prevPageSize,
+											false, true)
+									: null;
+					outcome = rescued != null ? new ProbeOutcome.Split(rescued) : moveOutcome;
 				}
 			}
 				break;

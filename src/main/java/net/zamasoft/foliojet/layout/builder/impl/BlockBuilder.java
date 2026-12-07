@@ -860,9 +860,20 @@ public class BlockBuilder implements Builder, LayoutContext {
 			final ExclusionSpace snapshot = this.snapshotExclusions();
 			final FloatExclusion found = snapshot.findClearBoundary(pageStart, marginStart, pos.clear);
 			if (found != null) {
+				if (avoidsFloats && narrower(floatBand, containerBand)) {
+					// Recompute from the containing band at the cleared border start (2026-12-07, round 19,
+					// ja-newgrand-rooms: the card kept a narrow float-side width below the tabs, wrapping its
+					// fixed-height title under the date). One-sided clear still avoids the remaining floats.
+					floatBand = snapshot.narrowLineBandForMulticol(found.pageSpan().end(), containerBand);
+					if (narrower(floatBand, containerBand)) {
+						this.calculateSizeIn(flowBox, floatBand, insetStart, insetEnd);
+					} else {
+						this.calculateSizeIn(flowBox, 0, containerBox.getLineSize(), insetStart, insetEnd);
+					}
+				}
 				// Place below floating boxes.
 				this.poLastMargin = this.neLastMargin = 0;
-				this.pageAxis = found.pageSpan().end() - marginStart;
+				this.pageAxis = found.pageSpan().end() - frame.getMarginPageStart(cParams.flow);
 			}
 		}
 

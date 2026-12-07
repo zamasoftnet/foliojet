@@ -305,6 +305,54 @@ public class ParamsTemplateTest extends TestCase {
 		assertFrozen(BlockParams.class, BlockParamsFields.class);
 	}
 
+	/**
+	 * Every primitive field of BlockParams and its superclasses comes back from freeze/materialize (2026-12-07,
+	 * round 19, hillwalk: subtreeOpacityZero was frozen into the record, but nothing checked that materialize
+	 * writes it back; a missing copy silently resets the field to its default on replay and continuations).
+	 */
+	public void testEveryPrimitiveFieldRoundTrips() throws Exception {
+		final BlockParams source = new BlockParams();
+		final java.util.List<java.lang.reflect.Field> fields = new java.util.ArrayList<>();
+		for (Class<?> c = BlockParams.class; c != Object.class; c = c.getSuperclass()) {
+			for (final java.lang.reflect.Field field : c.getDeclaredFields()) {
+				final int modifiers = field.getModifiers();
+				if (java.lang.reflect.Modifier.isStatic(modifiers) || java.lang.reflect.Modifier.isFinal(modifiers)
+						|| field.isSynthetic() || !field.getType().isPrimitive()) {
+					continue;
+				}
+				field.setAccessible(true);
+				final Class<?> t = field.getType();
+				if (t == boolean.class) {
+					field.setBoolean(source, !field.getBoolean(source));
+				} else if (t == byte.class) {
+					field.setByte(source, (byte) (field.getByte(source) + 3));
+				} else if (t == short.class) {
+					field.setShort(source, (short) (field.getShort(source) + 3));
+				} else if (t == char.class) {
+					field.setChar(source, (char) (field.getChar(source) + 3));
+				} else if (t == int.class) {
+					field.setInt(source, field.getInt(source) + 3);
+				} else if (t == long.class) {
+					field.setLong(source, field.getLong(source) + 3);
+				} else if (t == float.class) {
+					field.setFloat(source, field.getFloat(source) + 3);
+				} else {
+					field.setDouble(source, field.getDouble(source) + 3);
+				}
+				fields.add(field);
+			}
+		}
+		final BlockParams materialized = BlockParamsTemplate.freeze(source).materialize();
+		final java.util.List<String> lost = new java.util.ArrayList<>();
+		for (final java.lang.reflect.Field field : fields) {
+			if (!field.get(source).equals(field.get(materialized))) {
+				lost.add(field.getDeclaringClass().getSimpleName() + "." + field.getName());
+			}
+		}
+		assertTrue("materialize does not restore " + lost, lost.isEmpty());
+		assertTrue(fields.size() > 10);
+	}
+
 	private static void assertFrozen(final Class<?> params, final Class<? extends Record> fields) {
 		final java.util.Set<String> frozen = new java.util.HashSet<>();
 		for (final java.lang.reflect.RecordComponent component : fields.getRecordComponents()) {

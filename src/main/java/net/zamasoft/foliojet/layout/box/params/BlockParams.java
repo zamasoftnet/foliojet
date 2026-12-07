@@ -9,6 +9,13 @@ package net.zamasoft.foliojet.layout.box.params;
 public class BlockParams extends AbstractLineParams {
 	public RectFrame frame = RectFrame.NULL_FRAME;
 
+	/**
+	 * Effective CSS opacity is zero, independently of visibility (2026-12-07, round 19,
+	 * hillwalk-west-highland / hillwalk-dingle-way: hidden carousel overflow inserted blank pages).
+	 * Unlike visibility:hidden, descendants cannot undo this with visibility:visible.
+	 */
+	public boolean subtreeOpacityZero = false;
+
 	public FirstLineParams firstLineStyle = null;
 
 	public PageBreakMode pageBreakInside = PageBreakMode.AUTO;

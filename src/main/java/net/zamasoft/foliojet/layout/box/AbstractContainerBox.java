@@ -136,17 +136,17 @@ public abstract class AbstractContainerBox extends AbstractBox
 		if (params.flow != flow) {
 			return full;
 		}
-		final boolean framed = this.frame.isVisible();
+		final double frameExtent = this.framePaintedPageExtent(flow);
 		final double inner = this.container.paintedPageEnd();
 		if (LayoutUtils.compare(inner, 0) <= 0) {
 			// Contents draw nothing: draw only borders/backgrounds (nothing if they are invisible).
-			return framed ? full : 0;
+			return frameExtent;
 		}
 		final double painted = this.frame.getFramePageStart(flow) + inner;
 		if (params.clipsOverflowPaint()) {
-			return framed ? full : Math.min(full, painted);
+			return frameExtent == 0 ? Math.min(full, painted) : Math.max(frameExtent, Math.min(full, painted));
 		}
-		return framed ? Math.max(full, painted) : painted;
+		return frameExtent == 0 ? painted : Math.max(frameExtent, painted);
 	}
 
 	/**
@@ -160,7 +160,16 @@ public abstract class AbstractContainerBox extends AbstractBox
 	 */
 	@Override
 	public boolean paintsAnything() {
-		return this.frame.isVisible() || this.container.paintsAnything();
+		return this.framePaintsAnything() || this.container.paintsAnything();
+	}
+
+	/** Decoration extent, separate from child content. */
+	protected double framePaintedPageExtent(final WritingMode flow) {
+		return this.frame.isVisible() ? this.getPageExtent(flow) : 0;
+	}
+
+	protected boolean framePaintsAnything() {
+		return this.frame.isVisible();
 	}
 
 	/**

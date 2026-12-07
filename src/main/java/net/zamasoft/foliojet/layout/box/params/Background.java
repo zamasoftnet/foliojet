@@ -59,6 +59,41 @@ public class Background {
 		}
 	}
 
+	/** Scroll-image coordinates carried by a sliced block, independently of its fragment clip. */
+	public record Slice(WritingMode flow, double consumed, double extent, RectBorder border, Insets padding) {
+		public Slice advance(final double distance) {
+			return new Slice(this.flow, this.consumed + distance, this.extent, this.border, this.padding);
+		}
+
+		private ImageArea area(final ImageArea fragment) {
+			final boolean vertical = this.flow.isVertical();
+			final double length = Math.max(this.extent,
+					this.consumed + (vertical ? fragment.width : fragment.height));
+			final double dx = this.flow == WritingMode.LR ? -this.consumed
+					: this.flow == WritingMode.RL ? fragment.width - length + this.consumed : 0;
+			return new ImageArea(fragment.x + dx, fragment.y - (vertical ? 0 : this.consumed),
+					vertical ? length : fragment.width, vertical ? fragment.height : length,
+					this.border.getLeft().width, this.border.getTop().width,
+					this.border.getRight().width, this.border.getBottom().width,
+					this.padding.getLeft(), this.padding.getTop(), this.padding.getRight(), this.padding.getBottom());
+		}
+	}
+
+	private record ImageArea(double x, double y, double width, double height, double pbLeft, double pbTop,
+			double pbRight, double pbBottom, double ppLeft, double ppTop, double ppRight, double ppBottom) {
+	}
+
+	private record ImagePlacement(double x, double y, double width, double height) {
+		private Rectangle2D intersection(final byte repeat, final Rectangle2D clip) {
+			final boolean repeatX = repeat == BackgroundImage.REPEAT || repeat == BackgroundImage.REPEAT_X;
+			final boolean repeatY = repeat == BackgroundImage.REPEAT || repeat == BackgroundImage.REPEAT_Y;
+			final Rectangle2D tile = new Rectangle2D.Double(repeatX ? clip.getX() : this.x,
+					repeatY ? clip.getY() : this.y, repeatX ? clip.getWidth() : this.width,
+					repeatY ? clip.getHeight() : this.height);
+			return tile.createIntersection(clip);
+		}
+	}
+
 	/**
 	 * Background color. null means no background fill.
 	 */
@@ -199,6 +234,11 @@ public class Background {
 	 */
 	public void draw(GC gc, double x, double y, double width, double height, RectBorder border, Insets padding,
 			TextClip textClip) throws GraphicsException {
+		this.draw(gc, x, y, width, height, border, padding, textClip, null);
+	}
+
+	public void draw(GC gc, double x, double y, double width, double height, RectBorder border, Insets padding,
+			TextClip textClip, Slice slice) throws GraphicsException {
 		/* NoAndroid begin */
 		double pbLeft = border == null ? 0 : border.getLeft().width;
 		double pbTop = border == null ? 0 : border.getTop().width;
@@ -209,6 +249,21 @@ public class Background {
 		double ppRight = padding == null ? 0 : padding.getRight();
 		double ppBottom = padding == null ? 0 : padding.getBottom();
 
+		final Shape shape = this.clipShape(x, y, width, height, border, pbLeft, pbTop, pbRight, pbBottom,
+				ppLeft, ppTop, ppRight, ppBottom);
+		if (this.backgroundClip == TEXT && textClip != null) {
+			gc.clipToText(textClip, g -> this.paint(g, shape, x, y, width, height, pbLeft, pbTop, pbRight, pbBottom,
+					ppLeft, ppTop, ppRight, ppBottom, slice));
+		} else {
+			this.paint(gc, shape, x, y, width, height, pbLeft, pbTop, pbRight, pbBottom, ppLeft, ppTop, ppRight,
+					ppBottom, slice);
+		}
+	}
+
+	private Shape clipShape(final double x, final double y, final double width, final double height,
+			final RectBorder border, final double pbLeft, final double pbTop, final double pbRight,
+			final double pbBottom, final double ppLeft, final double ppTop, final double ppRight,
+			final double ppBottom) {
 		// background-clip: text paints the border box (whose bounds also size the gradients) inside the text
 		final Shape shape;
 		if (border == null) {
@@ -251,18 +306,12 @@ public class Background {
 							 * BorderRenderer.INSTANCE.getBorderXRectF (border, x, y, width, height);
 							 * }
 							 *//* Android end */
-		if (this.backgroundClip == TEXT && textClip != null) {
-			gc.clipToText(textClip, g -> this.paint(g, shape, x, y, width, height, pbLeft, pbTop, pbRight, pbBottom,
-					ppLeft, ppTop, ppRight, ppBottom));
-		} else {
-			this.paint(gc, shape, x, y, width, height, pbLeft, pbTop, pbRight, pbBottom, ppLeft, ppTop, ppRight,
-					ppBottom);
-		}
+		return shape;
 	}
 
 	private void paint(final GC gc, final Shape shape, final double x, final double y, final double width,
 			final double height, final double pbLeft, final double pbTop, final double pbRight, final double pbBottom,
-			final double ppLeft, final double ppTop, final double ppRight, final double ppBottom)
+			final double ppLeft, final double ppTop, final double ppRight, final double ppBottom, final Slice slice)
 			throws GraphicsException {
 		try (final var gcState = gc.begin()) {
 			if (this.backgroundPaint != null) {
@@ -293,7 +342,7 @@ public class Background {
 										ppLeft, ppTop, ppRight, ppBottom, this.getBackgroundOrigin(i));
 							} else if (layer instanceof BackgroundImage image) {
 								drawImageLayer(gc, image, shape, x, y, width, height, pbLeft, pbTop, pbRight,
-										pbBottom, ppLeft, ppTop, ppRight, ppBottom, this.getBackgroundOrigin(i));
+										pbBottom, ppLeft, ppTop, ppRight, ppBottom, this.getBackgroundOrigin(i), slice);
 							}
 						} finally {
 							if (blendChanged) {
@@ -343,7 +392,7 @@ public class Background {
 						Dimension.create(imageWidth, imageHeight, LengthType.ABSOLUTE, LengthType.ABSOLUTE),
 						BackgroundFit.NONE),
 				shape, x, y, width, height, pbLeft, pbTop, pbRight, pbBottom, ppLeft, ppTop, ppRight, ppBottom,
-				backgroundOrigin);
+				backgroundOrigin, null);
 	}
 
 	/** A background-size component: an absolute length, a ratio of the positioning area, or (auto) the area's. */
@@ -360,8 +409,116 @@ public class Background {
 
 	private static void drawImageLayer(GC gc, BackgroundImage backgroundImage, Shape shape, double x, double y,
 			double width, double height, double pbLeft, double pbTop, double pbRight, double pbBottom, double ppLeft,
-			double ppTop, double ppRight, double ppBottom, byte backgroundOrigin)
+			double ppTop, double ppRight, double ppBottom, byte backgroundOrigin, Slice slice)
 			throws GraphicsException {
+		ImageArea area = new ImageArea(x, y, width, height, pbLeft, pbTop, pbRight, pbBottom,
+				ppLeft, ppTop, ppRight, ppBottom);
+		if (slice != null && backgroundImage.attachment == BackgroundImage.ATTACHMENT_SCROLL) {
+			area = slice.area(area);
+		}
+		final ImagePlacement placement = imagePlacement(backgroundImage, area, backgroundOrigin);
+		if (placement == null || slice != null && backgroundImage.attachment == BackgroundImage.ATTACHMENT_SCROLL
+				&& placement.intersection(backgroundImage.repeat, shape.getBounds2D()).isEmpty()) {
+			return;
+		}
+		final double offX = placement.x, offY = placement.y;
+		final double imageWidth = placement.width, imageHeight = placement.height;
+
+		final double sx = imageWidth / backgroundImage.image.getWidth();
+		double sy = imageHeight / backgroundImage.image.getHeight();
+		Image image = backgroundImage.image;
+		if (Math.abs(sx - sy) > 1e-6 * Math.max(sx, sy)) {
+			// A background-size of another ratio: an SVG with a viewBox is laid out anew by its preserveAspectRatio
+			// instead of stretched, as browsers do (2026-11-26, Image.viewport)
+			final Image fitted = image.viewport(image.getWidth(), imageHeight / sx);
+			if (fitted != null) {
+				image = fitted;
+				sy = sx;
+			}
+		}
+
+		// Draw
+		gc.clip(shape);
+		switch (backgroundImage.repeat) {
+		case BackgroundImage.REPEAT_NO: {
+			// No repeat
+			double tx = offX;
+			double ty = offY;
+			AffineTransform at = new AffineTransform(sx, 0, 0, sy, tx, ty);
+			try (final var gcState2 = gc.begin()) {
+				gc.transform(at);
+				gc.drawImage(image);
+			}
+		}
+			break;
+
+		case BackgroundImage.REPEAT_X: {
+			// Horizontal repeat
+			try (final var gcState2 = gc.begin()) {
+				double tx = offX % imageWidth;
+				double ty = offY;
+				AffineTransform at = AffineTransform.getTranslateInstance(tx, ty);
+				at.scale(sx, sy);
+
+				Pattern pattern = new Pattern(image, at);
+				gc.setFillPaint(pattern);
+				Rectangle2D rect = new Rectangle2D.Double(x, ty, width, imageHeight);
+				gc.fill(rect);
+			}
+		}
+			break;
+
+		case BackgroundImage.REPEAT_Y: {
+			// Vertical repeat
+			try (final var gcState2 = gc.begin()) {
+				double tx = offX;
+				double ty = offY % imageHeight;
+				AffineTransform at = AffineTransform.getTranslateInstance(tx, ty);
+				at.scale(sx, sy);
+
+				Pattern pattern = new Pattern(image, at);
+				gc.setFillPaint(pattern);
+				Rectangle2D rect = new Rectangle2D.Double(tx, y, imageWidth, height);
+				gc.fill(rect);
+			}
+		}
+			break;
+
+		case BackgroundImage.REPEAT: {
+			// Tiling
+			try (final var gcState2 = gc.begin()) {
+				double tx = offX % imageWidth;
+				double ty = offY % imageHeight;
+				AffineTransform at = AffineTransform.getTranslateInstance(tx, ty);
+				at.scale(sx, sy);
+
+				Pattern pattern = new Pattern(image, at);
+				gc.setFillPaint(pattern);
+				Rectangle2D rect = new Rectangle2D.Double(x, y, width, height);
+				gc.fill(rect);
+			}
+		}
+			break;
+
+		default:
+			throw new IllegalStateException();
+		}
+	}
+
+	private static ImagePlacement imagePlacement(final BackgroundImage backgroundImage, final ImageArea area,
+			final byte backgroundOrigin) {
+		final double x = area.x;
+		final double y = area.y;
+		final double width = area.width;
+		final double height = area.height;
+		final double pbLeft = area.pbLeft;
+		final double pbTop = area.pbTop;
+		final double pbRight = area.pbRight;
+		final double pbBottom = area.pbBottom;
+		final double ppLeft = area.ppLeft;
+		final double ppTop = area.ppTop;
+		final double ppRight = area.ppRight;
+		final double ppBottom = area.ppBottom;
 		// Draw the background image.
 		final double originX;
 		final double originY;
@@ -446,7 +603,7 @@ public class Background {
 		// conversion with "Width (0) and height (0) cannot be <= 0".
 		if (!(imageWidth > 0 && imageHeight > 0 && backgroundImage.image.getWidth() > 0
 				&& backgroundImage.image.getHeight() > 0)) {
-			return;
+			return null;
 		}
 		double offX = originX;
 		double offY = originY;
@@ -489,85 +646,58 @@ public class Background {
 			throw new IllegalStateException();
 		}
 
-		final double sx = imageWidth / backgroundImage.image.getWidth();
-		double sy = imageHeight / backgroundImage.image.getHeight();
-		Image image = backgroundImage.image;
-		if (Math.abs(sx - sy) > 1e-6 * Math.max(sx, sy)) {
-			// A background-size of another ratio: an SVG with a viewBox is laid out anew by its preserveAspectRatio
-			// instead of stretched, as browsers do (2026-11-26, Image.viewport)
-			final Image fitted = image.viewport(image.getWidth(), imageHeight / sx);
-			if (fitted != null) {
-				image = fitted;
-				sy = sx;
+		return new ImagePlacement(offX, offY, imageWidth, imageHeight);
+	}
+
+	/** Whether this background has an image whose origin must continue across slice fragments. */
+	public boolean hasScrollImage() {
+		if (this.layers != null) {
+			for (final Layer layer : this.layers) {
+				if (layer instanceof BackgroundImage image && image.attachment == BackgroundImage.ATTACHMENT_SCROLL) {
+					return true;
+				}
 			}
 		}
+		return false;
+	}
 
-		// Draw
-		gc.clip(shape);
-		switch (backgroundImage.repeat) {
-		case BackgroundImage.REPEAT_NO: {
-			// No repeat
-			double tx = offX;
-			double ty = offY;
-			AffineTransform at = new AffineTransform(sx, 0, 0, sy, tx, ty);
-			try (final var gcState2 = gc.begin()) {
-				gc.transform(at);
-				gc.drawImage(image);
+	/** The image paint's page-axis end inside this fragment; other background kinds keep their old full extent. */
+	public double paintedPageExtent(final WritingMode flow, final double width, final double height,
+			final RectBorder border, final Insets padding, final Slice slice) {
+		final double full = flow.isVertical() ? width : height;
+		if (this.backgroundPaint != null) {
+			return full;
+		}
+		if (this.layers == null) {
+			return 0;
+		}
+		final ImageArea fragment = new ImageArea(0, 0, width, height,
+				border.getLeft().width, border.getTop().width, border.getRight().width, border.getBottom().width,
+				padding.getLeft(), padding.getTop(), padding.getRight(), padding.getBottom());
+		final Rectangle2D clip = this.clipShape(0, 0, width, height, border,
+				fragment.pbLeft, fragment.pbTop, fragment.pbRight, fragment.pbBottom,
+				fragment.ppLeft, fragment.ppTop, fragment.ppRight, fragment.ppBottom).getBounds2D();
+		double end = 0;
+		for (int i = 0; i < this.layers.length; ++i) {
+			if (!(this.layers[i] instanceof BackgroundImage image)
+					|| image.attachment != BackgroundImage.ATTACHMENT_SCROLL) {
+				return full;
+			}
+			final ImagePlacement placement = imagePlacement(image, slice == null ? fragment : slice.area(fragment),
+					this.getBackgroundOrigin(i));
+			if (placement == null) {
+				continue;
+			}
+			final Rectangle2D painted = placement.intersection(image.repeat, clip);
+			if (!painted.isEmpty()) {
+				end = Math.max(end, switch (flow) {
+				case TB -> painted.getMaxY();
+				case LR -> painted.getMaxX();
+				case RL -> width - painted.getMinX();
+				});
 			}
 		}
-			break;
-
-		case BackgroundImage.REPEAT_X: {
-			// Horizontal repeat
-			try (final var gcState2 = gc.begin()) {
-				double tx = offX % imageWidth;
-				double ty = offY;
-				AffineTransform at = AffineTransform.getTranslateInstance(tx, ty);
-				at.scale(sx, sy);
-
-				Pattern pattern = new Pattern(image, at);
-				gc.setFillPaint(pattern);
-				Rectangle2D rect = new Rectangle2D.Double(x, ty, width, imageHeight);
-				gc.fill(rect);
-			}
-		}
-			break;
-
-		case BackgroundImage.REPEAT_Y: {
-			// Vertical repeat
-			try (final var gcState2 = gc.begin()) {
-				double tx = offX;
-				double ty = offY % imageHeight;
-				AffineTransform at = AffineTransform.getTranslateInstance(tx, ty);
-				at.scale(sx, sy);
-
-				Pattern pattern = new Pattern(image, at);
-				gc.setFillPaint(pattern);
-				Rectangle2D rect = new Rectangle2D.Double(tx, y, imageWidth, height);
-				gc.fill(rect);
-			}
-		}
-			break;
-
-		case BackgroundImage.REPEAT: {
-			// Tiling
-			try (final var gcState2 = gc.begin()) {
-				double tx = offX % imageWidth;
-				double ty = offY % imageHeight;
-				AffineTransform at = AffineTransform.getTranslateInstance(tx, ty);
-				at.scale(sx, sy);
-
-				Pattern pattern = new Pattern(image, at);
-				gc.setFillPaint(pattern);
-				Rectangle2D rect = new Rectangle2D.Double(x, y, width, height);
-				gc.fill(rect);
-			}
-		}
-			break;
-
-		default:
-			throw new IllegalStateException();
-		}
+		return end;
 	}
 
 	/**

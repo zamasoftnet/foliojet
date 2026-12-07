@@ -69,10 +69,12 @@ public class RectFrame {
 
 	/**
 	 * This frame for a box with {@code box-decoration-break: clone} ({@link CloningRectFrame}, 2026-11-15); itself
-	 * when it has no border to close.
+	 * when it has neither a border to close nor a scroll image to distinguish from slice.
 	 */
 	public RectFrame cloningAtBreaks() {
-		if (!this.border.isVisible()) {
+		// 2026-12-07, round 19, insidekyoto-one-day: keep clone distinct even without a border,
+		// so only slice backgrounds stop restarting their dark band on later pages.
+		if (!this.border.isVisible() && !this.background.hasScrollImage()) {
 			return this;
 		}
 		return new CloningRectFrame(this, null);
@@ -119,6 +121,11 @@ public class RectFrame {
 		final RectBorder painted = this.paintedBorder();
 		return painted == null ? this
 				: new RectFrame(this.margin, painted, this.background, this.padding, this.shadows, this.outline);
+	}
+
+	/** Whether page fragments share the scroll image's positioning area. */
+	public final boolean slicesBackground() {
+		return !(this instanceof CloningRectFrame);
 	}
 
 	public boolean isVisible() {

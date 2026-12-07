@@ -1,6 +1,9 @@
 package net.zamasoft.foliojet.layout.part;
 
 
+import net.zamasoft.foliojet.layout.box.params.Background;
+import net.zamasoft.foliojet.layout.box.params.Insets;
+import net.zamasoft.foliojet.layout.box.params.LengthType;
 import net.zamasoft.foliojet.layout.box.params.RectFrame;
 import net.zamasoft.foliojet.layout.box.params.WritingMode;
 import net.zamasoft.foliojet.layout.util.BoxDecorationRenderer;
@@ -19,6 +22,33 @@ public class AbsoluteRectFrame {
 	public AbsoluteInsets margin;
 
 	public AbsoluteInsets padding;
+
+	/** Scroll-image positioning state only; borders, colors, shadows and clipping stay fragment-local. */
+	public Background.Slice backgroundSlice;
+
+	private AbsoluteRectFrame withBackgroundSlice(final Background.Slice slice) {
+		this.backgroundSlice = slice;
+		return this;
+	}
+
+	/** Snapshot the uncut image positioning area before the first page-axis split. */
+	public AbsoluteRectFrame sliceBackground(final WritingMode flow, final double pageExtent) {
+		if (this.backgroundSlice != null || !this.frame.slicesBackground() || !this.frame.background.hasScrollImage()) {
+			return this;
+		}
+		final Insets padding = Insets.create(this.padding.top, this.padding.right, this.padding.bottom,
+				this.padding.left, LengthType.ABSOLUTE, LengthType.ABSOLUTE, LengthType.ABSOLUTE, LengthType.ABSOLUTE);
+		return new AbsoluteRectFrame(this.frame, this.margin, this.padding).withBackgroundSlice(
+				new Background.Slice(flow, 0, pageExtent + this.getBorderPageExtent(flow), this.frame.border, padding));
+	}
+
+	/** Advance only the next fragment's image coordinates by the consumed border-box distance. */
+	public AbsoluteRectFrame advanceBackground(final double distance) {
+		if (this.backgroundSlice != null) {
+			this.backgroundSlice = this.backgroundSlice.advance(distance);
+		}
+		return this;
+	}
 
 	public AbsoluteRectFrame(RectFrame frame) {
 		this(frame, new AbsoluteInsets(), new AbsoluteInsets());
@@ -261,7 +291,7 @@ public class AbsoluteRectFrame {
 			BoxDecorationRenderer.drawOuterShadows(gc, frame, x, y, width, height);
 		}
 		if (part != Part.DECORATIONS) {
-			frame.background.draw(gc, x, y, width, height, frame.border, frame.padding, textClip);
+			frame.background.draw(gc, x, y, width, height, frame.border, frame.padding, textClip, this.backgroundSlice);
 		}
 		if (part != Part.BACKGROUND) {
 			BoxDecorationRenderer.drawInsetShadows(gc, frame, x, y, width, height);
@@ -272,7 +302,8 @@ public class AbsoluteRectFrame {
 
 	public AbsoluteRectFrame cut(boolean top, boolean right, boolean bottom, boolean left) {
 		return new AbsoluteRectFrame(this.frame.cut(top, right, bottom, left),
-				this.margin.cut(top, right, bottom, left), this.padding.cut(top, right, bottom, left));
+				this.margin.cut(top, right, bottom, left), this.padding.cut(top, right, bottom, left))
+				.withBackgroundSlice(this.backgroundSlice);
 	}
 
 	/**
@@ -357,7 +388,8 @@ public class AbsoluteRectFrame {
 		final boolean top = flow == WritingMode.TB && !end, bottom = flow == WritingMode.TB && end;
 		final boolean right = flow == WritingMode.RL && !end || flow == WritingMode.LR && end;
 		final boolean left = flow == WritingMode.RL && end || flow == WritingMode.LR && !end;
-		return new AbsoluteRectFrame(this.frame.joinedAt(top, right, bottom, left), this.margin, this.padding);
+		return new AbsoluteRectFrame(this.frame.joinedAt(top, right, bottom, left), this.margin, this.padding)
+				.withBackgroundSlice(this.backgroundSlice);
 	}
 
 	/** Whether {@link #joinPageSide} joined this fragment on that side. */
@@ -371,7 +403,8 @@ public class AbsoluteRectFrame {
 	/** {@link #cut} at a break of a block box ({@link RectFrame#cutAtBreak}). */
 	private AbsoluteRectFrame cutAtBreak(boolean top, boolean right, boolean bottom, boolean left) {
 		return new AbsoluteRectFrame(this.frame.cutAtBreak(top, right, bottom, left),
-				this.margin.cut(top, right, bottom, left), this.padding.cut(top, right, bottom, left));
+				this.margin.cut(top, right, bottom, left), this.padding.cut(top, right, bottom, left))
+				.withBackgroundSlice(this.backgroundSlice);
 	}
 
 	public String toString() {

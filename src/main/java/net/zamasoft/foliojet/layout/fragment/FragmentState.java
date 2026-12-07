@@ -57,6 +57,7 @@ public record FragmentState(AbsoluteRectFrame prevFrame, AbsoluteRectFrame nextF
 				final AbsoluteRectFrame copy = new AbsoluteRectFrame(frame.frame);
 				copy.margin.set(frame.margin);
 				copy.padding.set(frame.padding);
+				copy.backgroundSlice = frame.backgroundSlice;
 				frame = copy;
 			}
 		}
@@ -138,8 +139,12 @@ public record FragmentState(AbsoluteRectFrame prevFrame, AbsoluteRectFrame nextF
 			limit = Math.max(limit, contentSize);
 		} else {
 			// Drop the preceding fragment's end edge and the continuation's start edge
-			prevFrame = frame.cutPageEnd(flow);
-			nextFrame = frame.cutPageStart(flow);
+			// 2026-12-07, round 19, insidekyoto-one-day/two-days: the top band covered headings again
+			// on later pages. Slice the scroll image's coordinates, not the fragment's painting clip.
+			final AbsoluteRectFrame imageFrame = frame.sliceBackground(flow, pageExtent);
+			prevFrame = imageFrame.cutPageEnd(flow);
+			nextFrame = imageFrame.cutPageStart(flow).advanceBackground(
+					limit + frame.getFramePageStart(flow) - frame.getMarginPageStart(flow));
 		}
 
 		final Dimension nextSize;
@@ -181,10 +186,13 @@ public record FragmentState(AbsoluteRectFrame prevFrame, AbsoluteRectFrame nextF
 			// 2026-12-07: visible overflow still consumes the cut for layout (shrinking it lost Angular pages),
 			// but the frame ends at the box's own end. Keep that end border only in the piece containing it.
 			final double rest = Math.max(0, paint.pageExtent() - (preserveSpecifiedPageSize ? 0 : limit));
+			final AbsoluteRectFrame imageFrame = keepFrame ? paint.frame()
+					: paint.frame().sliceBackground(flow, paint.pageExtent());
 			prevPaint = new Decoration(keepFrame || LayoutUtils.compare(paint.pageExtent(), limit) < 0
-					? paint.frame() : paint.frame().cutPageEnd(flow), Math.min(paint.pageExtent(), limit));
+					? imageFrame : imageFrame.cutPageEnd(flow), Math.min(paint.pageExtent(), limit));
 			nextPaint = rest == 0 ? Decoration.EMPTY
-					: new Decoration(keepFrame ? paint.frame() : paint.frame().cutPageStart(flow), rest);
+					: new Decoration(keepFrame ? imageFrame : imageFrame.cutPageStart(flow).advanceBackground(
+							limit + paint.frame().getFramePageStart(flow) - paint.frame().getMarginPageStart(flow)), rest);
 		}
 		return new FragmentState(prevFrame, nextFrame, nextSize, nextMinSize, limit, prevPaint, nextPaint);
 	}
