@@ -69,14 +69,31 @@ public final class RelativeLengthValue implements LengthValue {
 			double fontSize = FontSize.get(style.getRootStyle());
 			return AbsoluteLengthValue.create(style.getUserAgent(), fontSize * this.value);
 		}
-		case EX:
+		case EX: {
+			UserAgent ua = style.getUserAgent();
+			FontListMetrics flm = ua.getFontManager().getFontListMetrics(style.getFontStyle());
+			return AbsoluteLengthValue.create(ua, flm.getMaxXHeight() * this.value);
+		}
 		case CH: {
-			// ch uses an x-height approximation (retains the previous implementation).
+			// SPEC css-values-4: the advance of "0" in the font that draws it, along the inline axis; 0.5 em when it
+			// cannot be measured, 1 em tall in upright vertical text (2026-12-07). It was the largest x-height of the
+			// list, which moves with fonts that draw nothing: once only the faces of a web font that the style
+			// chooses were read, the 80ch of the RFC pages on datatracker.ietf.org went from 431 to 418 pt, under
+			// their 72-column lines (427 pt), and every line broke in two.
 			UserAgent ua = style.getUserAgent();
 			FontStyle fontStyle = style.getFontStyle();
-			FontListMetrics flm = ua.getFontManager().getFontListMetrics(fontStyle);
-			double xheight = flm.getMaxXHeight();
-			return AbsoluteLengthValue.create(ua, xheight * this.value);
+			double fontSize = FontSize.get(style);
+			double advance;
+			if (fontStyle.getDirection() == FontStyle.Direction.TB
+					&& fontStyle.getTextOrientation() == FontStyle.TextOrientation.UPRIGHT) {
+				advance = fontSize;
+			} else {
+				advance = ua.getFontManager().getFontListMetrics(fontStyle).getCharAdvance('0');
+				if (Double.isNaN(advance)) {
+					advance = fontSize / 2.0;
+				}
+			}
+			return AbsoluteLengthValue.create(ua, advance * this.value);
 		}
 		case CAP: {
 			// SPEC css-values-4: the cap-height of the <b>first</b> available font.

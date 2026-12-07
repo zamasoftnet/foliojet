@@ -1717,6 +1717,10 @@ public class CSSStyleSheetBuilder {
 		face.widthClass = net.zamasoft.foliojet.css.impl.property.font.FontStretch.getWidthClass(style);
 		face.unicodeRange = CSSUnicodeRange.get(style);
 		face.variationSettings = net.zamasoft.foliojet.css.impl.property.font.FontVariationSettings.get(style);
+		// Only a local() source takes its italic and weight from the font: without one, the faces of a family are chosen
+		// by their descriptors before any is read (2026-12-07, the MongoDB documentation page read 27 CJK faces, 72MB,
+		// and timed out)
+		face.mayBeLocal = Arrays.stream(uris).anyMatch(u -> "local-font".equals(u.getScheme()));
 		// The sources are tried when a font style first names the family (2026-10-08): a face the document never uses
 		// is not fetched or read, and a source that cannot be read is reported only for a face that is used. Reading
 		// every face when the style sheet was parsed doubled the time of a page that imports a CJK web font in 61
