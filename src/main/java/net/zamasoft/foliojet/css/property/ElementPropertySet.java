@@ -12,6 +12,7 @@ import net.zamasoft.foliojet.css.impl.property.background.BackgroundRepeat;
 import net.zamasoft.foliojet.css.impl.property.table.BorderCollapse;
 import net.zamasoft.foliojet.css.impl.property.table.BorderSpacing;
 import net.zamasoft.foliojet.css.impl.property.text.CSSColor;
+import net.zamasoft.foliojet.css.impl.property.text.SVGPaint;
 import net.zamasoft.foliojet.css.impl.property.box.CSSFloat;
 import net.zamasoft.foliojet.css.impl.property.font.CSSFontFamily;
 import net.zamasoft.foliojet.css.impl.property.font.CSSFontStyle;
@@ -188,6 +189,8 @@ public final class ElementPropertySet extends PropertySet {
 		reg(CSSFloat.INFO);
 		reg(Clear.INFO);
 		reg(CSSColor.INFO);
+		reg(SVGPaint.FILL);
+		reg(SVGPaint.STROKE);
 		reg(Inset.TOP);
 		reg(Inset.LEFT);
 		reg(Inset.BOTTOM);

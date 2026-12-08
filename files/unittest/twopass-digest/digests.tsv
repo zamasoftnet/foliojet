@@ -1176,7 +1176,7 @@
 0500-twopass-range/t4b-item-lifecycle.html	1	bd1ea7df32aef2061f8f1372ead633ebc64cc0ea136975f2065420e1b1ed1863
 0500-twopass-range/t4b-item-lifecycle.html	2	6075e53543f7a81bacad031b6d6f6bbc8dcd0c9e04acac36af8a7eebc66b26e8
 0500-twopass-range/t4b-ledger-owners.html	1	d0349811bcc715e04d30c6f4069fc14907c334a330134b4846d934add4fae6f7
-0500-twopass-range/t4b-table-absolute-in-table.html	1	e0bed8d609c85368fd358c57f53c02cc19b17d994eac7ba1c8df77c27da6b773
+0500-twopass-range/t4b-table-absolute-in-table.html	1	a057b326bba3065905bb2ec55817da80958a1c5da70d5ba74b389d013f9db3d1
 0500-twopass-range/t4b-table-absolute-table.html	1	b41fb65486a6da76c441c24ccd06f853c13508d05ee7e556b02879f1aae7e9ad
 0500-twopass-range/t4b-table-float-across-pages.html	1	2b4c983599ce0658af24cca5ab07307e2a8dd66b5ff7d13dbe8be0ef70367b1d
 0500-twopass-range/t4b-table-float-across-pages.html	2	de71e762ad865bcefd4a3cb1538322579ea73c717322dd786f7b501204b880ca
@@ -2154,7 +2154,7 @@ imageTest/legacy/0500-html/010-TAG_BALANCE.html	1	b99717a6ada6c2fb2d41db4f346f33
 imageTest/legacy/0500-html/020-CENTER.html	1	7207d431651ccbf58413e5d80bb293c65cc032a4c75ffa35c0ec689da7d58a3d
 imageTest/legacy/0500-html/030-ALIGN.html	1	1f3fbcb857c830d1645ac27e5e1dbe54eada8b54ce5a80da1a8e7fc8c2cbd35c
 imageTest/legacy/0500-html/031-ALIGN.html	1	527fea5c53dd4bddcd94406cba231109aed52a57c0f6a118e6cf7a7bfe194368
-imageTest/legacy/0500-html/040-FIELDSET.html	1	7028e2b22b966a79145339ca6654b6dcf5d6e34d680ae4da0b6598774693bed6
+imageTest/legacy/0500-html/040-FIELDSET.html	1	9bfc386f40b7817fad5c2c11566a736011b3f4b56781c0f5e20e4cdfd76a7c25
 imageTest/legacy/0500-html/050-ENTITY.html	1	55f9c3d822e08f65026481c4b5241165815e8b952ccf18b20356fd15d8435c6f
 imageTest/legacy/0500-html/051-ENTITY.html	1	e0efefcdf4b54e017e4202bd8ff7ad8c725dd0b3be85119f6c8e036df5943c3d
 imageTest/legacy/0500-html/060-LIST.html	1	33f3d381e88cfe9cc7a37025867a839858919919e764d3bcd7fc6a98d56c6329

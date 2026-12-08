@@ -894,22 +894,27 @@ public final class LayoutUtils {
 					refHeight = refMaxHeight = wrapper.getPageBase();
 				}
 			}
-			final Dimension size = replacedBox.getReplacedParams().size;
-			final boolean borderBox = replacedBox.getReplacedParams().boxSizing == BoxSizingMode.BORDER_BOX;
-			if (params.flow.isVertical()) {
-				final double innerHeight = withoutBox(containerBox.getInnerHeight(),
-						borderBox ? 0 : frame.getBorderHeight());
-				if (size.getHeightType() == LengthType.RELATIVE && size.getHeight() != 0) {
-					refHeight = refMaxHeight = innerHeight / size.getHeight();
-				} else if (size.getHeightType() == LengthType.MIXED && size.getHeightRatio() != 0) {
-					refHeight = refMaxHeight = (innerHeight - size.getHeight()) / size.getHeightRatio();
-				}
-			} else {
-				final double innerWidth = withoutBox(containerBox.getInnerWidth(), borderBox ? 0 : frame.getBorderWidth());
-				if (size.getWidthType() == LengthType.RELATIVE && size.getWidth() != 0) {
-					refWidth = refMaxWidth = innerWidth / size.getWidth();
-				} else if (size.getWidthType() == LengthType.MIXED && size.getWidthRatio() != 0) {
-					refWidth = refMaxWidth = (innerWidth - size.getWidth()) / size.getWidthRatio();
+			// Keep the unresolved line-axis reference during intrinsic measurement (2026-12-08, round 20,
+			// mariadb-mysql-compatibility-guide: the header logo disappeared). The wrapper is not sized yet;
+			// its initial zero must not replace NONE. Only final layout avoids applying the percentage twice.
+			if (!builder.isTwoPass()) {
+				final Dimension size = replacedBox.getReplacedParams().size;
+				final boolean borderBox = replacedBox.getReplacedParams().boxSizing == BoxSizingMode.BORDER_BOX;
+				if (params.flow.isVertical()) {
+					final double innerHeight = withoutBox(containerBox.getInnerHeight(),
+							borderBox ? 0 : frame.getBorderHeight());
+					if (size.getHeightType() == LengthType.RELATIVE && size.getHeight() != 0) {
+						refHeight = refMaxHeight = innerHeight / size.getHeight();
+					} else if (size.getHeightType() == LengthType.MIXED && size.getHeightRatio() != 0) {
+						refHeight = refMaxHeight = (innerHeight - size.getHeight()) / size.getHeightRatio();
+					}
+				} else {
+					final double innerWidth = withoutBox(containerBox.getInnerWidth(), borderBox ? 0 : frame.getBorderWidth());
+					if (size.getWidthType() == LengthType.RELATIVE && size.getWidth() != 0) {
+						refWidth = refMaxWidth = innerWidth / size.getWidth();
+					} else if (size.getWidthType() == LengthType.MIXED && size.getWidthRatio() != 0) {
+						refWidth = refMaxWidth = (innerWidth - size.getWidth()) / size.getWidthRatio();
+					}
 				}
 			}
 		}

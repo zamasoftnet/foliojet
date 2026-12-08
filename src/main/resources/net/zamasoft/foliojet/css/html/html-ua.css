@@ -391,9 +391,10 @@ listing, plaintext, pre {
 	text-align: start;
 }
 
+/* 2026-12-08, round 20, morse-code-chart: Sound Controls covered Pitch when an author margin
+   replaced the negative top margin. Keep the legend in flow so its lines precede the content. */
 legend {
-	position: absolute;
-	margin-top: -1em;
+	display: block;
 }
 
 fieldset {

@@ -447,4 +447,22 @@ public class SvgCompatTest extends TestCase {
 		assertEquals("1.2", this.doc.getDocumentElement().getAttribute("version"));
 		assertTrue(((org.apache.batik.anim.dom.SVGOMDocument) this.doc).isSVG12());
 	}
+
+	/**
+	 * CAMEO Chemicals' NFPA 704 diamond starts with a rect without a size; Batik failed the whole image (2026-12-08).
+	 * A missing, blank or negative size draws nothing, as in SVG 2; an ellipse's missing radius is the other one.
+	 */
+	public void testShapeWithoutSizeDrawsNothing() throws Exception {
+		final List<ShapeNode> s = build(HEAD + "<rect x='0' y='0' fill='white'/><rect width='' height='-3'/>"
+				+ "<circle cx='5' cy='5'/><circle cx='5' cy='5' r='-2'/><ellipse cx='50' cy='50' rx='-1' ry='4'/>"
+				+ "<ellipse cx='50' cy='50' ry='7'/><polyline points='50,1 75,25 50,50' fill='#ec5b3d'/></svg>");
+		final ShapeNode ellipse = s.get(s.size() - 2);
+		assertEquals(14.0, ellipse.getShape().getBounds2D().getWidth(), 1e-9);
+		assertEquals(14.0, ellipse.getShape().getBounds2D().getHeight(), 1e-9);
+		assertEquals(new Color(0xec, 0x5b, 0x3d), fill(s.get(s.size() - 1)));
+		for (final ShapeNode n : s.subList(0, s.size() - 2)) {
+			final java.awt.geom.Rectangle2D b = n.getShape().getBounds2D();
+			assertTrue(b.getWidth() == 0 || b.getHeight() == 0);
+		}
+	}
 }

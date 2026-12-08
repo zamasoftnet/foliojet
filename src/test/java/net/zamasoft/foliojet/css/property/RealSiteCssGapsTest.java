@@ -195,7 +195,9 @@ public class RealSiteCssGapsTest extends TestCase {
 
 	public void testSvgPresentationPropertiesAreAcceptedSilently() {
 		final Probe probe = new Probe();
-		assertNull(parse(probe, "fill: currentColor"));
+		// 2026-12-08, round 20, german-sein-paradigm: fill and stroke are parsed now, so that an inline svg
+		// inherits them from its HTML ancestors.
+		assertNotNull(parse(probe, "fill: currentColor"));
 		assertNull(parse(probe, "stroke-width: 2px"));
 		assertTrue("SVGのfill/strokeは警告しない: " + probe.warnings, probe.warnings.isEmpty());
 	}

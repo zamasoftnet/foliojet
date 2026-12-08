@@ -386,6 +386,57 @@ public final class SvgCompat {
 		}
 	}
 
+	/**
+	 * Gives a rect, circle or ellipse whose size is missing, empty or negative the size 0, which draws nothing, as SVG 2
+	 * and Chrome do (2026-12-08: CAMEO Chemicals' NFPA 704 diamond starts with {@code <rect x="0" y="0" fill="white"/>};
+	 * Batik, for which the size is required and may not be negative, failed the whole image, and the chemical cards
+	 * printed the hazard numbers without the diamond). An ellipse's missing radius is the other one (SVG 2's auto).
+	 */
+	private static void fixShapeSize(final Element e, final String name) {
+		switch (name) {
+		case "rect" -> {
+			zeroIfBad(e, "width");
+			zeroIfBad(e, "height");
+		}
+		case "circle" -> zeroIfBad(e, "r");
+		case "ellipse" -> {
+			if (negative(e, "rx") || negative(e, "ry")) {
+				e.setAttributeNS(null, "rx", "0");
+				e.setAttributeNS(null, "ry", "0");
+				return;
+			}
+			final boolean rx = usableLength(e, "rx"), ry = usableLength(e, "ry");
+			if (!rx && ry) {
+				e.setAttributeNS(null, "rx", e.getAttributeNS(null, "ry"));
+			} else if (rx && !ry) {
+				e.setAttributeNS(null, "ry", e.getAttributeNS(null, "rx"));
+			} else if (!rx) {
+				e.setAttributeNS(null, "rx", "0");
+				e.setAttributeNS(null, "ry", "0");
+			}
+		}
+		default -> {
+		}
+		}
+	}
+
+	private static void zeroIfBad(final Element e, final String attr) {
+		if (!usableLength(e, attr)) {
+			e.setAttributeNS(null, attr, "0");
+		}
+	}
+
+	/** Whether the attribute is there, not blank and not negative (its syntax is left to Batik). */
+	private static boolean usableLength(final Element e, final String attr) {
+		final Attr a = plainAttr(e, attr);
+		return a != null && !a.getValue().isBlank() && !negative(e, attr);
+	}
+
+	private static boolean negative(final Element e, final String attr) {
+		final Attr a = plainAttr(e, attr);
+		return a != null && a.getValue().trim().startsWith("-");
+	}
+
 	/** Rewrites one element; returns what its children inherit. */
 	private static Inherited fixElement(final Element e, final Inherited from) {
 		final Attr href = plainAttr(e, "href");
@@ -414,6 +465,9 @@ public final class SvgCompat {
 					d.setValue(valid);
 				}
 			}
+		}
+		if (SVG_NS.equals(e.getNamespaceURI())) {
+			fixShapeSize(e, name);
 		}
 		if ("marker".equals(name) && SVG_NS.equals(e.getNamespaceURI())
 				&& "auto-start-reverse".equals(e.getAttributeNS(null, "orient").trim())) {

@@ -387,6 +387,10 @@ public class TableCellBox extends AbstractContainerBox {
 
 		x += this.frame.getFrameLeft();
 		y += this.frame.getFrameTop();
+		// 2026-12-08, round 20, london-fishing-tide-table: tide values were half clipped at the cell bottom.
+		// Explicit insets use the unaligned padding box; flow and auto insets keep the aligned content origin.
+		final double containingX = x - this.frame.padding.left;
+		final double containingY = y - this.frame.padding.top;
 		x = this.blockAlignedX(x);
 		y = this.blockAlignedY(y);
 
@@ -394,8 +398,8 @@ public class TableCellBox extends AbstractContainerBox {
 
 		final boolean contextBox = this.isContextBox();
 		if (contextBox) {
-			contextX = x;
-			contextY = y;
+			contextX = containingX;
+			contextY = containingY;
 			final Shape previousClip = pageBox.setContainingBlockClip(clip);
 			worklist.push(w -> pageBox.setContainingBlockClip(previousClip));
 		}

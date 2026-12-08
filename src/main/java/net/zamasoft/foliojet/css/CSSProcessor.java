@@ -690,6 +690,32 @@ public class CSSProcessor implements XMLHandler {
 						"rgb(" + Math.round(color.getRed() * 255f) + "," + Math.round(color.getGreen() * 255f) + ","
 								+ Math.round(color.getBlue() * 255f) + ")");
 			}
+			// The fill and stroke the HTML ancestors pass down, the same way (2026-12-08, round 20,
+			// german-sein-paradigm: .rKnpf { fill: #fff } on the dark buttons, and the icons in them, whose svg sets
+			// no fill, were drawn black on black). A presentation attribute: what the svg or the author CSS for it
+			// sets wins.
+			for (final net.zamasoft.foliojet.css.property.PrimitivePropertyInfo paint : new net.zamasoft.foliojet.css.property.PrimitivePropertyInfo[] {
+					net.zamasoft.foliojet.css.impl.property.text.SVGPaint.FILL,
+					net.zamasoft.foliojet.css.impl.property.text.SVGPaint.STROKE }) {
+				// an empty attribute is invalid, and ignored (german-sein-paradigm's icons have fill="")
+				final String own = atts.getValue(paint.getName());
+				final String value = "svg".equalsIgnoreCase(lName) && (own == null || own.isBlank())
+						? svgPaint(style.get(paint))
+						: null;
+				if (value != null) {
+					if (atts != this.attsi) {
+						this.attsi.clear();
+						this.attsi.setAttributes(atts);
+						atts = this.attsi;
+					}
+					final int index = this.attsi.getIndex(paint.getName());
+					if (index >= 0) {
+						this.attsi.setValue(index, value);
+					} else {
+						this.attsi.addAttribute("", paint.getName(), paint.getName(), "CDATA", value);
+					}
+				}
+			}
 			try {
 				this.inlineObject.startDocument();
 				this.inlineObject.startElement(uri, lName, qName, atts);
@@ -863,5 +889,23 @@ public class CSSProcessor implements XMLHandler {
 		}
 	}
 
-
+	/**
+	 * A paint of the HTML cascade as an SVG presentation attribute, or null to pass nothing (2026-12-08). A colour
+	 * with alpha is not passed: SvgCompat would turn the alpha into an inherited fill-opacity, which a descendant's
+	 * opaque colour from the author CSS would keep (found in review).
+	 */
+	private static String svgPaint(final net.zamasoft.foliojet.css.value.Value value) {
+		if (value == net.zamasoft.foliojet.css.value.KeywordValue.NONE) {
+			return "none";
+		}
+		if (value == net.zamasoft.foliojet.css.value.KeywordValue.DEFAULT) {
+			return "currentColor";
+		}
+		if (value instanceof net.zamasoft.foliojet.css.value.ColorValue c) {
+			final String rgb = Math.round(c.getRed() * 255f) + "," + Math.round(c.getGreen() * 255f) + ","
+					+ Math.round(c.getBlue() * 255f);
+			return c.getAlpha() >= 1 ? "rgb(" + rgb + ")" : null;
+		}
+		return null;
+	}
 }
