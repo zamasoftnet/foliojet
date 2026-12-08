@@ -449,6 +449,15 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 		}
 	}
 
+	/**
+	 * Keeps a flex item at its resolved page-axis size while its content binds (2026-12-08): for a row item that clips,
+	 * whose specified size must not grow to the content.
+	 */
+	public final void capPageAxisAtCurrentSize() {
+		this.maxPageAxis = Math.min(this.maxPageAxis,
+				Math.max(this.minPageAxis, this.params.flow.isVertical() ? this.width : this.height));
+	}
+
 	public final void applySpecifiedPageAxis(final double pageExtent) {
 		this.setPageAxis(pageExtent);
 		this.specifiedPageAxis = true;

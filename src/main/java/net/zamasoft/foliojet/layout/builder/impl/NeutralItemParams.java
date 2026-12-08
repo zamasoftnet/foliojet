@@ -6,6 +6,7 @@ import net.zamasoft.foliojet.layout.box.params.BlockParams;
 import net.zamasoft.foliojet.layout.box.params.BoxAlignment;
 import net.zamasoft.foliojet.layout.box.params.Columns;
 import net.zamasoft.foliojet.layout.box.params.Dimension;
+import net.zamasoft.foliojet.layout.box.params.OverflowMode;
 import net.zamasoft.foliojet.layout.box.params.Params;
 import net.zamasoft.foliojet.layout.box.params.RectFrame;
 import net.zamasoft.foliojet.layout.segment.BlockParamsTemplate;
@@ -48,6 +49,11 @@ final class NeutralItemParams {
 		params.transformTyRatioW = 0;
 		params.zoom = 1;
 		params.clipPath = null;
+		// The container's aspect-ratio and overflow clip are the container's too (2026-12-08, real-site round 23,
+		// aceboater.com: a card with aspect-ratio and overflow: hidden gave its image's anonymous item the card's ratio of
+		// the item's own width, and the clip at that height cut off the bottom of the square image).
+		params.aspectRatio = 0;
+		params.overflow = OverflowMode.VISIBLE;
 		params.columns = Columns.NONE_COLUMNS;
 		// Do not inherit the container's align-content (2026-08-29). The item box is
 		// created from the container's params, so otherwise the container's

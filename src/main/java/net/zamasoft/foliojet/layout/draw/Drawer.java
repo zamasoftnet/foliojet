@@ -239,6 +239,14 @@ public class Drawer {
 		this.ownDecorationEnd = this.paintCommands == null ? 0 : this.paintCommands.size();
 	}
 
+	/**
+	 * The z-index of the nearest real stacking context: a positioned auto layer stands for its parent's (2026-12-08,
+	 * for fixed boxes repeated on the following pages).
+	 */
+	public int getContextZ() {
+		return this.stackingParent == null ? this.z : this.stackingParent.z;
+	}
+
 	/** Number of paint commands. */
 	private int paintCount() {
 		return this.paintCommands == null ? 0 : this.paintCommands.size();

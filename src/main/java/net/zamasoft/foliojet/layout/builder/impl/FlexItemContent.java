@@ -98,6 +98,12 @@ final class FlexItemContent {
 		if (pageType == net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE && usedPageSize != NO_PAGE_SIZE) {
 			this.itemBox.setPageAxis(Math.max(0, !Double.isNaN(usedPageSize) ? usedPageSize
 					: vertical ? params.size.getWidth() : params.size.getHeight()));
+			// A row item that clips keeps its specified height: it grew to its content, and the clip with it, so
+			// a 20px language toggle with text-indent: 9999px and overflow: hidden showed its label down every page
+			// (2026-12-08, real-site round 23, usd.edu; Chrome keeps the 20px).
+			if (Double.isNaN(usedPageSize) && params.overflow.clipsPaint()) {
+				this.itemBox.capPageAxisAtCurrentSize();
+			}
 		}
 		final BlockBuilder target = new BlockBuilder(host, this.itemBox);
 		if (this.body == null) {

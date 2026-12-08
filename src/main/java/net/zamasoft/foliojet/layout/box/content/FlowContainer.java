@@ -2208,7 +2208,11 @@ public class FlowContainer implements Container {
 		final FlowContainer nextBox = new FlowContainer();
 		final int from;
 		if (outcome instanceof ProbeOutcome.Split(final IFlowBox remainder)) {
-			nextBox.addFlow(remainder, 0);
+			// The remainder keeps the split flow's serial, as the forced paths do: floats split from this container keep
+			// theirs, and the next fragment replays both in serial order (2026-12-08, real-site round 23,
+			// cloudatlas.wmo.int: renumbered 1, the row's clearfix replayed before the right photo's caption and pushed
+			// it under the left photo).
+			nextBox.addFlow(this.flows.get(index).serial, remainder, 0);
 			from = index + 1;
 		} else {
 			assert outcome instanceof ProbeOutcome.Move : outcome;

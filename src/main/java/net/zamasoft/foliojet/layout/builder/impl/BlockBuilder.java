@@ -1261,6 +1261,13 @@ public class BlockBuilder implements Builder, LayoutContext {
 		}
 
 		final AbsoluteRectFrame frame = flowBox.getFrame();
+		// The rest of a fixed-size box cut by the page keeps what remains of its size, which an atomic child moved to
+		// the next page can outgrow: what follows goes past that child (2026-12-08, real-site round 23,
+		// gemselect.com: a 509px scroll box moved out of a 625px wrapper, and the buttons and heading after the
+		// wrapper ran over the table). The box's own size and clip stay as they are.
+		final boolean pastContent = flowBox.isContinuation() && flowBox.isSpecifiedPageSize()
+				&& params.overflow == OverflowMode.VISIBLE && flowBox.getColumnCount() <= 1
+				&& params.maxSize.getPageType(params.flow) == LengthType.AUTO;
 		final double marginEnd, frameEnd;
 		boolean bordered;
 		if (parentParams.flow.isVertical()) {
@@ -1268,7 +1275,10 @@ public class BlockBuilder implements Builder, LayoutContext {
 			marginEnd = frame.getMarginPageEnd(parentParams.flow);
 			bordered = frame.isBorderedPageEnd(parentParams.flow) || flow.flexItem || sealsMargins(flowBox);
 			double width = flowBox.getInnerWidth();
-			if (flowBox.getContentSize() != width || bordered) {
+			if (pastContent) {
+				width = Math.max(width, flowBox.getContentSize());
+			}
+			if (pastContent || flowBox.getContentSize() != width || bordered) {
 				this.pageAxis = flow.pageAxis + width;
 				if (params.size.getWidthType() == LengthType.ABSOLUTE && width > 0) {
 					bordered = true;
@@ -1285,7 +1295,10 @@ public class BlockBuilder implements Builder, LayoutContext {
 			bordered = frame.padding.bottom > 0 || !frame.frame.border.getBottom().isNull()
 					|| flow.flexItem || sealsMargins(flowBox);
 			double height = flowBox.getInnerHeight();
-			if (flowBox.getContentSize() != height || bordered) {
+			if (pastContent) {
+				height = Math.max(height, flowBox.getContentSize());
+			}
+			if (pastContent || flowBox.getContentSize() != height || bordered) {
 				this.pageAxis = flow.pageAxis + height;
 				if (params.size.getHeightType() == LengthType.ABSOLUTE && height > 0) {
 					bordered = true;

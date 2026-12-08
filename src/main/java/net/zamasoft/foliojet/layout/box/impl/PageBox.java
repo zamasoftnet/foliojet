@@ -63,11 +63,19 @@ public class PageBox extends AbstractBlockBox {
 	protected static class Fixed {
 		public final IAbsoluteBox box;
 		public final double x, y;
+		/**
+		 * The z-index of the stacking context the box was first drawn in; the following pages draw it at the same
+		 * level (2026-12-08, real-site round 23, chuo-alps.com: a fixed header photo inside
+		 * {@code .pages-header { position: relative; z-index: -1 }} was behind the content on page 1 and covered the
+		 * footer's address on page 2).
+		 */
+		public final int z;
 
-		public Fixed(IAbsoluteBox box, double x, double y) {
+		public Fixed(IAbsoluteBox box, double x, double y, int z) {
 			this.box = box;
 			this.x = x;
 			this.y = y;
+			this.z = z;
 		}
 	}
 
@@ -711,7 +719,15 @@ public class PageBox extends AbstractBlockBox {
 			y = this.replayY;
 		}
 		box.finishLayout(this);
-		Fixed fixed = new Fixed(box, x, y);
+		// The stacking level of the context the box was first registered in; a later page registers it again from a
+		// continuation drawn at another level (see Fixed#z). Only a negative level is kept: it is what puts the box behind
+		// the content, and other levels draw as before (codex review: a kept positive level loses the document order
+		// among its peers, and the nesting of the contexts is not kept either)
+		int z = this.ua.getDocumentContext().fixedContextZ(box, drawer.getContextZ());
+		if (z >= 0) {
+			z = drawer.getContextZ();
+		}
+		Fixed fixed = new Fixed(box, x, y, z);
 		if (this.toAddFixeds == null) {
 			this.toAddFixeds = new ArrayList<Fixed>();
 		}
@@ -719,7 +735,12 @@ public class PageBox extends AbstractBlockBox {
 
 		x = this.replayX + this.offsetX + this.frame.getFrameLeft() - this.frame.margin.left;
 		y = this.replayY + this.offsetY + this.frame.getFrameTop() - this.frame.margin.top;
-		fixed.box.draw(this, drawer, visitor, null, new AffineTransform(), x, y, fixed.x, fixed.y);
+		Drawer target = drawer;
+		if (z != drawer.getContextZ()) {
+			target = new Drawer(z);
+			drawer.visitDrawer(target);
+		}
+		fixed.box.draw(this, target, visitor, null, new AffineTransform(), x, y, fixed.x, fixed.y);
 	}
 
 	public final boolean isContextBox() {
@@ -993,7 +1014,12 @@ public class PageBox extends AbstractBlockBox {
 		if (this.fixeds != null) {
 			for (int i = 0; i < this.fixeds.size(); ++i) {
 				Fixed c = (Fixed) this.fixeds.get(i);
-				c.box.draw(this, drawer, visitor, null, new AffineTransform(), x, y, c.x, c.y);
+				Drawer target = drawer;
+				if (c.z < 0) {
+					target = new Drawer(c.z);
+					drawer.visitDrawer(target);
+				}
+				c.box.draw(this, target, visitor, null, new AffineTransform(), x, y, c.x, c.y);
 			}
 		}
 		if (this.toAddFixeds != null && !this.toAddFixeds.isEmpty()) {

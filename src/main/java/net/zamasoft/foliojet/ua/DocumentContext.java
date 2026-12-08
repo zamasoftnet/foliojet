@@ -101,6 +101,19 @@ public class DocumentContext {
 		this.unitlessLengthQuirk = unitlessLengthQuirk;
 	}
 
+	/**
+	 * The stacking level each fixed box was first registered at (2026-12-08, real-site round 23, chuo-alps.com). Later
+	 * pages register a fixed box again from wherever its ledger went, often a continuation drawn at the root level; it
+	 * keeps the level of its first page, so a fixed photo inside a {@code z-index: -1} header stays behind the content.
+	 * Weak keys: a running element makes a new box on every page (boxes compare by identity).
+	 */
+	private final Map<Object, Integer> fixedContextZ = new java.util.WeakHashMap<>();
+
+	/** The level the fixed box was first registered at, recording {@code z} if this is the first time. */
+	public int fixedContextZ(final Object fixedBox, final int z) {
+		return this.fixedContextZ.computeIfAbsent(fixedBox, k -> z);
+	}
+
 	public CompatibleMode getCompatibleMode() {
 		return this.compatibleMode;
 	}
