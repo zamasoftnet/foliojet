@@ -142,9 +142,10 @@ public abstract class PropertySet {
 	 */
 	private static List<CssToken> unitlessLengthQuirk(final String name, final List<CssToken> value,
 			final UserAgent ua) {
-		if (ua == null || ua.getDocumentContext() == null
-				|| ua.getDocumentContext().getCompatibleMode() != net.zamasoft.foliojet.ua.CompatibleMode.NORMAL
-				|| !UNITLESS_LENGTH_QUIRK.contains(name.toLowerCase(java.util.Locale.ROOT))) {
+		// the property first: parsers given a minimal user agent (tests) never reach the document context
+		if (ua == null || !UNITLESS_LENGTH_QUIRK.contains(name.toLowerCase(java.util.Locale.ROOT))
+				|| ua.getDocumentContext() == null
+				|| ua.getDocumentContext().getCompatibleMode() != net.zamasoft.foliojet.ua.CompatibleMode.NORMAL) {
 			return value;
 		}
 		List<CssToken> quirked = null;
