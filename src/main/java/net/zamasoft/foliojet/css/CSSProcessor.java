@@ -28,7 +28,10 @@ import jp.cssj.cti2.helpers.MimeTypeHelper;
 import net.zamasoft.foliojet.css.html.HTMLStyleUtils;
 import net.zamasoft.foliojet.css.style.StyleBuilder;
 import net.zamasoft.foliojet.css.value.DisplayValue;
+import net.zamasoft.foliojet.css.value.URIValue;
+import net.zamasoft.foliojet.css.value.Value;
 import net.zamasoft.foliojet.css.impl.property.box.Display;
+import net.zamasoft.foliojet.css.impl.property.content.Content;
 import net.zamasoft.foliojet.css.impl.property.internal.CSSJInternalImage;
 import net.zamasoft.foliojet.css.impl.property.internal.CSSJInternalLink;
 import net.zamasoft.foliojet.message.MessageCodes;
@@ -118,6 +121,9 @@ public class CSSProcessor implements XMLHandler {
 	private int inlineObjectDepth = 0;
 
 	private CSSStyle inlineObjectStyle;
+
+	/** The svg with display: none the inline object reads for its definitions only, null otherwise. */
+	private CSSElement hiddenSvgElement;
 
 	private Map<String, String> namespaces = new HashMap<String, String>();
 
@@ -624,16 +630,24 @@ public class CSSProcessor implements XMLHandler {
 
 		// display: none;
 		short display = Display.get(style);
+		InlineObjectFactory factory = PluginRegistry.getInstance().search(InlineObjectFactory.class, ce);
+		// An svg that is not drawn is still read, for the definitions other svg elements use (2026-12-08, round 21,
+		// vanderbilt.edu's icon sprite <svg display="none"><defs><symbol id="facebook">; SvgSharedDefinitions)
+		final boolean hiddenSvg = display == DisplayValue.NONE
+				&& factory instanceof net.zamasoft.foliojet.objects.svg.SVGInlineObjectFactory;
 		if (display == DisplayValue.NONE) {
 			// Do not display
 			this.applier.endStyle();
-			this.noneStack = 1;
-			this.noneElement = ce;
-			return;
+			if (hiddenSvg) {
+				this.hiddenSvgElement = ce;
+			} else {
+				this.noneStack = 1;
+				this.noneElement = ce;
+				return;
+			}
 		}
 
 		// Inline object
-		InlineObjectFactory factory = PluginRegistry.getInstance().search(InlineObjectFactory.class, ce);
 		if (factory != null) {
 			if (this.inlineObject == null) {
 				this.inlineObject = factory.createInlineObject();
@@ -734,6 +748,24 @@ public class CSSProcessor implements XMLHandler {
 			return;
 		}
 
+		// content: url() on an element replaces it with the image, as in Chrome (2026-12-08, real-site round 21,
+		// indiabix.com: the answer letters are empty spans with .option-svg-letter-a { content: url(letter_A.svg) },
+		// and the options were printed without their letters). Only a single image; strings, counters and
+		// several values on an element are still ignored. An image that cannot be read keeps the element's content.
+		// Not on boxes a replaced element cannot be (a replaced display: contents is none, and the box builder does not
+		// take none here; codex review).
+		if (parentStyle != null && CSSJInternalImage.getImage(style) == null && display != DisplayValue.CONTENTS
+				&& display != DisplayValue.TABLE_COLUMN && display != DisplayValue.TABLE_COLUMN_GROUP) {
+			final Value[] contents = Content.get(style);
+			if (contents != null && contents.length == 1 && contents[0] instanceof URIValue uriValue) {
+				final Image image = net.zamasoft.foliojet.ua.ImageLoadDiagnostics.load(this.ua,
+						uriValue.getURI(), (resolvedUri, source) -> this.ua.getImage(source));
+				if (image != null) {
+					CSSJInternalImage.setImage(style, image);
+				}
+			}
+		}
+
 		this.builder.startStyle(style);
 		{
 			// Alternative text
@@ -794,6 +826,24 @@ public class CSSProcessor implements XMLHandler {
 				this.ua.message(MessageCodes.WARN_BAD_INLINE_OBJECT, e.getMessage());
 			}
 			this.inlineObjectDepth--;
+			if (this.inlineObjectDepth == 0 && this.hiddenSvgElement != null) {
+				// An svg with display: none: only its definitions are kept, and it precedes the next sibling as a
+				// skipped element does (see noneElement)
+				try {
+					this.inlineObject.endDocument();
+					((net.zamasoft.foliojet.objects.svg.SVGInlineObject) this.inlineObject).registerDefinitions(this.ua);
+				} catch (Exception e) {
+					LOG.log(Level.FINE, "", e);
+				}
+				this.precedingElement = this.hiddenSvgElement;
+				this.precedingElement.closed(this.contentCount);
+				this.siblings = this.precedingElement.siblings;
+				this.hiddenSvgElement = null;
+				this.firstChild = false;
+				this.inlineObjectStyle = null;
+				this.inlineObject = null;
+				return;
+			}
 			if (this.inlineObjectDepth == 0) {
 				// End the plugin
 				Image image = null;

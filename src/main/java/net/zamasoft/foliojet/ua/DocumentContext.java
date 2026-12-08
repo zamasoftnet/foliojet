@@ -55,6 +55,14 @@ public class DocumentContext {
 		return this.svgAuthorCss;
 	}
 
+	/** The definitions the inline svg elements share (2026-12-08, see SvgSharedDefinitions). */
+	private final net.zamasoft.foliojet.ua.impl.svg.SvgSharedDefinitions svgDefinitions =
+			new net.zamasoft.foliojet.ua.impl.svg.SvgSharedDefinitions();
+
+	public net.zamasoft.foliojet.ua.impl.svg.SvgSharedDefinitions getSvgDefinitions() {
+		return this.svgDefinitions;
+	}
+
 	/**
 	 * The identity of the document when several documents are laid out into one output (an EPUB spine item's path,
 	 * 2026-10-08), or {@code null} for a single document. Unlike the base URI, {@code <base href>} does not change it.

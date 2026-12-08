@@ -177,11 +177,29 @@ public class SVGInlineObject extends SvgDocumentFactory
 	}
 
 
+	/**
+	 * Keeps the definitions of an svg that is not drawn ({@code display: none}, the usual place of an icon sprite) for
+	 * the other inline svg elements of the page, instead of getImage (2026-12-08, SvgSharedDefinitions).
+	 */
+	public void registerDefinitions(final UserAgent ua) {
+		final org.w3c.dom.Document doc = this.document;
+		this.document = null;
+		this.currentNode = null;
+		this.locator = null;
+		this.hostStyle = null;
+		if (doc != null) {
+			ua.getDocumentContext().getSvgDefinitions().register(doc);
+		}
+	}
+
 	public Image getImage(UserAgent ua) throws IOException {
 		SVGOMDocument doc = (SVGOMDocument) this.document;
 		this.document = null;
 		this.currentNode = null;
 		this.locator = null;
+		// The definitions are shared with the other inline svg elements of the page (SvgSharedDefinitions)
+		ua.getDocumentContext().getSvgDefinitions().register(doc);
+		ua.getDocumentContext().getSvgDefinitions().importMissing(doc);
 
 		URI uri = ua.getDocumentContext().getBaseURI();
 		// Pass relative/opaque bases to Batik as synthesized URIs (SVGImageLoader.toBatikInlineURI)

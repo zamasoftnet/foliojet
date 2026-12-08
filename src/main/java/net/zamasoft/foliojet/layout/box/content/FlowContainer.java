@@ -2028,8 +2028,15 @@ public class FlowContainer implements Container {
 						// page-break-before:avoid; a 207 pt float took 207 pages at 1 pt per page).
 						// Do not count empty blocks with backgrounds as content candidates: the block remains, so the page
 						// is not blank. Stop pushback of mere 1 pt fragments (0500-twopass-range/t4b-flex-middle-pushed).
-						nextBox = this.applyPartition(i, outcome);
-						break;
+						// The break is the first one, where the chain started, as RestartIgnoringAvoid does
+						// (2026-12-08, real-site round 21, uic.edu assessment rubrics: sections with break-inside: avoid
+						// whose last heading has break-after: avoid chain the whole page; breaking where the pushback
+						// ended, before the second section, left the first section alone and the remnant of its margin
+						// on a blank page of its own, twice in the document).
+						pageLimit = savePageLimit;
+						i = lastOrphan - 1; // Assumes the for loop's ++i.
+						ignoreAvoid = true;
+						continue;
 					}
 					// When a page break between blocks is prohibited
 					i = resumeIndex;

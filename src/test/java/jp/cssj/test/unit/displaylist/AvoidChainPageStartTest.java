@@ -88,6 +88,34 @@ public class AvoidChainPageStartTest extends TestCase {
 		}
 	}
 
+	/**
+	 * Sections with break-inside: avoid, each ending in a heading with break-after: avoid, chain the whole page, and
+	 * the avoid pushback of the body reaches its start. The break is the first one, before the section that does not
+	 * fit, and no page is blank (2026-12-08, real-site round 21, uic.edu assessment rubrics: the first section was left
+	 * alone and the remnant of its margin made a blank page, twice in the document; Chrome: 2 pages). The
+	 * headings' white background matters: without it the second section was left alone instead (4 pages, none blank).
+	 */
+	public void testChainOfSectionsLeavesNoBlankPage() throws Exception {
+		final StringBuilder body = new StringBuilder("<style>@page { size: A4; margin: 36pt }"
+				+ " body { font: 12pt sans-serif } section { break-inside: avoid; margin-bottom: 45pt }"
+				+ " h3 { break-after: avoid; margin: 0 0 8pt; font: 12pt sans-serif } h3 > div { height: 32pt; background: white }"
+				+ " section::after { content: ''; display: block; clear: both } .text { height: 400pt }"
+				+ " .following { height: 150pt }</style>");
+		body.append("<section><h3><div>T01</div></h3><h3><div>T02</div></h3></section><section>");
+		for (int i = 3; i <= 6; ++i) {
+			body.append(String.format("<h3><div>T%02d</div></h3>", i));
+		}
+		body.append("</section><section><div class='text'>T07</div><h3><div>T08</div></h3></section>");
+		for (int i = 9; i <= 11; ++i) {
+			body.append(String.format("<section><div class='following'>T%02d</div></section>", i));
+		}
+		final List<String> pages = convert(body.toString());
+		for (int p = 0; p < pages.size(); ++p) {
+			assertTrue("page " + (p + 1) + " of " + pages.size() + " is blank", WORD.matcher(pages.get(p)).find());
+		}
+		assertTrue("pages: " + pages.size(), pages.size() <= 3);
+	}
+
 	private static List<String> convert(final String body) throws Exception {
 		final String html = "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>"
 				+ "@page { size: 300pt 300pt; margin: 0 } body { margin: 0; font: 10pt/15pt serif }"

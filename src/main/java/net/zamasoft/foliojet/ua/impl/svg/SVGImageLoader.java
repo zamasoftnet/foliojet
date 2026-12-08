@@ -423,7 +423,16 @@ public class SVGImageLoader implements ImageLoader {
 			} else {
 				intrinsic = net.zamasoft.pdfg2d.gc.image.Image.Intrinsic.NONE;
 			}
-			if (w <= 0 || h <= 0) {
+			// A size the attributes set to 0 stays 0, as in Chrome: nothing is drawn and no room is taken
+			// (2026-12-08, round 21, accountingcoach.com: the lazy-load placeholder
+			// <svg width="0" height="0" viewBox="0 0 0 0"> of the buttons' icons became 300 x 150 and pushed the labels
+			// out of the card). Background drawing refuses a zero size (Background.imagePlacement).
+			// Only when both attributes are set: width="0" alone keeps the viewBox ratio for a CSS width (codex review).
+			final boolean setToZero = attrWidthFixed && attrHeightFixed && (w == 0 || h == 0);
+			if (setToZero) {
+				w = Math.max(w, 0);
+				h = Math.max(h, 0);
+			} else if (w <= 0 || h <= 0) {
 				if (vbWidth > 0 && vbHeight > 0) {
 					if (w > 0) {
 						h = w * vbHeight / vbWidth;
