@@ -420,6 +420,26 @@ public final class SvgCompat {
 		}
 	}
 
+	/**
+	 * A table or discrete transfer function with one value, which gives that value (2026-12-09, real-site round 25,
+	 * use-the-index-luke.com's header logo: {@code <feFuncR type="discrete" tableValues="1"/>}): Batik takes two values
+	 * at least and failed the whole image. The value is written twice, which gives the same. An empty list is the
+	 * identity, as in the SVG specification.
+	 */
+	private static void fixTableValues(final Element e) {
+		final String type = e.getAttributeNS(null, "type").trim();
+		if (!type.equals("table") && !type.equals("discrete")) {
+			return;
+		}
+		final String values = e.getAttributeNS(null, "tableValues").trim();
+		final String[] v = values.isEmpty() ? new String[0] : values.split("[\\s,]+");
+		if (v.length == 0) {
+			e.setAttributeNS(null, "type", "identity");
+		} else if (v.length == 1) {
+			e.setAttributeNS(null, "tableValues", v[0] + " " + v[0]);
+		}
+	}
+
 	private static void zeroIfBad(final Element e, final String attr) {
 		if (!usableLength(e, attr)) {
 			e.setAttributeNS(null, attr, "0");
@@ -475,6 +495,9 @@ public final class SvgCompat {
 		}
 		if ("filter".equals(name) && SVG_NS.equals(e.getNamespaceURI())) {
 			fixFilterInputs(e);
+		}
+		if (name.startsWith("feFunc") && SVG_NS.equals(e.getNamespaceURI())) {
+			fixTableValues(e);
 		}
 		for (final String property : REFERENCES.keySet()) {
 			final Attr attr = plainAttr(e, property);

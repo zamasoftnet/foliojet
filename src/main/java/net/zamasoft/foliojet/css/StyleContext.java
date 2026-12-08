@@ -824,6 +824,37 @@ public class StyleContext {
 	 * attribute, an option with {@code selected}. Pure-CSS tabs show the content after the checked radio button
 	 * ({@code input:checked + label + .tab-content}); Sphinx's inline tabs on pip's documentation printed no tab.
 	 */
+	/**
+	 * :defined (2026-12-09, real-site round 25, panasonic.jp: {@code :not(:defined)>*{display:none}} hid the whole page,
+	 * as :defined matched nothing). No script runs, so only an HTML custom element (a name with a hyphen) or a
+	 * customized built-in one (an is attribute) is undefined, as in a browser with scripts off.
+	 */
+	private static boolean isDefined(final CSSElement ce) {
+		if (ce.lName == null || !XHTML.URI.equals(ce.uri)) {
+			return true;
+		}
+		return !isCustomElementName(ce.lName) && (ce.atts == null || ce.atts.getValue("is") == null);
+	}
+
+	/** The names HTML keeps from custom elements, though they have a hyphen. */
+	private static final java.util.Set<String> RESERVED_NAMES = java.util.Set.of("annotation-xml", "color-profile",
+			"font-face", "font-face-src", "font-face-uri", "font-face-format", "font-face-name", "missing-glyph");
+
+	/** Whether the name is a valid custom element name: a lower case ASCII letter first, a hyphen, no upper case. */
+	private static boolean isCustomElementName(final String name) {
+		if (name.isEmpty() || name.charAt(0) < 'a' || name.charAt(0) > 'z' || name.indexOf('-') == -1
+				|| RESERVED_NAMES.contains(name)) {
+			return false;
+		}
+		for (int i = 0; i < name.length(); ++i) {
+			final char c = name.charAt(i);
+			if (c >= 'A' && c <= 'Z') {
+				return false;
+			}
+		}
+		return true;
+	}
+
 	private static boolean isChecked(final CSSElement ce) {
 		if (ce.atts == null || ce.lName == null || !XHTML.URI.equals(ce.uri)) {
 			return false;
@@ -908,6 +939,12 @@ public class StyleContext {
 			case 'c':
 				if (pseudoClass.equalsIgnoreCase("checked")) {
 					return isChecked(ce);
+				}
+				break;
+			case 'D':
+			case 'd':
+				if (pseudoClass.equalsIgnoreCase("defined")) {
+					return isDefined(ce);
 				}
 				break;
 			case 'F':

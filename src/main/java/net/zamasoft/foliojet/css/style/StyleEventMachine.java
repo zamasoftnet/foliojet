@@ -245,14 +245,23 @@ final class StyleEventMachine {
 				// Close anonymous styles
 
 				// Apply only to static elements
+				final short anonDisplay = Display.get(this.context.getCurrentStyle());
+				final boolean anonTable = anonDisplay == DisplayValue.TABLE || anonDisplay == DisplayValue.INLINE_TABLE;
 				final byte pos = CSSPosition.get(style);
 				if (pos != PositionValue.STATIC && pos != PositionValue.RELATIVE && pos != PositionValue.STICKY) {
-					break WHILE;
-				}
-
-				{
+					if (!anonTable) {
+						break WHILE;
+					}
+					// ...but an anonymous table kept open after a row group ends before a positioned box (2026-12-09,
+					// codex review of real-site round 25: its static position went back to the first row)
+				} else if (explDisplay == DisplayValue.CONTENTS) {
+					// and before display: contents, whose children are not looked at here (2026-12-09, the same
+					// review: a block in it went into the table's cell)
+					if (!anonTable) {
+						break WHILE;
+					}
+				} else {
 					// Table-related
-					final short anonDisplay = Display.get(this.context.getCurrentStyle());
 					switch (explDisplay) {
 					case DisplayValue.TABLE_HEADER_GROUP:
 					case DisplayValue.TABLE_FOOTER_GROUP:
@@ -1694,6 +1703,18 @@ final class StyleEventMachine {
 			}
 			capture = this.pseudoCaptures.remove(owner);
 		}
+		// Close the anonymous table, row group and row left open by the last children before the ::after (2026-12-09,
+		// codex review of real-site round 25): the ::after was asked of the anonymous box, which has none, and
+		// disappeared
+		while (style.isAnonStyle()) {
+			final short anon = Display.get(style);
+			if (anon != DisplayValue.TABLE && anon != DisplayValue.INLINE_TABLE && anon != DisplayValue.TABLE_ROW_GROUP
+					&& anon != DisplayValue.TABLE_ROW) {
+				break;
+			}
+			this.emitter._endStyle();
+			style = this.context.getCurrentStyle();
+		}
 
 		final CSSElement ce = style.getCSSElement();
 		if (!ce.isPseudoElement()
@@ -1778,6 +1799,21 @@ final class StyleEventMachine {
 					switch (anonDisplay) {
 					// Stop at the row group when closing a row
 					case DisplayValue.TABLE_ROW_GROUP:
+						break WHILE;
+					}
+					break;
+				case DisplayValue.TABLE_HEADER_GROUP:
+				case DisplayValue.TABLE_FOOTER_GROUP:
+				case DisplayValue.TABLE_ROW_GROUP:
+				case DisplayValue.TABLE_COLUMN_GROUP:
+				case DisplayValue.TABLE_COLUMN:
+					switch (anonDisplay) {
+					// Stop at the table when closing a row group or a column (2026-12-09, real-site round 25,
+					// i2c-bus.org: a display: block table's thead and tbody each got a table of their own, and the
+					// header's columns did not line up with the body's). The following parts join the same table
+					// (CSS 2.1 §17.2.1); the end of the parent or a box that is not a table part closes it.
+					case DisplayValue.TABLE:
+					case DisplayValue.INLINE_TABLE:
 						break WHILE;
 					}
 					break;

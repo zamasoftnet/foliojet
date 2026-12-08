@@ -156,6 +156,24 @@ public class SvgCompatTest extends TestCase {
 	 * (2026-11-28): the previous primitive's result (SourceGraphic for the first), and nothing. Batik failed the whole
 	 * SVG.
 	 */
+	/**
+	 * A transfer function with one table value (2026-12-09, use-the-index-luke.com's logo): Batik failed the whole SVG.
+	 */
+	public void testOneTableValue() throws Exception {
+		final List<ShapeNode> s = build(HEAD + "<defs><filter id='f'><feComponentTransfer in='SourceAlpha'>"
+				+ "<feFuncR type='discrete' tableValues='1'/><feFuncG type='table' tableValues=' 0.5 '/>"
+				+ "<feFuncB type='discrete' tableValues=''/></feComponentTransfer></filter></defs>"
+				+ "<rect width='10' height='10' filter='url(#f)'/></svg>");
+		assertEquals(1, s.size());
+		final String svg = "http://www.w3.org/2000/svg";
+		assertEquals("1 1", ((org.w3c.dom.Element) this.doc.getElementsByTagNameNS(svg, "feFuncR").item(0))
+				.getAttribute("tableValues"));
+		assertEquals("0.5 0.5", ((org.w3c.dom.Element) this.doc.getElementsByTagNameNS(svg, "feFuncG").item(0))
+				.getAttribute("tableValues"));
+		assertEquals("identity",
+				((org.w3c.dom.Element) this.doc.getElementsByTagNameNS(svg, "feFuncB").item(0)).getAttribute("type"));
+	}
+
 	public void testDanglingFilterInputsAndTextPath() throws Exception {
 		final List<ShapeNode> s = build(HEAD + "<defs><filter id='f1'><feFlood flood-color='blue'/>"
 				+ "<feComposite in='SourceGraphic' in2='nosuch' operator='over'/></filter>"
