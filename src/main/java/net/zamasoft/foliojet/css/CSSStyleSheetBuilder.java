@@ -171,9 +171,17 @@ public class CSSStyleSheetBuilder {
 
 	private CascadingStyleSheet toSheet(String css) throws CSSException {
 		css = css.replace("{literal}", "").replace("{/literal}", "");
+		// A byte order mark is no part of the text, as in browsers (2026-12-09, real-site round 24, irfca.org: the
+		// stylesheet began with one, the @font-face of the upright Inter after it was invalid, and every word was set in
+		// the italic face)
+		if (!css.isEmpty() && css.charAt(0) == '\uFEFF') {
+			css = css.substring(1);
+		}
 		// Implicitly close an unclosed comment at the end (see DeclarationParser;
 		// ph-css lexical analysis cannot recover here and discards the entire sheet).
 		css = DeclarationParser.closeUnterminatedComment(css);
+		// A // starts no comment in CSS, but ph-css reads one: drop what a browser drops after it (see LineCommentRemover)
+		css = net.zamasoft.foliojet.css.parser.LineCommentRemover.remove(css);
 		// Unknown at-rules without a block (Tailwind's @apply): ph-css loses the rest of the stylesheet after one (see
 		// BlocklessAtRuleRemover); first, so that the rewriters below never see them
 		css = net.zamasoft.foliojet.css.parser.BlocklessAtRuleRemover.remove(css);

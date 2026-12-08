@@ -31,10 +31,20 @@ public final class XMLUtils {
 		Reader reader;
 		if (source.isReader()) {
 			reader = source.getReader();
-		} else if (encoding != null) {
-			reader = new InputStreamReader(source.getInputStream(), encoding);
 		} else {
-			reader = new InputStreamReader(source.getInputStream());
+			// A byte order mark decides the encoding and is no part of the text, as in browsers (CSS Syntax 3 §3.2;
+			// 2026-12-09, real-site round 24, irfca.org: read in the page's encoding, the mark of a UTF-8 stylesheet
+			// became three letters before its first rule, the @font-face of the upright face, which was dropped, and
+			// every word was set in the italic face)
+			InputStream in = source.getInputStream();
+			if (!in.markSupported()) {
+				in = new BufferedInputStream(in);
+			}
+			final String bom = checkBOM(in);
+			if (bom != null) {
+				encoding = bom;
+			}
+			reader = encoding != null ? new InputStreamReader(in, encoding) : new InputStreamReader(in);
 		}
 		InputSource inputSource = new InputSource(reader);
 		inputSource.setEncoding(encoding);
