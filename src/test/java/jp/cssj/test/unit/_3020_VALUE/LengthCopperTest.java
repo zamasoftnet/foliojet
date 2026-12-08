@@ -27,7 +27,8 @@ public class LengthCopperTest extends AbstractTestCase {
 
 	public boolean check_b(IBox box, int pageNumber, double x, double y) {
 		if (box.getType() == BoxType.BLOCK) {
-			assertEquals(300, box.getWidth(), 0);
+			// no DOCTYPE: the unitless 200 is 200px, as in browsers (2026-12-08; until then the declaration was dropped)
+			assertEquals(200.0 * 72.0 / 96.0 + 2.0, box.getWidth(), 0);
 			return true;
 		}
 		return false;

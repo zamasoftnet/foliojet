@@ -34,6 +34,15 @@ public class UnitlessLengthQuirkTest extends TestCase {
 		assertEquals("150.00x98.25", imageSize("<!DOCTYPE html>"));
 	}
 
+	/**
+	 * Any DOCTYPE turns the quirk off: HTML 4.01 Transitional with a system identifier is limited quirks in browsers,
+	 * where unitless lengths are invalid (the gate's yahoo.html and its digest, 2026-12-08).
+	 */
+	public void testLegacyDoctypeDropsIt() throws Exception {
+		assertEquals("150.00x98.25", imageSize("<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\""
+				+ " \"http://www.w3.org/TR/html4/loose.dtd\">"));
+	}
+
 	private static String imageSize(final String doctype) throws Exception {
 		final String html = doctype + "<html><head><meta charset=\"utf-8\"><style>"
 				+ "@page { size: A4; margin: 20mm } body { margin: 0 } img { width: 100; height: 60 }"

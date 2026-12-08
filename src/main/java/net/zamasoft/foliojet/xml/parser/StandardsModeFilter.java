@@ -27,6 +27,26 @@ class StandardsModeFilter extends DefaultFilter {
 		this.balancer = balancer;
 	}
 
+	/**
+	 * An HTML document starts without the DOCTYPE until one is declared: lengths without units are read as px
+	 * (2026-12-08, real-site round 22, see PropertySet's unitlessLengthQuirk). Any DOCTYPE turns it off, though
+	 * browsers keep quirks for a few legacy ones (HTML 4.01 Transitional without a system identifier).
+	 */
+	@Override
+	public void startDocument(final org.htmlunit.cyberneko.xerces.xni.XMLLocator locator, final String encoding,
+			final org.htmlunit.cyberneko.xerces.xni.NamespaceContext namespaceContext, final Augmentations augs)
+			throws XNIException {
+		this.ua.getDocumentContext().setUnitlessLengthQuirk(true);
+		super.startDocument(locator, encoding, namespaceContext, augs);
+	}
+
+	@Override
+	public void doctypeDecl(final String rootElement, final String publicId, final String systemId,
+			final Augmentations augs) throws XNIException {
+		this.ua.getDocumentContext().setUnitlessLengthQuirk(false);
+		super.doctypeDecl(rootElement, publicId, systemId, augs);
+	}
+
 	@Override
 	public void startElement(final QName element, final XMLAttributes attributes, final Augmentations augs)
 			throws XNIException {

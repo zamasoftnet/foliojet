@@ -144,8 +144,7 @@ public abstract class PropertySet {
 			final UserAgent ua) {
 		// the property first: parsers given a minimal user agent (tests) never reach the document context
 		if (ua == null || !UNITLESS_LENGTH_QUIRK.contains(name.toLowerCase(java.util.Locale.ROOT))
-				|| ua.getDocumentContext() == null
-				|| ua.getDocumentContext().getCompatibleMode() != net.zamasoft.foliojet.ua.CompatibleMode.NORMAL) {
+				|| ua.getDocumentContext() == null || !ua.getDocumentContext().isUnitlessLengthQuirk()) {
 			return value;
 		}
 		List<CssToken> quirked = null;

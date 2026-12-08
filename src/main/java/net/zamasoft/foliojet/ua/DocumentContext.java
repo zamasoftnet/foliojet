@@ -86,6 +86,21 @@ public class DocumentContext {
 		return this.baseURI;
 	}
 
+	/**
+	 * Whether lengths without units are px: an HTML document without a DOCTYPE (2026-12-08). Not the same as
+	 * {@link CompatibleMode#NORMAL}, which also covers XML documents and HTML 4.01 Transitional with a system
+	 * identifier (limited quirks in browsers).
+	 */
+	private boolean unitlessLengthQuirk = false;
+
+	public boolean isUnitlessLengthQuirk() {
+		return this.unitlessLengthQuirk;
+	}
+
+	public void setUnitlessLengthQuirk(final boolean unitlessLengthQuirk) {
+		this.unitlessLengthQuirk = unitlessLengthQuirk;
+	}
+
 	public CompatibleMode getCompatibleMode() {
 		return this.compatibleMode;
 	}
