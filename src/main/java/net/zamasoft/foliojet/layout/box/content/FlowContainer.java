@@ -178,7 +178,22 @@ public class FlowContainer implements Container {
 		if (this.floatings == null) {
 			this.floatings = new Floatings();
 		}
-		final Floating floating = new Floating(++this.serial, box, lineAxis, pageAxis, moveToNext);
+		int floatSerial = ++this.serial;
+		if (this.flows != null && !this.flows.isEmpty()) {
+			// A float at the start of an inline (<a><img style="float:left">text</a>) comes after the text block the
+			// inline opened, which has no line yet. Replayed in serial order (a box moved to the next page), the text
+			// went first and the float below its line. It takes the text block's place, as it came before any of its
+			// text (2026-12-08, real-site round 22, woodgears.ca: every card after a page break had its photo below
+			// its title).
+			final int last = this.flows.size() - 1;
+			final Flow flow = this.flows.get(last);
+			if (flow.box instanceof TextBlockBox text && text.getPageSize() == 0
+					&& LayoutUtils.compare(pageAxis, flow.pageAxis) == 0) {
+				floatSerial = flow.serial;
+				this.flows.set(last, new Flow(this.serial, flow.box, flow.pageAxis));
+			}
+		}
+		final Floating floating = new Floating(floatSerial, box, lineAxis, pageAxis, moveToNext);
 		this.floatings.addFloating(floating);
 		this.adopt(box);
 	}

@@ -101,6 +101,7 @@ public abstract class PropertySet {
 				}
 				return null;
 			}
+			value = unitlessLengthQuirk(name, value, ua);
 			TokenStream tokens = new TokenStream(value);
 			try {
 				return ph.parse(tokens, ua, uri, important);
@@ -122,6 +123,40 @@ public abstract class PropertySet {
 		ua.message(isIgnored(name) ? MessageCodes.WARN_IGNORED_CSS_PROPERTY
 				: MessageCodes.WARN_UNSUPPORTED_CSS_PROPERTY, name);
 		return null;
+	}
+
+	/**
+	 * The properties of the unitless length quirk (Quirks Mode Standard §3.3).
+	 */
+	private static final Set<String> UNITLESS_LENGTH_QUIRK = Set.of("background-position", "border-spacing",
+			"border-top-width", "border-right-width", "border-bottom-width", "border-left-width", "border-width",
+			"bottom", "clip", "font-size", "height", "left", "letter-spacing", "margin", "margin-top", "margin-right",
+			"margin-bottom", "margin-left", "max-height", "max-width", "min-height", "min-width", "padding",
+			"padding-top", "padding-right", "padding-bottom", "padding-left", "right", "text-indent", "top",
+			"vertical-align", "width", "word-spacing");
+
+	/**
+	 * In quirks mode (an HTML document without a DOCTYPE), a number of these properties outside functions is a length
+	 * in px, as in browsers (2026-12-08, real-site round 22, woodgears.ca: {@code div.th img { width: 192; height: 126 }}
+	 * was discarded, the photos took their natural size and covered the captions of the next cards).
+	 */
+	private static List<CssToken> unitlessLengthQuirk(final String name, final List<CssToken> value,
+			final UserAgent ua) {
+		if (ua == null || ua.getDocumentContext() == null
+				|| ua.getDocumentContext().getCompatibleMode() != net.zamasoft.foliojet.ua.CompatibleMode.NORMAL
+				|| !UNITLESS_LENGTH_QUIRK.contains(name.toLowerCase(java.util.Locale.ROOT))) {
+			return value;
+		}
+		List<CssToken> quirked = null;
+		for (int i = 0; i < value.size(); ++i) {
+			if (value.get(i) instanceof CssToken.Num num && num.value() != 0) {
+				if (quirked == null) {
+					quirked = new java.util.ArrayList<>(value);
+				}
+				quirked.set(i, new CssToken.Dim(num.value(), net.zamasoft.foliojet.css.token.Unit.PX, "px"));
+			}
+		}
+		return quirked == null ? value : quirked;
 	}
 
 	/**
