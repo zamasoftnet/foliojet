@@ -106,6 +106,11 @@ public interface MessageCodes {
 	 * they are left out (2026-12-03). Arguments: {0} = property name, {1} = the filters left out.
 	 */
 	public static final short WARN_OPERATOR_FILTERS = 0x282A;
+	/**
+	 * Warning that a style sheet came after the content had started, in one pass: it applies only to the elements
+	 * after it. Arguments: {0} = the style sheet (its URI, or {@code <style>}). Once per document (2026-12-09).
+	 */
+	public static final short WARN_LATE_STYLESHEET = 0x282B;
 	public static final short WARN_PLUGIN = 0x28FF;
 
 	public static final short ERROR_BAD_XSLT_STYLESHEET = 0x3801;

@@ -94,6 +94,16 @@ public class CSSProcessor implements XMLHandler {
 	 */
 	private long contentCount = 0;
 
+	/**
+	 * The elements started inside the body so far (-1 before the body) and whether a style sheet after them was
+	 * reported: in one pass such a sheet applies only to the elements after it (2026-12-09, real-site round 29:
+	 * honkit's books hide the whole book and show it again from a style sheet in a noscript at the end of the body,
+	 * and came out as one blank page with no word why). A style element at the body's start is common and loses
+	 * little, so it is not reported.
+	 */
+	private int elementCount = -1;
+	private boolean lateStyleSheetReported = false;
+
 	/** The siblings the next element joins, null when it is the first child (a new {@link Siblings} then). */
 	private Siblings siblings = null;
 
@@ -245,6 +255,7 @@ public class CSSProcessor implements XMLHandler {
 			apply = false;
 		}
 		if (apply) {
+			this.reportLateStyleSheet(href);
 			try {
 				final Source source = this.ua.resolve(uri);
 				try {
@@ -279,6 +290,15 @@ public class CSSProcessor implements XMLHandler {
 		}
 		return type != null && !this.ua.getDocumentContext().isQuirks()
 				&& type.trim().toLowerCase(java.util.Locale.ROOT).startsWith("text/html");
+	}
+
+	/** Reports, once per document, a style sheet that comes after the content in one pass (see elementCount). */
+	private void reportLateStyleSheet(final String sheet) {
+		if (this.elementCount > 0 && !this.lateStyleSheetReported
+				&& net.zamasoft.foliojet.ua.props.UAProps.PROCESSING_PASS_COUNT.getInteger(this.ua) == 1) {
+			this.lateStyleSheetReported = true;
+			this.ua.message(MessageCodes.WARN_LATE_STYLESHEET, sheet == null ? "" : sheet);
+		}
 	}
 
 	private void parseStyleSheet(InputSource inputSource) throws IOException {
@@ -415,6 +435,7 @@ public class CSSProcessor implements XMLHandler {
 					type = this.defaultStyleType;
 				}
 				if (isCSSType(type) && this.styleSheetBuilder.mediaMatches(media)) {
+					this.reportLateStyleSheet("<style>");
 					InputSource inputSource = new InputSource(new StringReader(styleSheet));
 					inputSource.setEncoding(this.ua.getDocumentContext().getEncoding());
 					inputSource.setURI(this.applier.getBaseURI().toString());
@@ -473,6 +494,13 @@ public class CSSProcessor implements XMLHandler {
 	public void startElement(String uri, String lName, String qName, Attributes atts) throws SAXException {
 		this.requireBuilder();
 		++this.contentCount;
+		if (this.elementCount >= 0) {
+			if (!"style".equalsIgnoreCase(lName) && !"link".equalsIgnoreCase(lName)) {
+				++this.elementCount;
+			}
+		} else if ("body".equalsIgnoreCase(lName)) {
+			this.elementCount = 0;
+		}
 
 		int charOffset = this.sourceLocator == null ? -1 : this.sourceLocator.getCharacterOffset();
 
