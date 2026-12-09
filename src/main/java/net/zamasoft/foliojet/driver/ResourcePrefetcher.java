@@ -397,11 +397,11 @@ final class ResourcePrefetcher {
 				}
 				return;
 			case "base": {
-				// Only the first base takes effect (HTML specification).
+				// Only the first base with an href takes effect (HTML specification; a <base target> does not count)
 				if (!this.baseSeen) {
-					this.baseSeen = true;
 					final String href = attr(text, p, "href");
 					if (href != null) {
+						this.baseSeen = true;
 						try {
 							this.base = URIHelper.resolve(this.encoding, this.base, href);
 						} catch (final URISyntaxException e) {

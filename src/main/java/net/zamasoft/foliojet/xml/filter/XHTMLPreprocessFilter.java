@@ -20,6 +20,15 @@ import org.xml.sax.helpers.AttributesImpl;
 import net.zamasoft.foliojet.xml.vocab.XHTML;
 
 public class XHTMLPreprocessFilter extends DefaultXMLHandlerFilter {
+	/** Whether a base element with an href was seen in this document: only the first counts. */
+	private boolean baseHrefSeen = false;
+
+	@Override
+	public void startDocument() throws SAXException {
+		this.baseHrefSeen = false;
+		super.startDocument();
+	}
+
 	private static final java.util.logging.Logger LOG = java.util.logging.Logger
 			.getLogger(XHTMLPreprocessFilter.class.getName());
 
@@ -343,9 +352,12 @@ public class XHTMLPreprocessFilter extends DefaultXMLHandlerFilter {
 					pi = new String[] { Constants.LINK_PI, data.toString() };
 				}
 			} else if (lName.equals(XHTML.BASE_ELEM.lName)) {
-				// base tag
+				// base tag: the first with an href only, as in HTML (2026-12-09, real-site round 34: a navigation menu
+				// pasted into richardspens.com's pages brings its own <base href="/richardspens.com/">, which moved the
+				// base of every later image to a path that answers 404; the resource prefetch already took the first)
 				String href = atts.getValue(XHTML.URI, "href");
-				if (href != null) {
+				if (href != null && !this.baseHrefSeen) {
+					this.baseHrefSeen = true;
 					pi = new String[] { CSSJML.PI_BASE_URI, href };
 				}
 			} else if (lName.equals(XHTML.BODY_ELEM.lName)) {
