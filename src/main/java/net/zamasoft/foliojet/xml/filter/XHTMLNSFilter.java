@@ -78,8 +78,13 @@ public class XHTMLNSFilter extends DefaultXMLHandlerFilter {
 				String attLName = atts.getLocalName(i);
 				String attQName = atts.getQName(i);
 				if (attUri == null || attUri.length() == 0 || attLName.equalsIgnoreCase(attQName)) {
+					// Without a namespace the whole written name is the name, colon and all, as in HTML: Alpine.js's
+					// :data-active="isActive" matched [data-active] by the part after the colon, and the hidden slides
+					// of a carousel showed one over another (2026-12-09, real-site round 32, acxesspring.com)
+					final String name = (attUri == null || attUri.length() == 0) && attQName != null
+							&& attQName.length() > 0 ? attQName : attLName;
 					attUri = XHTML.URI;
-					attLName = attQName = attLName.toLowerCase(java.util.Locale.ROOT);
+					attLName = attQName = name.toLowerCase(java.util.Locale.ROOT);
 				} else if (attUri.equals(XHTML.URI)) {
 					attLName = attLName.toLowerCase(java.util.Locale.ROOT);
 					int colon = attQName.indexOf(':');

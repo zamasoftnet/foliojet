@@ -1198,9 +1198,14 @@ public class CSSStyleSheetBuilder {
 
 	private static final CSSWriterSettings MEDIA_WRITER_SETTINGS = new CSSWriterSettings();
 
-	/** The user preference media features and the values they have: Chrome's defaults, the light scheme of paper. */
+	/**
+	 * The user preference media features and the values they have: Chrome's defaults, the light scheme of paper, and
+	 * reduced motion: nothing moves on paper (2026-12-09, real-site round 33: Shopify's Dawn theme fades its sections in
+	 * from opacity .01 under (prefers-reduced-motion: no-preference) with an animation COPPER does not run, and the
+	 * whole bonsai guide of kaizenbonsai.com printed all but invisible; the reduce branch is the still page).
+	 */
 	private static final java.util.Map<String, String> USER_PREFERENCES = java.util.Map.of( //
-			"prefers-reduced-motion", "no-preference", //
+			"prefers-reduced-motion", "reduce", //
 			"prefers-reduced-transparency", "no-preference", //
 			"prefers-contrast", "no-preference", //
 			"prefers-reduced-data", "no-preference", //

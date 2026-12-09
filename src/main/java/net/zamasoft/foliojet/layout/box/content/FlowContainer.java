@@ -745,13 +745,13 @@ public class FlowContainer implements Container {
 	}
 
 	public double paintedPageEnd() {
-		if (this.absolutes != null) {
-			// Absolutely positioned boxes may paint independently of their static positions. Since this is unpredictable,
-			// assume they paint throughout the box (conservative).
-			return this.box.getInnerPageExtent(this.box.getBlockParams().flow);
-		}
 		final WritingMode flow = this.box.getBlockParams().flow;
-		double end = 0;
+		// Absolutely positioned boxes may paint independently of their static positions. Since this is unpredictable,
+		// assume they paint throughout the box (conservative), and the flows and floats past it still count: the end
+		// of the box stood for all of them, and a grid or flex container of a definite height with a fixed child let
+		// the rest of its overflowing content go after page 1 (2026-12-09, real-site round 32, michelin.co.jp: the
+		// whole article; cause found by codex)
+		double end = this.absolutes != null ? this.box.getInnerPageExtent(flow) : 0;
 		if (this.flows != null) {
 			for (int i = 0; i < this.flows.size(); ++i) {
 				final Flow f = (Flow) this.flows.get(i);
