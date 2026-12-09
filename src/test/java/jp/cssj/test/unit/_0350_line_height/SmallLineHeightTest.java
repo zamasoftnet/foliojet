@@ -21,7 +21,9 @@ public class SmallLineHeightTest extends AbstractTestCase {
 	public boolean check_a(IBox box, int pageNumber, double x, double y) {
 		if (box.getType() == BoxType.BLOCK) {
 			System.out.println(box.getHeight());
-			assertEquals(61, box.getHeight(), 1);
+			// line-height 10pt plus the 5pt borders, as in CSS 2.1 10.8 and Chrome: the negative half-leading of the
+			// 150pt glyph is kept (2026-12-09, real-site round 34, jperm.net; it was 61 when the descent stopped at 0)
+			assertEquals(20, box.getHeight(), 1);
 			return true;
 		}
 		return false;

@@ -6,6 +6,9 @@ import net.zamasoft.pdfg2d.gc.image.Image;
 public class ReplacedParams extends AbstractTextParams {
 	public Image image = null;
 
+	// 2026-12-09, jperm.net menu: generated disc/circle/square use text line metrics, not image height.
+	public boolean generatedListMarker = false;
+
 	public Dimension size = Dimension.AUTO_DIMENSION;
 
 	public Dimension minSize = Dimension.ZERO_DIMENSION;

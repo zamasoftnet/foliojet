@@ -511,14 +511,28 @@ public class GridBox extends FlowBlockBox implements PageAtomicBox, RowSplitBox 
 				// Boundary row: forcibly split even items that were not split (Keep decision).
 				final byte forcedFlags = (byte) (xflags | IPageBreakableBox.FLAGS_SPLIT);
 				final GridItemBox[] remainders = new GridItemBox[boundaryItems.length];
+				final boolean[] finished = new boolean[boundaryItems.length];
+				final double[] finishedUse = new double[boundaryItems.length];
 				for (int k = 0; k < boundaryItems.length; ++k) {
-					// An item that ends before the cut line is cut at its own end (2026-12-09, real-site round 35,
-					// plantuml.com: a 30px overflow: hidden header beside a long main took the cut line as its height and
-					// its background covered the text on every page but the last)
+					// An item that ends before the cut line, its margin box and what it paints, is cut at its own end
+					// (2026-12-09, real-site round 35, plantuml.com: a 30px overflow: hidden header beside a long main
+					// took the cut line as its height and its background covered the text on every page but the last)
+					double cut = remaining - offsets[k];
+					if (!(probed[k] instanceof SplitResult.Split) && !below[k]) {
+						final double extent = boundaryItems[k].getPageExtent(flow);
+						final double painted = boundaryItems[k].paintedPageExtent(flow);
+						final double end = Math.max(extent, painted);
+						if (end < cut) {
+							finished[k] = true;
+							// What the row used, as when it was cut at the cut line: a box painting its whole frame
+							// took the page to the cut line, one without its painted end (review of the plantuml fix:
+							// counted with its own end, an item below the cut moved up and the row took a page more)
+							finishedUse[k] = painted >= extent ? cut : painted;
+							cut = end;
+						}
+					}
 					final SplitResult r = probed[k] instanceof SplitResult.Split ? probed[k]
-							: boundaryItems[k].split(Math.max(0, Math.min(remaining - offsets[k],
-									below[k] ? remaining - offsets[k] : boundaryItems[k].getPageExtent(flow))), mode,
-									itemFlags(forcedFlags, offsets[k]));
+							: boundaryItems[k].split(Math.max(0, cut), mode, itemFlags(forcedFlags, offsets[k]));
 					if (!(r instanceof SplitResult.Split(final IPageBreakableBox remainder))
 							|| !(remainder instanceof GridItemBox typedRemainder)) {
 						throw new net.zamasoft.foliojet.layout.fragment.ContinuationInvariantViolationException(
@@ -538,7 +552,9 @@ public class GridBox extends FlowBlockBox implements PageAtomicBox, RowSplitBox 
 				// the cut line keeps nothing here.
 				double consumed = 0;
 				for (int k = 0; k < boundaryItems.length; ++k) {
-					if (!below[k]) {
+					if (finished[k]) {
+						consumed = Math.max(consumed, offsets[k] + finishedUse[k]);
+					} else if (!below[k]) {
 						consumed = Math.max(consumed, offsets[k] + boundaryItems[k].paintedPageExtent(flow));
 					}
 				}

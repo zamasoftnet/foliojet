@@ -20,8 +20,11 @@ import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
  * the text on every page but the last).
  */
 public class GridFinishedItemSplitTest extends TestCase {
+	private static File lastDir;
+
 	private static String convert(final String html) throws Exception {
 		final File dir = Files.createTempDirectory("gridfin").toFile();
+		lastDir = dir;
 		Files.writeString(new File(dir, "ok.css").toPath(), ".e { display: none }");
 		final File input = new File(dir, "input.html");
 		Files.writeString(input.toPath(), html, StandardCharsets.UTF_8);
@@ -44,5 +47,25 @@ public class GridFinishedItemSplitTest extends TestCase {
 		assertTrue(page, page.contains("\"ONE"));
 		assertTrue(page, page.contains("h=22.50"));
 		assertFalse(page, page.contains("h=150.00"));
+	}
+
+	public void testNegativeEndMarginKeepsContent() throws Exception {
+		final String page = convert("<!DOCTYPE html><html><head><style>@page{size:300px 240px;margin:20px}"
+				+ "body{margin:0;font:12px/16px sans-serif}.g{display:grid;grid-template-columns:100px 1fr}"
+				+ ".short{height:80px;margin-bottom:-48px;background:#eef}.long p{height:80px;margin:0}</style></head>"
+				+ "<body><div class='g'><div class='short'>LINE1<br>LINE2<br>LINE3<br>LINE4</div><div class='long'>"
+				+ "<p>BODY1</p><p>BODY2</p><p>BODY3</p><p>BODY4</p></div></div></body></html>");
+		assertTrue(page, page.contains("LINE4"));
+	}
+
+	public void testItemBelowKeepsItsPlace() throws Exception {
+		convert("<!DOCTYPE html><html><head><style>@page{size:300px 240px;margin:20px}body,p{margin:0}"
+				+ "body{font:12px/16px sans-serif}.g{display:grid;grid-template-columns:60px 1fr;"
+				+ "grid-template-rows:300px auto}aside{grid-row:1/3}header{grid-column:2;grid-row:1;height:30px;"
+				+ "align-self:center;overflow:hidden;background:#eee}main{grid-column:2;grid-row:2}main p{height:40px}"
+				+ "</style></head><body><div class='g'><aside>NAV</aside><header>HEADER</header>"
+				+ "<main><p>BODY1</p><p>BODY2</p></main></div><p>AFTER</p></body></html>");
+		assertTrue(new File(lastDir, "page-0002.txt").exists());
+		assertFalse(new File(lastDir, "page-0003.txt").exists());
 	}
 }

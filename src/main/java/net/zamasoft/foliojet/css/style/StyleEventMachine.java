@@ -773,9 +773,12 @@ final class StyleEventMachine {
 			params.frame = RectFrame.NULL_FRAME;
 			short listStyleType = ListStyleType.get(style);
 			Image image = ListStyleImage.get(style);
+			boolean generatedListMarker = false;
 			if (image == null) {
 				image = GeneratedValueUtils.format(listStyleType, params.color, params.fontStyle);
 				if (image != null) {
+					// 2026-12-09, jperm.net menu: distinguish built-in bullets from author list-style-image.
+					generatedListMarker = true;
 					// A bullet image stands for the glyph browsers draw, so its line gets the strut like a text
 					// line, in quirks mode too (2026-10-08; TextBuilder.addStrutIfTextless). A list-style-image
 					// keeps the document's mode, as an image line does in browsers.
@@ -799,6 +802,7 @@ final class StyleEventMachine {
 				ReplacedParams rparams = new ReplacedParams();
 				this.mapper.setupParams(rparams, markerStyle);
 				rparams.image = image;
+				rparams.generatedListMarker = generatedListMarker;
 				marker.imageBox = new InlineReplacedBox(rparams, pos);
 			}
 			if (marker != null) {

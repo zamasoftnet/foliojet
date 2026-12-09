@@ -333,7 +333,10 @@ public class TextBuilder {
 		measure.lineBox = this.lineBox instanceof FirstLineBox
 				? new FirstLineBox((net.zamasoft.foliojet.layout.box.params.FirstLineParams) this.lineBox.getLineParams())
 				: new LineBox((BlockParams) this.lineBox.getLineParams());
-		measure.lineBox.addAscentDescent(this.lineBox.getAscent(), this.lineBox.getDescent());
+		// 2026-12-09, jperm.net menu: an empty measurement copy must not seed a zero descent.
+		if (this.lineBox.hasAscentDescent()) {
+			measure.lineBox.addAscentDescent(this.lineBox.getAscent(), this.lineBox.getDescent());
+		}
 		measure.lineHasText = this.lineHasText;
 		measure.lineHasAtomic = this.lineHasAtomic;
 		measure.pageAxis = this.pageAxis;
@@ -943,7 +946,17 @@ public class TextBuilder {
 			final double verticalAlign = pos.verticalAlign.getVerticalAlign(textBox, this.lineBox, ascent, descent,
 					pos.lineHeight, baseline);
 
-			if (box.getType() == BoxType.BLOCK) {
+			if (box instanceof net.zamasoft.foliojet.layout.box.impl.InlineReplacedBox replaced
+					&& replaced.getReplacedParams().generatedListMarker && lineParams.lineHeight == 0) {
+				// Preserve the existing image contribution at normal and other nonzero line heights.
+				// 2026-12-09, jperm.net menu: the bullet is ink, not a minimum line height. Its sole
+				// marker line uses font metrics with half-leading, including negative descent. The outer
+				// marker box inherits that line's size and baseline. Keep image geometry and verticalAlign
+				// above unchanged so drawing keeps the same offset from the text baseline.
+				final double[] markerMetrics = strutAscentDescent(lineParams, lineParams.lineHeight);
+				ascent = markerMetrics[0];
+				descent = markerMetrics[1];
+			} else if (box.getType() == BoxType.BLOCK) {
 				// Apply line-height.
 				double lineHeight = pos.lineHeight;
 				lineHeight = Math.max(this.lineBox.getLineParams().lineHeight, lineHeight);
@@ -958,6 +971,13 @@ public class TextBuilder {
 			ascent = ascent + verticalAlign + baseline;
 			descent = descent - verticalAlign - baseline;
 
+			// Top/bottom alignment still uses a provisional line baseline. Keep its origin floor;
+			// these shifted atomic bounds are not negative half-leading from text or a strut.
+			if (pos.verticalAlign instanceof net.zamasoft.foliojet.layout.box.content.CSSVerticalAlignPolicy va
+					&& (va.getVerticalAlignType() == net.zamasoft.foliojet.layout.box.content.CSSVerticalAlignPolicy.TOP
+							|| va.getVerticalAlignType() == net.zamasoft.foliojet.layout.box.content.CSSVerticalAlignPolicy.BOTTOM)) {
+				this.lineBox.addAscentDescent(0, 0);
+			}
 			this.lineBox.addAscentDescent(ascent, descent);
 		}
 			break;

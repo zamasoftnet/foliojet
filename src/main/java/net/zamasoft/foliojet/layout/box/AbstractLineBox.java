@@ -37,6 +37,9 @@ public abstract class AbstractLineBox extends AbstractTextBox {
 	/** The physical inline-axis size passed to align. */
 	private double inlineExtent;
 
+	// 2026-12-09, jperm.net menu: no contribution is distinct from a zero-height contribution.
+	private boolean hasAscentDescent;
+
 	/** The end of a line or block. */
 	protected boolean last = false;
 
@@ -175,14 +178,19 @@ public abstract class AbstractLineBox extends AbstractTextBox {
 		return this.visualContents == null ? super.getDrawingContents() : this.visualContents;
 	}
 
+	public final boolean hasAscentDescent() {
+		return this.hasAscentDescent;
+	}
+
 	public void addAscentDescent(double ascent, double descent) {
-		// Expand ascent and descent.
-		if (ascent > this.ascent) {
+		// 2026-12-09, jperm.net menu: retain negative half-leading in the first contribution.
+		if (!this.hasAscentDescent || ascent > this.ascent) {
 			this.ascent = ascent;
 		}
-		if (descent > this.descent) {
+		if (!this.hasAscentDescent || descent > this.descent) {
 			this.descent = descent;
 		}
+		this.hasAscentDescent = true;
 		assert !LayoutUtils.isNone(this.ascent + this.descent);
 	}
 
