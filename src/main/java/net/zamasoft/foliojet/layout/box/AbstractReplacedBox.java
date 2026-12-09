@@ -562,6 +562,10 @@ public abstract class AbstractReplacedBox extends AbstractBox {
 			if (width > 0 && height > 0 && this.image.getWidth() > 0 && this.image.getHeight() > 0) {
 				final double[] r = this.fitRect(width, height);
 				final double sx = r[2] / this.image.getWidth(), sy = r[3] / this.image.getHeight();
+				if (!(sx >= 1e-4 && sy >= 1e-4 && Double.isFinite(sx) && Double.isFinite(sy))) {
+					// Next to nothing to draw: the blur in image units would be huge (review, 2026-12-09)
+					return;
+				}
 				// Half the blur radius is the standard deviation (filter-effects-1 §9.2). Convert it
 				// to the logical units of the image.
 				final double sigma = filterShadow.blur() > 0 ? filterShadow.blur() / 2 / Math.sqrt(sx * sy) : 0;
@@ -593,10 +597,22 @@ public abstract class AbstractReplacedBox extends AbstractBox {
 			if (width > 0 && height > 0 && this.image.getWidth() > 0 && this.image.getHeight() > 0) {
 				final double[] r = this.fitRect(width, height);
 				final double dx = r[0], dy = r[1], drawWidth = r[2], drawHeight = r[3];
+				if (!(drawWidth >= 0.001 && drawHeight >= 0.001 && Double.isFinite(drawWidth)
+						&& Double.isFinite(drawHeight))) {
+					// The fitted size can be next to 0 (2026-12-09, real-site round 28, bleague.jp: an SVG logo of
+					// width:100% and height 28px in an anonymous flex item left with a rounding error of width; the
+					// scale printed as 0 and the viewport's huge height wrote a broken number into the PDF's content
+					// stream, a syntax error on the page). Less than 0.001pt is not visible.
+					return;
+				}
 				final AffineTransform at = AffineTransform.getTranslateInstance(x + dx, y + dy);
 				Image image = this.image;
 				final double sx = drawWidth / image.getWidth();
 				double sy = drawHeight / image.getHeight();
+				if (!(sx >= 1e-6 && sy >= 1e-6)) {
+					// A scale that prints as 0 in the content stream (review, 2026-12-09)
+					return;
+				}
 				if (Math.abs(sx - sy) > 1e-6 * Math.max(sx, sy)) {
 					// In a box of another ratio (object-fit: fill), an SVG with a viewBox is laid out anew by its
 					// preserveAspectRatio instead of stretched (2026-11-26, Image.viewport): an icon's circle in a tall

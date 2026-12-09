@@ -81,4 +81,51 @@ public class AutoColumnWidthsTest extends TestCase {
 		assertEquals(0.7, r.specs()[0], 0.001);
 		assertEquals(0.3, r.specs()[1], 0.001);
 	}
+
+	/**
+	 * A small excess of the minimum widths (within MIN_OVERFLOW_TOLERANCE) is taken from what a spanning cell added,
+	 * not from a column's own minimum (2026-12-09, real-site round 26, periodictable.com: the caption was printed
+	 * over the 228px photo of its row because a colspan=2 cell held a 728px table).
+	 */
+	public void testSqueezeKeepsTheCellMinimum() {
+		final AutoColumnWidths w = new AutoColumnWidths(2);
+		w.cell(0, 1, 230, 230, AutoColumnWidths.COLUMN_TYPE_DES, 230);
+		w.cell(1, 1, 60, 2000, AutoColumnWidths.COLUMN_TYPE_DES, 2000);
+		w.cell(0, 2, 748, 748, AutoColumnWidths.COLUMN_TYPE_DES, 748);
+		final AutoColumnWidths.Result r = w.finish(0);
+		assertEquals(748, r.minLineSize(), 0.01);
+		final AutoColumnWidths.Sized sized = r.resolve(net.zamasoft.foliojet.layout.util.LayoutUtils.NONE, 700, 0, 0, false);
+		assertEquals(700, sized.tableSize(), 0.01);
+		assertTrue(sized.columnSizes()[0] >= 230 - 0.01);
+		assertTrue(sized.columnSizes()[1] >= 60 - 0.01);
+		assertEquals(700, sized.columnSizes()[0] + sized.columnSizes()[1], 0.01);
+	}
+
+	/**
+	 * A colspan over some of the columns keeps its share: its content would run into the neighbour cell (codex
+	 * review); the excess is shared in proportion to the minimum widths, as before.
+	 */
+	public void testSqueezeWithPartialSpan() {
+		final AutoColumnWidths w = new AutoColumnWidths(3);
+		w.cell(0, 1, 16, 16, AutoColumnWidths.COLUMN_TYPE_DES, 16);
+		w.cell(1, 1, 16, 16, AutoColumnWidths.COLUMN_TYPE_DES, 16);
+		w.cell(2, 1, 816, 816, AutoColumnWidths.COLUMN_TYPE_DES, 816);
+		w.cell(0, 2, 92, 92, AutoColumnWidths.COLUMN_TYPE_DES, 92);
+		final AutoColumnWidths.Result r = w.finish(0);
+		assertEquals(908, r.minLineSize(), 0.01);
+		final AutoColumnWidths.Sized sized = r.resolve(net.zamasoft.foliojet.layout.util.LayoutUtils.NONE, 850, 0, 0,
+				false);
+		assertEquals(92 * 850 / 908.0, sized.columnSizes()[0] + sized.columnSizes()[1], 0.01);
+	}
+
+	/** Without spanning cells the excess is shared in proportion to the minimum widths, as before. */
+	public void testSqueezeWithoutSpans() {
+		final AutoColumnWidths w = new AutoColumnWidths(2);
+		w.cell(0, 1, 400, 400, AutoColumnWidths.COLUMN_TYPE_DES, 400);
+		w.cell(1, 1, 340, 340, AutoColumnWidths.COLUMN_TYPE_DES, 340);
+		final AutoColumnWidths.Sized sized = w.finish(0).resolve(net.zamasoft.foliojet.layout.util.LayoutUtils.NONE, 700,
+				0, 0, false);
+		assertEquals(700, sized.tableSize(), 0.01);
+		assertEquals(400 * 700 / 740.0, sized.columnSizes()[0], 0.01);
+	}
 }

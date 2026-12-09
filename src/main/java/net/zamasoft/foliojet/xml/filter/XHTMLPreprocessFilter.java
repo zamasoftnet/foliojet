@@ -213,7 +213,7 @@ public class XHTMLPreprocessFilter extends DefaultXMLHandlerFilter {
 							this.atts.setAttributes(atts);
 							atts = this.atts;
 						}
-						XHTML.ID_ATTR.addValue(this.atts, name);
+						CSSJML.ANCHOR_ATTR.addValue(this.atts, name);
 					}
 				}
 			} else if (lName.equals(XHTML.STYLE_ELEM.lName)) {

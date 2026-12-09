@@ -45,9 +45,11 @@ public final class AutoColumnWidths {
 	 * @param types       Column types (COLUMN_TYPE_*)
 	 * @param minLineSize Minimum table line-axis size (including frame)
 	 * @param maxLineSize Maximum table line-axis size (including frame)
+	 * @param cellMins    Minimum column widths without what the cells spanning every column added (mins before
+	 *                    their distribution)
 	 */
 	public record Result(double[] mins, double[] specs, double[] desired, byte[] types, double minLineSize,
-			double maxLineSize) {
+			double maxLineSize, double[] cellMins) {
 		/**
 		 * The table's used line-axis size, including the frame, that {@link #resolve} distributes (CSS 2.1 17.5.2.2
 		 * [Column widths influence the final table width as follows]), without side effects. Without a specified
@@ -168,12 +170,23 @@ public final class AutoColumnWidths {
 				minSum += this.mins[i];
 			}
 			if (minSum > innerSize) {
-				// Shrink proportionally if the sum of minimum widths exceeds the inner size (a safeguard
-				// normally unreachable with tableSize>=minLineSize after the minimum guarantee;
-				// only numerical cases with negative or degenerate sizes).
+				// The sum of minimum widths exceeds the inner size: a small excess within MIN_OVERFLOW_TOLERANCE
+				// (usedLineSize), or degenerate sizes.
 				startSizes = new double[columnCount];
+				// Take the excess first from what cells spanning every column added to the columns (2026-12-09,
+				// real-site round 26, periodictable.com: a colspan=2 cell holding a 728px table over a 228px photo
+				// and its caption; shrinking every minimum alike cut the photo's column by 8pt and the caption was
+				// printed over the photo). Such a cell's content overflows the table's edge by that much instead,
+				// over no other cell; a narrower colspan's would run into its neighbour (codex review).
+				final double excess = minSum - Math.max(0, innerSize);
+				double spanSum = 0;
 				for (int i = 0; i < columnCount; ++i) {
-					startSizes[i] = this.mins[i] * Math.max(0, innerSize) / minSum;
+					spanSum += this.mins[i] - this.cellMins[i];
+				}
+				for (int i = 0; i < columnCount; ++i) {
+					startSizes[i] = spanSum >= excess
+							? this.mins[i] - (this.mins[i] - this.cellMins[i]) * excess / spanSum
+							: this.mins[i] * Math.max(0, innerSize) / minSum;
 				}
 			}
 			final ColumnDistribution.ColumnType[] distTypes = new ColumnDistribution.ColumnType[columnCount];
@@ -398,6 +411,7 @@ public final class AutoColumnWidths {
 	 * @param tableFrame Table frame (added to minimum and maximum line-axis sizes)
 	 */
 	public Result finish(final double tableFrame) {
+		double[] cellMins = null;
 		// Apply colspan.
 		Collections.sort(this.colspanList, Colspan.SPAN_COMPARATOR);
 		for (int i = 0; i < this.colspanList.size(); ++i) {
@@ -473,6 +487,10 @@ public final class AutoColumnWidths {
 		}
 		for (int i = 0; i < this.colspanList.size(); ++i) {
 			final Colspan colspan = this.colspanList.get(i);
+			if (cellMins == null && colspan.span >= this.mins.length) {
+				// Sorted by span: the cells spanning every column come last.
+				cellMins = this.mins.clone();
+			}
 			// Distribute minimum widths.
 			double minSum = 0, desSum = 0, diffSum = 0;
 			for (int s = 0; s < colspan.span; ++s) {
@@ -578,6 +596,7 @@ public final class AutoColumnWidths {
 		}
 		minLineSize += tableFrame;
 		maxLineSize += tableFrame;
-		return new Result(this.mins, this.specs, this.desired, this.types, minLineSize, maxLineSize);
+		return new Result(this.mins, this.specs, this.desired, this.types, minLineSize, maxLineSize,
+				cellMins == null ? this.mins.clone() : cellMins);
 	}
 }

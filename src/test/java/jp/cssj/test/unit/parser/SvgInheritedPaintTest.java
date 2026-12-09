@@ -160,4 +160,17 @@ public class SvgInheritedPaintTest extends TestCase {
 		paints(render("", "fill:rgba(255,255,255,.5);stroke:rgba(255,255,255,.5)", "", "", ""),
 				Color.BLACK, Color.BLACK);
 	}
+
+	/**
+	 * A rule on the svg itself beats its fill and stroke attributes, also when the rule needs HTML ancestors that the
+	 * SVG's own document lacks (2026-12-09, real-site round 30, mythopedia.com: .Navigation_logoIcon___XRNE svg { fill:
+	 * ... } on a logo with fill="none", whose emblem was not drawn). An inherited value does not (above).
+	 */
+	public void testRuleOnTheSvgBeatsItsAttribute() throws Exception {
+		paints(render(".rKnpf svg{fill:white;stroke:white}", "", "fill='none' stroke='none'", "", ""), Color.WHITE,
+				Color.WHITE);
+		// the attribute stays for the selectors that test it (codex review)
+		paints(render(".rKnpf svg{fill:white;stroke:white} svg[fill='none'] #mark{fill:none}", "",
+				"fill='none' stroke='none'", "", ""), Color.BLACK, Color.WHITE);
+	}
 }

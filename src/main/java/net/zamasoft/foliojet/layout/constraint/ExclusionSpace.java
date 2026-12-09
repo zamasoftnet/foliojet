@@ -281,6 +281,15 @@ public final class ExclusionSpace {
 	 */
 	public BoundAvoidance findBoundAvoidance(final double pageStart, final double lineSize, final double lineStop,
 			final double marginAdjust, final ClearMode clear) {
+		return this.findBoundAvoidance(pageStart, 0, lineSize, lineStop, marginAdjust, clear);
+	}
+
+	/**
+	 * {@link #findBoundAvoidance(double, double, double, double, ClearMode)} for a box whose line-direction start is
+	 * {@code lineStart} (the coordinate the float exclusions use).
+	 */
+	public BoundAvoidance findBoundAvoidance(final double pageStart, final double lineStart, final double lineSize,
+			final double lineStop, final double marginAdjust, final ClearMode clear) {
 		double xMarginStart = 0, lineEnd = lineStop;
 		for (int i = this.ascendingByPageEnd.size() - 1; i >= 0; --i) {
 			final FloatExclusion exclusion = this.ascendingByPageEnd.get(i);
@@ -320,7 +329,10 @@ public final class ExclusionSpace {
 				xMarginStart = Math.max(xMarginStart, exclusion.lineSpan().end());
 				break;
 			case END:
-				if (LayoutUtils.compare(exclusion.lineSpan().start() - xMarginStart, lineSize) < 0) {
+				// Room from where the box starts (2026-12-09, real-site round 27, moonblink.info: a table in a box
+				// with a 180px left margin was measured from 0, "fitted" beside a right float and ran under it)
+				if (LayoutUtils.compare(exclusion.lineSpan().start() - Math.max(lineStart, xMarginStart),
+						lineSize) < 0) {
 					lineEnd = lineStop;
 					return new BoundAvoidance(exclusion, pageEnd, xMarginStart, lineEnd);
 				}

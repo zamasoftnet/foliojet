@@ -598,13 +598,14 @@ public abstract class AbstractContainerBox extends AbstractBox
 	 * </p>
 	 *
 	 * <p>
-	 * A scroll container ({@code overflow} other than {@code visible}) in horizontal writing takes its bottom
-	 * margin edge as the baseline instead (CSS 2.1 §10.8.1), as browsers do.
+	 * A scroll container ({@code overflow} other than {@code visible} and {@code clip}) in horizontal writing takes
+	 * its bottom margin edge as the baseline instead (CSS 2.1 §10.8.1), as browsers do. A box of {@code overflow: clip}
+	 * keeps its text's baseline, as in Chrome (2026-12-09: the clipped text fields of the UA sheet).
 	 * </p>
 	 */
 	public final double getLastDescent() {
 		final BlockParams params = this.getBlockParams();
-		if (!params.flow.isVertical() && params.overflow != net.zamasoft.foliojet.layout.box.params.OverflowMode.VISIBLE) {
+		if (!params.flow.isVertical() && params.overflow.isScrollContainer()) {
 			return 0;
 		}
 		final double descent = this.container.getLastDescent();

@@ -35,6 +35,13 @@ public final class CSSJML {
 	public static final AttributeNode HEADER_ATTR = new AttributeNode(URI, PREFIX, "header");
 
 	/**
+	 * The link target name of an {@code <a name>}: a destination like an id, but no id for selectors (2026-12-09,
+	 * real-site round 27, tolweb.org: {@code <a name="maincontent">} took {@code #maincontent:before} and the
+	 * generated title was printed twice).
+	 */
+	public static final AttributeNode ANCHOR_ATTR = new AttributeNode(URI, PREFIX, "anchor");
+
+	/**
 	 * Generates a table of contents.
 	 */
 	public static final ElementNode MAKE_TOC_ELEM = new ElementNode(URI, PREFIX, "make-toc");

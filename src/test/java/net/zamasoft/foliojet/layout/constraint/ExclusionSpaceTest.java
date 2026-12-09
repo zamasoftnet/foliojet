@@ -266,6 +266,18 @@ public class ExclusionSpaceTest extends TestCase {
 		assertEquals(500.0, avoidance.lineEnd(), 0);
 	}
 
+	public void testFindBoundAvoidanceEndFloatMeasuredFromTheBoxStart() {
+		// A box starting at 320 (a container with a left margin) has 120 beside a float starting at 440, not 440
+		// (2026-12-09, real-site round 27: the table ran under the float)
+		ExclusionSpace space = ExclusionSpace.EMPTY;
+		space = space.plus(sideExclusion(0, FloatSide.END, 100, 440, 999));
+		final ExclusionSpace.BoundAvoidance avoidance = space.findBoundAvoidance(0, 320, 140, 460, 0, ClearMode.NONE);
+		assertNotNull(avoidance.clearingExclusion());
+		final ExclusionSpace.BoundAvoidance fits = space.findBoundAvoidance(0, 320, 110, 430, 0, ClearMode.NONE);
+		assertNull(fits.clearingExclusion());
+		assertEquals(430.0, fits.lineEnd(), 0);
+	}
+
 	public void testScanLineBandNoExclusions() {
 		final ExclusionSpace.LineScan scan = ExclusionSpace.EMPTY.scanLineBand(0, 20, 0, 500);
 		assertNull(scan.startExclusion());

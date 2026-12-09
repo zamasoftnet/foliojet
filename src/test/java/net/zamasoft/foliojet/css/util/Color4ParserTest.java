@@ -121,6 +121,18 @@ public class Color4ParserTest extends TestCase {
 		assertRGB("light-dark(green, red)", 0, 0.502, 0, 0.005);
 	}
 
+	/**
+	 * rgb() channels with a fraction are on the 0-255 scale (2026-12-09, real-site round 26, malvernpanalytical.com's
+	 * rgb(28.05, 28.05, 28.05) hero band printed white).
+	 */
+	public void testFractionalRGB() {
+		final ColorValue c = color("rgb(28.05, 28.05, 28.05)");
+		assertEquals(28.05 / 255, c.getRed(), 0.001);
+		assertEquals(148.92 / 255, color("rgba(148.92 148.92 148.92 / 1)").getGreen(), 0.001);
+		assertEquals(0.5, color("rgb(50% 0% 0%)").getRed(), 0.001);
+		assertEquals(0.5 / 255, color("rgb(0.5, 0, 0)").getRed(), 0.001);
+	}
+
 	public void testInvalid() {
 		assertNull(color("oklch(0.5)"));
 		assertNull(color("color-mix(red, blue)"));

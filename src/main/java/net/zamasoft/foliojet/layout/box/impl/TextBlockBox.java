@@ -234,6 +234,10 @@ public class TextBlockBox extends AbstractBox implements IPageBreakableBox, IFlo
 		}
 		final org.xml.sax.Attributes atts = element.atts();
 		if (atts != null) {
+			if (net.zamasoft.foliojet.xml.vocab.CSSJML.ANCHOR_ATTR.getValue(atts) != null) {
+				// <a name>, a destination too (see CSSJML.ANCHOR_ATTR)
+				return true;
+			}
 			for (int i = 0; i < atts.getLength(); ++i) {
 				if ("href".equals(atts.getLocalName(i))) {
 					return true;

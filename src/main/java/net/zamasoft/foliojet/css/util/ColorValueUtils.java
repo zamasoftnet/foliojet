@@ -1107,9 +1107,9 @@ public final class ColorValueUtils {
 	 */
 	private static ColorValue toRGBColorValue(TokenStream args) {
 		try {
-			float red = toColorComponent(nextComponent(args));
-			float green = toColorComponent(nextComponent(args));
-			float blue = toColorComponent(nextComponent(args));
+			float red = toRGBComponent(nextComponent(args));
+			float green = toRGBComponent(nextComponent(args));
+			float blue = toRGBComponent(nextComponent(args));
 			// CSS Color 4 space-separated syntax rgb(0 0 0 / 50%) (2026-08-29).
 			// Previously the fourth component was discarded, making the result opaque.
 			if (args.eatSlash()) {
@@ -1126,9 +1126,9 @@ public final class ColorValueUtils {
 	 */
 	private static ColorValue toRGBAColorValue(TokenStream args) {
 		try {
-			float red = toColorComponent(nextComponent(args));
-			float green = toColorComponent(nextComponent(args));
-			float blue = toColorComponent(nextComponent(args));
+			float red = toRGBComponent(nextComponent(args));
+			float green = toRGBComponent(nextComponent(args));
+			float blue = toRGBComponent(nextComponent(args));
 			// Also accept the alias syntax rgba(0 0 0 / .5) (2026-08-29)
 			args.eatSlash();
 			float alpha = toUnitNumber(nextComponent(args));
@@ -1325,6 +1325,18 @@ public final class ColorValueUtils {
 			// skip
 		}
 		return args.next();
+	}
+
+	/**
+	 * An rgb()/rgba() channel: a number is on the 0-255 scale with or without a fraction, as in browsers (2026-12-09,
+	 * real-site round 26, malvernpanalytical.com: a design system's rgb(28.05, 28.05, 28.05) was read as 0-1, and the
+	 * dark hero band printed white under its white title; rgb(148.92, ...) labels printed white on a pale ground).
+	 */
+	private static float toRGBComponent(CssToken token) throws IllegalArgumentException {
+		if (token instanceof CssToken.Num num) {
+			return (float) Math.max(0, Math.min(1, num.value() / 255.0));
+		}
+		return toColorComponent(token);
 	}
 
 	private static float toColorComponent(CssToken token) throws IllegalArgumentException {

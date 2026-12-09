@@ -73,10 +73,14 @@ public class OutsideMarkerBox extends InlineBlockBox {
 		}
 		final AbstractContainerBox containerBox = builder.getFlowBox();
 		this.verticalLine = containerBox.getBlockParams().flow.isVertical();
+		// A negative start margin pulls the box, and its marker with it, toward the start (2026-12-09, real-site round
+		// 27, medcell.org: li { margin-left: -20px } kept the marker where it was and drew the numbers over the first
+		// letters; Chrome moves the marker with the list item). A positive one still leaves the marker at the edge.
+		final net.zamasoft.foliojet.layout.part.AbsoluteRectFrame frame = containerBox.getFrame();
 		if (this.verticalLine) {
-			this.lineAxis += containerBox.getFrame().getFrameTop();
+			this.lineAxis += frame.getFrameTop() - Math.min(0, frame.margin.top);
 		} else {
-			this.lineAxis += containerBox.getFrame().getFrameLeft();
+			this.lineAxis += frame.getFrameLeft() - Math.min(0, frame.margin.left);
 		}
 		if (this.params.textCombine == net.zamasoft.foliojet.css.value.TextCombineValue.ALL) {
 			// **Fit into the 1em cell before zeroing the advance**. Compression in `startInline` checks

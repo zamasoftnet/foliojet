@@ -19,9 +19,10 @@ public class ClassCopperTest extends AbstractTestCase {
 		CTISessionHelper.transcodeFile(this.session, file, "text/html", null);
 	}
 
+	// .A does not match class="a" outside quirks mode, as in browsers (2026-12-09; before, class names always ignored case)
 	public boolean check_a(IBox box, int pageNumber, double x, double y) {
 		if (box.getType() == BoxType.TEXT_BLOCK) {
-			assertEquals(ColorValueUtils.RED, ((TextBlockBox) box)
+			assertEquals(ColorValueUtils.BLACK, ((TextBlockBox) box)
 					.getBlockParams().color);
 			return true;
 		}

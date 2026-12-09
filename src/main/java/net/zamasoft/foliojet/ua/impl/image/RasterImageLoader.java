@@ -53,8 +53,8 @@ public class RasterImageLoader implements ImageLoader {
 			imageIn = ImageIO.createImageInputStream(source.getInputStream());
 		}
 		try { // Load a raster image through ImageIO.
-			Iterator<ImageReader> iri = ImageIO.getImageReaders(imageIn);
-			if (iri != null && iri.hasNext()) {
+			Iterator<ImageReader> iri = readers(imageIn, source);
+			if (iri.hasNext()) {
 				return true;
 			}
 			return false;
@@ -93,8 +93,8 @@ public class RasterImageLoader implements ImageLoader {
 			throw new IOException("ImageIOがサポートしない画像形式です");
 		}
 		try {
-			final Iterator<ImageReader> readers = ImageIO.getImageReaders(imageIn);
-			if (readers == null || !readers.hasNext()) {
+			final Iterator<ImageReader> readers = readers(imageIn, source);
+			if (!readers.hasNext()) {
 				throw new IOException("ImageIOがサポートしない画像形式です");
 			}
 			final ImageReader reader = readers.next();
@@ -160,7 +160,7 @@ public class RasterImageLoader implements ImageLoader {
 		try { // Load a raster image through ImageIO.
 			JPEGImageReader cir = null;
 			ImageReader jdkJpeg = null;
-			Iterator<ImageReader> iri = ImageIO.getImageReaders(imageIn);
+			Iterator<ImageReader> iri = readers(imageIn, source);
 			if (IMAGE_TRACE) {
 				System.err.println("[img] source=" + source.getURI() + " isFile=" + source.isFile());
 			}
@@ -395,6 +395,73 @@ public class RasterImageLoader implements ImageLoader {
 		return 3; // Treat undetectable images as normal color images.
 	}
 
+	/**
+	 * The ImageIO readers for the stream, without the WBMP reader unless the source is named or typed WBMP
+	 * (2026-12-09, real-site round 26, physicalgeography.net). WBMP has no signature, and its reader takes nearly any
+	 * bytes: the QuickTime movie of an {@code <embed src="x.mov">} was printed as a stretched 3x121 black-and-white
+	 * picture, where a browser shows nothing.
+	 */
+	static Iterator<ImageReader> readers(final ImageInputStream imageIn, final Source source) throws IOException {
+		final Iterator<ImageReader> all = ImageIO.getImageReaders(imageIn);
+		final java.util.List<ImageReader> readers = new java.util.ArrayList<>();
+		Boolean wbmp = null;
+		while (all != null && all.hasNext()) {
+			final ImageReader ir = all.next();
+			if (isWbmp(ir)) {
+				if (wbmp == null) {
+					wbmp = isWbmp(source);
+				}
+				if (!wbmp) {
+					ir.dispose();
+					continue;
+				}
+			}
+			readers.add(ir);
+		}
+		return readers.iterator();
+	}
+
+	/**
+	 * Whether the WBMP reader is the only one that takes these first bytes, and the source is not named or typed WBMP.
+	 */
+	static boolean onlyWbmp(final byte[] header, final Source source) throws IOException {
+		boolean wbmp = false;
+		final Iterator<ImageReader> all = ImageIO.getImageReaders(
+				new javax.imageio.stream.MemoryCacheImageInputStream(new java.io.ByteArrayInputStream(header)));
+		while (all != null && all.hasNext()) {
+			final ImageReader ir = all.next();
+			final boolean w = isWbmp(ir);
+			ir.dispose();
+			if (!w) {
+				return false;
+			}
+			wbmp = true;
+		}
+		return wbmp && !isWbmp(source);
+	}
+
+	private static boolean isWbmp(final ImageReader ir) {
+		final javax.imageio.spi.ImageReaderSpi spi = ir.getOriginatingProvider();
+		if (spi != null) {
+			for (final String name : spi.getFormatNames()) {
+				if ("wbmp".equalsIgnoreCase(name)) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	private static boolean isWbmp(final Source source) throws IOException {
+		final String type = source.getMimeType();
+		if (type != null && type.toLowerCase(java.util.Locale.ROOT).startsWith("image/vnd.wap.wbmp")) {
+			return true;
+		}
+		final java.net.URI uri = source.getURI();
+		final String path = uri == null ? null : uri.isOpaque() ? null : uri.getPath();
+		return path != null && path.toLowerCase(java.util.Locale.ROOT).endsWith(".wbmp");
+	}
+
 	private static byte[] readAll(final ImageInputStream imageIn) throws IOException {
 		imageIn.seek(0);
 		final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
@@ -506,6 +573,9 @@ public class RasterImageLoader implements ImageLoader {
 			// larger than 8 KiB could not be converted as main documents** (cti.li report,
 			// 2026-09-01: 8,022 B succeeded, 9,108 B failed). The peeked bytes remain in the local
 			// buffer; rewind and pass it on to avoid rereading.
+			// A third element marks a stream that only the WBMP reader takes (see readers): PDFWriter reads the image
+			// itself and is not to get it (2026-12-09, real-site round 26).
+			final boolean refused = header.length > 0 && onlyWbmp(header, source);
 			return new Object[] { Integer.valueOf(orientation),
 					new net.zamasoft.zstream.resolver.util.SourceWrapper(source) {
 						private boolean taken = false;
@@ -518,7 +588,7 @@ public class RasterImageLoader implements ImageLoader {
 							this.taken = true;
 							return in;
 						}
-					} };
+					}, Boolean.valueOf(refused) };
 		} catch (final IOException e) {
 			return new Object[] { Integer.valueOf(1), source };
 		}

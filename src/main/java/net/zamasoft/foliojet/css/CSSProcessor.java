@@ -24,7 +24,6 @@ import org.xml.sax.Locator;
 import org.xml.sax.SAXException;
 import org.xml.sax.helpers.AttributesImpl;
 
-import jp.cssj.cti2.helpers.MimeTypeHelper;
 import net.zamasoft.foliojet.css.html.HTMLStyleUtils;
 import net.zamasoft.foliojet.css.style.StyleBuilder;
 import net.zamasoft.foliojet.css.value.DisplayValue;
@@ -101,6 +100,14 @@ public class CSSProcessor implements XMLHandler {
 	private StyleBuilder builder = null;
 
 	private int noneStack = 0;
+
+	/**
+	 * The open closed details elements, whose own text is not shown: html-ua.css hides their element children but
+	 * cannot select text (2026-12-09, real-site round 28, fsharp.github.io: " Evaluates to " beside the hidden code of
+	 * every closed details was printed). Decided at the start tag: the attributes are not kept for later.
+	 */
+	private final java.util.Set<CSSStyle> closedDetails = java.util.Collections
+			.newSetFromMap(new java.util.IdentityHashMap<>());
 
 	/**
 	 * The element with display: none whose subtree noneStack skips, null otherwise: still the preceding sibling of the
@@ -199,6 +206,16 @@ public class CSSProcessor implements XMLHandler {
 		return this.nextElementKey;
 	}
 
+	/**
+	 * Whether a type attribute names CSS: a MIME type ignores case and its parameters (2026-12-09, real-site round 30,
+	 * customs.go.jp: the tariff schedule's only stylesheet, {@code <link type="Text/css">}, was left out and its table
+	 * lost every rule).
+	 */
+	static boolean isCSSType(final String type) {
+		final int semicolon = type.indexOf(';');
+		return (semicolon == -1 ? type : type.substring(0, semicolon)).trim().equalsIgnoreCase(Constants.CSS_MIME_TYPE);
+	}
+
 	private void linkCSS(String href, String type, String title, String mediaTypes, String charset, boolean alternate) {
 		if (href == null) {
 			return;
@@ -206,7 +223,7 @@ public class CSSProcessor implements XMLHandler {
 		if (type == null) {
 			type = this.defaultStyleType;
 		}
-		if (!MimeTypeHelper.equals(type, Constants.CSS_MIME_TYPE)) {
+		if (!isCSSType(type)) {
 			return;
 		}
 
@@ -231,6 +248,10 @@ public class CSSProcessor implements XMLHandler {
 			try {
 				final Source source = this.ua.resolve(uri);
 				try {
+					if (isErrorPage(source)) {
+						this.ua.message(MessageCodes.WARN_MISSING_CSS_STYLESHEET, href);
+						return;
+					}
 					if (charset == null) {
 						charset = this.ua.getDocumentContext().getEncoding();
 					}
@@ -242,6 +263,22 @@ public class CSSProcessor implements XMLHandler {
 				this.ua.message(MessageCodes.WARN_MISSING_CSS_STYLESHEET, href);
 			}
 		}
+	}
+
+	/**
+	 * Whether a linked stylesheet came back as an error or an HTML page, which browsers do not read as CSS (2026-12-09,
+	 * real-site round 30, fortran-lang.org: Sphinx's {@code <link href="True" rel="stylesheet">} got the site's 404
+	 * page, whose inline rules, h1 {left: -100px} and li {display: table-cell}, cut the headings and set the lists in
+	 * a row). An HTML page is still read in quirks mode, as browsers read a style sheet of any type there.
+	 */
+	private boolean isErrorPage(final Source source) throws IOException {
+		// the type first: it connects, and the status is known only after that (codex review)
+		final String type = source.getMimeType();
+		if (source instanceof net.zamasoft.foliojet.ua.HttpStatusSource http && http.httpStatus() >= 400) {
+			return true;
+		}
+		return type != null && !this.ua.getDocumentContext().isQuirks()
+				&& type.trim().toLowerCase(java.util.Locale.ROOT).startsWith("text/html");
 	}
 
 	private void parseStyleSheet(InputSource inputSource) throws IOException {
@@ -377,7 +414,7 @@ public class CSSProcessor implements XMLHandler {
 				if (type == null) {
 					type = this.defaultStyleType;
 				}
-				if (type.equals(Constants.CSS_MIME_TYPE) && this.styleSheetBuilder.mediaMatches(media)) {
+				if (isCSSType(type) && this.styleSheetBuilder.mediaMatches(media)) {
 					InputSource inputSource = new InputSource(new StringReader(styleSheet));
 					inputSource.setEncoding(this.ua.getDocumentContext().getEncoding());
 					inputSource.setURI(this.applier.getBaseURI().toString());
@@ -611,8 +648,10 @@ public class CSSProcessor implements XMLHandler {
 		if (this.siblings == null) {
 			this.siblings = new Siblings();
 		}
-		CSSElement ce = new CSSElement(uri, lName, id, styleClasses, pseudoClasses, loca, dir, atts,
+		final CSSElement ce = new CSSElement(uri, lName, id, styleClasses, pseudoClasses, loca, dir, atts,
 				this.precedingElement, charOffset, this.nextElementKey++, this.siblings);
+		// Class and id selectors ignore case in quirks mode only (the DOCTYPE has been read: see StandardsModeFilter)
+		ce.quirks = this.ua.getDocumentContext().isQuirks();
 		Siblings.keepBounded(ce);
 		ce.opened(this.contentCount);
 		this.precedingElement = null;
@@ -620,6 +659,10 @@ public class CSSProcessor implements XMLHandler {
 
 		// Build the style
 		CSSStyle style = CSSStyle.getCSSStyle(this.ua, parentStyle, ce);
+		if (net.zamasoft.foliojet.css.html.HTMLCodes.code(ce) == net.zamasoft.foliojet.css.html.HTMLCodes.DETAILS
+				&& atts.getIndex("open") == -1) {
+			this.closedDetails.add(style);
+		}
 		if (parentStyle == null) {
 			this.ua.getDocumentContext().setRootStyle(style);
 		}
@@ -641,6 +684,8 @@ public class CSSProcessor implements XMLHandler {
 			if (hiddenSvg) {
 				this.hiddenSvgElement = ce;
 			} else {
+				// Its end is not seen with its style: do not keep it (review, 2026-12-09)
+				this.closedDetails.remove(style);
 				this.noneStack = 1;
 				this.noneElement = ce;
 				return;
@@ -707,16 +752,35 @@ public class CSSProcessor implements XMLHandler {
 			// The fill and stroke the HTML ancestors pass down, the same way (2026-12-08, round 20,
 			// german-sein-paradigm: .rKnpf { fill: #fff } on the dark buttons, and the icons in them, whose svg sets
 			// no fill, were drawn black on black). A presentation attribute: what the svg or the author CSS for it
-			// sets wins.
+			// sets wins. A rule on the svg itself beats its attribute, as author CSS beats a presentation attribute,
+			// also when the rule needs the HTML ancestors that the SVG's own document does not have (2026-12-09,
+			// real-site round 30, mythopedia.com: .Navigation_logoIcon___XRNE svg { fill: var(--color-maroon) } on a
+			// logo with fill="none", whose emblem was not drawn).
 			for (final net.zamasoft.foliojet.css.property.PrimitivePropertyInfo paint : new net.zamasoft.foliojet.css.property.PrimitivePropertyInfo[] {
 					net.zamasoft.foliojet.css.impl.property.text.SVGPaint.FILL,
 					net.zamasoft.foliojet.css.impl.property.text.SVGPaint.STROKE }) {
 				// an empty attribute is invalid, and ignored (german-sein-paradigm's icons have fill="")
 				final String own = atts.getValue(paint.getName());
-				final String value = "svg".equalsIgnoreCase(lName) && (own == null || own.isBlank())
+				final boolean overAttribute = own != null && !own.isBlank() && style.isDeclared(paint);
+				final String value = "svg".equalsIgnoreCase(lName) && (own == null || own.isBlank() || overAttribute)
 						? svgPaint(style.get(paint))
 						: null;
-				if (value != null) {
+				if (value != null && overAttribute) {
+					// over the attribute through the style attribute, which leaves the attribute for the selectors
+					// that test it (svg[fill="none"] rect; codex review)
+					if (atts != this.attsi) {
+						this.attsi.clear();
+						this.attsi.setAttributes(atts);
+						atts = this.attsi;
+					}
+					final int index = this.attsi.getIndex("style");
+					final String declaration = paint.getName() + ":" + value;
+					if (index >= 0) {
+						this.attsi.setValue(index, this.attsi.getValue(index) + ";" + declaration);
+					} else {
+						this.attsi.addAttribute("", "style", "style", "CDATA", declaration);
+					}
+				} else if (value != null) {
 					if (atts != this.attsi) {
 						this.attsi.clear();
 						this.attsi.setAttributes(atts);
@@ -783,8 +847,17 @@ public class CSSProcessor implements XMLHandler {
 				// and omit only its contents from layout (the same mechanism used to ignore image tag contents;
 				// paired with the fall-through condition in endElement).
 				this.noneStack = 1;
+			} else if (isIframe(style)) {
+				// The text inside an iframe is never shown: the HTML parser keeps it as raw text (2026-12-09, real-site
+				// round 27, mccoy: a vimeo iframe holding "loading=lazy alt=..." printed it in the empty player)
+				this.noneStack = 1;
 			}
 		}
+	}
+
+	private static boolean isIframe(final CSSStyle style) {
+		return net.zamasoft.foliojet.css.html.HTMLCodes.code(style.getExplicitStyle()
+				.getCSSElement()) == net.zamasoft.foliojet.css.html.HTMLCodes.IFRAME;
 	}
 
 	public void characters(char[] ch, int off, int len) throws SAXException {
@@ -811,7 +884,7 @@ public class CSSProcessor implements XMLHandler {
 			}
 		} else if (this.noneStack <= 0 && len > 0) {
 			// Normal text
-			if (this.builder != null) {
+			if (this.builder != null && !this.closedDetails.contains(this.builder.getCurrentStyle())) {
 				this.builder.characters(charOffset, ch, off, len);
 			}
 		}
@@ -879,6 +952,9 @@ public class CSSProcessor implements XMLHandler {
 			return;
 		}
 		CSSStyle currentStyle = this.builder.getCurrentStyle();
+		if (this.noneStack == 0 && currentStyle != null) {
+			this.closedDetails.remove(currentStyle);
+		}
 		if (this.noneStack > 0) {
 			--this.noneStack;
 			if (this.noneStack == 0 && this.noneElement != null) {
@@ -898,7 +974,8 @@ public class CSSProcessor implements XMLHandler {
 				}
 				if (CSSJInternalImage.getImage(currentStyle) == null
 						&& net.zamasoft.foliojet.css.impl.property.box.ContentVisibility
-								.get(currentStyle) != net.zamasoft.foliojet.css.value.ContentVisibilityValue.HIDDEN) {
+								.get(currentStyle) != net.zamasoft.foliojet.css.value.ContentVisibilityValue.HIDDEN
+						&& !isIframe(currentStyle)) {
 					return;
 				}
 			} else {

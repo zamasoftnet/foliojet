@@ -381,9 +381,10 @@ public class VisualRescueBoxTest extends TestCase {
 		final VisualRescueBox box = fragment(src, WritingMode.TB, 40, 30);
 		box.draw(null, new Drawer(0), null, null, new AffineTransform(), 0, 0, 10, 200);
 		final Rectangle2D clip = (Rectangle2D) src.drawClip;
-		assertEquals(10.0, clip.getX(), 0);
+		// Across the page axis the clip reaches CROSS_MARGIN past the box (2026-12-09, mathgenealogy.org)
+		assertEquals(10.0 - 2000, clip.getX(), 0);
 		assertEquals(200.0, clip.getY(), 0);
-		assertEquals(SOURCE_LINE_EXTENT, clip.getWidth(), 0);
+		assertEquals(SOURCE_LINE_EXTENT + 4000, clip.getWidth(), 0);
 		assertEquals(30.0, clip.getHeight(), 0);
 	}
 
@@ -391,11 +392,11 @@ public class VisualRescueBoxTest extends TestCase {
 	public void testClipIntersectsTheExistingClip() {
 		final FakeSource src = source(WritingMode.TB);
 		final VisualRescueBox box = fragment(src, WritingMode.TB, 40, 30);
-		// The fragment is (10,200)-(70,230). The existing clip trims the left, right, and bottom.
+		// The fragment is (10,200)-(70,230), widened across the page axis. The existing clip trims the sides and bottom.
 		final Rectangle2D.Double outer = new Rectangle2D.Double(30, 100, 100, 120);
 		box.draw(null, new Drawer(0), null, outer, new AffineTransform(), 0, 0, 10, 200);
 		final Rectangle2D clip = (Rectangle2D) src.drawClip;
-		final Rectangle2D expected = new Rectangle2D.Double(10, 200, SOURCE_LINE_EXTENT, 30)
+		final Rectangle2D expected = new Rectangle2D.Double(10 - 2000, 200, SOURCE_LINE_EXTENT + 4000, 30)
 				.createIntersection(outer);
 		assertEquals(expected.getX(), clip.getX(), 0);
 		assertEquals(expected.getY(), clip.getY(), 0);
@@ -403,7 +404,7 @@ public class VisualRescueBoxTest extends TestCase {
 		assertEquals(expected.getHeight(), clip.getHeight(), 0);
 		assertEquals(30.0, clip.getX(), 0);
 		assertEquals(200.0, clip.getY(), 0);
-		assertEquals(40.0, clip.getWidth(), 0);
+		assertEquals(100.0, clip.getWidth(), 0);
 		assertEquals(20.0, clip.getHeight(), 0);
 	}
 
@@ -414,9 +415,9 @@ public class VisualRescueBoxTest extends TestCase {
 		box.draw(null, new Drawer(0), null, null, new AffineTransform(), 0, 0, 300, 17);
 		final Rectangle2D clip = (Rectangle2D) src.drawClip;
 		assertEquals(300.0, clip.getX(), 0);
-		assertEquals(17.0, clip.getY(), 0);
+		assertEquals(17.0 - 2000, clip.getY(), 0);
 		assertEquals(30.0, clip.getWidth(), 0);
-		assertEquals(SOURCE_LINE_EXTENT, clip.getHeight(), 0);
+		assertEquals(SOURCE_LINE_EXTENT + 4000, clip.getHeight(), 0);
 	}
 
 	/**
@@ -445,9 +446,9 @@ public class VisualRescueBoxTest extends TestCase {
 		final VisualRescueBox box = fragment(src, WritingMode.TB, 40, 30);
 		box.draw(null, new Drawer(0), null, null, AffineTransform.getTranslateInstance(5, 7), 0, 0, 10, 200);
 		final Rectangle2D clip = (Rectangle2D) src.drawClip;
-		assertEquals(15.0, clip.getX(), 0);
+		assertEquals(15.0 - 2000, clip.getX(), 0);
 		assertEquals(207.0, clip.getY(), 0);
-		assertEquals(SOURCE_LINE_EXTENT, clip.getWidth(), 0);
+		assertEquals(SOURCE_LINE_EXTENT + 4000, clip.getWidth(), 0);
 		assertEquals(30.0, clip.getHeight(), 0);
 	}
 

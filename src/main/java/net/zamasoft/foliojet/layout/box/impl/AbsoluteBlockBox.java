@@ -181,7 +181,8 @@ public class AbsoluteBlockBox extends AbstractBlockBox implements IAbsoluteBox {
 				(vertical ? margin.getTopType() : margin.getLeftType()) == LengthType.AUTO, //
 				(vertical ? margin.getBottomType() : margin.getRightType()) == LengthType.AUTO, //
 				this.frame.getFrameLineExtent(flow), //
-				minLineAxis, maxLineAxis));
+				minLineAxis, maxLineAxis, //
+				!vertical && this.params.direction == net.zamasoft.foliojet.layout.box.params.AbstractTextParams.DIRECTION_RTL));
 		// Cross-axis (page-axis) margins: leave auto unresolved (NONE).
 		final double crossStart = (vertical ? margin.getLeftType() : margin.getTopType()) == LengthType.AUTO
 				? LayoutUtils.NONE

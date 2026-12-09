@@ -16,9 +16,10 @@ import net.zamasoft.foliojet.ua.UserAgent;
  * {@code isolation: auto | isolate} (compositing-1 §3, added 2026-08-29).
  *
  * <p>
- * Accepted, but has no effect (and emits no warning). The approximation that applies
- * {@code mix-blend-mode} to individual drawing elements (see {@link MixBlendMode})
- * does not create isolation groups, so this currently cannot have meaningful behavior.
+ * {@code isolate} creates a stacking context (2026-12-09, real-site round 26, malvernpanalytical.com: the hero's
+ * {@code isolation: isolate} keeps its {@code z-index: -1} picture above its own dark background; without the
+ * context the picture went behind the background, and the hero was an empty dark box). It does not make a group for
+ * {@code mix-blend-mode}, which is applied to each drawing element (see {@link MixBlendMode}).
  * </p>
  */
 public class Isolation extends AbstractPrimitivePropertyInfo {
@@ -31,6 +32,11 @@ public class Isolation extends AbstractPrimitivePropertyInfo {
 			return "isolate";
 		}
 	};
+
+	/** Whether {@code isolation: isolate} applies. */
+	public static boolean isIsolate(final CSSStyle style) {
+		return style.get(INFO) == ISOLATE;
+	}
 
 	protected Isolation() {
 		super("isolation");

@@ -37,13 +37,41 @@ class StandardsModeFilter extends DefaultFilter {
 			final org.htmlunit.cyberneko.xerces.xni.NamespaceContext namespaceContext, final Augmentations augs)
 			throws XNIException {
 		this.ua.getDocumentContext().setUnitlessLengthQuirk(true);
+		this.ua.getDocumentContext().setQuirks(true);
 		super.startDocument(locator, encoding, namespaceContext, augs);
 	}
+
+	/**
+	 * The legacy DOCTYPEs that keep a document in quirks mode (HTML Standard §13.2.6.4.1, the common ones; 2026-12-09,
+	 * review of the class-case change: an HTML 4.01 Transitional page without a system identifier mixing
+	 * the case of its class names, as Chrome matches in quirks mode).
+	 */
+	static boolean isQuirksDoctype(final String publicId, final String systemId) {
+		if (publicId == null) {
+			return false;
+		}
+		final String p = publicId.toLowerCase(java.util.Locale.ROOT);
+		for (final String prefix : QUIRKS_PREFIXES) {
+			if (p.startsWith(prefix)) {
+				return true;
+			}
+		}
+		return systemId == null && (p.startsWith("-//w3c//dtd html 4.01 frameset//")
+				|| p.startsWith("-//w3c//dtd html 4.01 transitional//"));
+	}
+
+	private static final String[] QUIRKS_PREFIXES = { "-//ietf//dtd html", "-//w3c//dtd html 3", "-//w3c//dtd html 4.0 frameset//",
+			"-//w3c//dtd html 4.0 transitional//", "-//w3c//dtd html experimental", "-//w3c//dtd w3 html", "-//w3o//dtd w3 html",
+			"-//webtechs//dtd mozilla html", "-//netscape comm. corp.//dtd", "-//microsoft//dtd internet explorer",
+			"-//softquad", "-//spyglass//dtd html", "-//sun microsystems corp.//dtd hotjava", "-//o'reilly and associates//dtd",
+			"-//metrius//dtd metrius presentational//", "-//as//dtd html 3.0 aswedit", "-//advasoft ltd//dtd html 3.0",
+			"+//silmaril//dtd html pro" };
 
 	@Override
 	public void doctypeDecl(final String rootElement, final String publicId, final String systemId,
 			final Augmentations augs) throws XNIException {
 		this.ua.getDocumentContext().setUnitlessLengthQuirk(false);
+		this.ua.getDocumentContext().setQuirks(isQuirksDoctype(publicId, systemId));
 		super.doctypeDecl(rootElement, publicId, systemId, augs);
 	}
 

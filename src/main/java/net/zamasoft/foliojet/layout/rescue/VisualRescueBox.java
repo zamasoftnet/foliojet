@@ -291,11 +291,21 @@ public class VisualRescueBox extends AbstractBox {
 	}
 
 	/**
-	 * The fragment's physical rectangle (nothing is drawn outside it).
+	 * The fragment's physical rectangle (nothing is drawn outside it). It cuts the page axis only: across it the
+	 * content paints past the box as it does unsliced, with overflow visible (2026-12-09, real-site round 28,
+	 * mathgenealogy.org: a 600px float with margin-right: -600px in a narrow inline-table was cut away whole, the main
+	 * column lost from every page). A margin of about two pages, not an infinite band: PDF clamps numbers to 32767
+	 * (2026-12-07), also under an ancestor's scale (review, 2026-12-09).
 	 */
 	public final Rectangle2D.Double fragmentRect(final double x, final double y) {
-		return new Rectangle2D.Double(x, y, this.getWidth(), this.getHeight());
+		if (this.progression.isVertical()) {
+			return new Rectangle2D.Double(x, y - CROSS_MARGIN, this.getWidth(), this.getHeight() + CROSS_MARGIN * 2);
+		}
+		return new Rectangle2D.Double(x - CROSS_MARGIN, y, this.getWidth() + CROSS_MARGIN * 2, this.getHeight());
 	}
+
+	/** How far the fragment's clip reaches past the box across the page axis (see {@link #fragmentRect}). */
+	private static final double CROSS_MARGIN = 2000;
 
 	/**
 	 * Intersects the fragment rectangle with the existing clip, as {@code AbstractContainerBox.clip()} does: the

@@ -478,6 +478,9 @@ input[type=button][disabled], input[type=reset][disabled], input[type=submit][di
 input:not([type=button]):not([type=submit]):not([type=reset]):not([type=checkbox]):not([type=radio]):not([type=image]):not([type=hidden]):not([type=color]):not([type=date]):not([type=time]):not([type=datetime-local]):not([type=month]):not([type=week]):not([type=range]),
 isindex {
 	-cssj-auto-width: 12.875em;
+	/* The text (its value or placeholder) is cut at the field, as in Chrome's UA sheet (2026-12-09, real-site round 28,
+	   cheatography.com: a long placeholder ran out of a 100px search field over the button beside it) */
+	overflow: clip !important;
 }
 /* The inputs that are no text fields keep to Chrome's widths, whatever size says (2026-10-10, at 13.333px: color 37.5,
    date 87.25, time 55.5, datetime-local 123.25, month 108.25, week 102.25, range 96.75pt; number is 132.75pt as a

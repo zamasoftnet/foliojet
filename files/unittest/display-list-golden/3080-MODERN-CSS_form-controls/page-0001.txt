@@ -6,7 +6,7 @@ drawer z=0
   x=9.00 y=23.70 Text["​" asc=8.00 desc=2.00]
   x=9.00 y=22.10 Text["STYLED" asc=9.60 desc=3.00]
   x=0.00 y=39.70 AbsoluteRectFrame[w=69.75 h=16.60]
-  x=2.00 y=43.30 Text["TEXT​" asc=8.00 desc=2.00]
+  x=2.00 y=43.30 Text["TEXT​" asc=8.00 desc=2.00] clip=[1.00 40.70 67.75 14.60]
   x=0.00 y=56.30 AbsoluteRectFrame[w=12.00 h=12.00]
   x=12.00 y=56.30 Text["CHK" asc=12.00 desc=3.00]
   x=0.00 y=88.30 AbsoluteRectFrame[w=125.25 h=28.00]

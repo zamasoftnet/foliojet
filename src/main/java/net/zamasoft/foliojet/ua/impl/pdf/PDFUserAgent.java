@@ -272,6 +272,10 @@ public class PDFUserAgent extends AbstractUserAgent implements RandomResultUserA
 		final int orientation = ((Integer) peeked[0]).intValue();
 		final Source imageSource = (Source) peeked[1];
 		try {
+			if (peeked.length > 2 && ((Boolean) peeked[2]).booleanValue()) {
+				// Only the WBMP reader takes it: a movie or other data, not a picture (see RasterImageLoader#readers)
+				throw new IOException("not an image: " + source.getURI());
+			}
 			image = this.pdfWriter.loadImage(imageSource);
 			// Attach a path to pixels for filter rasterization while keeping decoding lazy
 			// (see PixelBackedImage, 2026-08-29).

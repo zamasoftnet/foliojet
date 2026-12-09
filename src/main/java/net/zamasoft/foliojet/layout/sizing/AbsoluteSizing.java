@@ -27,10 +27,18 @@ public final class AbsoluteSizing {
 	 * @param frameExtent     Total line-axis frame extent (margin+border+padding)
 	 * @param minContent      Min-content size
 	 * @param maxContent      Max-content size
+	 * @param endFirst        Whether the end side (the physical end of the line axis) is the containing block's
+	 *                        start: right to left in horizontal writing
 	 */
 	public record Input(double available, double size, double maxSize, double minSize, double insetStart,
 			double insetEnd, double marginStart, double marginEnd, boolean marginStartAuto, boolean marginEndAuto,
-			double frameExtent, double minContent, double maxContent) {
+			double frameExtent, double minContent, double maxContent, boolean endFirst) {
+		public Input(double available, double size, double maxSize, double minSize, double insetStart,
+				double insetEnd, double marginStart, double marginEnd, boolean marginStartAuto, boolean marginEndAuto,
+				double frameExtent, double minContent, double maxContent) {
+			this(available, size, maxSize, minSize, insetStart, insetEnd, marginStart, marginEnd, marginStartAuto,
+					marginEndAuto, frameExtent, minContent, maxContent, false);
+		}
 	}
 
 	/**
@@ -180,6 +188,19 @@ public final class AbsoluteSizing {
 				marginEnd = in.marginEndAuto() ? LayoutUtils.NONE : in.marginEnd();
 				if (LayoutUtils.isNone(marginStart) && LayoutUtils.isNone(marginEnd)) {
 					marginStart = marginEnd = (in.available() - start - end - size - in.frameExtent()) / 2.0;
+					if (marginStart < 0) {
+						// Equal margins only when not negative: else the start one is 0 (CSS 2 §10.3.7; 2026-12-09,
+						// real-site round 28, boatrace.jp: a breadcrumb of width 1080px with left: 0; right: 0 and
+						// auto margins was centred off the left edge of the paper). Right to left the end one is 0
+						// and the box keeps its right edge (review, 2026-12-09).
+						if (in.endFirst()) {
+							marginStart = marginStart * 2;
+							marginEnd = 0;
+						} else {
+							marginEnd = marginStart * 2;
+							marginStart = 0;
+						}
+					}
 				}
 				if (LayoutUtils.isNone(marginStart) && !LayoutUtils.isNone(marginEnd)) {
 					marginStart = in.available() - start - end - size - in.frameExtent();

@@ -209,7 +209,7 @@ public class StyleContext {
 		// Merge
 		final boolean guessed = (this.selectorFacts == null || !this.selectorFacts.isAcrossPasses())
 				&& top.isOpen();
-		if (guessed && hides(result)) {
+		if (guessed && hides(result) && !fixed(result)) {
 			result = this.showByGuess(result, buckets, top);
 		}
 		for (int i = 0; i < result.size(); ++i) {
@@ -415,6 +415,29 @@ public class StyleContext {
 			final int display = display(rule.getDeclaration());
 			if (display != 0 && !hidesByGuess(rule)) {
 				return display < 0;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Whether the last of the rules, in cascade order, that sets position sets fixed. A hidden fixed box is an overlay
+	 * opened by the reader (a modal, a popup), not content: showByGuess leaves it hidden (2026-12-09, real-site round
+	 * 29, boost.org: .modal-overlay{display:none;position:fixed} was shown by body.v3>div:has(>.min-vh-110)
+	 * {display:flex}, which its content does not meet, and its empty 70vw frame covered the page's head).
+	 */
+	private static boolean fixed(final List<Rule> rules) {
+		for (int i = rules.size() - 1; i >= 0; --i) {
+			final Declaration declaration = rules.get(i).getDeclaration();
+			for (int j = declaration.getLength() - 1; j >= 0; --j) {
+				if (declaration.get(j) instanceof net.zamasoft.foliojet.css.property.CompositeProperty composite) {
+					for (final net.zamasoft.foliojet.css.property.CompositeProperty.Entry entry : composite
+							.getEntries()) {
+						if (entry.getPrimitivePropertyInfo() == net.zamasoft.foliojet.css.impl.property.box.CSSPosition.INFO) {
+							return entry.getValue() == net.zamasoft.foliojet.css.value.PositionValue.FIXED_VALUE;
+						}
+					}
+				}
 			}
 		}
 		return false;
@@ -991,7 +1014,7 @@ public class StyleContext {
 		// ID condition
 		case ID_CONDITION: {
 			String id = condition.getValue();
-			return id.equalsIgnoreCase(ce.id);
+			return ce.isId(id);
 		}
 
 		// Attribute condition

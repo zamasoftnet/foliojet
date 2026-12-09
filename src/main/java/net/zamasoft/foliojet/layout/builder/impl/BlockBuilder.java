@@ -1517,8 +1517,8 @@ public class BlockBuilder implements Builder, LayoutContext {
 			final double marginAdjust = frame.getMarginPageStart(params.flow);
 			pageStart = this.pageAxis - marginAdjust;
 			final ExclusionSpace snapshot = this.snapshotExclusions();
-			final ExclusionSpace.BoundAvoidance found = snapshot.findBoundAvoidance(pageStart, lineSize, lineStop,
-					marginAdjust, clear);
+			final ExclusionSpace.BoundAvoidance found = snapshot.findBoundAvoidance(pageStart, this.lineAxis, lineSize,
+					lineStop, marginAdjust, clear);
 			xMarginStart = found.xMarginStart();
 			lineEnd = found.lineEnd();
 			if (found.clearingExclusion() != null) {

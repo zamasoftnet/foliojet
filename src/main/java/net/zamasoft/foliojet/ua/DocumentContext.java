@@ -102,6 +102,20 @@ public class DocumentContext {
 	}
 
 	/**
+	 * Whether an HTML document is in quirks mode (2026-12-09): no DOCTYPE, or one of the legacy DOCTYPEs browsers keep
+	 * in quirks mode (StandardsModeFilter). Class and id selectors ignore case then, and only then.
+	 */
+	private boolean quirks = false;
+
+	public boolean isQuirks() {
+		return this.quirks;
+	}
+
+	public void setQuirks(final boolean quirks) {
+		this.quirks = quirks;
+	}
+
+	/**
 	 * The stacking level each fixed box was first registered at (2026-12-08, real-site round 23, chuo-alps.com). Later
 	 * pages register a fixed box again from wherever its ledger went, often a continuation drawn at the root level; it
 	 * keeps the level of its first page, so a fixed photo inside a {@code z-index: -1} header stays behind the content.

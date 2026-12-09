@@ -156,6 +156,18 @@ public class CSSElement implements StructureElement {
 	public final Attributes atts;
 
 	/**
+	 * Whether class and id selectors ignore case: in quirks mode only, as in browsers (2026-12-09, real-site round 28,
+	 * ptable.com: {@code .Series > *} matched {@code class="series"} around the table and made it a flex box, the
+	 * periodic table collapsed into one row). Set by CSSProcessor from the DOCTYPE.
+	 */
+	boolean quirks = false;
+
+	/** Whether this element has the given id (see {@link #quirks}). */
+	public boolean isId(final String id) {
+		return this.quirks ? id.equalsIgnoreCase(this.id) : id.equals(this.id);
+	}
+
+	/**
 	 * The preceding sibling, null for the first child. The chain is cut about {@link Siblings#KEPT} siblings back
 	 * ({@link Siblings#keepBounded}, 2026-10-11): until then the closed siblings of every open element stayed, the
 	 * attributes included, however many there were.
@@ -337,7 +349,8 @@ public class CSSElement implements StructureElement {
 	public boolean isStyleClass(String styleClass) {
 		if (this.styleClasses != null) {
 			for (int i = 0; i < this.styleClasses.length; ++i) {
-				if (styleClass.equalsIgnoreCase(this.styleClasses[i])) {
+				if (this.quirks ? styleClass.equalsIgnoreCase(this.styleClasses[i])
+						: styleClass.equals(this.styleClasses[i])) {
 					return true;
 				}
 			}

@@ -526,6 +526,10 @@ public abstract class AbstractVisitor implements Visitor {
 		// Fragments
 		if ((this.fragments || counterRef != null) && isMarkupBox(type)) {
 			String id = XHTML.ID_ATTR.getValue(ce.atts());
+			if (id == null) {
+				// <a name> (see CSSJML.ANCHOR_ATTR)
+				id = CSSJML.ANCHOR_ATTR.getValue(ce.atts());
+			}
 			if (id != null) {
 				if (this.fragments || pageRef != null) {
 					// When page references are used, emit fragments in either case

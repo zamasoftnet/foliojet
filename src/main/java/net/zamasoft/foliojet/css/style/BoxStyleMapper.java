@@ -662,7 +662,19 @@ final class BoxStyleMapper {
 			// Continue handling opacity() alone through the drawing element's transparency layer.
 			params.zIndexType = Params.Z_INDEX_SPECIFIED;
 			params.zIndexValue = 0;
+		} else if (net.zamasoft.foliojet.css.impl.property.box.Isolation.isIsolate(style) && !isTablePart(style)) {
+			// compositing-1 §3: isolation: isolate creates a stacking context (see Isolation). Not on a cell, row or
+			// row group, whose floats are drawn outside their own drawer: they went behind the cell's background
+			// (codex review, 2026-12-09)
+			params.zIndexType = Params.Z_INDEX_SPECIFIED;
+			params.zIndexValue = 0;
 		}
+	}
+
+	private static boolean isTablePart(final CSSStyle style) {
+		final byte display = Display.get(style);
+		return display == DisplayValue.TABLE_CELL || display == DisplayValue.TABLE_ROW
+				|| DisplayValue.isRowGroup(display);
 	}
 
 	/**

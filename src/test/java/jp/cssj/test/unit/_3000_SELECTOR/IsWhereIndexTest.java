@@ -11,6 +11,7 @@ import junit.framework.TestCase;
 public class IsWhereIndexTest extends TestCase {
 	private static final String BODY = "<div class=\"w\"><p class=\"a\">A1</p><p class=\"b\">B1</p><p class=\"a b\">C1</p>"
 			+ "<p id=\"x\">D1</p><p data-k=\"1\">E1</p><p>F1</p><i class=\"a\">G1</i><i>H1</i></div>"
+			// I1: class names are case-sensitive outside quirks mode, as in browsers (2026-12-09)
 			+ "<p class=\"A\">I1</p><p class=\"a\" id=\"y\">J1</p><p class=\"d\">K1</p><p class=\"d b\">L1</p>";
 
 	private static String shown(final String selector) throws Exception {
@@ -24,8 +25,8 @@ public class IsWhereIndexTest extends TestCase {
 	}
 
 	public void testSameAsTheList() throws Exception {
-		assertEquals("[A1, B1, C1, G1, I1, J1, L1]", shown(":is(.a, .b)"));
-		assertEquals("[A1, B1, C1, G1, I1, J1, L1]", shown(":where(.a, .b)"));
+		assertEquals("[A1, B1, C1, G1, J1, L1]", shown(":is(.a, .b)"));
+		assertEquals("[A1, B1, C1, G1, J1, L1]", shown(":where(.a, .b)"));
 		for (final String form : new String[] { ":is(%)", ":where(%)", ":is(:where(%))" }) {
 			assertLikeList(form, ".a", ".b");
 			assertLikeList(form, ".a", "#x");
@@ -45,7 +46,7 @@ public class IsWhereIndexTest extends TestCase {
 
 	/** The other conditions of the compound still apply. */
 	public void testWithOtherConditions() throws Exception {
-		assertEquals("[A1, C1, I1, J1]", shown("p:is(.a, .q)"));
+		assertEquals("[A1, C1, J1]", shown("p:is(.a, .q)"));
 		assertEquals("[C1]", shown(".b:where(.a, .q)"));
 		assertEquals("[A1, J1]", shown(":is(.a, .b):not(.b):not(i):first-child, #y:is(.a, .b)"));
 		assertEquals("[C1]", shown(":where(.a):where(.b, .q)"));
@@ -53,7 +54,7 @@ public class IsWhereIndexTest extends TestCase {
 
 	/** A rule met through two of its keys applies once, also with layers and !important. */
 	public void testOnceFromTwoBuckets() throws Exception {
-		assertEquals("[A1, B1, C1, G1, I1, J1, L1]", SiblingPositionAndPassCarryTest
+		assertEquals("[A1, B1, C1, G1, J1, L1]", SiblingPositionAndPassCarryTest
 				.shown("@layer l { :is(.a, .b, p.a) { display: block !important } }", BODY, 1).toString());
 	}
 }

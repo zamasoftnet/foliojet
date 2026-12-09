@@ -239,6 +239,13 @@ public final class StyleBoxEmitter {
 	 * </p>
 	 */
 	private static boolean isFullViewportWrapper(final CSSStyle style) {
+		final net.zamasoft.foliojet.css.value.Value zIndex = style.get(net.zamasoft.foliojet.css.impl.property.box.ZIndex.INFO);
+		if (zIndex instanceof net.zamasoft.foliojet.css.value.IntegerValue z && z.getInteger() < 0) {
+			// A layer behind the content, not a wrapper of it (2026-12-09, real-site round 29, trunkbaseddevelopment.com:
+			// the empty white .backdrop {position:absolute; top:0; right:0; bottom:0; left:0; z-index:-1} over the
+			// body's blue was turned to normal flow and 0 high; the whole page printed blue, the blue headings unseen)
+			return false;
+		}
 		final boolean fullHeight = isFullRatio(Height.get(style))
 				|| isZeroLength(Inset.get(style, net.zamasoft.foliojet.css.impl.property.box.Side.TOP))
 						&& isZeroLength(Inset.get(style, net.zamasoft.foliojet.css.impl.property.box.Side.BOTTOM));

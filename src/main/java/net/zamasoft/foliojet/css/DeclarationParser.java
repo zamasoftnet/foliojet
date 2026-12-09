@@ -169,14 +169,16 @@ final class DeclarationParser {
 			try {
 				// Custom properties named with a digit first, calculations as arguments of math functions and values
 				// holding * or another delimiter outside parentheses and url(none), as in stylesheets
-				// (CustomPropertyNameRewriter, MathFunctionArgumentRewriter, DelimiterValueRewriter, NoneUrlRewriter)
+				// (CustomPropertyNameRewriter, MathFunctionArgumentRewriter, DelimiterValueRewriter, NoneUrlRewriter,
+				// NonAsciiDigitEscaper)
 				declarations = CSSReaderDeclarationList.readFromString(
 						net.zamasoft.foliojet.css.parser.DelimiterValueRewriter
 								.rewrite(net.zamasoft.foliojet.css.parser.MathFunctionArgumentRewriter
 										.rewrite(net.zamasoft.foliojet.css.parser.EmptyCustomPropertyRewriter
 												.rewrite(net.zamasoft.foliojet.css.parser.CustomPropertyNameRewriter
 														.rewrite(net.zamasoft.foliojet.css.parser.NoneUrlRewriter
-																.rewrite(closeUnterminatedComment(css)))))),
+																.rewrite(net.zamasoft.foliojet.css.parser.NonAsciiDigitEscaper
+																		.escape(closeUnterminatedComment(css))))))),
 						settings());
 			} catch (TokenMgrException e) {
 				// The lexer's error for text it cannot split into tokens. It is unchecked, and the reader of

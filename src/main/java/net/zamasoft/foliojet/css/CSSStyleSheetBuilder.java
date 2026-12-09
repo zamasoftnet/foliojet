@@ -182,9 +182,15 @@ public class CSSStyleSheetBuilder {
 		css = DeclarationParser.closeUnterminatedComment(css);
 		// A // starts no comment in CSS, but ph-css reads one: drop what a browser drops after it (see LineCommentRemover)
 		css = net.zamasoft.foliojet.css.parser.LineCommentRemover.remove(css);
+		// Digits outside ASCII (opacity: 0.７), on which ph-css drops the whole stylesheet (see NonAsciiDigitEscaper;
+		// style attributes go through it too)
+		css = net.zamasoft.foliojet.css.parser.NonAsciiDigitEscaper.escape(css);
 		// Unknown at-rules without a block (Tailwind's @apply): ph-css loses the rest of the stylesheet after one (see
 		// BlocklessAtRuleRemover); first, so that the rewriters below never see them
 		css = net.zamasoft.foliojet.css.parser.BlocklessAtRuleRemover.remove(css);
+		// A declaration such as "; !important;" makes ph-css lose the end of the enclosing @media block (see
+		// JunkDeclarationRemover)
+		css = net.zamasoft.foliojet.css.parser.JunkDeclarationRemover.remove(css);
 		// url(none), on which ph-css throws and ends the conversion (see NoneUrlRewriter; style attributes go through
 		// it too)
 		css = net.zamasoft.foliojet.css.parser.NoneUrlRewriter.rewrite(css);

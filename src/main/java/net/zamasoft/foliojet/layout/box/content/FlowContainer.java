@@ -2779,6 +2779,15 @@ public class FlowContainer implements Container {
 					// (2026-10-26, triage §77: a float in a vertical box of a horizontal textbook went to the next page).
 					break;
 				}
+				if (net.zamasoft.foliojet.layout.fragment.PaginationContract
+						.suppressesPageOverflow(blockBox.getBlockParams())) {
+					// A box that clips a definite page-axis extent is not fragmented: its content past that extent is cut,
+					// not carried (PaginationContract.splitsInPageAxis, getCutPoint). Its floats stay with it and are
+					// clipped like its lines (2026-12-09, real-site round 28, tokokai: the dates floated in an
+					// overflow:auto; height:160px news list, past the cut, went to the head of the next page unclipped
+					// in one row).
+					break;
+				}
 				double pageAxis = pageLimit - flow.pageAxis;
 				pageAxis -= blockBox.getFrame().getFramePageStart(blockBox.getBlockParams().flow);
 				// The child detaches and returns its own ledger (detachMovedFloatings recursion).
