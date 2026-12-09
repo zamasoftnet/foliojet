@@ -54,4 +54,14 @@ public class LateStyleSheetWarningTest extends TestCase {
 		assertEquals(0, count(convert("<!DOCTYPE html><html><head><style>p{}</style></head><body><style>p{}</style>"
 				+ "<p>x</p></body></html>", null)));
 	}
+
+	/** A late sheet for the screen is common (21 of 55 pages of round 31) and is quiet; one for print is not. */
+	public void testOnlySheetsForNoScriptOrPrint() throws Exception {
+		assertEquals(0, count(convert("<!DOCTYPE html><html><body><p>x</p><style>p{}</style>"
+				+ "<style media='screen'>p{}</style></body></html>", null)));
+		assertEquals(1, count(convert("<!DOCTYPE html><html><body><p>x</p><style media='screen, print'>p{}</style>"
+				+ "</body></html>", null)));
+		assertEquals(0, count(convert("<!DOCTYPE html><html><body><p>x</p><style media='all, print123'>p{}</style>"
+				+ "<style media='all /* print */'>p{}</style></body></html>", null)));
+	}
 }

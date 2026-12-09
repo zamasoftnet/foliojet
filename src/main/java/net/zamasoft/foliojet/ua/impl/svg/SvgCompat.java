@@ -976,8 +976,46 @@ public final class SvgCompat {
 		return rewriteDeclarations(text, 1, 1);
 	}
 
+	/**
+	 * A number in exponent notation (an exponent of up to two digits), not inside a name, a reference or a hex colour.
+	 */
+	private static final Pattern EXPONENT = Pattern
+			.compile("\"(?:[^\"\\\\]|\\\\.)*\"?|'(?:[^'\\\\]|\\\\.)*'?|(?i:url)\\([^)]*\\)?|/\\*.*?(?:\\*/|$)"
+					+ "|(?<![\\p{L}\\p{N}_#.-])([+-]?(?:\\d+\\.?\\d*|\\.\\d+)[eE][+-]?\\d{1,2})(?![\\d.])",
+					Pattern.DOTALL);
+
+	/**
+	 * The text with numbers in exponent notation written out: Batik's CSS parser reads {@code 5.000000e-02} as a
+	 * length with the unit {@code e} and drops the declaration, and the shapes it made faint were drawn opaque
+	 * black (2026-12-09, real-site round 31: Illustrator writes {@code .st0{opacity:5.000000e-02;}}, and the
+	 * background of the Japan Institute of Life Insurance's page titles blacked out the title).
+	 */
+	static String plainNumbers(final String text) {
+		if (text.indexOf('e') < 0 && text.indexOf('E') < 0) {
+			return text;
+		}
+		// strings and references are names and stay as written (codex review 2026-12-09)
+		final Matcher m = EXPONENT.matcher(text);
+		StringBuilder out = null;
+		while (m.find()) {
+			if (m.group(1) == null) {
+				continue;
+			}
+			if (out == null) {
+				out = new StringBuilder(text.length());
+			}
+			m.appendReplacement(out, new BigDecimal(m.group(1)).stripTrailingZeros().toPlainString());
+		}
+		if (out == null) {
+			return text;
+		}
+		m.appendTail(out);
+		return out.toString();
+	}
+
 	/** As {@link #rewriteDeclarations(String)}, with the fill and stroke opacities the declarations multiply when they set none. */
-	private static String rewriteDeclarations(final String text, final double fillBase, final double strokeBase) {
+	private static String rewriteDeclarations(final String written0, final double fillBase, final double strokeBase) {
+		final String text = plainNumbers(written0);
 		final List<String> decls = split(text);
 		final Map<String, String> written = declarations(text);
 		final Map<String, Double> products = new HashMap<String, Double>();

@@ -121,6 +121,22 @@ public class SvgCompatTest extends TestCase {
 	}
 
 	/**
+	 * Numbers in exponent notation, as Illustrator writes them (2026-12-09, real-site round 31: the page titles of
+	 * jili.or.jp blacked out). Batik dropped the declaration and drew the faint shapes opaque.
+	 */
+	public void testExponentNotation() throws Exception {
+		final List<ShapeNode> s = build(HEAD + "<style>.a{fill:#f00;fill-opacity:5.000000e-01;}</style>"
+				+ "<rect class='a' width='10' height='10'/>"
+				+ "<rect width='10' height='10' style='fill:#00f;fill-opacity:2.5E-1'/></svg>");
+		assertEquals(new Color(255, 0, 0, 128), fill(s.get(0)));
+		assertEquals(new Color(0, 0, 255, 64), fill(s.get(1)));
+		assertEquals("a:0.05;b:#1e3;c:x1e3;d:1e3.5;e:-120px", SvgCompat.plainNumbers("a:5.000000e-02;b:#1e3;c:x1e3;d:1e3.5;e:-1.2e+2px"));
+		// names, references and huge exponents stay as written (codex review)
+		assertEquals("fill:url(#g:1e3);font-family:\"F 1e3\",字1e3;opacity:1e2147483648;stroke-width:100",
+				SvgCompat.plainNumbers("fill:url(#g:1e3);font-family:\"F 1e3\",字1e3;opacity:1e2147483648;stroke-width:1e2"));
+	}
+
+	/**
 	 * References to elements the document does not have, or not of the kind the property takes, as Chrome draws them
 	 * (2026-11-28): a paint is its fallback or none, a clip path, mask or filter as if not given, a use nothing. Batik
 	 * failed the whole SVG.
