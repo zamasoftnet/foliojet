@@ -35,6 +35,16 @@ public class ViewBoxOnlyMinContentTest extends TestCase {
 		return Files.readString(new File(dir, "page-0001.txt").toPath(), StandardCharsets.UTF_8);
 	}
 
+	public void testMinWidthStays() throws Exception {
+		final String page = convert("<!DOCTYPE html><html><head><style>table{width:100pt;border-spacing:0}td{padding:0;"
+				+ "vertical-align:top}svg{display:block;min-width:160pt}</style></head><body><table><tr><td>"
+				+ "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 60'><rect width='200' height='60'/></svg>"
+				+ "</td><td>LABEL</td></tr></table></body></html>");
+		final java.util.regex.Matcher m = java.util.regex.Pattern.compile("x=([0-9.]+) y=[0-9.]+ Text\\[\"LABEL").matcher(page);
+		assertTrue(page, m.find());
+		assertTrue(page, Double.parseDouble(m.group(1)) >= 160);
+	}
+
 	public void testNestedViewBoxOnlySvgShrinks() throws Exception {
 		final String page = convert("<!DOCTYPE html><html><head><style>ol{display:flex;overflow:hidden;width:300px;"
 				+ "list-style:none;padding:0}svg{display:block}</style></head><body><ol><li>"

@@ -512,8 +512,12 @@ public class GridBox extends FlowBlockBox implements PageAtomicBox, RowSplitBox 
 				final byte forcedFlags = (byte) (xflags | IPageBreakableBox.FLAGS_SPLIT);
 				final GridItemBox[] remainders = new GridItemBox[boundaryItems.length];
 				for (int k = 0; k < boundaryItems.length; ++k) {
+					// An item that ends before the cut line is cut at its own end (2026-12-09, real-site round 35,
+					// plantuml.com: a 30px overflow: hidden header beside a long main took the cut line as its height and
+					// its background covered the text on every page but the last)
 					final SplitResult r = probed[k] instanceof SplitResult.Split ? probed[k]
-							: boundaryItems[k].split(Math.max(0, remaining - offsets[k]), mode,
+							: boundaryItems[k].split(Math.max(0, Math.min(remaining - offsets[k],
+									below[k] ? remaining - offsets[k] : boundaryItems[k].getPageExtent(flow))), mode,
 									itemFlags(forcedFlags, offsets[k]));
 					if (!(r instanceof SplitResult.Split(final IPageBreakableBox remainder))
 							|| !(remainder instanceof GridItemBox typedRemainder)) {

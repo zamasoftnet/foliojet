@@ -460,13 +460,16 @@ final class IntrinsicMeasurer {
 				maxLineAxis = replacedBox.getWidth();
 			}
 			final net.zamasoft.foliojet.layout.box.params.ReplacedParams rp = replacedBox.getReplacedParams();
-			if (rp.image != null && rp.image.getIntrinsic() != net.zamasoft.pdfg2d.gc.image.Image.Intrinsic.SIZE
+			if (rp.image != null && rp.image.getIntrinsic() == net.zamasoft.pdfg2d.gc.image.Image.Intrinsic.RATIO
 					&& rp.size.getWidthType() == LengthType.AUTO && rp.size.getHeightType() == LengthType.AUTO) {
 				// An image without a natural size and with no size given shrinks with its container, as in Chrome: the
 				// size it reports (an SVG's viewBox) is no min-content (2026-12-09, real-site round 34: prusa3d.com's
 				// viewBox-only Font Awesome house of 576 inside a breadcrumb's flex item kept the item 432pt wide, and
-				// the overflow: hidden list cut the crumbs after it; FlexBuilder already did so for a direct item)
-				minLineAxis = 0;
+				// the overflow: hidden list cut the crumbs after it; FlexBuilder already did so for a direct item). Only one
+				// with a ratio fits its container (AbstractReplacedBox); an absolute min-width stays.
+				minLineAxis = rp.minSize.getLineType(params.flow) == LengthType.ABSOLUTE
+						? Math.min(minLineAxis, Math.max(0, rp.minSize.getLineLength(params.flow)))
+						: 0;
 			}
 			this.stackLine();
 			this.stackedPage += minPageAxis;
