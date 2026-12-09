@@ -1599,7 +1599,12 @@ public class BlockBuilder implements Builder, LayoutContext {
 				this.pageAxis -= marginStart;
 			}
 		}
-		this.poLastMargin = this.neLastMargin = frame.getMarginPageEnd(params.flow);
+		// The end margin goes to the side of its sign (2026-12-09, real-site A/B, arstechnica.com: the 16px end margin of
+		// the photo credit's inline-flex was also kept as the last negative margin, and the -16px top of the text settings
+		// bar after it took 16px more, so the bar covered the credit)
+		final double marginEnd = frame.getMarginPageEnd(params.flow);
+		this.poLastMargin = Math.max(0, marginEnd);
+		this.neLastMargin = Math.min(0, marginEnd);
 		flow.box.addFlow(flowBox, this.pageAxis - flow.pageAxis);
 
 		this.pageAxis += flowBox.getPageExtent(params.flow);

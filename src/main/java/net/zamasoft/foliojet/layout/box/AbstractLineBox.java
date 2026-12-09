@@ -183,11 +183,15 @@ public abstract class AbstractLineBox extends AbstractTextBox {
 	}
 
 	public void addAscentDescent(double ascent, double descent) {
-		// 2026-12-09, jperm.net menu: retain negative half-leading in the first contribution.
-		if (!this.hasAscentDescent || ascent > this.ascent) {
+		// A line with line-height 0 keeps the negative half-leading of its first contribution, so it does not advance
+		// (2026-12-09, real-site round 34, jperm.net: a fixed menu of nested lists with line-height 0 grew 8.4pt an item
+		// over the body text). Other lines still stop the descent at 0: the ascent some web fonts report is far larger
+		// than Chrome's, and alistapart.com's line-height: 1 button text then fell below its background.
+		final boolean signed = !this.hasAscentDescent && this.getLineParams().lineHeight == 0;
+		if (signed || ascent > this.ascent) {
 			this.ascent = ascent;
 		}
-		if (!this.hasAscentDescent || descent > this.descent) {
+		if (signed || descent > this.descent) {
 			this.descent = descent;
 		}
 		this.hasAscentDescent = true;

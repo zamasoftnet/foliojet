@@ -726,7 +726,7 @@
 0240-table/table-limit-empty-body.html	2	4de4437f6978956cce1a71ed199d578045f1bfde458bad7646374bdc1829ebef
 0240-table/table-limit-empty-body.html	3	0f8e16719316a27e698fc823931edc1126eea4560d64a48d732a468398387f6b
 0240-table/z-order-2.html	1	fb4587169a9ecf335e9c28172b6687024285a6abf188bfb7f0dfc5e25711a615
-0240-table/z-order.html	1	9046872f6ca1df270dc7da73af0ff065283a3eed02fe7e913ea2309b9b39d220
+0240-table/z-order.html	1	371cb73746f15fdc4a2e768468a0ae47141c97218d4d1fefdcda1450a7e6a58e
 0242-table-height/group-size-empty-rows.html	1	76ddd6f19aa1fae3495d2b24dd274ba8863388ab4bfc88ca0b4d407cd32cac50
 0242-table-height/percent-rowspan-groups.html	1	6dab7c2711d2c6a989bf8c7d1410a6b2e1ab44c6021f29d7eeed349214c1728c
 0242-table-height/row-percent-2.html	1	4ac01af59b2c5fc636e2327e7d4bf3934c2d06d6a8327a8e34757cb047126aa8
@@ -780,7 +780,7 @@
 0340-page-break-inside/flow-avoid.html	2	1c412727eba61efacb6b8d4e258edde49f71b665b2ba68a10754e2c7a391262d
 0340-page-break-inside/flow-avoid.html	3	36f48613a16eb54ad20594a539d1e9fb7f0db4567d15e977947c23ed47115d10
 0350-line-height/image-line-height.html	1	9648dc2a2e9f32860e32e80ee5ebb6de8898c6b484e73790a46242bf4a8eba21
-0350-line-height/small-line-height.html	1	09ea314adcf9349e82baf2971388a1d6fe06aca837a68fb62e5a90e644f803a1
+0350-line-height/small-line-height.html	1	01dd267ea4ee68a1c01120eb4ad9ece88612579f261ad1a5e0e52c29ac74674a
 0350-line-height/space-run-height.html	1	21ad5b5db83f92da5f1df536e4be2e5b43939f3b84c361806a7c3603c7ea8701
 0360-text-indent/page-break-by-wrap.html	1	42ad7fbff6e7b69615ea3fa0fe30ac745086be8ee0fa7f29199f4858070f0362
 0360-text-indent/page-break-by-wrap.html	2	422d654a24134d1ef74a913b82f6a35d9ad879f59a966221d8fd9d9c7a716e4b
@@ -1568,12 +1568,12 @@ fuzz-repro/float-sliver-progress.html	4	d04f9054e3d87a81b625d0f0864311a76a63e2a1
 fuzz-repro/float-sliver-progress.html	5	418888904c73c1e63af2f3e9fa81e948dea10de521bb128da94d68ac7f1ed950
 fuzz-repro/float-split-without-progress.html	1	12e8bd37ee154d1a6247440fc23e0c3a90455f84b0e6331a5fbb475f61014a32
 fuzz-repro/float-split-without-progress.html	2	f2c01e0d33cebac2eee9c637a66331352a85eca2132f32b9835942d0ac1a4087
-fuzz-repro/flowstack-depth-pagefloat-footnote.html	1	257952db060173098d612d6a2ce216355c4bd0f78501c2577f8b02344e3529e4
+fuzz-repro/flowstack-depth-pagefloat-footnote.html	1	b18eb8f25209372a9854f31903beb8fd42a36857e4064e69704dcdcfd1907140
 fuzz-repro/interline-break-with-page-float.html	1	1f32e1248fb05fc7d7f23aef8fdf6fddcfecb08cb0fb8a32e06bfedea09b6df5
 fuzz-repro/interline-break-with-page-float.html	2	8599112fc8212291928a56aea0b5b27c89c4fe864399d775963559379ca1a1b0
 fuzz-repro/interline-break-with-page-float.html	3	4b059398d3e3fc07cceb77c62a3d8941b066743d77012308da933316735f6bd6
 fuzz-repro/interline-break-with-page-float.html	4	48d31c9f3e4fb32ef858ff5adb7ea007e183e952ee597e192e83c82df38841c9
-fuzz-repro/nested-flex-in-page-float-footnote.html	1	caac510f3b008ac6ce00124453480a6bec6e54facde43a34a87c3e62f7c91dd2
+fuzz-repro/nested-flex-in-page-float-footnote.html	1	87946de2d8fd2e5132460f9bd9245362736e51a9865fe1061e21437a90fef21e
 fuzz-repro/nested-flex-in-page-float-footnote.html	2	220cbc23069946738f300f8a8566898755b150b666fe995ffb0230fc96c7627d
 fuzz-repro/nested-float-content-loss.html	1	3a52b563baaebbe973801b4d5eeda0d5695b41b1723d499a13dbebd4faf8c059
 fuzz-repro/nested-float-content-loss.html	2	f13e42c5b4c059616f2b15fcaadfa7d7db739fa27f911dc6e58b57291c682d20
@@ -1585,7 +1585,7 @@ fuzz-repro/rescue-split-open-chain-member.html	2	a3fd8b7ec04c7501dbf36b9a834726b
 fuzz-repro/seed-5448946-nested-writing-mode.html	1	298f4cfed975b5c4a2b871b4cc41ee354e3973ae1ea1c1f0cb940633f6fe8d98
 fuzz-repro/seed-5448946-nested-writing-mode.html	2	6e208ec017c0f3deb0249bd882c62b6e73574bd95e9abad9f97713c2501c5a8c
 fuzz-repro/top-float-exclusion-after-limit-shrinks.html	1	f2c01e0d33cebac2eee9c637a66331352a85eca2132f32b9835942d0ac1a4087
-fuzz-repro/top-float-exclusion-after-limit-shrinks.html	2	8ff5248f77b80e741f6914f86f54af01f00093b8e4460cade7c3189c11a40c92
+fuzz-repro/top-float-exclusion-after-limit-shrinks.html	2	edf8298c273993277f7277df80a7c69f79c7c0311da935755e9594eb13d33942
 fuzz-repro/vertical-table-first-cell-reading-order.html	1	30895a2382f58e983befba1ef7135a3f7c7d27d2ec925ca8efa80fdda041fb7d
 fuzz-repro/vertical-table-first-cell-reading-order.html	2	67137e2304d547eae97522babf9faee5e482c93c0ea8b05b0506c686ddb3a5ce
 fuzz-repro/vertical-table-first-cell-reading-order.html	3	0ffa07d468447ab1f5bf5a642c33f614a79373503804584e1eb924dc08f3f83c
@@ -1735,7 +1735,7 @@ imageTest/legacy/0060-inline/080-vertical-align_PERCENTAGE.html	1	99fa8f933481ac
 imageTest/legacy/0060-inline/090-vertical-align_SUPER_SUB.html	1	a75c2aa46fbd79cafaa10c617c585cc99a61713871a948a03bf3385e6e9e53ad
 imageTest/legacy/0060-inline/100-vertical-align_BASELINE.html	1	b6792504311504c86668b69ef707ce5f55d0201271dae1036f3ef9128b6fdb9f
 imageTest/legacy/0060-inline/110-ABSOLUTE.html	1	f6f3a0c89b16bf4012d6be9036f594a4e4246a38704921af2e8a1f812cfe49ef
-imageTest/legacy/0060-inline/120-line-height.html	1	dd1b7e151d90a9872ab9d912e548fe5362ede560de7e3a587e6bbe81ad74dbce
+imageTest/legacy/0060-inline/120-line-height.html	1	8d1cb67e27643869de89dec66caeeb9e6052aa5b179391d9976839b995cfcbca
 imageTest/legacy/0060-inline/121-line-height.html	1	9eb9ffe05f2dcf0debdecc7c9a510b95318358cf8d5013eb6cfd23272a9637f7
 imageTest/legacy/0070-image/000-BLOCK.html	1	ae7e35666ed8de8035b4680573a80f8a51b68d0a46fb4e1c9703c9083e58a802
 imageTest/legacy/0070-image/010-BLOCK_IN_ABSOLUTE.html	1	e0e408c4bacb9549f7ae7dafb37713723b101266aaecaf81dd740f2b5fafacee
