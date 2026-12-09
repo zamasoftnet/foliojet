@@ -1,0 +1,15 @@
+@charset "UTF-8";
+/*
+ * Read with html-ua.css in quirks mode only (2026-12-09, real-site round 34, food-info.net).
+ *
+ * Browsers drop the default block margins of the first and last child of a table cell in quirks mode (the "quirky
+ * margins" of WebKit and Blink, the __qem of their user agent style sheets): an author's margin stays, as here, where
+ * it ranks above these rules. A paragraph in a cell kept its 1.12em above, the author's margin-bottom:-8pt pulled the
+ * bottom of the cell up, and the row's rule ran through the text of every row of the E-number tables.
+ */
+:is(td, th) > :is(p, blockquote, h1, h2, h3, h4, h5, h6, dir, dl, menu, ol, ul, pre, figure):first-child {
+	margin-block-start: 0;
+}
+
+/* The last child's margin-block-end is not dropped: :last-child is known only after the element, so one pass and two
+   would differ (the two-pass digest parity test); it only makes the row taller. */

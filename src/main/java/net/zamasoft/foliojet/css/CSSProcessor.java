@@ -512,6 +512,17 @@ public class CSSProcessor implements XMLHandler {
 	public void startElement(String uri, String lName, String qName, Attributes atts) throws SAXException {
 		this.requireBuilder();
 		++this.contentCount;
+		if (this.contentCount == 1 && this.ua.getDocumentContext().isQuirks()) {
+			// the quirks of the user agent style sheet, known once the DOCTYPE has been read (html-quirks-ua.css)
+			try {
+				this.styleSheetBuilder.setOrigin(Origin.USER_AGENT);
+				this.styleSheetBuilder.parseBundled("html/html-quirks-ua.css");
+			} catch (IOException | CSSException e) {
+				throw new IllegalStateException(e);
+			} finally {
+				this.styleSheetBuilder.setOrigin(Origin.AUTHOR);
+			}
+		}
 		if ("noscript".equalsIgnoreCase(lName)) {
 			++this.noscriptDepth;
 		}
