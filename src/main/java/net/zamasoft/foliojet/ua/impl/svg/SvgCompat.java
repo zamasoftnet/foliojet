@@ -387,6 +387,109 @@ public final class SvgCompat {
 	}
 
 	/**
+	 * In a {@code <switch>}, the branch COPPER cannot draw, a {@code <foreignObject>} or one that requires SVG 1.1's
+	 * Extensibility ({@link MyUserAgent#hasFeature}), is drawn as its text, in the position and style of the fallback
+	 * {@code <text>} after it, a line for each {@code <br>} or block; none when it has no text (2026-12-10, codex
+	 * review of real-site round 37: prometheus.io's draw.io diagram printed the fallbacks, "[Not supported by viewer]"
+	 * over the labels and "pull&lt;br&gt;metrics"; Chrome draws the HTML of the foreignObject). A fallback that is not
+	 * text is drawn as written.
+	 */
+	private static void extensibilityAsText(final Element switchElement) {
+		for (Node child = switchElement.getFirstChild(); child != null; child = child.getNextSibling()) {
+			if (!(child instanceof Element branch)) {
+				continue;
+			}
+			final boolean foreign = "foreignObject".equals(localName(branch));
+			if (!foreign && !branch.getAttributeNS(null, "requiredFeatures").contains("#Extensibility")) {
+				// a branch COPPER may draw: Batik's switch decides from here
+				return;
+			}
+			Node next = branch.getNextSibling();
+			while (next != null && !(next instanceof Element)) {
+				next = next.getNextSibling();
+			}
+			final Element text = next instanceof Element fallback ? firstText(fallback) : null;
+			if (text == null) {
+				return;
+			}
+			final List<String> lines = new ArrayList<String>();
+			final StringBuilder line = new StringBuilder();
+			textLines(branch, lines, line);
+			breakLine(lines, line);
+			while (text.getFirstChild() != null) {
+				text.removeChild(text.getFirstChild());
+			}
+			final Document doc = text.getOwnerDocument();
+			for (int i = 0; i < lines.size(); ++i) {
+				if (lines.size() == 1) {
+					text.appendChild(doc.createTextNode(lines.get(0)));
+					break;
+				}
+				// the lines centred on the fallback's line, as draw.io centres its labels
+				final Element tspan = doc.createElementNS(SVG_NS, "tspan");
+				tspan.setAttributeNS(null, "x", text.getAttributeNS(null, "x").isEmpty() ? "0"
+						: text.getAttributeNS(null, "x").trim().split("[\\s,]+")[0]);
+				tspan.setAttributeNS(null, "dy",
+						i == 0 ? (BigDecimal.valueOf(-0.6 * (lines.size() - 1)).stripTrailingZeros().toPlainString() + "em")
+								: "1.2em");
+				tspan.appendChild(doc.createTextNode(lines.get(i)));
+				text.appendChild(tspan);
+			}
+			return;
+		}
+	}
+
+	/** The element itself if a {@code <text>}, else its first {@code <text>} descendant; null for none. */
+	private static Element firstText(final Element e) {
+		if ("text".equals(localName(e))) {
+			return e;
+		}
+		for (Node child = e.getFirstChild(); child != null; child = child.getNextSibling()) {
+			if (child instanceof Element c) {
+				final Element text = firstText(c);
+				if (text != null) {
+					return text;
+				}
+			}
+		}
+		return null;
+	}
+
+	private static final java.util.Set<String> LINE_BLOCKS = java.util.Set.of("div", "p", "li", "ul", "ol", "h1", "h2",
+			"h3", "h4", "h5", "h6", "tr", "table", "blockquote", "pre", "section", "article", "header", "footer");
+
+	/** The text of an HTML subtree in lines, white space collapsed. */
+	private static void textLines(final Node node, final List<String> lines, final StringBuilder line) {
+		for (Node child = node.getFirstChild(); child != null; child = child.getNextSibling()) {
+			if (child instanceof Element c) {
+				final String name = localName(c).toLowerCase(Locale.ROOT);
+				if ("br".equals(name)) {
+					breakLine(lines, line);
+					continue;
+				}
+				final boolean block = LINE_BLOCKS.contains(name);
+				if (block) {
+					breakLine(lines, line);
+				}
+				textLines(c, lines, line);
+				if (block) {
+					breakLine(lines, line);
+				}
+			} else if (child.getNodeType() == Node.TEXT_NODE || child.getNodeType() == Node.CDATA_SECTION_NODE) {
+				line.append(child.getNodeValue());
+			}
+		}
+	}
+
+	private static void breakLine(final List<String> lines, final StringBuilder line) {
+		final String text = line.toString().replaceAll("\\s+", " ").trim();
+		if (!text.isEmpty()) {
+			lines.add(text);
+		}
+		line.setLength(0);
+	}
+
+	/**
 	 * Gives a rect, circle or ellipse whose size is missing, empty or negative the size 0, which draws nothing, as SVG 2
 	 * and Chrome do (2026-12-08: CAMEO Chemicals' NFPA 704 diamond starts with {@code <rect x="0" y="0" fill="white"/>};
 	 * Batik, for which the size is required and may not be negative, failed the whole image, and the chemical cards
@@ -495,6 +598,9 @@ public final class SvgCompat {
 		}
 		if ("filter".equals(name) && SVG_NS.equals(e.getNamespaceURI())) {
 			fixFilterInputs(e);
+		}
+		if ("switch".equals(name) && SVG_NS.equals(e.getNamespaceURI())) {
+			extensibilityAsText(e);
 		}
 		if (name.startsWith("feFunc") && SVG_NS.equals(e.getNamespaceURI())) {
 			fixTableValues(e);

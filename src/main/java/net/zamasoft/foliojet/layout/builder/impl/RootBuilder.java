@@ -93,6 +93,17 @@ public class RootBuilder extends BreakableBuilder {
 	private double nestedLeastPageAxis = Double.NaN;
 	private int nestedGrowthRun = 0;
 	private long breakHistoryIngest = Long.MIN_VALUE;
+
+	// How far the source text placed in the main pass has come, progress for the page-break guard where the input
+	// stands still while a recorded item streams into the page (2026-12-10, real-site round 38, cortexmetrics.io: a
+	// long pre in a full-width flex item was taken for a livelock). Laying out the same text again does not advance it.
+	private int placedSourceCharEnd = -1;
+	private int breakHistoryCharEnd = -1;
+
+	final void notePlacedSourceCharacters(final int end) {
+		this.placedSourceCharEnd = Math.max(this.placedSourceCharEnd, end);
+	}
+
 	/**
 	 * What the floats committed since the last automatic page break carry past their page (2026-10-09). Floats broken
 	 * page by page after the end of the input consume their content with the input position, the cursor and the target
@@ -213,9 +224,11 @@ public class RootBuilder extends BreakableBuilder {
 				&& net.zamasoft.foliojet.layout.util.LayoutUtils.compare(carry, this.leastFloatCarry - 1) < 0;
 		this.lastGuardSessions = this.sessions.size();
 		this.floatCarry = 0;
-		this.leastFloatCarry = ingest != this.breakHistoryIngest || Double.isNaN(this.leastFloatCarry) ? carry
-				: Math.min(this.leastFloatCarry, carry);
-		if (ingest != this.breakHistoryIngest || floatsConsumed) {
+		final boolean charactersConsumed = this.placedSourceCharEnd > this.breakHistoryCharEnd;
+		this.breakHistoryCharEnd = this.placedSourceCharEnd;
+		this.leastFloatCarry = ingest != this.breakHistoryIngest || charactersConsumed
+				|| Double.isNaN(this.leastFloatCarry) ? carry : Math.min(this.leastFloatCarry, carry);
+		if (ingest != this.breakHistoryIngest || floatsConsumed || charactersConsumed) {
 			this.depthFreeBreakCounts.clear();
 			this.clearNestedGrowth();
 			this.breakHistoryIngest = ingest;
@@ -635,6 +648,13 @@ public class RootBuilder extends BreakableBuilder {
 			final net.zamasoft.foliojet.layout.fragment.LayoutSource log,
 			final java.util.Map<net.zamasoft.foliojet.layout.box.IBox, net.zamasoft.foliojet.layout.fragment.Continuation.SourceRange> ranges) {
 		container.eachFlowBox(box -> {
+			// A subgrid is not replayed from its source: alone, outside its parent grid's builder, it lost the parent's
+			// columns and was laid out in one column over what followed (2026-12-10, real-site round 38, alphapolis.co.jp's
+			// terms). Its placed boxes are carried as they are.
+			if (box instanceof net.zamasoft.foliojet.layout.box.impl.GridBox grid
+					&& (grid.getGridParams().columnsSubgrid || grid.getGridParams().rowsSubgrid)) {
+				return;
+			}
 			// isSourceReplayable (2026-07-28): a preceding fragment already cut off retains its anchor,
 			// but that range also includes the remainder held by the continuation fragment.
 			// Stamping it replays the entire element on resumption, duplicating the continuation

@@ -92,6 +92,7 @@ public final class BoxRecipeBoxFactory {
 			final OutsideMarkerBox marker = (OutsideMarkerBox) create(LayoutSource.BoxKind.MARKER,
 					r.params().materialize(), r.pos().materialize());
 			marker.setOverlaysFollowingBlock(r.overlaysFollowingBlock());
+			marker.setInNestedBlock(r.inNestedBlock());
 			yield marker;
 		}
 		case BoxRecipe.FloatBlock r ->

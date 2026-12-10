@@ -42,6 +42,10 @@ public class CSSColor extends AbstractPrimitivePropertyInfo {
 	public Value getComputedValue(Value value, CSSStyle style) {
 		// Typed attr() (2026-08-03). Colors can also come from attributes (needed to move
 		// bgcolor/text/link, etc.). Uses the same resolution entry point as lengths.
+		if (value instanceof net.zamasoft.foliojet.css.value.CurrentColorMixValue mix) {
+			// currentcolor in color itself is the parent's color (2026-12-10)
+			return mix.resolve(this.inheritedColor(style));
+		}
 		value = ValueUtils.emExToAbsoluteLength(value, style);
 		if (value == KeywordValue.NONE) {
 			// An attr() that could not be resolved (no such attribute or not a color, and no fallback):

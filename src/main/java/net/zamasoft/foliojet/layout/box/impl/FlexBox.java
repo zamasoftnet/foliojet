@@ -353,8 +353,14 @@ public class FlexBox extends FlowBlockBox implements PageAtomicBox, net.zamasoft
 		boolean crossesByPaint = false;
 		// Also on a first fragment (2026-11-26): an item of definite height in a column of definite height ends its line
 		// above the cut line while its content overflows past it, and the whole container was kept with the overflow
-		// below the paper (BBC Sport's league table, in an app shell of height: 100vh; Chrome goes on to the next page)
-		if (boundary < 0) {
+		// below the paper (BBC Sport's league table, in an app shell of height: 100vh; Chrome goes on to the next page).
+		// Also before a line the cut line already chose: an earlier item shrunk below its content (min-height: 0 in a
+		// column of max-height) paints past the cut line (2026-12-10, real-site round 36, help.puppet.com: an empty last
+		// link of the app shell was carried alone, and the rest of the main text was lost with the closing text). Not when
+		// that line crosses the cut line itself: it is split there, and the lines before it stay where they were laid out
+		// (codex review: an overflowing atomic inline in a first item of fixed height carried the next items after it)
+		final int paintLimit = boundary < 0 ? this.lines.size() : crosses ? 0 : boundary;
+		if (paintLimit > 0) {
 			// A line of a continuation whose item, as laid out again, paints past the cut line crosses it all the same
 			// (2026-10-09). The carried line sizes are lower bounds: the remainder's is the line less what the kept side
 			// painted, and a box with a background broken inside paints down to the cut line though its last line ends
@@ -362,7 +368,7 @@ public class FlexBox extends FlowBlockBox implements PageAtomicBox, net.zamasoft
 			// 24600pt row flex). Kept whole, the fragment ran past the page bottom and every page break repeated at the
 			// same place until the livelock guard let the rest of the document overflow. The lag adds up page by page
 			// (sphinx-api: 875pt, more than a page, after 105 pages).
-			for (int li = 0; li < this.lines.size() && boundary < 0; ++li) {
+			for (int li = 0; li < paintLimit && !crossesByPaint; ++li) {
 				final Line line = this.lines.get(li);
 				for (int k = 0; k < line.itemCount(); ++k) {
 					if (LayoutUtils.compare(pageLimit,

@@ -193,6 +193,10 @@ public final class ValueUtils {
 		}
 		// fit-content(<length-percentage>) argument (2026-08-29). Like calc() font-relative
 		// components, resolve here where the element's font-size is known.
+		// color-mix() with currentcolor (2026-12-10): mixed with the element's color, known now
+		if (value instanceof net.zamasoft.foliojet.css.value.CurrentColorMixValue mix) {
+			return mix.resolve(style.get(net.zamasoft.foliojet.css.impl.property.text.CSSColor.INFO));
+		}
 		if (value instanceof net.zamasoft.foliojet.css.value.FitContentValue fit) {
 			final Value argument = emExToAbsoluteLength(fit.argument(), style);
 			return argument == fit.argument() ? fit

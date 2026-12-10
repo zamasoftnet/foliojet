@@ -105,6 +105,12 @@ class MyTextPainter extends StrokingTextPainter {
 
 			// Set paint.
 			TextPaintInfo tpi = (TextPaintInfo) aci.getAttribute(StrokingTextPainter.PAINT_INFO);
+			// Hidden text is laid out, not painted, as Batik's own glyph painting does (2026-12-10, real-site round 38,
+			// lnav.org/features: the frames of a terminal recording, all visibility: hidden, were painted over each
+			// other)
+			if (tpi != null && !tpi.visible) {
+				continue;
+			}
 			if (tpi != null) {
 				if (tpi.composite != null) {
 					g2d.setComposite(tpi.composite);

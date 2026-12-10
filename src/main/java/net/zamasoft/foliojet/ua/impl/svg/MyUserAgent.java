@@ -46,6 +46,17 @@ class MyUserAgent extends SVGUserAgent {
 		return "print";
 	}
 
+	/**
+	 * Extensibility (foreignObject) is not supported: its HTML is not drawn, so a switch takes the next branch, the
+	 * fallback text (2026-12-10, real-site round 37, sqlmodel.tiangolo.com: every label of a draw.io diagram was in a
+	 * foreignObject with a text fallback, and only the lines were printed). The fallback text gets the foreignObject's
+	 * text ({@code SvgCompat.extensibilityAsText}).
+	 */
+	@Override
+	public boolean hasFeature(final String s) {
+		return !"http://www.w3.org/TR/SVG11/feature#Extensibility".equals(s) && super.hasFeature(s);
+	}
+
 	public String getDefaultFontFamily() {
 		return this.ua.getDefaultFontFamily().get(0).getName();
 	}

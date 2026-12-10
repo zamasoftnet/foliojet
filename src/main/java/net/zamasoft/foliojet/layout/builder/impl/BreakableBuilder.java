@@ -161,7 +161,7 @@ public abstract class BreakableBuilder extends BlockBuilder {
 	 * not restyling, no open text, and able to fragment further. A single-item row flex lays its item out in such a
 	 * host's flow ({@code FlexBuilder.streamsInFlow}).
 	 */
-	final boolean breaksPagesLive() {
+	public final boolean breaksPagesLive() {
 		return this.mode == MODE_PAGE_BREAK && this.breakDepth == -1 && !this.isRestyling()
 				&& this.textSession == null && this.textBuilder == null && this.canFragmentFurther();
 	}

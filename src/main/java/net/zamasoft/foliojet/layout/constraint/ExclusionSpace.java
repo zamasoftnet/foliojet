@@ -379,7 +379,11 @@ public final class ExclusionSpace {
 			if (LayoutUtils.compare(pageStart, exclusion.pageSpan().end()) >= 0) {
 				continue;
 			}
-			if (LayoutUtils.compare(exclusion.pageSpan().start(), pageStart + lineHeight) >= 0) {
+			// A float whose top is the line's does not start in the future even for a line of height 0 so far, whose
+			// inline-blocks are still to come (2026-12-10, real-site round 36, archlinux.org: the menu of font-size: 0
+			// with inline-block items put "Home" over the logo float)
+			if (LayoutUtils.compare(exclusion.pageSpan().start(), pageStart + lineHeight) >= 0
+					&& (lineHeight != 0 || LayoutUtils.compare(exclusion.pageSpan().start(), pageStart) > 0)) {
 				maxPageSizeSet = true;
 				maxPageSize = exclusion.pageSpan().start() - pageStart;
 				break;
@@ -434,7 +438,11 @@ public final class ExclusionSpace {
 			if (LayoutUtils.compare(pageStart, exclusion.pageSpan().end()) >= 0) {
 				continue;
 			}
-			if (LayoutUtils.compare(exclusion.pageSpan().start(), pageStart + lineHeight) >= 0) {
+			// A float whose top is the line's does not start in the future even for a line of height 0 so far, whose
+			// inline-blocks are still to come (2026-12-10, real-site round 36, archlinux.org: the menu of font-size: 0
+			// with inline-block items put "Home" over the logo float)
+			if (LayoutUtils.compare(exclusion.pageSpan().start(), pageStart + lineHeight) >= 0
+					&& (lineHeight != 0 || LayoutUtils.compare(exclusion.pageSpan().start(), pageStart) > 0)) {
 				final double candidate = exclusion.pageSpan().start() - pageStart;
 				if (!maxPageSizeSet || LayoutUtils.compare(candidate, maxPageSize) < 0) {
 					maxPageSizeSet = true;

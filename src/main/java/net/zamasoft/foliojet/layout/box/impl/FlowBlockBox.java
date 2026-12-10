@@ -458,6 +458,27 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 				Math.max(this.minPageAxis, this.params.flow.isVertical() ? this.width : this.height));
 	}
 
+	/**
+	 * Adds limits of the page-axis size resolved by the caller (a flex item's percentage min-height and max-height of
+	 * the row container's definite height), the min winning, so they hold while the content binds as the absolute
+	 * ones of {@link #applyItemPageLimits} do (2026-12-10, codex review: max-height: 50% grew to the content and
+	 * min-height: 80% lost to max-height: 20px). NaN for none.
+	 */
+	public final void applyResolvedPageLimits(final double min, final double max) {
+		if (!Double.isNaN(max)) {
+			this.maxPageAxis = Math.min(this.maxPageAxis, Math.max(0, max));
+		}
+		if (!Double.isNaN(min)) {
+			this.minPageAxis = Math.max(this.minPageAxis, Math.max(0, min));
+		}
+		this.maxPageAxis = Math.max(this.maxPageAxis, this.minPageAxis);
+		if (this.params.flow.isVertical()) {
+			this.width = Math.max(this.width, this.minPageAxis);
+		} else {
+			this.height = Math.max(this.height, this.minPageAxis);
+		}
+	}
+
 	public final void applySpecifiedPageAxis(final double pageExtent) {
 		this.setPageAxis(pageExtent);
 		this.specifiedPageAxis = true;

@@ -214,10 +214,33 @@ public final class SVGAuthorCss {
 				return "rgb(" + clamp255(components.get(0)) + "," + clamp255(components.get(1)) + ","
 						+ clamp255(components.get(2)) + ")";
 			}
+			final net.zamasoft.foliojet.css.value.ColorValue color = otherColor(func);
+			if (color != null) {
+				return "rgb(" + clamp255(Math.round(color.getRed() * 255)) + ","
+						+ clamp255(Math.round(color.getGreen() * 255)) + "," + clamp255(Math.round(color.getBlue() * 255))
+						+ ")";
+			}
 			return null;
 		}
 		// Keyword (inherit, etc.), unicode-range, and similar tokens are out of scope.
 		return null;
+	}
+
+	/**
+	 * A color of the other CSS Color 4 functions, which Batik (SVG 1.1) does not read, as rgb() takes it; null for
+	 * another function (2026-12-10, real-site round 40, hjson.github.io: the boxes of the railroad diagrams, fill:
+	 * hsl(120,100%,90%), lost the declaration and were filled black over their labels).
+	 */
+	private static net.zamasoft.foliojet.css.value.ColorValue otherColor(final CssToken.Func func) {
+		if (!(func.is("hsl") || func.is("hsla") || func.is("hwb") || func.is("lab") || func.is("lch")
+				|| func.is("oklab") || func.is("oklch") || func.is("color") || func.is("color-mix")
+				|| func.is("light-dark"))) {
+			return null;
+		}
+		final net.zamasoft.foliojet.css.value.ColorValue color = net.zamasoft.foliojet.css.util.ColorValueUtils
+				.toColor(null, func);
+		// currentcolor in a color-mix() is not known here
+		return color instanceof net.zamasoft.foliojet.css.value.CurrentColorMixValue ? null : color;
 	}
 
 	private static int clamp255(int v) {
@@ -226,6 +249,10 @@ public final class SVGAuthorCss {
 
 	/** Returns the alpha (0..1) if the value is a single rgba() or similar function with alpha. */
 	private static Double extractAlpha(List<CssToken> tokens) {
+		if (tokens.size() == 1 && tokens.get(0) instanceof CssToken.Func other && !(other.is("rgb") || other.is("rgba"))) {
+			final net.zamasoft.foliojet.css.value.ColorValue color = otherColor(other);
+			return color == null || color.getAlpha() >= 1 ? null : Double.valueOf(Math.max(0, color.getAlpha()));
+		}
 		if (tokens.size() != 1 || !(tokens.get(0) instanceof CssToken.Func func)
 				|| !(func.is("rgb") || func.is("rgba"))) {
 			return null;

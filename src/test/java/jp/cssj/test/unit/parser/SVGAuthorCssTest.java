@@ -76,6 +76,33 @@ public class SVGAuthorCssTest extends TestCase {
 		}
 	}
 
+	/**
+	 * The CSS Color 4 functions Batik does not read reach the inline SVG as rgb() (2026-12-10, real-site round 40,
+	 * hjson.github.io: the railroad diagrams' fill: hsl(120,100%,90%) was dropped and the boxes went black).
+	 */
+	public void testOtherColorFunctions() throws Exception {
+		final File dir = java.nio.file.Files.createTempDirectory("svgauthorcss").toFile();
+		final File html = new File(dir, "input.html");
+		java.nio.file.Files.writeString(html.toPath(), "<!DOCTYPE html><html><head><style>"
+				+ "svg.h rect{fill:hsl(300,100%,50%)} svg.w rect{fill:hwb(60 0% 0%)}</style></head><body>"
+				+ "<svg class='h' width='50' height='50'><rect width='40' height='40'/></svg>"
+				+ "<svg class='w' width='50' height='50'><rect width='40' height='40'/></svg></body></html>");
+		final ByteArrayOutputStream out = new ByteArrayOutputStream();
+		final DirectSession session = (DirectSession) new DirectDriver().getSession(URI.create("copper:direct:"),
+				null);
+		try {
+			session.setResults(new SingleResult(new StreamFragmentedOutput(out)));
+			session.setSourceResolver(CompositeSourceResolver.createGenericCompositeSourceResolver());
+			session.property("input.include", "**");
+			CTISessionHelper.transcodeFile(session, html, "text/html", null);
+		} finally {
+			session.close();
+		}
+		final String ops = String.join("\n", inflateStreams(out.toByteArray()));
+		assertTrue("hsl() の magenta の fill が出ていません:\n" + ops, containsColorOp(ops, "rg", 1, 0, 1));
+		assertTrue("hwb() の yellow の fill が出ていません:\n" + ops, containsColorOp(ops, "rg", 1, 1, 0));
+	}
+
 	private static boolean containsColorOp(String ops, String op, double r, double g, double b) {
 		final Matcher m = Pattern.compile("([\\d.]+) ([\\d.]+) ([\\d.]+) " + op + "\\b").matcher(ops);
 		while (m.find()) {

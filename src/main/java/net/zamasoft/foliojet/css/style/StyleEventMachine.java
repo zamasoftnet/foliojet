@@ -817,6 +817,7 @@ final class StyleEventMachine {
 					// Outside marker
 					marker.box = new OutsideMarkerBox(params, pos);
 					marker.ownerVertical = BlockFlow.get(style).isVertical();
+					marker.ownerStyle = style;
 					this.marker = marker;
 					break;
 				default:
@@ -1527,6 +1528,28 @@ final class StyleEventMachine {
 		this.emitter._startStyle(cell);
 	}
 
+	/**
+	 * Whether a block-level element lies between the element of the first line and the list item: the marker then
+	 * comes out in that block's line and does not follow its margin (2026-12-10, codex review of the pixi.prefix.dev
+	 * fix: li > p { margin-left: 80px } moved the number with the paragraph). True if the list item is not found.
+	 */
+	private static boolean inNestedBlock(final CSSStyle current, final CSSStyle owner) {
+		boolean block = false;
+		for (CSSStyle style = current; style != null; style = style.getParentStyle()) {
+			if (style == owner) {
+				return block;
+			}
+			switch (Display.get(style)) {
+			case DisplayValue.INLINE, DisplayValue.INLINE_BLOCK, DisplayValue.INLINE_TABLE, DisplayValue.CONTENTS:
+				break;
+			default:
+				block = true;
+				break;
+			}
+		}
+		return true;
+	}
+
 	void checkMarker() {
 		if (this.marker == null) {
 			return;
@@ -1538,6 +1561,9 @@ final class StyleEventMachine {
 	}
 
 	private void marker(Marker marker) {
+		if (marker.box instanceof OutsideMarkerBox outside && marker.ownerStyle != null) {
+			outside.setInNestedBlock(inNestedBlock(this.context.getCurrentStyle(), marker.ownerStyle));
+		}
 		this.sink.start(marker.box);
 		if (marker.text != null) {
 			// Marker text. A list item's marker comes out with its first content, which may be a ::before whose text

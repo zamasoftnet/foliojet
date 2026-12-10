@@ -58,6 +58,27 @@ final class FlexItemContent {
 	static final double NO_PAGE_SIZE = -1;
 
 	/**
+	 * The definite inner page-axis size of the row container, which a percentage page-axis size of the item resolves
+	 * against; NaN without one (2026-12-10, real-site round 36, kali.org: the empty logo link with height: 100% and a
+	 * background image in a 70px flex nav came out 0 high, and the logo was gone).
+	 */
+	private double percentPageBase = Double.NaN;
+
+	void percentPageBase(final double base) {
+		this.percentPageBase = base;
+	}
+
+	/** A percentage min or max page size against {@link #percentPageBase}, NaN for any other. */
+	private double percentPageLimit(final net.zamasoft.foliojet.layout.box.params.Dimension limit,
+			final net.zamasoft.foliojet.layout.box.params.BlockParams params) {
+		return switch (limit.getPageType(params.flow)) {
+		case RELATIVE -> limit.getPageLength(params.flow) * this.percentPageBase;
+		case MIXED -> limit.getPageLength(params.flow) + limit.getPageRatio(params.flow) * this.percentPageBase;
+		default -> Double.NaN;
+		};
+	}
+
+	/**
 	 * @param usedPageSize the page-axis size the flex algorithm gave the item of a column, NaN for its specified size: a
 	 *                     percentage in it resolves against what it comes out, not what it declares;
 	 *                     {@link #NO_PAGE_SIZE} when that size follows from the content
@@ -95,6 +116,30 @@ final class FlexItemContent {
 		final net.zamasoft.foliojet.layout.box.params.LengthType pageType = vertical
 				? params.size.getWidthType()
 				: params.size.getHeightType();
+		final double borderBox = params.boxSizing == net.zamasoft.foliojet.layout.box.params.BoxSizingMode.BORDER_BOX
+				? frame.getBorderPageExtent(params.flow)
+				: 0;
+		if (Double.isNaN(usedPageSize) && this.percentPageBase >= 0) {
+			// Percentage min and max of the row container's definite size, limits of the box while its content binds,
+			// the min winning (codex review: max-height: 50% did not hold; also with a height of auto or a length,
+			// where the item grew to its 120px content over what followed)
+			this.itemBox.applyResolvedPageLimits(this.percentPageLimit(params.minSize, params) - borderBox,
+					this.percentPageLimit(params.maxSize, params) - borderBox);
+		}
+		if (Double.isNaN(usedPageSize) && this.percentPageBase >= 0
+				&& (pageType == net.zamasoft.foliojet.layout.box.params.LengthType.RELATIVE
+						|| pageType == net.zamasoft.foliojet.layout.box.params.LengthType.MIXED)) {
+			// A percentage of the row container's definite size (CSS Flexbox 9.8)
+			final double page = pageType == net.zamasoft.foliojet.layout.box.params.LengthType.RELATIVE
+					? params.size.getPageLength(params.flow) * this.percentPageBase
+					: params.size.getPageLength(params.flow)
+							+ params.size.getPageRatio(params.flow) * this.percentPageBase;
+			this.itemBox.applySpecifiedPageAxis(Math.max(0, page - borderBox));
+			this.itemBox.setContentPageDefinite(true);
+			if (params.overflow.clipsPaint()) {
+				this.itemBox.capPageAxisAtCurrentSize();
+			}
+		}
 		if (pageType == net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE && usedPageSize != NO_PAGE_SIZE) {
 			this.itemBox.setPageAxis(Math.max(0, !Double.isNaN(usedPageSize) ? usedPageSize
 					: vertical ? params.size.getWidth() : params.size.getHeight()));

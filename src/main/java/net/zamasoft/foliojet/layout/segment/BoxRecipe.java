@@ -81,7 +81,8 @@ public sealed interface BoxRecipe {
 			final net.zamasoft.foliojet.layout.box.INonReplacedBox box) {
 		if (box instanceof net.zamasoft.foliojet.layout.box.impl.OutsideMarkerBox marker) {
 			return new Marker(BlockParamsTemplate.freeze(marker.getBlockParams()),
-					InlinePosTemplate.freeze(marker.getInlinePos()), marker.overlaysFollowingBlock());
+					InlinePosTemplate.freeze(marker.getInlinePos()), marker.overlaysFollowingBlock(),
+					marker.inNestedBlock());
 		}
 		final Pos pos = kind == LayoutSource.BoxKind.TABLE
 				? ((net.zamasoft.foliojet.layout.box.impl.TableBox) box).getBlockBox().getPos() : box.getPos();
@@ -207,9 +208,10 @@ public sealed interface BoxRecipe {
 	 * Outside list marker ({@code OutsideMarkerBox}).
 	 * Uses {@code BlockParams} /{@code InlinePos} (confirmed in existing code).
 	 */
-	record Marker(BlockParamsTemplate params, InlinePosTemplate pos, boolean overlaysFollowingBlock) implements BoxRecipe {
+	record Marker(BlockParamsTemplate params, InlinePosTemplate pos, boolean overlaysFollowingBlock,
+			boolean inNestedBlock) implements BoxRecipe {
 		public Marker(final BlockParamsTemplate params, final InlinePosTemplate pos) {
-			this(params, pos, false);
+			this(params, pos, false, false);
 		}
 
 		public BoxKind kind() {

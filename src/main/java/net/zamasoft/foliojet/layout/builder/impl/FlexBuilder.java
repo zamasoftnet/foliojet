@@ -439,6 +439,35 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 	}
 
 	/**
+	 * What a percentage page size of a row item resolves against (2026-12-10, real-site round 36, kali.org): the
+	 * definite inner page size within the container's own absolute min and max, NaN when they are percentages (codex
+	 * review: height: 100px with max-height: 50px gave the item 100px in a container of 50px).
+	 */
+	private double percentPageBase() {
+		double page = this.definiteInnerPage();
+		if (!(page >= 0)) {
+			return Double.NaN;
+		}
+		final FlexParams params = this.flexBox.getFlexParams();
+		final WritingMode flow = this.flow();
+		// What the border box less the inner size is, for a border-box min or max
+		final double frame = params.size.getPageLength(flow) - page;
+		final LengthType maxType = params.maxSize.getPageType(flow);
+		if (maxType == LengthType.ABSOLUTE) {
+			page = Math.min(page, params.maxSize.getPageLength(flow) - frame);
+		} else if (maxType != LengthType.AUTO) {
+			return Double.NaN;
+		}
+		final LengthType minType = params.minSize.getPageType(flow);
+		if (minType == LengthType.ABSOLUTE) {
+			page = Math.max(page, params.minSize.getPageLength(flow) - frame);
+		} else if (minType != LengthType.AUTO) {
+			return Double.NaN;
+		}
+		return Math.max(0, page);
+	}
+
+	/**
 	 * The content size suggestion of a replaced element along the line axis (CSS Flexbox §4.5), on its wrapper's scale,
 	 * the border box (2026-10-10): the other axis's absolute size, within its absolute min and max, through the ratio,
 	 * else the natural size; then within the min and max of the other axis through the ratio and within its own absolute
@@ -1363,8 +1392,12 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 		// Whether an item higher than the line overflows above it (centered and end-aligned items, 2026-12-01)
 		final boolean unsafeCross = !params.flexWrap.isWrap() && this.definiteInnerPage() > 0;
 		// Bind in source order (preserve source order for Tagged PDF reading order and structure).
+		final double percentPageBase = this.percentPageBase();
 		for (int i = 0; i < this.items.size(); ++i) {
 			final FlexItemContent item = this.items.get(i);
+			if (item.itemBox.getBlockParams().flow.isVertical() == params.flow.isVertical()) {
+				item.percentPageBase(percentPageBase);
+			}
 			item.bind(target, this.wrapperMain(item, mainSizeByOriginal[i], axis.marginBase), axis.marginBase);
 			FLEX_ITEM_BINDS.incrementAndGet();
 		}

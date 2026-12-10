@@ -17,6 +17,11 @@ class Marker {
 	 * a child whose writing mode is orthogonal to it ({@code StyleEventMachine.settleMarkerBeforeTable}).
 	 */
 	boolean ownerVertical = false;
+	/**
+	 * The style of the list item owning an outside marker (2026-12-10): the marker comes out with the first line,
+	 * which may be in a block inside the list item ({@code StyleEventMachine.marker}).
+	 */
+	net.zamasoft.foliojet.css.CSSStyle ownerStyle = null;
 	/** Where the marker text goes when the list item's string-set takes content() (2026-10-23). */
 	net.zamasoft.foliojet.ua.PendingStringSet.Capture capture = null;
 }

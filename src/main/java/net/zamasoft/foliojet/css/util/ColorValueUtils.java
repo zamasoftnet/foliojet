@@ -1781,11 +1781,16 @@ public final class ColorValueUtils {
 					&& !args.eat("hue")) {
 				return null;
 			}
-			final ColorValue color1 = toMixArgColor(ua, nextComponent(args));
+			// currentcolor is mixed when the computed value is taken (CurrentColorMixValue, 2026-12-10)
+			final CssToken token1 = nextComponent(args);
+			final boolean current1 = isCurrentColor(token1);
+			final ColorValue color1 = current1 ? null : toMixArgColor(ua, token1);
 			Float p1 = eatPercent(args);
-			final ColorValue color2 = toMixArgColor(ua, nextComponent(args));
+			final CssToken token2 = nextComponent(args);
+			final boolean current2 = isCurrentColor(token2);
+			final ColorValue color2 = current2 ? null : toMixArgColor(ua, token2);
 			Float p2 = eatPercent(args);
-			if (color1 == null || color2 == null) {
+			if ((color1 == null && !current1) || (color2 == null && !current2)) {
 				return null;
 			}
 			if (p1 == null && p2 == null) {
@@ -1800,17 +1805,42 @@ public final class ColorValueUtils {
 			if (sum <= 0) {
 				return null;
 			}
-			final float w1 = p1 / sum;
-			final float w2 = p2 / sum;
+			// A sum under 100% is kept: with premultiplied alpha it multiplies the alpha and leaves the color (codex review,
+			// 2026-12-10: color-mix(in srgb, red 20%, white 20%) came out opaque, not at .4)
+			final float w1 = sum > 1 ? p1 / sum : p1;
+			final float w2 = sum > 1 ? p2 / sum : p2;
+			final String mixSpace = space.toLowerCase(java.util.Locale.ROOT);
+			// A color-mix() with currentcolor inside is one too (codex review: the inner mix was taken with black)
+			if (current1 || current2 || color1 instanceof net.zamasoft.foliojet.css.value.CurrentColorMixValue
+					|| color2 instanceof net.zamasoft.foliojet.css.value.CurrentColorMixValue) {
+				// Until the element's color is known, and where it is never resolved, black stands for it
+				final ColorValue placeholder = mix(mixSpace, current1 ? BLACK : color1, w1, current2 ? BLACK : color2,
+						w2);
+				return placeholder == null ? null
+						: new net.zamasoft.foliojet.css.value.CurrentColorMixValue(placeholder, mixSpace, color1, w1,
+								color2, w2);
+			}
+			return mix(mixSpace, color1, w1, color2, w2);
+		} catch (final IllegalArgumentException e) {
+			return null;
+		}
+	}
+
+	/**
+	 * Mixes two colors with weights summing to at most 1 in a color-mix() interpolation space (lowercase), null for a
+	 * space not handled. Interpolation uses premultiplied alpha as specified, so a sum under 1 multiplies the alpha.
+	 */
+	public static ColorValue mix(final String space, final ColorValue color1, final float w1, final ColorValue color2,
+			final float w2) {
+		try {
 			final float a1 = color1.getAlpha();
 			final float a2 = color2.getAlpha();
 			final float alpha = a1 * w1 + a2 * w2;
 			if (alpha <= 0) {
 				return fromRGBAComponents(0, 0, 0, 0);
 			}
-			final String mixSpace = space.toLowerCase(java.util.Locale.ROOT);
-			final double[] c1 = toMixSpace(mixSpace, color1);
-			final double[] c2 = toMixSpace(mixSpace, color2);
+			final double[] c1 = toMixSpace(space, color1);
+			final double[] c2 = toMixSpace(space, color2);
 			if (c1 == null || c2 == null) {
 				return null;
 			}
@@ -1819,7 +1849,7 @@ public final class ColorValueUtils {
 				// Premultiplied-alpha interpolation (CSS Color 4 §interpolation)
 				mixed[i] = (c1[i] * a1 * w1 + c2[i] * a2 * w2) / alpha;
 			}
-			final double[] rgb = fromMixSpace(mixSpace, mixed);
+			final double[] rgb = fromMixSpace(space, mixed);
 			return fromMaybeAlpha((float) rgb[0], (float) rgb[1], (float) rgb[2], alpha);
 		} catch (final IllegalArgumentException e) {
 			return null;

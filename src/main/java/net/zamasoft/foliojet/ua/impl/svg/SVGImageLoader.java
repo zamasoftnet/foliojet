@@ -55,7 +55,10 @@ public class SVGImageLoader implements ImageLoader {
 		}
 		URI uri = source.getURI();
 		String path = uri.getPath();
-		if (!SVG_MIME_TYPE.equalsIgnoreCase(mimeType)) {
+		// The type without its parameters (2026-12-10, real-site round 40, winmerge.org: GitHub's image proxy serves
+		// shields.io's badges as image/svg+xml;charset=utf-8 at a URL without .svg, and the badge was not drawn)
+		final String type = mimeType == null ? null : mimeType.split(";", 2)[0].trim();
+		if (!SVG_MIME_TYPE.equalsIgnoreCase(type)) {
 			if (path == null || path.length() == 0) {
 				path = uri.getSchemeSpecificPart();
 			}
@@ -205,34 +208,26 @@ public class SVGImageLoader implements ImageLoader {
 
 	public Document loadDocument(Source source) throws IOException {
 		final URI uri = source.getURI();
-		// **Use a lowercase copy only to check the extension** (2026-08-28).
-		// Previously, path itself was lowercased and reused,
-		// including in xml:base below. For SVG file names containing uppercase letters
-		// (actual example: asahi.com's logo_globePlus.svg), relative resolution via xml:base
-		// produced lowercase URLs, requesting nonexistent URLs from a case-sensitive server
-		// (observed response: 403).
 		final String path = uri.getPath();
-		boolean gzip = path != null && path.toLowerCase(java.util.Locale.ROOT).endsWith(".svgz");
 
 		// SAXSVGDocumentFactory is not thread-safe.
 		SAXSVGDocumentFactory factory = new SvgDocumentFactory(XMLResourceDescriptor.getXMLParserClassName());
 		final String uriStr = toBatikDocURI(uri);
 
 		SVGOMDocument doc;
-		if (!gzip && source.isReader()) {
+		if (source.isReader()) {
 			try (Reader in = new BufferedReader(source.getReader())) {
 				doc = (SVGOMDocument) factory.createDocument(uriStr, in);
 			}
 		} else {
 			InputStream in = new BufferedInputStream(source.getInputStream());
 			try {
-				if (!gzip) {
-					in.mark(2);
-					if (in.read() == 0x1f && in.read() == 0x8b) {
-						gzip = true;
-					}
-					in.reset();
-				}
+				// Compressed or not is read from the first bytes, not from the name (.svgz): one served with
+				// Content-Encoding: gzip comes here decoded by the HTTP resolver, and was decoded again (2026-12-10,
+				// real-site round 39, waf.io/book: 20 diagrams lost)
+				in.mark(2);
+				final boolean gzip = in.read() == 0x1f && in.read() == 0x8b;
+				in.reset();
 				if (gzip) {
 					in = new GZIPInputStream(in);
 				}

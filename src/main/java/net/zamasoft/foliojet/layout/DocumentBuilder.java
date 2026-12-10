@@ -1334,11 +1334,34 @@ public class DocumentBuilder implements TableBuilderHost {
 							final TwoPassBlockBuilder contentBuilder = (TwoPassBlockBuilder) entry.builder;
 							blockBox.shrinkToFit(parentBuilder, this.shrinkToFitSizes(blockBox, contentBuilder, parentBuilder),
 									false);
-							final BlockBuilder bindBuilder = new BlockBuilder(this.pageContextBuilder(), blockBox);
-							contentBuilder.bind(bindBuilder, this.replayIntent);
-							bindBuilder.close();
+							if (parentBuilder instanceof RootBuilder root && root.breaksPagesLive()
+									&& blockBox.getClass() == FlowBlockBox.class
+									&& blockBox.getBlockParams().hasIntrinsicLine()
+									&& blockBox.getBlockParams().flow == root.getFlowBox().getBlockParams().flow
+									&& !hasLineSizeOrAutoMargin(blockBox.getBlockParams())) {
+								// A block of the root's own flow with a size of its content (min-width: fit-content on
+								// the body) is laid out in that flow at the width it measured, so it breaks into pages;
+								// bound whole and added it stayed on the first page with the rest below the paper
+								// (2026-12-10, real-site round 37, breezy-vcs.org's user guide: one page of three).
+								// Not with auto margins or a width of its own: the extent given here is the room for
+								// the margins, and margin: 0 auto came out 0 (codex review). Only where the root breaks
+								// pages live: replayed into the root by a row flex item's restyle, a width: fit-content
+								// block moved down by 50pt, and in a measurement a width: max-content one resolved its
+								// child's 50% against itself (gate, 2026-12-10)
+								blockBox.prepareRestyleLineExtent(blockBox.getWidth(), blockBox.getHeight(),
+										blockBox.getBlockParams().flow.isVertical());
+								root.startFlowBlock(blockBox);
+								contentBuilder.bind(root, this.replayIntent);
+								root.endFlowBlock();
+							} else {
+								final BlockBuilder bindBuilder = new BlockBuilder(this.pageContextBuilder(), blockBox);
+								contentBuilder.bind(bindBuilder, this.replayIntent);
+								bindBuilder.close();
+								parentBuilder.addBound(blockBox);
+							}
+						} else {
+							parentBuilder.addBound(blockBox);
 						}
-						parentBuilder.addBound(blockBox);
 					} else if (entry.builder.isTwoPass()) {
 						// If the parent is also measuring, pass the child's outer contribution to
 						// the parent's intrinsic sizes as well as recording replay events. Orthogonal
@@ -1893,4 +1916,13 @@ public class DocumentBuilder implements TableBuilderHost {
 				Math.max(base.maxContent(), extent), measured.minPage(), measured.columnInflated());
 	}
 
+	/** Whether the block has a line-axis size of its own or an auto margin on the line axis. */
+	private static boolean hasLineSizeOrAutoMargin(final BlockParams params) {
+		final net.zamasoft.foliojet.layout.box.params.Insets margin = params.frame.margin;
+		final net.zamasoft.foliojet.layout.box.params.LengthType auto = net.zamasoft.foliojet.layout.box.params.LengthType.AUTO;
+		final boolean autoMargin = params.flow.isVertical()
+				? margin.getTopType() == auto || margin.getBottomType() == auto
+				: margin.getLeftType() == auto || margin.getRightType() == auto;
+		return autoMargin || params.size.getLineType(params.flow) != auto;
+	}
 }

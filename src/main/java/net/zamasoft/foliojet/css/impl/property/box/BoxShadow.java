@@ -49,7 +49,9 @@ public class BoxShadow extends AbstractPrimitivePropertyInfo {
 		final net.zamasoft.foliojet.layout.box.params.BoxShadow[] shadows = new net.zamasoft.foliojet.layout.box.params.BoxShadow[src.length];
 		for (int i = 0; i < src.length; ++i) {
 			final Shadow s = src[i];
-			final Color color = s.color == null ? CSSColor.get(style) : s.color.getColor();
+			// A color-mix() with currentcolor too (codex review, 2026-12-10: the shadow was mixed with black)
+			final Color color = s.color == null ? CSSColor.get(style)
+					: net.zamasoft.foliojet.css.value.CurrentColorMixValue.colorOf(s.color, CSSColor.get(style));
 			shadows[i] = new net.zamasoft.foliojet.layout.box.params.BoxShadow(toLength(s.x, style),
 					toLength(s.y, style), toLength(s.blur, style), toLength(s.spread, style), color, s.inset);
 		}

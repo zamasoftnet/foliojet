@@ -89,6 +89,36 @@ public class Color4ParserTest extends TestCase {
 		assertEquals(0.5, faded.getAlpha(), 0.005);
 		assertEquals(1, faded.getRed(), 0.02);
 		assertEquals(0, faded.getGreen(), 0.02);
+		// Percentages under 100% in all multiply the alpha (codex review, 2026-12-10: it came out opaque)
+		final ColorValue partial = color("color-mix(in srgb, red 20%, white 20%)");
+		assertEquals(0.4, partial.getAlpha(), 0.005);
+		assertEquals(1, partial.getRed(), 0.005);
+		assertEquals(0.5, partial.getGreen(), 0.005);
+		// Over 100% they are scaled down
+		assertRGB("color-mix(in srgb, red 150%, blue 50%)", 0.75, 0, 0.25, 0.005);
+	}
+
+	/**
+	 * currentcolor in color-mix() is mixed with the element's color when the computed value is taken (2026-12-10,
+	 * docs.umami.is: Tailwind v4's color-mix(in srgb, currentColor 4%, transparent) was invalid, and the fallback
+	 * background: currentColor made every inline code a band of its own text's color).
+	 */
+	public void testColorMixCurrentColor() {
+		final ColorValue mix = color("color-mix(in srgb, currentColor 4%, transparent)");
+		assertTrue(String.valueOf(mix), mix instanceof net.zamasoft.foliojet.css.value.CurrentColorMixValue);
+		// Until resolved it is the mix with black
+		assertEquals(0.04, mix.getAlpha(), 0.005);
+		final ColorValue resolved = ((net.zamasoft.foliojet.css.value.CurrentColorMixValue) mix)
+				.resolve(color("rgb(0, 0, 255)"));
+		assertFalse(resolved instanceof net.zamasoft.foliojet.css.value.CurrentColorMixValue);
+		assertEquals(0.04, resolved.getAlpha(), 0.005);
+		assertEquals(0, resolved.getRed(), 0.005);
+		assertEquals(1, resolved.getBlue(), 0.005);
+		final ColorValue both = color("color-mix(in srgb, currentcolor, white)");
+		assertRGB("color-mix(in srgb, red, white)", 1, 0.5, 0.5, 0.005);
+		final ColorValue redWhite = ((net.zamasoft.foliojet.css.value.CurrentColorMixValue) both)
+				.resolve(color("red"));
+		assertEquals(0.5, redWhite.getGreen(), 0.005);
 	}
 
 	/**

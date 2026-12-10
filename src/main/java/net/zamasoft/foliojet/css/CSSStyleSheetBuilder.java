@@ -1824,6 +1824,12 @@ public class CSSStyleSheetBuilder {
 		try {
 			Source source = this.ua.resolve(uri);
 			try {
+				// An error page or an HTML page is not a style sheet here either, as for a link (2026-12-10, real-site round 37,
+				// attrs.org: an @import answered with an HTML page, whose h2 rule made the headings 33.75pt and white)
+				if (CSSProcessor.isErrorPage(this.ua, source)) {
+					this.ua.message(MessageCodes.WARN_MISSING_CSS_STYLESHEET, uri.toString());
+					return;
+				}
 				InputSource inputSource = XMLUtils.toCSSInputSource(source, encoding);
 				this.parse(inputSource, layer);
 			} finally {

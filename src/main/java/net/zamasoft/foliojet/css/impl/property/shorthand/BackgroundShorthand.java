@@ -274,7 +274,9 @@ public class BackgroundShorthand extends AbstractShorthandPropertyInfo {
 					continue;
 				}
 
-				final CssToken hToken = tokens.next();
+				// A token that is not a height is left for what follows (2026-12-10, real-site round 39, hatena.ne.jp:
+				// background: 50%/32px no-repeat took no-repeat for the height and tiled the tab icons)
+				final CssToken hToken = tokens.peek();
 				if (ValueUtils.isAuto(hToken)) {
 					h = KeywordValue.AUTO;
 				} else {
@@ -290,6 +292,8 @@ public class BackgroundShorthand extends AbstractShorthandPropertyInfo {
 				}
 				if (h == null) {
 					h = KeywordValue.AUTO;
+				} else {
+					tokens.next();
 				}
 				primitives.set(BackgroundSize.INFO_WIDTH, w);
 				primitives.set(BackgroundSize.INFO_HEIGHT, h);

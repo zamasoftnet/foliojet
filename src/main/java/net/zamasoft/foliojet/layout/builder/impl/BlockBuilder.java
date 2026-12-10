@@ -2632,6 +2632,15 @@ public class BlockBuilder implements Builder, LayoutContext {
 			this.requireTextBlock();
 			this.textBuilder.startTextRun(this.openRunFontStyle, this.openRunFontMetrics);
 		}
+		// The source text placed is progress for the page-break guard, where the input stands still while a recorded
+		// item streams into the page (2026-12-10, real-site round 38, cortexmetrics.io: a long pre in a full-width
+		// flex item ended the document after 57 pages of 166)
+		final RootBuilder root = this.getPageContext();
+		if (root != null && charOffset >= 0
+				&& net.zamasoft.foliojet.layout.fragment.ReplayIntent.current()
+						== net.zamasoft.foliojet.layout.fragment.ReplayIntent.MAIN) {
+			root.notePlacedSourceCharacters(charOffset + clen);
+		}
 		this.textBuilder.glyph(charOffset, ch, coff, clen, gid);
 	}
 

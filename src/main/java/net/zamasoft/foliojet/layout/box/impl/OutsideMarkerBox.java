@@ -41,6 +41,20 @@ public class OutsideMarkerBox extends InlineBlockBox {
 		params.textIndent = Length.ZERO_LENGTH;
 	}
 
+	/**
+	 * Whether the line of the marker is in a block inside the list item (2026-12-10): the start margin of that block
+	 * does not move the marker.
+	 */
+	private boolean inNestedBlock;
+
+	public final void setInNestedBlock(final boolean inNestedBlock) {
+		this.inNestedBlock = inNestedBlock;
+	}
+
+	public final boolean inNestedBlock() {
+		return this.inNestedBlock;
+	}
+
 	public final void setOverlaysFollowingBlock(final boolean overlaysFollowingBlock) {
 		this.overlaysFollowingBlock = overlaysFollowingBlock;
 	}
@@ -73,15 +87,16 @@ public class OutsideMarkerBox extends InlineBlockBox {
 		}
 		final AbstractContainerBox containerBox = builder.getFlowBox();
 		this.verticalLine = containerBox.getBlockParams().flow.isVertical();
-		// A negative start margin pulls the box, and its marker with it, toward the start (2026-12-09, real-site round
-		// 27, medcell.org: li { margin-left: -20px } kept the marker where it was and drew the numbers over the first
-		// letters; Chrome moves the marker with the list item). A positive one still leaves the marker at the edge.
+		// The start margin moves the box, and its marker with it (2026-12-09, real-site round 27, medcell.org: li {
+		// margin-left: -20px } kept the marker where it was and drew the numbers over the first letters; Chrome moves
+		// the marker with the list item). A positive one too (2026-12-10, round 39, pixi.prefix.dev: li { margin-left:
+		// 1.25em } left the numbers behind, outside the clip of a tab with overflow-x: auto, and cut them). Not the
+		// positive margin of a block inside the list item that has the first line (codex review): the number stays at
+		// the list item. Its negative one still pulls the marker as before.
 		final net.zamasoft.foliojet.layout.part.AbsoluteRectFrame frame = containerBox.getFrame();
-		if (this.verticalLine) {
-			this.lineAxis += frame.getFrameTop() - Math.min(0, frame.margin.top);
-		} else {
-			this.lineAxis += frame.getFrameLeft() - Math.min(0, frame.margin.left);
-		}
+		final double margin = this.verticalLine ? frame.margin.top : frame.margin.left;
+		this.lineAxis += (this.verticalLine ? frame.getFrameTop() : frame.getFrameLeft())
+				- (this.inNestedBlock ? Math.min(0, margin) : margin);
 		if (this.params.textCombine == net.zamasoft.foliojet.css.value.TextCombineValue.ALL) {
 			// **Fit into the 1em cell before zeroing the advance**. Compression in `startInline` checks
 			// the natural width (`width`), so zeroing it first caused an early return and skipped

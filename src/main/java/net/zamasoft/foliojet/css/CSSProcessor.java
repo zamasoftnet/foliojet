@@ -262,7 +262,7 @@ public class CSSProcessor implements XMLHandler {
 			try {
 				final Source source = this.ua.resolve(uri);
 				try {
-					if (isErrorPage(source)) {
+					if (isErrorPage(this.ua, source)) {
 						this.ua.message(MessageCodes.WARN_MISSING_CSS_STYLESHEET, href);
 						return;
 					}
@@ -285,13 +285,13 @@ public class CSSProcessor implements XMLHandler {
 	 * page, whose inline rules, h1 {left: -100px} and li {display: table-cell}, cut the headings and set the lists in
 	 * a row). An HTML page is still read in quirks mode, as browsers read a style sheet of any type there.
 	 */
-	private boolean isErrorPage(final Source source) throws IOException {
+	static boolean isErrorPage(final UserAgent ua, final Source source) throws IOException {
 		// the type first: it connects, and the status is known only after that (codex review)
 		final String type = source.getMimeType();
 		if (source instanceof net.zamasoft.foliojet.ua.HttpStatusSource http && http.httpStatus() >= 400) {
 			return true;
 		}
-		return type != null && !this.ua.getDocumentContext().isQuirks()
+		return type != null && !ua.getDocumentContext().isQuirks()
 				&& type.trim().toLowerCase(java.util.Locale.ROOT).startsWith("text/html");
 	}
 
@@ -545,6 +545,36 @@ public class CSSProcessor implements XMLHandler {
 			// otherwise, keys for sibling elements following this display:none subtree
 			// would differ from those assigned by STRUCTURE_SCAN.)
 			++this.nextElementKey;
+			// An svg in a subtree that is not drawn is still read, only for the definitions other svg elements use
+			// (2026-12-10, real-site round 39, minkabu.co.jp's privacy policy: the brand symbols sat in a
+			// <div style="display: none"> and the logos that use them were blank). It is not styled or drawn.
+			if (this.inlineObjectDepth > 0 || ("svg".equalsIgnoreCase(lName)
+					&& net.zamasoft.foliojet.objects.svg.SVGInlineObjectFactory.URI.equals(uri))) {
+				try {
+					if (this.inlineObjectDepth == 0) {
+						this.inlineObject = new net.zamasoft.foliojet.objects.svg.SVGInlineObject();
+						this.inlineObject.setDocumentLocator(this.saxLocator);
+						this.inlineObject.startDocument();
+						// Batik needs namespace attributes, including the implicit HTML SVG namespace.
+						AttributesImpl rootAtts = new AttributesImpl(atts);
+						for (Map.Entry<String, String> entry : this.namespaces.entrySet()) {
+							String prefix = entry.getKey();
+							if (!prefix.isEmpty() && rootAtts.getIndex("xmlns:" + prefix) < 0) {
+								rootAtts.addAttribute("http://www.w3.org/2000/xmlns/", prefix,
+										"xmlns:" + prefix, "CDATA", entry.getValue());
+							}
+						}
+						if (rootAtts.getIndex("xmlns") < 0) {
+							rootAtts.addAttribute("http://www.w3.org/2000/xmlns/", "xmlns", "xmlns", "CDATA", uri);
+						}
+						atts = rootAtts;
+					}
+					this.inlineObject.startElement(uri, lName, qName, atts);
+				} catch (Exception e) {
+					this.ua.message(MessageCodes.WARN_BAD_INLINE_OBJECT, e.getMessage());
+				}
+				++this.inlineObjectDepth;
+			}
 			return;
 		}
 
@@ -962,6 +992,20 @@ public class CSSProcessor implements XMLHandler {
 				this.ua.message(MessageCodes.WARN_BAD_INLINE_OBJECT, e.getMessage());
 			}
 			this.inlineObjectDepth--;
+			if (this.noneStack > 0) {
+				--this.noneStack;
+				if (this.inlineObjectDepth == 0) {
+					try {
+						this.inlineObject.endDocument();
+						((net.zamasoft.foliojet.objects.svg.SVGInlineObject) this.inlineObject).registerDefinitions(this.ua);
+					} catch (Exception e) {
+						LOG.log(Level.FINE, "", e);
+					} finally {
+						this.inlineObject = null;
+					}
+				}
+				return;
+			}
 			if (this.inlineObjectDepth == 0 && this.hiddenSvgElement != null) {
 				// An svg with display: none: only its definitions are kept, and it precedes the next sibling as a
 				// skipped element does (see noneElement)

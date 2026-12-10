@@ -706,6 +706,12 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 					} else {
 						cellFrame = cellBox.getFrame().getFrameWidth();
 					}
+					// What a min-width adds to: a border-box one holds the padding and the border already, and only separated
+					// borders' spacing lies outside (2026-12-10, real-site round 37, sqlmodel.tiangolo.com: th of min-width 5rem
+					// and padding 1.25em in a border-box document took 132px a column, and the last column fell off the paper)
+					final double minSizeFrame = cellParams.boxSizing != BoxSizingMode.BORDER_BOX ? cellFrame
+							: tableParams.borderCollapse != TableParams.BORDER_SEPARATE ? 0
+							: this.vertical ? cellSpacing.getFrameHeight() : cellSpacing.getFrameWidth();
 					// For sealed cells, read the emulated measurement snapshot
 					// resolved at close (equivalent to the old read through the builder).
 					final IntrinsicSizes cellSizes = cell.getIntrinsicSizes();
@@ -782,7 +788,7 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 							throw new IllegalStateException();
 						}
 						if (cellParams.minSize.getHeightType() == LengthType.ABSOLUTE) {
-							double minSize = cellParams.minSize.getHeight() + cellFrame;
+							double minSize = cellParams.minSize.getHeight() + minSizeFrame;
 							min = Math.max(minSize, min);
 							des = Math.max(minSize, des);
 						}
@@ -815,7 +821,7 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 							throw new IllegalStateException();
 						}
 						if (cellParams.minSize.getWidthType() == LengthType.ABSOLUTE) {
-							double minSize = cellParams.minSize.getWidth() + cellFrame;
+							double minSize = cellParams.minSize.getWidth() + minSizeFrame;
 							min = Math.max(minSize, min);
 							des = Math.max(minSize, des);
 						}
