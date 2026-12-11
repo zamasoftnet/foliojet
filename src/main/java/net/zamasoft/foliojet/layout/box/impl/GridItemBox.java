@@ -266,6 +266,23 @@ public class GridItemBox extends FlowBlockBox {
 	}
 
 	/**
+	 * Whether the grid stretches this item along the page axis to its row (align-self: stretch with an auto size;
+	 * 2026-12-11). Carried to its continuation fragments, whose remainder of a split row is stretched again to what is
+	 * left of the row ({@code RowSplitContainer.stretchRemainders}).
+	 */
+	private boolean stretchedPage;
+
+	/** See {@link #stretchedPage}. */
+	public void markStretchedPage() {
+		this.stretchedPage = true;
+	}
+
+	/** See {@link #stretchedPage}. */
+	public boolean isStretchedPage() {
+		return this.stretchedPage;
+	}
+
+	/**
 	 * Whether this is a takeover item (the authored box itself became the item box)
 	 * (2026-08-29). Needed for subgrid's "direct child of an item" check: with takeover,
 	 * this box is the authored element itself, so a grid inside it is <b>not directly under
@@ -318,6 +335,7 @@ public class GridItemBox extends FlowBlockBox {
 				+ (params.boxSizing == net.zamasoft.foliojet.layout.box.params.BoxSizingMode.BORDER_BOX
 						? this.frame.getBorderLineExtent(params.flow)
 						: 0);
+		final boolean stretched = this.stretchedPage;
 		return (state, container) -> {
 			final net.zamasoft.foliojet.layout.box.params.Dimension ns = state.nextSize();
 			final net.zamasoft.foliojet.layout.box.params.Dimension sized = vertical
@@ -327,7 +345,10 @@ public class GridItemBox extends FlowBlockBox {
 					: net.zamasoft.foliojet.layout.box.params.Dimension.create(usedTrack, 0, ns.getHeight(),
 							ns.getHeightRatio(), net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE,
 							ns.getHeightType());
-			return new GridItemBox(params, pos, sized, state.nextMinSize(), state.nextFrame(), container);
+			final GridItemBox next = new GridItemBox(params, pos, sized, state.nextMinSize(), state.nextFrame(),
+					container);
+			next.stretchedPage = stretched;
+			return next;
 		};
 	}
 }

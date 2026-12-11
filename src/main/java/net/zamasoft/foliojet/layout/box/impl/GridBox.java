@@ -560,6 +560,10 @@ public class GridBox extends FlowBlockBox implements PageAtomicBox, RowSplitBox 
 				}
 				// Nothing kept but an item below the cut line: the page took the blank part of the row.
 				consumed = consumed > 0 || !anyBelow ? Math.min(consumed, remaining) : remaining;
+				// A row its items' content did not set takes the page down to the cut line (2026-12-11, as FlexBox.split)
+				if (!followsContent) {
+					consumed = remaining;
+				}
 				final double keptEnd = boundaryRow.start() + consumed;
 				// The remainders start the continuation row, except that an item wholly below the cut line keeps its
 				// place in the row as if the row were not broken (css-grid-1 §12: minimize the distortion; Chrome

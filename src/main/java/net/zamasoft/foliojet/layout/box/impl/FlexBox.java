@@ -111,6 +111,12 @@ public class FlexBox extends FlowBlockBox implements PageAtomicBox, net.zamasoft
 	private boolean carriedLines;
 
 	/**
+	 * Whether the first line of this continuation is the remainder of a line its items' content set, sized by an
+	 * estimate of what is left of that content (2026-12-11, {@link #firstRowEstimated}).
+	 */
+	private boolean firstLineEstimated;
+
+	/**
 	 * Whether flex placement (placeRow/placeColumn/bindFallback in {@code FlexBuilder})
 	 * actually ran. If not, the contents are single-column normal flow (degraded;
 	 * typically a column+auto-height app shell), with no flex placement to protect.
@@ -313,6 +319,19 @@ public class FlexBox extends FlowBlockBox implements PageAtomicBox, net.zamasoft
 				this.lines.set(i, new Line(old.startFlow(), old.itemCount(), starts[i], extents[i], old.gapBefore()));
 			}
 		}
+	}
+
+	/**
+	 * Whether the first line is the remainder of a line its items' content set, so its size is an estimate made before
+	 * the items were laid out again (2026-12-11). The estimate counts what the remainder drops at the break (the row gap
+	 * of a grid inside the item, the margin of a block), and the lines after it kept the difference: in an app shell
+	 * of a definite height, the British Red Cross page's feedback text and footer went 22pt lower on the next page each
+	 * time a card of an inner grid moved there, and on to a page of their own. In an app shell of an auto height the
+	 * items are blocks in normal flow and come right after the remainder.
+	 */
+	@Override
+	public final boolean firstRowEstimated() {
+		return this.firstLineEstimated;
 	}
 
 	/** Records that flex placement ran (called by each placement path in {@code FlexBuilder}). */
@@ -636,7 +655,11 @@ public class FlexBox extends FlowBlockBox implements PageAtomicBox, net.zamasoft
 		for (int k = 0; k < remainders.length; ++k) {
 			blankRemainders &= !remainders[k].paintsAnything();
 		}
-		if (blankRemainders) {
+		// A line its items' content did not set (of a definite size, grown or stretched) takes the page down to the cut
+		// line, as one with a background does (2026-12-11): closed at what its items paint, the blank under a card that
+		// moved on came back on the next page, and the text after a grown main went 152pt lower than with a background
+		// (Chrome puts it the same with or without)
+		if (blankRemainders || !followsContent) {
 			consumed = remaining;
 		}
 		final double keptEnd = boundaryLine.start() + consumed;
@@ -716,6 +739,11 @@ public class FlexBox extends FlowBlockBox implements PageAtomicBox, net.zamasoft
 		if (continuation instanceof FlexBox contFlex) {
 			contFlex.markFlexLayout();
 			contFlex.carriedLines = true;
+			// The remainder of an estimated first line follows the same content: as laid out again, its box is not sized
+			// yet, so followsContent, which caps the content at the box, did not tell it (the British Red Cross page lost
+			// the mark on its second page, and what the remainders dropped on the 8 pages after it took its footer to a
+			// page of its own)
+			contFlex.firstLineEstimated = followsContent || (this.firstLineEstimated && boundary == 0);
 			contFlex.setFlexLines(contLines, contItems, allContOffsets);
 		}
 		this.keepHeadLines(boundary + 1, boundaryLine.startFlow() + boundaryItems.length);

@@ -888,8 +888,9 @@ public final class GridBuilder
 	 * The shares of the fr rows of a grid of specified height whose rows are all fixed or fr, NONE for the fixed ones;
 	 * null for any other grid (2026-12-11). Given only to a multicol element item stretched across them, whose columns
 	 * that fill in turn need a height to fill ({@code GridItemContent.bind}; a text block of columns in a 1fr row ran on
-	 * in one column past the page, where Chrome fills the row). The rows themselves keep their content height: an fr
-	 * row does not shrink below its content (its minimum is auto), and an app shell's 1fr main row holds a whole body.
+	 * in one column past the page, where Chrome fills the row). The rows themselves come to their shares once their
+	 * items are laid out ({@link #expandFrRows}), not below their content: an fr row's minimum is auto, and an app
+	 * shell's 1fr main row holds a whole body.
 	 */
 	private double[] frRowShares(final double[] fixed) {
 		if (!this.gridBox.isSpecifiedPageSize() || fixed.length == 0) {
@@ -919,6 +920,62 @@ public final class GridBuilder
 							: net.zamasoft.foliojet.layout.util.LayoutUtils.NONE;
 		}
 		return shares;
+	}
+
+	/**
+	 * Gives the free space of a grid of a definite height to its fr rows (css-grid-1 §12.7, 2026-12-11), before what is
+	 * left stretches its auto rows (§12.8). Stretched together with them, the header and footer rows of an app shell of
+	 * rows {@code auto 1fr auto} came out as tall as its main row (100pt each on a page of 300pt, Chrome 12pt). An fr row
+	 * whose content is taller than its share keeps its content height and leaves the space to the others (the hypothetical
+	 * fr size found again without it); one whose weights come to less than 1 takes only that part of the space.
+	 *
+	 * @return whether there are fr rows, which then take all the free space (what their weights leave stays unused)
+	 */
+	private boolean expandFrRows(final double[] rowHeights, final boolean[] fixedRow, final double free) {
+		final double[] weights = new double[rowHeights.length];
+		final boolean[] flexible = new boolean[rowHeights.length];
+		boolean any = false;
+		for (int r = 0; r < rowHeights.length; ++r) {
+			final GridTrackListValue.TrackSize track = this.rowTrack(r);
+			final GridTrackListValue.TrackSize max = track instanceof GridTrackListValue.MinMax mm ? mm.max() : track;
+			if (!fixedRow[r] && max instanceof GridTrackListValue.Fr fr && fr.weight() > 0) {
+				weights[r] = fr.weight();
+				flexible[r] = true;
+				any = true;
+			}
+		}
+		if (!any) {
+			return false;
+		}
+		for (;;) {
+			double space = free;
+			double sum = 0;
+			for (int r = 0; r < rowHeights.length; ++r) {
+				if (flexible[r]) {
+					space += rowHeights[r];
+					sum += weights[r];
+				}
+			}
+			if (!(sum > 0)) {
+				return true;
+			}
+			final double frSize = space / Math.max(1, sum);
+			boolean changed = false;
+			for (int r = 0; r < rowHeights.length; ++r) {
+				if (flexible[r] && frSize * weights[r] < rowHeights[r]) {
+					flexible[r] = false;
+					changed = true;
+				}
+			}
+			if (!changed) {
+				for (int r = 0; r < rowHeights.length; ++r) {
+					if (flexible[r]) {
+						rowHeights[r] = frSize * weights[r];
+					}
+				}
+				return true;
+			}
+		}
 	}
 
 	/** Whether every item has rowSpan=1 (row splitting eligibility). */
@@ -1783,7 +1840,9 @@ public final class GridBuilder
 			this.gridBox.setPageAxis(trackPageExtent);
 			final double freePage = Math.max(0,
 					this.gridBox.getInnerPageExtent(params.flow) - trackPageExtent);
-			if (freePage > 0) {
+			// The fr rows take the free space first (2026-12-11)
+			final double rest = freePage > 0 && this.expandFrRows(rowHeights, fixedRow, freePage) ? 0 : freePage;
+			if (rest > 0) {
 				final BoxAlignment alignContent = BoxAlignment.resolve(BoxAlignment.AUTO, params.alignContent);
 				int stretchable = 0;
 				for (final boolean fixed : fixedRow) {
@@ -1793,15 +1852,15 @@ public final class GridBuilder
 				}
 				if (alignContent == BoxAlignment.STRETCH && stretchable > 0) {
 					// Distribute equally to auto rows (including empty rows; do not stretch fixed-height rows — 2026-08-29).
-					final double share = freePage / stretchable;
+					final double share = rest / stretchable;
 					for (int r = 0; r < rowHeights.length; ++r) {
 						if (!fixedRow[r]) {
 							rowHeights[r] += share;
 						}
 					}
 				} else if (alignContent != BoxAlignment.STRETCH) {
-					contentY = alignContent == BoxAlignment.CENTER ? freePage / 2
-							: alignContent == BoxAlignment.END ? freePage : 0;
+					contentY = alignContent == BoxAlignment.CENTER ? rest / 2
+							: alignContent == BoxAlignment.END ? rest : 0;
 				}
 			}
 		}
@@ -1861,6 +1920,10 @@ public final class GridBuilder
 			// (user report, 2026-08-29). Takeover makes the item the authored box
 			// itself, so its background/frame stretch here. This is symmetric with column-side
 			// justify: stretch setting itemWidths=areaWidth.
+			if (aligns[i] == BoxAlignment.STRETCH
+					&& itemBox.getBlockParams().size.getPageType(params.flow) == LengthType.AUTO) {
+				itemBox.markStretchedPage();
+			}
 			if (aligns[i] == BoxAlignment.STRETCH && areaHeight > extents[i]
 					&& itemBox.getBlockParams().size.getPageType(params.flow) == LengthType.AUTO) {
 				// Add the deficit to the **inner size**. Using areaHeight directly

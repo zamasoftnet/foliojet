@@ -53,6 +53,15 @@ public interface RowSplitBox {
 	}
 
 	/**
+	 * Whether the first row's extent is an estimate of what is left of its items' content, made before they were laid
+	 * out again (2026-12-11). When they come out shorter, the rows after it are pulled up to them; a row stretched,
+	 * grown or of a definite size keeps its extent.
+	 */
+	default boolean firstRowEstimated() {
+		return false;
+	}
+
+	/**
 	 * The page-axis extent an item takes for its content alone (2026-10-09): its frame and content, without the free
 	 * space its container gave it (a column's flex main size, stretch, a definite height). A row follows its items'
 	 * content only when one of them reaches the row's extent this way; then the remainder of the row is what is left

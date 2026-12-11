@@ -273,7 +273,9 @@ public final class RowSplitContainer extends FlowContainer {
 				this.shiftFlow(i, shifts[i]);
 			}
 		}
-		this.pushDownOverlappingRows();
+		// The rows are pulled up to an estimated first row only when no page broke during the restyle
+		this.pushDownOverlappingRows(builder != null && builder.getFlow().box == this.box);
+		this.stretchRemainders();
 		if (builder != null) {
 			// Rewind the builder cursor advanced by vertical-stack registration by the difference
 			// between the content ends before and after restoring positions. The subsequent
@@ -292,7 +294,13 @@ public final class RowSplitContainer extends FlowContainer {
 			final double delta = stackedEnd - trueEnd;
 			// If pushing rows down (pushDownOverlappingRows below) extends the content,
 			// the same formula handles it as a negative delta = cursor advance (2026-08-19).
-			if (delta != 0) {
+			// The cursor can also lag behind the items as restored with nothing to rewind (2026-12-11): a grid item of a
+			// definite height laid out again advances it by its content only. The grid then came out as tall as that
+			// content on the next page, and what follows ran over the row there (a row of 195pt cards moved on, the next
+			// text at the top of the card; Chrome puts it under the row). Its content extent is restored all the same.
+			final boolean lagging = builder.getFlow().box == this.box
+					&& LayoutUtils.compare(builder.getPageAxis() - delta, builder.getFlow().pageAxis + trueEnd) < 0;
+			if (delta != 0 || lagging) {
 				builder.setPageAxis(builder.getPageAxis() - delta);
 				if (this.box instanceof net.zamasoft.foliojet.layout.box.impl.FlowBlockBox host) {
 					// Vertical-stack contentSize written to the parent by each item's endFlowBlock remains
@@ -354,8 +362,14 @@ public final class RowSplitContainer extends FlowContainer {
 	 * + the ledger's row gap", and synchronize the anchors and ledger start positions
 	 * (the ledger is used for boundary searches in subsequent splits).
 	 * </p>
+	 *
+	 * <p>
+	 * A first row whose extent is an estimate ({@link net.zamasoft.foliojet.layout.box.RowSplitBox#firstRowEstimated})
+	 * that came out shorter pulls the rows after it up by the difference, and its extent becomes its content's
+	 * (2026-12-11), when {@code settled}: no page broke during the restyle, so the row is all laid out here.
+	 * </p>
 	 */
-	private void pushDownOverlappingRows() {
+	private void pushDownOverlappingRows(final boolean settled) {
 		if (!(this.box instanceof net.zamasoft.foliojet.layout.box.RowSplitBox rowSplit)
 				|| !rowSplit.hasRowSplitLines()) {
 			return;
@@ -368,10 +382,33 @@ public final class RowSplitContainer extends FlowContainer {
 		final double[] newStarts = new double[rows.length];
 		final double[] newExtents = new double[rows.length];
 		newStarts[0] = rows[0][2];
-		// Actual content end of row 0.
-		double prevEnd = this.rowContentEnd(rows[0], vertical);
+		// Actual content end of row 0: what its items' boxes take, or, for a first row whose extent is an estimate, what
+		// their content takes (2026-12-11). A remainder laid out again here is not sized yet: its box measured 37pt round
+		// a 392pt image, and 4.5pt past its content on the page before, which pushed the rows after it down as much.
+		final boolean estimated = settled && rowSplit.firstRowEstimated();
+		double prevEnd = estimated ? this.rowContentEndByContent(rows[0]) : this.rowContentEnd(rows[0], vertical);
+		boolean shifted = false;
+		if (estimated) {
+			// The estimate counted what the remainder dropped at the break (a row gap of a grid in the item): the rows
+			// after it follow its content, as blocks after a remainder in normal flow do
+			final double gap = rows[1].length > 4 && !Double.isNaN(rows[1][4]) ? rows[1][4]
+					: Math.max(0, rows[1][2] - (rows[0][2] + rows[0][3]));
+			final double pull = rows[1][2] - (prevEnd + gap);
+			if (LayoutUtils.compare(pull, 0) > 0) {
+				for (int r = 1; r < rows.length; ++r) {
+					final int from = (int) rows[r][0];
+					for (int k = from; k < from + (int) rows[r][1] && k < this.flows.size(); ++k) {
+						this.shiftFlow(k, -pull);
+					}
+					rows[r][2] -= pull;
+				}
+				shifted = true;
+			}
+			shifted |= rows[0][3] != prevEnd - rows[0][2];
+			rows[0][3] = prevEnd - rows[0][2];
+		}
 		newExtents[0] = Math.max(rows[0][3], prevEnd - rows[0][2]);
-		boolean shifted = newExtents[0] != rows[0][3];
+		shifted |= newExtents[0] != rows[0][3];
 		for (int r = 1; r < rows.length; ++r) {
 			// The gap the ledger keeps (2026-10-09), else inferred from the ledger. Inferred, the difference between a
 			// row's content as laid out again and its ledger extent became a gap the next time (eurekalert: 19.57pt).
@@ -398,6 +435,67 @@ public final class RowSplitContainer extends FlowContainer {
 		if (shifted) {
 			rowSplit.syncRowGeometry(newStarts, newExtents);
 		}
+	}
+
+	/**
+	 * Stretches the remainders of the first row's items that their grid stretched to their row
+	 * ({@link net.zamasoft.foliojet.layout.box.impl.GridItemBox#isStretchedPage}) to what is left of that row
+	 * (2026-12-11): laid out again they came out as tall as their content, and the background of an item in the 1fr
+	 * row of a grid of a definite height stopped under its content on the next page and was gone on the page after,
+	 * where Chrome fills the row. An item of a fixed row has the height of its row as a size of its own and needs none.
+	 */
+	private void stretchRemainders() {
+		if (this.anchored == null || this.flows == null
+				|| !(this.box instanceof net.zamasoft.foliojet.layout.box.RowSplitBox rowSplit)
+				|| !rowSplit.hasRowSplitLines()) {
+			return;
+		}
+		final double[][] rows = rowSplit.rowLedgerSnapshot();
+		if (rows.length == 0) {
+			return;
+		}
+		final net.zamasoft.foliojet.layout.box.params.WritingMode flow = this.box.getBlockParams().flow;
+		// To where the row's items end, too: the ledger of a grid of one row keeps the extent estimated at the split
+		// (a short card beside a long one stopped 12pt above it on the last page)
+		final double rowEnd = Math.max(rows[0][2] + rows[0][3], this.rowContentEnd(rows[0], flow.isVertical()));
+		final int from = (int) rows[0][0];
+		for (int k = from; k < from + (int) rows[0][1] && k < this.flows.size(); ++k) {
+			final Flow f = this.flows.get(k);
+			final Anchor want = this.anchored.get(f.box);
+			if (want == null || want.restoreExtent()
+					|| !(f.box instanceof net.zamasoft.foliojet.layout.box.impl.GridItemBox item)
+					|| !item.isStretchedPage()) {
+				continue;
+			}
+			final double deficit = rowEnd - (f.pageAxis + item.getPageExtent(flow));
+			if (LayoutUtils.compare(deficit, 0) > 0) {
+				item.setPageAxis(item.getInnerPageExtent(flow) + deficit);
+			}
+		}
+	}
+
+	/**
+	 * The content end of a row by what its items' content takes (2026-12-11): each item's frame and content, or what it
+	 * paints if that ends later, without the box's own extent, which a remainder laid out again has not set yet.
+	 */
+	private double rowContentEndByContent(final double[] row) {
+		final net.zamasoft.foliojet.layout.box.params.WritingMode flow = this.box.getBlockParams().flow;
+		final int from = (int) row[0];
+		final int count = (int) row[1];
+		double end = row[2];
+		for (int k = from; k < from + count && k < this.flows.size(); ++k) {
+			final Flow f = this.flows.get(k);
+			double extent;
+			if (f.box instanceof net.zamasoft.foliojet.layout.box.impl.FlowBlockBox item
+					&& item.getBlockParams().flow == flow) {
+				extent = Math.max(item.paintedPageExtent(flow), item.getFrame().getFramePageStart(flow)
+						+ item.getContainer().getContentSize() + item.getFrame().getFramePageEnd(flow));
+			} else {
+				extent = flow.isVertical() ? f.box.getWidth() : f.box.getHeight();
+			}
+			end = Math.max(end, f.pageAxis + extent);
+		}
+		return end;
 	}
 
 	/** Actual content end of a row ({first flow index, item count, start, extent}). */

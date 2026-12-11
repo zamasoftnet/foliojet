@@ -579,12 +579,16 @@ public class GridSubgridRowsTest extends AbstractTestCase {
 		return this.checkMixed(box, x, y, 0);
 	}
 
+	/**
+	 * The fr rows take the free space before the auto row (2026-12-11, css-grid-1 §12.7; Chrome): rows of 10, 40 and
+	 * 40pt. Shared by all three rows before, they were 25, 35 and 30pt.
+	 */
 	public boolean check_mixed_1(final IBox box, final int pageNumber, final double x, final double y) {
-		return this.checkMixed(box, x, y, 30);
+		return this.checkMixed(box, x, y, 15);
 	}
 
 	public boolean check_mixed_2(final IBox box, final int pageNumber, final double x, final double y) {
-		return this.checkMixed(box, x, y, 70);
+		return this.checkMixed(box, x, y, 60);
 	}
 
 	public boolean check_mixed_after(final IBox box, final int pageNumber, final double x, final double y) {
