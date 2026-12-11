@@ -391,11 +391,12 @@ public final class StyleBoxEmitter {
 			this.mapper.setupBlockParams(mcParams, mc, this.context.getCurrentStyle(), this.context.isInBody(), this.pageSequence);
 			this.mapper.setupFlowPos(mcPos, mc, this.context.isRightSide());
 			mcParams.columns = params.columns;
-			// Columns that fill in turn fill the page-axis size the flex algorithm gives an item of a column of definite
-			// size (CSS Flexbox §9.8 3) as a specified one (2026-12-11, a signature sheet: a text block of flex: 1 and
-			// column-count: 4 in a column of height: 420mm ran on in one column past the page, where Chrome fills four)
+			// Columns that fill in turn fill the page-axis size a flex or grid container gives the element as a specified
+			// one (CSS Flexbox §9.8, CSS Grid §6.2; 2026-12-11, a signature sheet: a text block of flex: 1 and
+			// column-count: 4 in a column of height: 420mm ran on in one column past the page, where Chrome fills four;
+			// the same in a stretched row item, a grid area, and a column nested in a column)
 			final boolean flexed = params.columns.fill == net.zamasoft.foliojet.layout.box.params.Columns.FILL_AUTO
-					&& flexedPageDefinite(style, params.flow.isVertical());
+					&& PageDefinite.givenByContainer(style);
 			final boolean width = params.size.getWidthType() != LengthType.AUTO || flexed && params.flow.isVertical();
 			final boolean height = params.size.getHeightType() != LengthType.AUTO
 					|| flexed && !params.flow.isVertical();
@@ -413,34 +414,6 @@ public final class StyleBoxEmitter {
 			style = mc;
 		}
 		return style;
-	}
-
-	/**
-	 * Whether the element of {@code style} is an item of a column flex container whose size along the item's page axis
-	 * ({@code vertical}: its width) is an absolute length, as {@code FlexBox.hasDefinitePageSize} requires: the item's
-	 * main size is then definite (CSS Flexbox §9.8 3; {@code FlexItemContent.bind} gives it before the content). From the
-	 * styles alone, so that recording and replay decide alike.
-	 */
-	private static boolean flexedPageDefinite(final CSSStyle style, final boolean vertical) {
-		final byte position = CSSPosition.get(style);
-		if (position == PositionValue.ABSOLUTE || position == PositionValue.FIXED) {
-			return false;
-		}
-		CSSStyle parent = style.getParentStyle();
-		while (parent != null && Display.get(parent) == DisplayValue.CONTENTS) {
-			parent = parent.getParentStyle();
-		}
-		if (parent == null || Display.get(parent) != DisplayValue.FLEX
-				|| BlockFlow.get(parent).isVertical() != vertical) {
-			return false;
-		}
-		final net.zamasoft.foliojet.css.value.FlexDirectionValue direction = net.zamasoft.foliojet.css.impl.property.flex.FlexDirectionProperty
-				.get(parent);
-		if (direction != net.zamasoft.foliojet.css.value.FlexDirectionValue.COLUMN
-				&& direction != net.zamasoft.foliojet.css.value.FlexDirectionValue.COLUMN_REVERSE) {
-			return false;
-		}
-		return (vertical ? Width.get(parent) : Height.get(parent)) instanceof AbsoluteLengthValue;
 	}
 
 	void _startStyle(final CSSStyle startStyle) {

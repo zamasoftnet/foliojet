@@ -884,6 +884,43 @@ public final class GridBuilder
 		return heights;
 	}
 
+	/**
+	 * The shares of the fr rows of a grid of specified height whose rows are all fixed or fr, NONE for the fixed ones;
+	 * null for any other grid (2026-12-11). Given only to a multicol element item stretched across them, whose columns
+	 * that fill in turn need a height to fill ({@code GridItemContent.bind}; a text block of columns in a 1fr row ran on
+	 * in one column past the page, where Chrome fills the row). The rows themselves keep their content height: an fr
+	 * row does not shrink below its content (its minimum is auto), and an app shell's 1fr main row holds a whole body.
+	 */
+	private double[] frRowShares(final double[] fixed) {
+		if (!this.gridBox.isSpecifiedPageSize() || fixed.length == 0) {
+			return null;
+		}
+		double used = this.rowGap * (fixed.length - 1);
+		double weights = 0;
+		for (int r = 0; r < fixed.length; ++r) {
+			if (!net.zamasoft.foliojet.layout.util.LayoutUtils.isNone(fixed[r])) {
+				used += fixed[r];
+			} else if (this.rowTrack(r) instanceof GridTrackListValue.Fr fr) {
+				weights += fr.weight();
+			} else {
+				return null;
+			}
+		}
+		if (!(weights > 0)) {
+			return null;
+		}
+		final double free = Math.max(0,
+				this.gridBox.getInnerPageExtent(this.gridBox.getGridParams().flow) - used);
+		final double[] shares = new double[fixed.length];
+		for (int r = 0; r < fixed.length; ++r) {
+			shares[r] = this.rowTrack(r) instanceof GridTrackListValue.Fr fr
+					&& net.zamasoft.foliojet.layout.util.LayoutUtils.isNone(fixed[r])
+							? free * fr.weight() / Math.max(1, weights)
+							: net.zamasoft.foliojet.layout.util.LayoutUtils.NONE;
+		}
+		return shares;
+	}
+
 	/** Whether every item has rowSpan=1 (row splitting eligibility). */
 	private static boolean allSingleRowSpan(final GridPlacementResolver.Plan plan, final int count) {
 		for (int i = 0; i < count; ++i) {
@@ -1521,6 +1558,7 @@ public final class GridBuilder
 		}
 		final GridPlacementResolver.Plan plan = this.placementPlan();
 		final double[] preResolvedRowHeights = this.preResolvedRowHeights(plan);
+		final double[] frShares = this.frRowShares(preResolvedRowHeights);
 		// Track width resolution: use plan-based column contributions,
 		// resolving fixed=specified length, auto=base/growth limit+stretch, fr=find-fr.
 		// The reference width is the Grid container content-box line width
@@ -1650,7 +1688,21 @@ public final class GridBuilder
 						this.usedColumnGap(),
 						this.columnLines.subList(area.column(), area.column() + area.columnSpan() + 1),
 						this.rowGap, this.rowLines.subList(area.row(), area.row() + area.rowSpan() + 1), link));
-				item.bind(target, itemWidths[i], areaBases[i]);
+				Dimension base = areaBases[i];
+				final net.zamasoft.foliojet.layout.box.params.Columns columns = item.itemBox.getBlockParams().columns;
+				if (base.getPageType(params.flow) == LengthType.AUTO && frShares != null && item.takeover
+						&& columns != null && columns.count > 1
+						&& columns.fill == net.zamasoft.foliojet.layout.box.params.Columns.FILL_AUTO) {
+					// The fr rows' shares for columns that fill in turn (frRowShares)
+					double height = this.rowGap * (area.rowSpan() - 1);
+					for (int r = area.row(); r < area.row() + area.rowSpan(); ++r) {
+						height += LayoutUtils.isNone(preResolvedRowHeights[r]) ? frShares[r] : preResolvedRowHeights[r];
+					}
+					base = params.flow.isVertical()
+							? Dimension.create(height, base.getHeight(), LengthType.ABSOLUTE, base.getHeightType())
+							: Dimension.create(base.getWidth(), height, base.getWidthType(), LengthType.ABSOLUTE);
+				}
+				item.bind(target, itemWidths[i], base, aligns[i] == BoxAlignment.STRETCH);
 				GRID_ITEM_BINDS.incrementAndGet();
 				extents[i] = item.itemBox.getPageExtent(params.flow);
 				// Do not leave closures on persistent boxes for items that were not row subgrids either.

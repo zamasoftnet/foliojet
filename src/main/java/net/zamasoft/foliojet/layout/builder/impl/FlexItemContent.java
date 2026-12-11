@@ -147,6 +147,13 @@ final class FlexItemContent {
 			// block of flex: 1 had no height to fill; StyleBoxEmitter.startColumns makes their box fill it)
 			this.itemBox.applySpecifiedPageAxis(usedPageSize);
 		}
+		if (pageType == net.zamasoft.foliojet.layout.box.params.LengthType.AUTO && Double.isNaN(usedPageSize)
+				&& !this.itemBox.isNeutralLineFill() && this.itemBox.getStretchedPage() > 0) {
+			// Stretched in a single-line row of definite size, as the size of a column's item above (CSS Flexbox §9.8 1;
+			// 2026-12-11: columns that fill in turn ran on in one column past the page; FlexBuilder.startElementItem)
+			this.itemBox.applySpecifiedPageAxis(
+					Math.max(0, this.itemBox.getStretchedPage() - frame.getBorderPageExtent(params.flow)));
+		}
 		if (pageType == net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE && usedPageSize != NO_PAGE_SIZE) {
 			this.itemBox.setPageAxis(Math.max(0, !Double.isNaN(usedPageSize) ? usedPageSize
 					: vertical ? params.size.getWidth() : params.size.getHeight()));

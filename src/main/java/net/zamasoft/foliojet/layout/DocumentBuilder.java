@@ -1091,8 +1091,8 @@ public class DocumentBuilder implements TableBuilderHost {
 			final Builder builder = this.containerBuilder().builder;
 			alignInStreamedColumn(builder, blockBox);
 			if (blockBox instanceof net.zamasoft.foliojet.layout.box.impl.FlexBox flex) {
-				// Before eligibility, which reads the main size (2026-12-11)
-				flex.takeStretchedPage(builder.getFlowBox());
+				// Before eligibility and its items, which read the main size (2026-12-11)
+				flex.takeContainerPage(builder.getFlowBox());
 			}
 			// Blocks with intrinsic size keywords (width:max-content, etc.; 2026-08-29)
 			// get their widths only after measuring content, so route them through

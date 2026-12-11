@@ -19,10 +19,11 @@ import net.zamasoft.foliojet.layout.box.params.WritingMode;
 public record FlexParamsTemplate(BlockParamsFields common, FlexDirection flexDirection, FlexWrap flexWrap,
 		double rowGap, double columnGap, double columnGapRatio, net.zamasoft.foliojet.layout.box.params.FlexContentAlignment justifyContent,
 		net.zamasoft.foliojet.layout.box.params.BoxAlignment alignItems,
-		net.zamasoft.foliojet.layout.box.params.FlexContentAlignment alignContent) {
+		net.zamasoft.foliojet.layout.box.params.FlexContentAlignment alignContent, boolean pageDefiniteByStyle) {
 	public static FlexParamsTemplate freeze(final FlexParams source) {
 		return new FlexParamsTemplate(BlockParamsFields.freeze(source), source.flexDirection, source.flexWrap,
-				source.rowGap, source.columnGap, source.columnGapRatio, source.justifyContent, source.alignItems, source.alignContent);
+				source.rowGap, source.columnGap, source.columnGapRatio, source.justifyContent, source.alignItems, source.alignContent,
+				source.pageDefiniteByStyle);
 	}
 
 	/** Returns the frozen writing direction (for {@code containsMixedFlow}). */
@@ -42,6 +43,7 @@ public record FlexParamsTemplate(BlockParamsFields common, FlexDirection flexDir
 		p.justifyContent = this.justifyContent;
 		p.alignItems = this.alignItems;
 		p.alignContent = this.alignContent;
+		p.pageDefiniteByStyle = this.pageDefiniteByStyle;
 		return p;
 	}
 }

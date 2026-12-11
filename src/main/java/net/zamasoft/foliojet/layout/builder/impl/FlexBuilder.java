@@ -154,8 +154,17 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 	 * The caller pushes the returned builder.
 	 */
 	public TwoPassBlockBuilder startElementItem(final FlowBlockBox source, final FlexItemSpec spec) {
-		final TwoPassBlockBuilder builder = this.startItem(
-				new FlexItemBox(source.getBlockParams(), (FlowPos) source.getPos()), false, spec);
+		final FlexItemBox itemBox = new FlexItemBox(source.getBlockParams(), (FlowPos) source.getPos());
+		final double page = this.definiteInnerPage();
+		if (page > 0) {
+			// Stretched in a single-line row of definite size, its size is definite before its content (CSS Flexbox §9.8
+			// 1; 2026-12-11, FlexItemContent.bind: columns that fill in turn had no height to fill)
+			final double stretched = this.stretchedReplacedPage(spec, NeutralTransfer.of(source.getBlockParams()), page);
+			if (stretched > 0) {
+				itemBox.setStretchedPage(stretched);
+			}
+		}
+		final TwoPassBlockBuilder builder = this.startItem(itemBox, false, spec);
 		this.openItemSource = source;
 		this.openItemAnchor = source.getSourceAnchor();
 		return builder;
@@ -357,7 +366,7 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 			} else if (authored.block() instanceof net.zamasoft.foliojet.layout.box.params.FlexParams nested
 					&& !nested.flexDirection.isRow()) {
 				// A column container stretched in the row takes the size as its main size (2026-12-11,
-				// FlexBox.takeStretchedPage)
+				// FlexBox.takeContainerPage)
 				final double page = this.definiteInnerPage();
 				if (page > 0) {
 					final double stretched = this.stretchedReplacedPage(spec, authored, page);
@@ -431,10 +440,15 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 	private double definiteInnerPage() {
 		final FlexParams params = this.flexBox.getFlexParams();
 		final WritingMode flow = this.flow();
-		if (params.size.getPageType(flow) != LengthType.ABSOLUTE) {
+		double page;
+		if (params.size.getPageType(flow) == LengthType.ABSOLUTE) {
+			page = params.size.getPageLength(flow);
+		} else if (this.flexBox.hasDefinitePageSize()) {
+			// Taken from its container (2026-12-11, FlexBox.takeContainerPage)
+			page = this.flexBox.definitePageLength();
+		} else {
 			return Double.NaN;
 		}
-		double page = params.size.getPageLength(flow);
 		if (params.boxSizing == BoxSizingMode.BORDER_BOX) {
 			// The border and the padding as resolved (a percentage padding too: it is of the container's own
 			// containing block, known once the container starts), at least their absolute parts

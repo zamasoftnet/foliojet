@@ -34,4 +34,11 @@ public class FlexParams extends BlockParams {
 
 	/** Cross-axis distribution of lines (align-content). */
 	public FlexContentAlignment alignContent = FlexContentAlignment.NORMAL;
+
+	/**
+	 * Whether the page-axis size, auto or a percentage, is definite all the same: given by a flex or grid container, or
+	 * a percentage of a definite one other than html and body (2026-12-11, {@code PageDefinite}). The box takes it
+	 * once it is known ({@code FlexBox.takeContainerPage}).
+	 */
+	public boolean pageDefiniteByStyle;
 }

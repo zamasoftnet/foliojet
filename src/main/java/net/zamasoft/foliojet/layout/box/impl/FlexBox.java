@@ -147,36 +147,75 @@ public class FlexBox extends FlowBlockBox implements PageAtomicBox, net.zamasoft
 	}
 
 	/**
-	 * Takes as its own the page-axis size of a column container stretched in a single-line row of definite page-axis
-	 * size ({@link FlexItemBox#getStretchedPage}, the border box less nothing; its page-axis size auto), so that its
-	 * main size is definite and its items flex in it (CSS Flexbox §9.8 1; 2026-12-11, a signature sheet: an image of
-	 * flex: 1 and min-height: 0 at the end of such a column kept its natural height and ran over the heading below the
-	 * row, where Chrome shrinks it into what the column leaves). Called by {@code DocumentBuilder} before the container
-	 * starts, when recording and when replaying alike: the stretched size follows from the row's params.
+	 * The page-axis length of a definite size ({@link #hasDefinitePageSize}), in the sizing of its box-sizing; NaN
+	 * otherwise. For a size taken from the container ({@link #takeContainerPage}), which the params do not have.
 	 */
-	public final void takeStretchedPage(final AbstractContainerBox container) {
+	public final double definitePageLength() {
+		return this.hasDefinitePageSize() ? this.size.getPageLength(this.getFlexParams().flow) : Double.NaN;
+	}
+
+	/**
+	 * Takes as its own a page-axis size that its container makes definite while its own is auto or a percentage
+	 * (2026-12-11, {@code PageDefinite}, {@link FlexParams#pageDefiniteByStyle}), so that its main size is definite and
+	 * its items flex in it (CSS Flexbox §9.8): an image of flex: 1 and min-height: 0 at the end of such a column kept
+	 * its natural height and ran over what followed, where Chrome shrinks it into what the column leaves (a signature
+	 * sheet: a column stretched in a row of fixed height; the same in a column of flex: 1 in a column, in a grid area,
+	 * and of height: 50% in a definite block). The size, when known:
+	 * <ul>
+	 * <li>stretched in a single-line row of definite size: {@link FlexItemBox#getStretchedPage}, from the row's params,
+	 * when recording and replaying alike;</li>
+	 * <li>an item of a column, or in a grid area: the item's size once its content binds again at it
+	 * ({@code FlexItemContent.bind}, {@code GridItemContent.bind}). Recording does not know it: the container lays out
+	 * at its content size, retained ({@code FlexBuilderLifecycle.retainsIndefiniteColumn}) for the replay;</li>
+	 * <li>a percentage of a container of specified size (not of html or body: an app shell's column of height: 100%
+	 * holding the whole document stays as before, {@code PageDefinite}).</li>
+	 * </ul>
+	 * Called by {@code DocumentBuilder} before the container starts.
+	 */
+	public final void takeContainerPage(final AbstractContainerBox container) {
 		final FlexParams params = this.getFlexParams();
 		final WritingMode flow = params.flow;
 		final net.zamasoft.foliojet.layout.box.params.LengthType absolute = net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE;
-		if (params.flexDirection.isRow()
-				|| this.size.getPageType(flow) != net.zamasoft.foliojet.layout.box.params.LengthType.AUTO
-				|| !(container instanceof FlexItemBox item) || !item.isNeutralLineFill()
-				|| !(item.getStretchedPage() > 0)
+		final net.zamasoft.foliojet.layout.box.params.LengthType type = this.size.getPageType(flow);
+		if (!params.pageDefiniteByStyle || type == absolute || container == null
 				|| container.getBlockParams().flow.isVertical() != flow.isVertical()) {
 			return;
 		}
 		final boolean vertical = flow.isVertical();
-		double page = item.getStretchedPage();
-		if (params.boxSizing != net.zamasoft.foliojet.layout.box.params.BoxSizingMode.BORDER_BOX) {
-			// The border and the absolute part of the padding, as FlexBuilder.definiteInnerPage takes them
-			final net.zamasoft.foliojet.layout.box.params.Insets padding = params.frame.padding;
-			page -= vertical
-					? params.frame.border.getFrameWidth()
-							+ (padding.getLeftType() == absolute ? padding.getLeft() : 0)
-							+ (padding.getRightType() == absolute ? padding.getRight() : 0)
-					: params.frame.border.getFrameHeight()
-							+ (padding.getTopType() == absolute ? padding.getTop() : 0)
-							+ (padding.getBottomType() == absolute ? padding.getBottom() : 0);
+		double page;
+		boolean borderBox = false;
+		if (type == net.zamasoft.foliojet.layout.box.params.LengthType.AUTO) {
+			if (container instanceof FlexItemBox item && item.isNeutralLineFill() && item.getStretchedPage() > 0) {
+				page = item.getStretchedPage();
+				borderBox = true;
+			} else if ((container instanceof FlexItemBox item && item.isNeutralLineFill()
+					|| container instanceof GridItemBox) && container.isSpecifiedPageSize()) {
+				page = container.getInnerPageExtent(flow);
+				borderBox = true;
+			} else {
+				return;
+			}
+		} else if (container.isSpecifiedPageSize()) {
+			final double base = container.getInnerPageExtent(flow);
+			page = type == net.zamasoft.foliojet.layout.box.params.LengthType.RELATIVE
+					? this.size.getPageLength(flow) * base
+					: this.size.getPageLength(flow) + this.size.getPageRatio(flow) * base;
+		} else {
+			return;
+		}
+		if (!(page >= 0)) {
+			return;
+		}
+		// The border and the absolute part of the padding, as FlexBuilder.definiteInnerPage takes them
+		final net.zamasoft.foliojet.layout.box.params.Insets padding = params.frame.padding;
+		final double frame = vertical
+				? params.frame.border.getFrameWidth() + (padding.getLeftType() == absolute ? padding.getLeft() : 0)
+						+ (padding.getRightType() == absolute ? padding.getRight() : 0)
+				: params.frame.border.getFrameHeight() + (padding.getTopType() == absolute ? padding.getTop() : 0)
+						+ (padding.getBottomType() == absolute ? padding.getBottom() : 0);
+		final boolean borderBoxSizing = params.boxSizing == net.zamasoft.foliojet.layout.box.params.BoxSizingMode.BORDER_BOX;
+		if (borderBox && !borderBoxSizing) {
+			page -= frame;
 		}
 		if (params.maxSize.getPageType(flow) == absolute) {
 			page = Math.min(page, params.maxSize.getPageLength(flow));

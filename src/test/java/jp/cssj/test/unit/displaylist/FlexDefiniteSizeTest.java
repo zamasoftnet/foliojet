@@ -104,4 +104,90 @@ public class FlexDefiniteSizeTest extends TestCase {
 		// 200pt less the two blocks; the image keeps its ratio inside (object-fit: contain)
 		assertEquals(pages[0], 160, Double.parseDouble(m.group(2)), 0.01);
 	}
+
+	private static final String HEAD = "<!DOCTYPE html><html><head><meta charset='UTF-8'><style>"
+			+ "@page{size:300pt 400pt;margin:0} html,body{margin:0} p{margin:0;font-size:10pt;line-height:12pt}"
+			+ ".m{column-count:3;column-gap:0;column-fill:auto} img{display:block;flex:1;min-height:0;object-fit:contain}"
+			+ ".f{height:20pt;flex:none}";
+
+	private static final String TALL = "<img src=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'"
+			+ " width='300' height='600'%3E%3Crect width='300' height='600' fill='red'/%3E%3C/svg%3E\"/>";
+
+	private static String lines(final int count) {
+		final StringBuilder lines = new StringBuilder();
+		for (int i = 1; i <= count; ++i) {
+			lines.append("<p>Line ").append(i).append("</p>");
+		}
+		return lines.toString();
+	}
+
+	/** The columns on the first page, and the number of pages. */
+	private static void assertColumns(final String html, final int columns) throws Exception {
+		final String[] pages = dump(html);
+		final TreeSet<Long> xs = new TreeSet<>();
+		final Matcher m = TEXT.matcher(pages[0]);
+		while (m.find()) {
+			xs.add(Math.round(Double.parseDouble(m.group(1))));
+		}
+		assertEquals(pages[0], 1, pages.length);
+		assertEquals(pages[0], columns, xs.size());
+	}
+
+	private static void assertImageHeight(final String html, final double height) throws Exception {
+		final String[] pages = dump(html);
+		final Matcher m = IMAGE.matcher(pages[0]);
+		assertTrue(pages[0], m.find());
+		assertEquals(pages[0], height, Double.parseDouble(m.group(2)), 0.01);
+	}
+
+	/**
+	 * The shapes around the signature sheet (2026-12-11, compared with Chrome): the columns of an item stretched in a
+	 * row of definite height, of an item in a 1fr row of a grid of definite height, and of an item of flex: 1 in a
+	 * column of flex: 1 in a column of definite height fill its height (one column ran on past the page).
+	 */
+	public void testColumnsFillWhatTheContainerGives() throws Exception {
+		assertColumns(HEAD + ".row{display:flex;height:200pt} .m{flex:1}</style></head><body><div class='row'>"
+				+ "<div class='m'>" + lines(40) + "</div></div></body></html>", 3);
+		assertColumns(HEAD + ".g{display:grid;height:300pt;grid-template-rows:30pt 1fr}</style></head><body>"
+				+ "<div class='g'><div>Head</div><div class='m'>" + lines(40) + "</div></div></body></html>", 2);
+		assertColumns(HEAD + "body{display:flex;flex-direction:column;height:400pt}"
+				+ " .in{flex:1;display:flex;flex-direction:column;min-height:0} .m{flex:1;min-height:0}</style></head>"
+				+ "<body><div style='height:30pt;flex:none'>Head</div><div class='in'><div class='m'>" + lines(40)
+				+ "</div></div></body></html>", 2);
+	}
+
+	/**
+	 * Html and body of height: 100% stay auto in the boxes: the columns are those of a block of auto height, as before
+	 * (and as in Chrome, which balances them on the one page).
+	 */
+	public void testPercentOfThePageAreaStaysAuto() throws Exception {
+		assertColumns(HEAD + "html,body{height:100%} body{display:flex;flex-direction:column}"
+				+ " .m{flex:1;min-height:0}</style></head><body><div style='height:30pt;flex:none'>Head</div>"
+				+ "<div class='m'>" + lines(40) + "</div></body></html>", 2);
+	}
+
+	/**
+	 * An image of flex: 1 and min-height: 0 shrinks into what is left of a column of flex: 1 in a column of definite
+	 * height, of a column in a grid area of a fixed row, and of a column of height: 50% of a definite block (it kept its
+	 * natural height of 450pt).
+	 */
+	public void testImageShrinksInColumnsTheContainerSizes() throws Exception {
+		final String col = "<div class='col'><div class='f'>A</div><div class='f'>B</div>" + TALL + "</div>";
+		assertImageHeight(HEAD + ".out{display:flex;flex-direction:column;height:200pt}"
+				+ " .col{flex:1;min-height:0;display:flex;flex-direction:column}</style></head><body><div class='out'>"
+				+ col + "</div><p>After</p></body></html>", 160);
+		assertImageHeight(HEAD + ".g{display:grid;grid-template-rows:200pt}"
+				+ " .col{display:flex;flex-direction:column;min-height:0}</style></head><body><div class='g'>" + col
+				+ "</div><p>After</p></body></html>", 160);
+		assertImageHeight(HEAD + ".wrap{height:400pt} .col{height:50%;display:flex;flex-direction:column}"
+				+ "</style></head><body><div class='wrap'>" + col + "<p>After</p></div></body></html>", 160);
+	}
+
+	/** A block of flex: 1 and overflow: hidden in a column stretched in a row clips at what the column leaves it. */
+	public void testClippedItemOfStretchedColumn() throws Exception {
+		final String[] pages = dump(HEAD + ".row{display:flex;height:200pt} .col{flex:1;display:flex;flex-direction:column}"
+				+ " .g{flex:1;min-height:0;overflow:hidden}</style></head><body><div class='row'><div class='col'>"
+				+ "<div class='f'>A</div><div class='g'>" + lines(40) + "</div></div></div><p>After</p></body></html>");
+		assertEquals(pages[pages.length - 1], 1, pages.length);
+	}
 }

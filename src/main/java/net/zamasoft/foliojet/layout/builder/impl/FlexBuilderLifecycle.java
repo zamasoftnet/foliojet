@@ -76,6 +76,12 @@ public final class FlexBuilderLifecycle {
 		if (params.flexDirection.isReverse()) {
 			return true;
 		}
+		if (params.pageDefiniteByStyle) {
+			// Its container gives it a definite size, which it may know only when it binds the content again: the items
+			// flex in it then (2026-12-11, FlexBox.takeContainerPage; an image of flex: 1 in a column nested in a column
+			// of definite height kept its natural height)
+			return true;
+		}
 		return params.maxSize.getPageType(params.flow) == net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE;
 	}
 

@@ -528,6 +528,11 @@ final class BoxStyleMapper {
 		params.alignContent = toFlexContentAlignment(
 				net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty.get(style,
 						net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty.ALIGN_CONTENT));
+		// A page-axis size not of an absolute length that is definite all the same, from the styles alone so that
+		// recording and replay agree (2026-12-11, PageDefinite; FlexBuilderLifecycle.retainsIndefiniteColumn)
+		params.pageDefiniteByStyle = params.size
+				.getPageType(params.flow) != net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE
+				&& PageDefinite.definite(style);
 	}
 
 	/**

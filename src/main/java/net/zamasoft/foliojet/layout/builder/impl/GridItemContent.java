@@ -81,7 +81,7 @@ final class GridItemContent {
 	 * record → measure → bind, like a float's
 	 * {@code contentBuilder.bind(floatBuilder); floatBuilder.close()}).
 	 */
-	void bind(final BlockBuilder host, final double trackWidth, final Dimension areaBase) {
+	void bind(final BlockBuilder host, final double trackWidth, final Dimension areaBase, final boolean stretch) {
 		// Capture before replay so a neutral wrapper passes the same area to its authored child.
 		net.zamasoft.foliojet.layout.util.LayoutUtils.recordRelativeOffsetBase(this.itemBox, areaBase);
 		// Actual frame sizes have already been resolved where GridBuilder determines the width
@@ -109,6 +109,14 @@ final class GridItemContent {
 		if (pageType == net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE) {
 			this.itemBox.applySpecifiedPageAxis(
 					Math.max(0, vertical ? params.size.getWidth() : params.size.getHeight()));
+		} else if (pageType == net.zamasoft.foliojet.layout.box.params.LengthType.AUTO && stretch
+				&& areaBase.getPageType(params.flow) == net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE) {
+			// Stretched in an area whose rows are known before the items (fixed, or percentages of a definite grid), its
+			// size is definite before its content (CSS Grid §6.2; 2026-12-11, PageDefinite: columns that fill in turn,
+			// and a column flex whose image of flex: 1 shrinks into what is left, need it; GridBuilder stretches the
+			// item to the area after its content all the same). The area less the item's margins, border and padding
+			final double frame = this.itemBox.getPageExtent(params.flow) - this.itemBox.getInnerPageExtent(params.flow);
+			this.itemBox.applySpecifiedPageAxis(Math.max(0, areaBase.getPageLength(params.flow) - frame));
 		}
 		final BlockBuilder target = new BlockBuilder(host, this.itemBox);
 		if (this.body == null) {
