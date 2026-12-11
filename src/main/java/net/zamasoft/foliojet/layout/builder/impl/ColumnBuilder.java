@@ -109,6 +109,7 @@ public class ColumnBuilder extends BreakableBuilder {
 			// so let it overflow within the last column (the same behavior as browsers
 			// when they exhaust column-count).
 			this.beginBreak();
+			tellOverflow(this.getPageContext(), this.contextFlow.box);
 			return false;
 		}
 		int depth;
@@ -121,6 +122,23 @@ public class ColumnBuilder extends BreakableBuilder {
 		final double lastFrame = this.lastFrame(this.contextFlow, depth);
 		return this.columnBreak(this.contextFlow, mode, flags, lastFrame, depth)
 				|| this.breakEmptyColumn(this.contextFlow, lastFrame, depth);
+	}
+
+	/**
+	 * Tells once a conversion that the content of a multicol of fixed size does not fit in its columns (2026-12-11, a
+	 * signature sheet whose text in four columns of fixed height lost its last articles with no page and no message).
+	 * What does not fit goes on in columns past the last one, off the box along the line axis, or stays over what
+	 * follows: overflow: hidden hides it either way. Called when that happens; without a page context (a measure), not.
+	 */
+	static void tellOverflow(final RootBuilder root, final AbstractContainerBox multicol) {
+		if (root == null || !multicol.isFixedMulticolumn()) {
+			return;
+		}
+		final net.zamasoft.foliojet.ua.UserAgent ua = root.getPageGenerator().getUserAgent();
+		if (ua.getUAContext().firstStyleWarning("282C")) {
+			ua.message(net.zamasoft.foliojet.message.MessageCodes.WARN_COLUMNS_OVERFLOW,
+					Integer.toString(multicol.getColumnCount()));
+		}
 	}
 
 	/** Whether this builder lays a multicol out again for balancing ({@link #layingOutBalanced}). */

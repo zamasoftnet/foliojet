@@ -354,6 +354,17 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 						itemBox.setStretchedPage(stretched);
 					}
 				}
+			} else if (authored.block() instanceof net.zamasoft.foliojet.layout.box.params.FlexParams nested
+					&& !nested.flexDirection.isRow()) {
+				// A column container stretched in the row takes the size as its main size (2026-12-11,
+				// FlexBox.takeStretchedPage)
+				final double page = this.definiteInnerPage();
+				if (page > 0) {
+					final double stretched = this.stretchedReplacedPage(spec, authored, page);
+					if (stretched > 0) {
+						itemBox.setStretchedPage(stretched);
+					}
+				}
 			}
 		}
 		final TwoPassBlockBuilder builder = this.startItem(itemBox, false, spec);

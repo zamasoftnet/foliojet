@@ -1968,6 +1968,9 @@ public abstract class BreakableBuilder extends BlockBuilder {
 		final net.zamasoft.foliojet.layout.fragment.ColumnContinuation continuation = root.prepareColumnContinuation(
 				breakFlow.box.getBlockParams().flow, prepared, columnScan.snapshot());
 		breakFlow.box.commitPreparedColumn(prepared);
+		if (breakFlow.box.getActualColumnCount() > breakFlow.box.getColumnCount()) {
+			ColumnBuilder.tellOverflow(root, breakFlow.box);
+		}
 		// Exclude local ColumnBuilders for balance/fixed-height multi-column layout from page column-break history.
 		boolean pageColumn = true;
 		for (LayoutStack stack = this; stack != null; stack = stack.getParentBuilder()) {

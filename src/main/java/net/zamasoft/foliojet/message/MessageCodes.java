@@ -111,6 +111,11 @@ public interface MessageCodes {
 	 * after it. Arguments: {0} = the style sheet (its URI, or {@code <style>}). Once per document (2026-12-09).
 	 */
 	public static final short WARN_LATE_STYLESHEET = 0x282B;
+	/**
+	 * Warning that the content of a multicol of fixed height does not fit in its columns: the rest runs past the last
+	 * column, where overflow: hidden hides it. Arguments: {0} = the number of columns. Once per conversion (2026-12-11).
+	 */
+	public static final short WARN_COLUMNS_OVERFLOW = 0x282C;
 	public static final short WARN_PLUGIN = 0x28FF;
 
 	public static final short ERROR_BAD_XSLT_STYLESHEET = 0x3801;

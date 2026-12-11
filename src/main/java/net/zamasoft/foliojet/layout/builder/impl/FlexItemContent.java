@@ -140,6 +140,13 @@ final class FlexItemContent {
 				this.itemBox.capPageAxisAtCurrentSize();
 			}
 		}
+		if (pageType == net.zamasoft.foliojet.layout.box.params.LengthType.AUTO && usedPageSize >= 0
+				&& this.itemBox.isContentPageDefinite()) {
+			// The main size the flex algorithm gave an item of a column of definite main size is definite (CSS Flexbox
+			// §9.8 3), before its content as for a specified one (2026-12-11, a signature sheet: the columns of a text
+			// block of flex: 1 had no height to fill; StyleBoxEmitter.startColumns makes their box fill it)
+			this.itemBox.applySpecifiedPageAxis(usedPageSize);
+		}
 		if (pageType == net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE && usedPageSize != NO_PAGE_SIZE) {
 			this.itemBox.setPageAxis(Math.max(0, !Double.isNaN(usedPageSize) ? usedPageSize
 					: vertical ? params.size.getWidth() : params.size.getHeight()));
