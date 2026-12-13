@@ -9,7 +9,9 @@ import net.zamasoft.foliojet.css.value.Value;
 public enum WordWrapValue implements Value {
 	NORMAL_VALUE(AbstractTextParams.WORD_WRAP_NORMAL),
 
-	BREAK_WORD_VALUE(AbstractTextParams.WORD_WRAP_BREAK_WORD);
+	BREAK_WORD_VALUE(AbstractTextParams.WORD_WRAP_BREAK_WORD),
+
+	ANYWHERE_VALUE(AbstractTextParams.WORD_WRAP_ANYWHERE);
 
 	private final byte wordWrap;
 
@@ -28,6 +30,9 @@ public enum WordWrapValue implements Value {
 
 		case AbstractTextParams.WORD_WRAP_BREAK_WORD:
 			return "break-word";
+
+		case AbstractTextParams.WORD_WRAP_ANYWHERE:
+			return "anywhere";
 
 		default:
 			throw new IllegalStateException();

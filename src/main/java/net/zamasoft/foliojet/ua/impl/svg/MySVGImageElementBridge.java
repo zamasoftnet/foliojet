@@ -63,7 +63,7 @@ class MySVGImageElementBridge extends SVGImageElementBridge {
 			Source source = this.ua.resolve(SVGImageLoader.toSourceURI(uri));
 			try {
 				Image image = this.ua.getImage(source);
-				MyImageNode node = new MyImageNode(image);
+				MyImageNode node = new MyImageNode(image, this.ua.getFontManager());
 				Rectangle2D imgBounds = node.getPrimitiveBounds();
 				float[] vb = new float[4];
 				vb[0] = 0f;

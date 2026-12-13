@@ -47,10 +47,9 @@ public class WordWrap extends AbstractPrimitivePropertyInfo {
 			} else if (ident.equals("break-word")) {
 				return WordWrapValue.BREAK_WORD_VALUE;
 			} else if (ident.equals("anywhere")) {
-				// overflow-wrap: anywhere (2026-08-02). The difference from the specification is
-				// only in min-content width calculation; line breaking behaves like break-word.
-				// This implementation does not distinguish them (a documented simplification).
-				return WordWrapValue.BREAK_WORD_VALUE;
+				// overflow-wrap: anywhere (2026-08-02). Lines break as with break-word; its breaks count for the
+				// min-content size too (2026-12-12, until then not told apart: see IntrinsicMeasurer#glyph)
+				return WordWrapValue.ANYWHERE_VALUE;
 			}
 		}
 		throw new PropertyException();

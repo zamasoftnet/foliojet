@@ -721,17 +721,26 @@ public final class HTMLStyleUtils {
 			return PercentageValue.create(percentage);
 		}
 		try {
-			return ValueUtils.toLength(ua, true, str);
+			// Null for what is not a length of CSS, which goes on to the leading number as an exception does
+			// (2026-12-12, evolutionsociety.org: width="192 height=" 254="" lost its width and a cover of 2889 by 3797
+			// pixels was drawn at its own size over four pages)
+			final QuantityValue length = ValueUtils.toLength(ua, true, str);
+			if (length != null) {
+				return length;
+			}
 		} catch (Exception e) {
 			// ignore
 		}
+		// The number starts the value, after spaces, as in HTML's rules for parsing dimension values: one further in
+		// is not the attribute's (2026-12-12, a review of the fix above: width="calc(0px + 100%)" read its 0 and the
+		// image was drawn 0 wide; it is ignored, as in Chrome)
 		StringBuilder buff = new StringBuilder(str.length());
 		int i = 0;
-		for (; i < str.length(); ++i) {
-			char c = str.charAt(i);
-			if (isNumber(c)) {
-				break;
-			}
+		while (i < str.length() && Character.isWhitespace(str.charAt(i))) {
+			++i;
+		}
+		if (i >= str.length() || str.charAt(i) < '0' || str.charAt(i) > '9') {
+			throw new NumberFormatException(str);
 		}
 		for (; i < str.length(); ++i) {
 			char c = str.charAt(i);

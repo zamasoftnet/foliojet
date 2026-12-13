@@ -278,7 +278,7 @@ The implementation of <span class="cssprop">word-wrap</span> follows CSS Text Mo
 
 Setting break-word allows breaks at otherwise prohibited positions as needed,
 to prevent the content from exceeding the line width.
-anywhere is treated the same as break-word (the specification differs only in the min-content width calculation, which is not distinguished).
+anywhere wraps the same way, and also counts the places it may wrap in the min-content width (a table column or a flex item can get narrower than a long word). break-word leaves the min-content width as it is.
 
 ```html
 <html>

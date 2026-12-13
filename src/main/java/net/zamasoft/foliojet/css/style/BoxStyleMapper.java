@@ -750,7 +750,7 @@ final class BoxStyleMapper {
 		params.wordWrap = WordWrap.get(style);
 		if (net.zamasoft.foliojet.css.impl.property.text.WordBreak.get(style) == WordBreakValue.BREAK_WORD) {
 			// css-text-3 §5.2: break-word = normal + overflow-wrap:anywhere (2026-08-29)
-			params.wordWrap = AbstractTextParams.WORD_WRAP_BREAK_WORD;
+			params.wordWrap = AbstractTextParams.WORD_WRAP_ANYWHERE;
 		}
 		params.textWrapStyle = TextWrapStyle.get(style);
 		params.textJustify = net.zamasoft.foliojet.css.impl.property.text.TextJustify.get(style);

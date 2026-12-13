@@ -924,7 +924,10 @@ public final class Mtable extends AbstractTableElement implements
                 final float xo = halign.getHAlignOffset(stage, mtdInfo, colwi);
                 mtdInfo.moveTo(x + xo, mtdInfo.getPosY(stage), stage);
                 // mtdInfo.setWidth(colwi, stage);
-                mtdInfo.setStretchWidth(colwi);
+                // Only a cell of one element stretches it to the column (2026-12-12, solidmechanics.org chapters 8.1 and
+                // 8.2): the elements of a cell of more are an inferred mrow, whose operators keep their size; a / and a
+                // => were stretched to the width of the whole formula and pushed it out.
+                mtdInfo.setStretchWidth(((JEuclidElement) n).getMathElementCount() == 1 ? colwi : 0.0f);
                 x += colwi;
                 totalWidth = Math.max(totalWidth, x);
                 x += this.getSpaceAfterColumn(now, col);

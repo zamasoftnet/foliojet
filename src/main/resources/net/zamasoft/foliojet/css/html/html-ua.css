@@ -645,7 +645,9 @@ iframe[align=bottom] { vertical-align: baseline; }
 
 /* 第9弾(2026-08-03): INPUT。type の既定(無い/未知は text)は :not() 連鎖で書く */
 input { font-size: 13.333333px; }
-input[type=hidden] { display: none; }
+/* Important, as in Chrome (2026-12-12): with an author's display on inputs, the four hidden search parameters of
+   the header form of jspp.org came out as empty fields that pushed the header over the logo. */
+input[type=hidden] { display: none !important; }
 
 input:not([type=button]):not([type=submit]):not([type=reset]):not([type=checkbox]):not([type=radio]):not([type=image]):not([type=hidden]):not([type=file]) {
 	display: inline-block;

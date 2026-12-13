@@ -80,6 +80,21 @@ public class PercentPageSizeBasisTest extends TestCase {
 				0.01);
 	}
 
+	/**
+	 * A box of auto height takes a percentage max-height of a container of definite height (2026-12-12, as Chrome: the
+	 * scroll wrapper of a table with a sticky header on www.patternfly.org/components/table/ grew to the table and ran over
+	 * the code toolbar after its parent of height: 250px).
+	 */
+	public void testMaxHeightOfAnAutoHeightInADefiniteContainer() throws Exception {
+		assertEquals(50, pos("", "<div style=\"height: 100pt\"><div style=\"max-height: 50%; overflow: hidden\"><div "
+				+ "style=\"height: 80pt\">T1</div></div>" + AFTER + "</div>", "T2")[1], 0.01);
+	}
+
+	public void testMinHeightOfAnAutoHeightInADefiniteContainer() throws Exception {
+		assertEquals(50, pos("", "<div style=\"height: 100pt\"><div style=\"min-height: 50%\">T1</div>" + AFTER + "</div>",
+				"T2")[1], 0.01);
+	}
+
 	public void testMaxHeightInAnAbsoluteBoxOfAutoHeight() throws Exception {
 		assertEquals(66, pos("", absolute("", "height: 66pt; max-height: 90%"), "T2")[1], 0.01);
 	}

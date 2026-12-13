@@ -112,10 +112,14 @@ public final class LineCutter {
 			}
 		}
 
-		// Constraint imposed by 'widows'
+		// Constraint imposed by 'widows'. A line height of zero counts the lines themselves, and a count is not narrowed
+		// to an int (2026-12-12, www.ite.or.jp: a paragraph of font-size: 0 holding text of 13px; a height over zero
+		// was +Infinity, (int) Long.MAX_VALUE is -1, no cut kept the widows, and one character went on each of 62
+		// pages)
 		while (lastOrphan >= 0) {
 			final double virHeight = pageSize - lineEnds[lastOrphan];
-			final int virWidows = (int) Math.round(virHeight / lineHeight);
+			final long virWidows = lineHeight > 0 ? Math.round(virHeight / lineHeight)
+					: lineEnds.length - lastOrphan - 1;
 			if (virWidows >= widows) {
 				break;
 			}
@@ -134,7 +138,7 @@ public final class LineCutter {
 		}
 		if (!first) {
 			// Constraint imposed by 'orphans'
-			final int virOrphans = (int) Math.round(lineEnds[lastOrphan] / lineHeight);
+			final long virOrphans = lineHeight > 0 ? Math.round(lineEnds[lastOrphan] / lineHeight) : lastOrphan + 1;
 			if (virOrphans < orphans) {
 				return Decision.MOVE;
 			}

@@ -234,7 +234,7 @@ final class TotalFitSession {
 		case AbstractTextParams.WHITE_SPACE_PRE_LINE:
 			// With wrapping enabled: break-word is unsupported because it uses
 			// mid-sequence splitting in TextBuilder.glyph().
-			if (params.wordWrap == AbstractTextParams.WORD_WRAP_BREAK_WORD) {
+			if (params.wordWrap != AbstractTextParams.WORD_WRAP_NORMAL) {
 				return false;
 			}
 			return true;

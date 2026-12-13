@@ -41,6 +41,12 @@ public abstract class AbstractTextParams extends Params {
 	public static final byte WORD_WRAP_BREAK_WORD = 2;
 
 	/**
+	 * {@code overflow-wrap: anywhere}, and {@code word-break: break-word}: lines break as with
+	 * {@link #WORD_WRAP_BREAK_WORD}, and the breaks it may make count for the min-content size too (2026-12-12).
+	 */
+	public static final byte WORD_WRAP_ANYWHERE = 3;
+
+	/**
 	 * {@code text-wrap-style: auto} (greedy algorithm; default).
 	 * Unsupported {@code balance}/{@code stable} also map to this value.
 	 */

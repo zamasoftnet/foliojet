@@ -318,20 +318,6 @@ public class HTMLStyle {
 		CSSElement parentCe = style.getParentStyle().getCSSElement();
 		short code = HTMLCodes.code(parentCe);
 		switch (code) {
-		case HTMLCodes.BUTTON: {
-			// <BUTTON>
-			// ZWSP ensures height (a baseline) even for an empty button. However,
-			// in a flex/grid container button, this ::before becomes a separate item
-			// occupying a row/cell and pushes the actual content (icons, etc.) outside the box
-			// (an actual bug that turned chevrons in NHK News navigation into empty boxes,
-			// 2026-08-09). Chrome does not inject this, so skip injection for
-			// flex/grid.
-			final byte display = Display.get(style.getParentStyle());
-			if (display != DisplayValue.FLEX && display != DisplayValue.GRID) {
-				style.set(Content.INFO, WBR);
-			}
-		}
-			break;
 		case HTMLCodes.INPUT:
 			// <INPUT>
 			byte type = HTMLStyleUtils.getInputType(parentCe.atts.getValue("type"));
@@ -815,7 +801,10 @@ public class HTMLStyle {
 	public static boolean hasBeforeContent(CSSElement ce) {
 		short code = HTMLCodes.code(ce);
 		switch (code) {
-		case HTMLCodes.BUTTON:
+		// A button has none (2026-12-12). Its zero-width space of old gave an empty button a line of text, and a line of
+		// its own before a block child: a label of www.casca.ca in a flex span went down a line and out of the button's
+		// fixed height. Chrome's empty button is as tall as its padding and borders, its bottom on the baseline. A
+		// flex or grid button had been left out already (2026-08-09, the chevrons of NHK News).
 		case HTMLCodes.INPUT:
 		case HTMLCodes.ISINDEX:
 		case HTMLCodes.Q:

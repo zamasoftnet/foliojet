@@ -257,6 +257,11 @@ public class SVGImageLoader implements ImageLoader {
 
 	private static final Dimension2D VIEWPORT = new Dimension2DImpl(400, 400);
 
+	/** Whether a width or height attribute of the root is missing or a percentage, the viewport's. */
+	private static boolean relativeLength(final String value) {
+		return value == null || value.isBlank() || value.trim().endsWith("%");
+	}
+
 	public Image getImage(String docURI, final Document doc, final UserAgent ua) throws IOException {
 		// **Route resources fetched by Batik itself through FolioJet's resolver.**
 		// CSS within SVG (@import, <?xml-stylesheet?>), color profiles, etc.
@@ -372,13 +377,16 @@ public class SVGImageLoader implements ImageLoader {
 					&& (width != null && width.length() > 0)) {
 				root.setAttribute("height", width);
 			}
-			// 'width' attribute - default is 100%
-			AbstractSVGAnimatedLength _width = (AbstractSVGAnimatedLength) root.getWidth();
-			double w = _width.getCheckedValue();
+			// 'width' attribute - default is 100%. A percentage is the root viewport's as built: read after the build, it
+			// was resolved against the viewport of the last svg the build entered (2026-12-12, the menu icon of
+			// www.open3d.org, an svg in a symbol of 24 x 24 used by an svg of no size: 24 x 24 was laid out and 400 x 400
+			// drawn over the text after it)
+			double w = relativeLength(root.getAttributeNS(null, "width")) ? ctx.getDocumentSize().getWidth()
+					: ((AbstractSVGAnimatedLength) root.getWidth()).getCheckedValue();
 
 			// 'height' attribute - default is 100%
-			AbstractSVGAnimatedLength _height = (AbstractSVGAnimatedLength) root.getHeight();
-			double h = _height.getCheckedValue();
+			double h = relativeLength(root.getAttributeNS(null, "height")) ? ctx.getDocumentSize().getHeight()
+					: ((AbstractSVGAnimatedLength) root.getHeight()).getCheckedValue();
 
 			// Finalize GVT geometry (bounds, clip shapes, etc.) here.
 			// Batik lazily evaluates clips (clip-path) and similar geometry; evaluation depends on

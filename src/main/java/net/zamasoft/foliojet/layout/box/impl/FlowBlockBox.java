@@ -601,12 +601,15 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 	}
 
 	/**
-	 * Whether a percentage min/max-height applies (2026-11-02). Only to a box of definite height, the existing intentional
-	 * behavior, and not against a container without a basis: height: 66pt; max-height: 90% in a parent of auto height came
-	 * out 0 high and what followed ran over it (Chrome 66). The page is a basis for the root box, though it says no.
+	 * Whether a percentage min/max-height applies (2026-11-02): against a container of definite height, not one without a
+	 * basis (height: 66pt; max-height: 90% in a parent of auto height came out 0 high and what followed ran over it,
+	 * Chrome 66). The box's own height may be auto (2026-12-12, as Chrome: the scroll wrapper of a table with a sticky
+	 * header on www.patternfly.org/components/table/, max-height: 100% in a parent of height: 250px, grew to the table and
+	 * ran over the code toolbar after the parent). The page is a basis for the root box, though it says no; there the box
+	 * still needs a height of its own, as before.
 	 */
 	private boolean resolvesPercentHeightLimit(final AbstractContainerBox containerBox) {
-		return this.isSpecifiedPageSize() && (containerBox.isSpecifiedPageSize() || containerBox instanceof PageBox);
+		return containerBox instanceof PageBox ? this.isSpecifiedPageSize() : containerBox.isSpecifiedPageSize();
 	}
 
 	public void calculateSize(LayoutStack layoutStack, double xmargin, double lineSize) {

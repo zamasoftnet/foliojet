@@ -1,5 +1,6 @@
 package net.zamasoft.foliojet.ua.impl.pdf;
 
+import java.lang.ref.SoftReference;
 import java.net.URI;
 import java.util.function.Supplier;
 
@@ -19,12 +20,18 @@ import net.zamasoft.pdfg2d.gc.image.WrappedImage;
  * Read pixels lazily via {@link #getPixels}, leaving ordinary documents without filters
  * on the original path (without extra decoding or memory).
  * </p>
+ *
+ * <p>
+ * The pixels are held softly and read again when the memory has been needed (2026-12-12): images in SVG masks are
+ * drawn from them too, and the graph-tool manual's 107 figures of 254 masked PNGs each kept every decoded PNG to the
+ * end and ran out of a heap of 1.5 GB.
+ * </p>
  */
 public final class PixelBackedImage extends WrappedImage {
 	private final Supplier<Image> pixels;
 	private final URI sourceURI;
-	private Image loaded;
-	private boolean tried;
+	private SoftReference<Image> loaded;
+	private boolean failed;
 
 	public PixelBackedImage(final Image image, final Supplier<Image> pixels) {
 		this(image, pixels, null);
@@ -43,11 +50,19 @@ public final class PixelBackedImage extends WrappedImage {
 
 	/** An image with decoded pixels ({@code RasterImage}). Null if unreadable. */
 	public synchronized Image getPixels() {
-		if (!this.tried) {
-			this.tried = true;
-			this.loaded = this.pixels.get();
+		if (this.failed) {
+			return null;
 		}
-		return this.loaded;
+		Image image = this.loaded == null ? null : this.loaded.get();
+		if (image == null) {
+			image = this.pixels.get();
+			if (image == null) {
+				this.failed = true;
+				return null;
+			}
+			this.loaded = new SoftReference<>(image);
+		}
+		return image;
 	}
 
 	@Override

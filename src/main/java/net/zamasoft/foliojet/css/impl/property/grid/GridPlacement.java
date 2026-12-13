@@ -8,6 +8,7 @@ import net.zamasoft.foliojet.css.property.PrimitivePropertyInfo;
 import net.zamasoft.foliojet.css.property.PropertyException;
 import net.zamasoft.foliojet.css.token.CssToken;
 import net.zamasoft.foliojet.css.token.TokenStream;
+import net.zamasoft.foliojet.css.util.CalcValueUtils;
 import net.zamasoft.foliojet.css.value.GridLineValue;
 import net.zamasoft.foliojet.css.value.Value;
 import net.zamasoft.foliojet.ua.UserAgent;
@@ -92,6 +93,15 @@ public class GridPlacement extends AbstractPrimitivePropertyInfo {
 					return null;
 				}
 				number = num.intValue();
+				tokens.next();
+			} else if (CalcValueUtils.toInteger(token) instanceof Integer calc) {
+				// An integer written as a math function (2026-12-12, www.cilip.org.uk: span min(var(...) * 2, 12)
+				// was dropped, each item took one column of twelve, and the text of the intro ran a word a line
+				// and its button and photo were clipped away)
+				if (number != null) {
+					return null;
+				}
+				number = calc;
 				tokens.next();
 			} else {
 				return null;

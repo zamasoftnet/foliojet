@@ -40,11 +40,10 @@ public class FormControlSizeTest extends TestCase {
 
 	public void testLineHeight() throws Exception {
 		final List<double[]> f = frames("<div style=\"line-height: 2\"><button>Go</button> <input /></div>");
-		// A button has Chrome's padding and border too: 25.35pt wide (2026-10-11, it was 16.22pt). Its height is 1.76pt
-		// above Chrome's: the zero-width space that gives an empty button its line falls back to another font, which
-		// makes the line 13pt (Chrome 11.5pt; recorded)
+		// A button has Chrome's padding and border too: 25.35pt wide (2026-10-11, it was 16.22pt). Its height was 1.76pt
+		// above Chrome's while the zero-width space of an empty button fell back to another font (dropped 2026-12-12)
 		assertEquals("a button in a line-height: 2 block: width", 25.35, f.get(0)[0], EPSILON);
-		assertEquals("a button in a line-height: 2 block: height", 15.75, f.get(0)[1], 2);
+		assertEquals("a button in a line-height: 2 block: height", 15.75, f.get(0)[1], EPSILON);
 		assertEquals("an input in a line-height: 2 block", 15.75, f.get(1)[1], EPSILON);
 	}
 
@@ -115,6 +114,24 @@ public class FormControlSizeTest extends TestCase {
 		assertEquals("in a grid", 225, f.get(3)[0], EPSILON);
 		assertEquals("absolutely positioned between left and right", 225, f.get(4)[0], EPSILON);
 		assertEquals("a child's width: inherit", 75, f.get(f.size() - 1)[0], EPSILON);
+	}
+
+	/**
+	 * A button has no line of its own (2026-12-12, www.casca.ca, where the label in a flex span went down a line and out
+	 * of the button): an empty one is as tall as its padding and borders (Chrome 4.5pt), and one with a block child as
+	 * tall as one with the child's text.
+	 */
+	public void testButtonHasNoLineOfItsOwn() throws Exception {
+		// One at a time: the frames come in painting order, a block's before an inline-block's
+		assertEquals("empty", 4.5, frames("<div><button></button></div>").get(0)[1], EPSILON);
+		assertEquals("empty, display: block", 4.5, frames("<button style=\"display: block\"></button>").get(0)[1],
+				EPSILON);
+		final double text = frames("<div><button>Label</button></div>").get(0)[1];
+		assertEquals("a div child", text, frames("<div><button><div style=\"margin: 0\">Label</div></button></div>").get(0)[1], 0.01);
+		assertEquals("a flex child", text,
+				frames("<div><button><span style=\"display: flex\">Label</span></button></div>").get(0)[1], 0.01);
+		assertEquals("a div child, display: block", text,
+				frames("<button style=\"display: block\"><div style=\"margin: 0\">Label</div></button>").get(0)[1], 0.01);
 	}
 
 	/**

@@ -1185,7 +1185,9 @@ public class TwoPassBlockBuilder implements Builder, LayoutStack, TwoPass {
 				this.text.getFontMetrics(), fontSize, this.text.getFontStyle());
 		// appendGlyph returns the advance for spacing measurement within a run,
 		// so call it only once and pass the result to the measurer.
-		this.measurer.glyph(this.text.appendGlyph(ch, coff, clen, gid), gap, trim);
+		// The pair kerning with the glyph before, which a line undoes where it breaks between them (2026-12-12)
+		final double kerning = this.text.getFontMetrics().getAdvance(gid) - this.text.glyphAdvance(gid);
+		this.measurer.glyph(this.text.appendGlyph(ch, coff, clen, gid), gap, trim, kerning);
 		this.autospace.glyphAdded(this.text, fontSize, ch, coff, clen, gid);
 		this.noteLayoutContent();
 	}

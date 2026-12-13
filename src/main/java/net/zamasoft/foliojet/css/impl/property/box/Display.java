@@ -129,6 +129,9 @@ public class Display extends AbstractPrimitivePropertyInfo {
 			final CSSStyle parentStyle = style.getParentStyle();
 			if (parentStyle != null) {
 				switch (Display.getFlattenedParentDisplay(style)) {
+				case DisplayValue.INLINE_TABLE:
+					// A caption of an inline table too (2026-12-12, python-graphblas.readthedocs.io: as a block, it
+					// went into an anonymous row, between the header and the body of each matrix)
 				case DisplayValue.TABLE:
 				case DisplayValue.TABLE_COLUMN_GROUP:
 				case DisplayValue.TABLE_COLUMN:

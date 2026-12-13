@@ -331,7 +331,17 @@ final class IntrinsicMeasurer {
 		default:
 			throw new IllegalStateException();
 		}
-		if (fixedLineSize) {
+		final LengthType flowLineType = flowParams.size.getLineType(flowParams.flow);
+		if (!wrapped && params.flow.isVertical() == flowParams.flow.isVertical() && flowParams.naturalLineSize > 0
+				&& (flowLineType == LengthType.RELATIVE || flowLineType == LengthType.MIXED)) {
+			// A form control of a cyclic percentage width (input display: block; width: 100%) contributes its natural
+			// size to max-content and nothing to min-content (compressible), as an inline-block one does and as
+			// MeasuredIntrinsics counts it (2026-12-12, the header of psych.or.jp: its placeholder went into the
+			// min-content of the search form, which could not shrink and pushed its field over the logo).
+			final double frame = this.lineFrame + flowBox.getFrame().getFrameLineExtent(params.flow) * this.columnCount;
+			this.minLineSize = Math.max(entered[0], frame);
+			this.maxLineSize = Math.max(entered[1], frame + flowParams.naturalLineSize * this.columnCount);
+		} else if (fixedLineSize) {
 			// **Fixed-width flow**. Do not propagate inner content outward; retain only the size
 			// this flow itself contributes. **Do not erase sibling sizes** (2026-08-04).
 			this.minLineSize = Math.max(entered[0], entered[2]);
@@ -875,7 +885,12 @@ final class IntrinsicMeasurer {
 	 * byte (regeneration prohibited).</li>
 	 * </ul>
 	 */
-	void glyph(final double baseAdvance, final double autospaceGap, final double punctuationTrim) {
+	void glyph(final double baseAdvance, final double autospaceGap, final double punctuationTrim,
+			final double kerning) {
+		final boolean breaksBefore = this.glyphInRun && this.breaksAnywhere();
+		if (breaksBefore) {
+			this.endAtomicRun();
+		}
 		final GlyphMeasureStep step = new GlyphMeasureStep(baseAdvance, this.letterSpacing, autospaceGap,
 				punctuationTrim);
 		if (step.autospaceGap() > 0) {
@@ -883,7 +898,9 @@ final class IntrinsicMeasurer {
 		}
 		double advance = step.baseAdvance() - step.punctuationTrim();
 		advance += step.letterSpacing();
-		this.atomicLineSize += advance;
+		// A character that starts a line has no pair kerning with the one before: the line undoes it when it breaks
+		// there (TextImpl.split), and AW in 50pt Times was 4.5pt wider than counted (a review of the fix, 2026-12-12)
+		this.atomicLineSize += breaksBefore ? advance + kerning : advance;
 		this.lineAxis += advance;
 		this.keepSpaces();
 		this.openLine = Math.max(this.openLine, this.getCurrentLineHeight());
@@ -891,6 +908,39 @@ final class IntrinsicMeasurer {
 		if (minPageAxis > this.minPageSize) {
 			this.minPageSize = minPageAxis;
 		}
+		this.glyphInRun = true;
+	}
+
+	/**
+	 * Whether the atomic run holds a glyph: with {@link #breaksAnywhere()}, the run ends before the next glyph, so that
+	 * the frame that closes an inline stays with its last character, as it does in the line.
+	 */
+	private boolean glyphInRun;
+
+	/*
+	 * Text in an inline with a frame breaks too, as in Chrome (2026-12-12): the frame that closes the inline counts with
+	 * its last character, and the one that opens it with its first. A line that overflows breaks between the characters
+	 * (TextBuilder.betterOpportunity), so the closing frame goes to the next line with the last character, and the line
+	 * breaks before an opening frame that does not fit, so a run of one character is all it needs: it had put the
+	 * closing border of MM after both M's of the min-content width, and ran over the next item (reviews of the fix).
+	 * Room for the closing frames on every line had cost a code name with padding a line (review 6). Not breaking in
+	 * framed inlines at all kept
+	 * SnpEff's code names with padding whole, and a column of its table off the page.
+	 */
+
+	/**
+	 * Whether the text may break between any two characters, which the min-content size counts (2026-12-12): with
+	 * {@code overflow-wrap: anywhere} or {@code word-break: break-word}, where lines wrap; not with
+	 * {@code overflow-wrap: break-word}, as in Chrome. A long word was as wide as it was long, and pushed what followed
+	 * out of the box: the printed links of the social media of www.eps.org ran over each other in their narrow column,
+	 * and a code name in a column of a table of SnpEff's manual pushed the column after it off the page.
+	 */
+	private boolean breaksAnywhere() {
+		final AbstractTextParams params = this.inlineStack.isEmpty() ? this.builder.getFlowBox().getBlockParams()
+				: ((InlineBox) this.inlineStack.get(this.inlineStack.size() - 1)).getTextParams();
+		return params.wordWrap == AbstractTextParams.WORD_WRAP_ANYWHERE
+				&& params.whiteSpace != AbstractTextParams.WHITE_SPACE_NOWRAP
+				&& params.whiteSpace != AbstractTextParams.WHITE_SPACE_PRE;
 	}
 
 	void control(final TextControl quad, final TwoPass inlineBlockMeasure) {
@@ -1009,6 +1059,14 @@ final class IntrinsicMeasurer {
 				}
 			} else {
 				if (inlineQuad instanceof InlineStartQuad) {
+					// In the middle of a word that breaks anywhere, an inline with an opening frame goes to the next line
+					// with its first character: the line breaks before the frame where it does not fit (TextBuilder,
+					// and its fallback opportunities for a line with none; reviews of the fix, 2026-12-12). A frameless
+					// one continues the run: the line breaks only before a character, and not before one of
+					// white-space: nowrap, which stays with the character before it.
+					if (this.glyphInRun && this.breaksAnywhere() && quad.getAdvance() > 0) {
+						this.endAtomicRun();
+					}
 					this.inlineStack.add(inlineQuad.getBox());
 					final InlineStartQuad inlineStartQuad = (InlineStartQuad) inlineQuad;
 					this.letterSpacing = LayoutUtils.computeLength(inlineStartQuad.box.getTextParams().letterSpacing,
@@ -1067,8 +1125,8 @@ final class IntrinsicMeasurer {
 		this.atomicTrailingSpace = 0;
 	}
 
-	void flush() {
-		// An atomic run ends at a break opportunity, where its trailing spaces go too
+	/** Ends an atomic run at a break opportunity, where its trailing spaces go too. */
+	private void endAtomicRun() {
 		double minLineSize = this.atomicLineSize - this.atomicTrailingSpace;
 		if (this.blockHead) {
 			minLineSize += this.textIndent;
@@ -1084,6 +1142,11 @@ final class IntrinsicMeasurer {
 		}
 		this.atomicLineSize = 0;
 		this.atomicTrailingSpace = 0;
+		this.glyphInRun = false;
+	}
+
+	void flush() {
+		this.endAtomicRun();
 		if (this.toLineFeed != null) {
 			assert !LayoutUtils.isNone(this.lineAxis);
 			assert !LayoutUtils.isNone(this.lineFrame);
@@ -1125,6 +1188,7 @@ final class IntrinsicMeasurer {
 			this.maxLineSize = maxLineSize;
 		}
 		this.atomicLineSize = 0;
+		this.glyphInRun = false;
 		this.lineAxis = 0;
 		this.keepSpaces();
 		this.stackLine();

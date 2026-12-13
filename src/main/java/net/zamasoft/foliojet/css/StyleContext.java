@@ -209,7 +209,7 @@ public class StyleContext {
 		// Merge
 		final boolean guessed = (this.selectorFacts == null || !this.selectorFacts.isAcrossPasses())
 				&& top.isOpen();
-		if (guessed && hides(result) && !fixed(result)) {
+		if (guessed && hides(result) && !fixed(result) && !textOnly(top)) {
 			result = this.showByGuess(result, buckets, top);
 		}
 		for (int i = 0; i < result.size(); ++i) {
@@ -315,6 +315,23 @@ public class StyleContext {
 		}
 		Collections.sort(shown, RuleComparator.INSTANCE);
 		return shown;
+	}
+
+	/**
+	 * Whether the element is an HTML one whose content is text, never elements (2026-12-12): a :has() of its own never
+	 * holds in a browser, and is not guessed. The pages of nixtlaverse.nixtla.io printed their style sheets and the
+	 * JSON of their templates, over a hundred pages, by :has(>[data-component-part="step-title"]){display:flex!important}
+	 * (a template's content is not its children in a browser).
+	 */
+	private static boolean textOnly(final CSSElement element) {
+		if (!XHTML.URI.equals(element.uri) || element.lName == null) {
+			return false;
+		}
+		return switch (element.lName) {
+		case "script", "style", "template", "title", "textarea", "xmp", "iframe", "noembed", "noframes", "plaintext" ->
+			true;
+		default -> false;
+		};
 	}
 
 	/**

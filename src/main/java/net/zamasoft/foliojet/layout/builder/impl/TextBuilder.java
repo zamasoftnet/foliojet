@@ -73,6 +73,23 @@ public class TextBuilder {
 		return width - (lineAxis % width);
 	}
 
+	/**
+	 * The line-end frames of the inlines on {@link #textParamStack}, as each was when it opened (2026-12-12): the box's
+	 * frame loses its end side at the first line it breaks, and a word in a framed inline broken onto a third line ran
+	 * its closing border past the item (a review of the fix). As the end quad's advance (BuilderGlyphHandler), the top
+	 * of a bottom-to-top inline progression.
+	 */
+	private final List<Double> openEndAdvances = new ArrayList<>();
+
+	private static double endAdvance(final InlineBox box) {
+		final AbstractTextParams params = box.getTextParams();
+		return params.flow.isVertical() && params.writingModeVariant != WritingModeVariant.NORMAL
+				&& TypesettingMode.inlineProgression(params.flow, params.writingModeVariant,
+						params.direction) == TypesettingMode.InlineProgression.BOTTOM_TO_TOP
+							? box.getFrame().getFrameTop()
+							: box.getFrame().getFrameLineEnd(params.flow);
+	}
+
 	/** The innermost text parameters to which the control character belongs. */
 	private AbstractTextParams currentTextParams() {
 		if (this.textParamStack == null || this.textParamStack.isEmpty()) {
@@ -90,6 +107,17 @@ public class TextBuilder {
 	protected static class Inline {
 		public final InlineBox box;
 		public double baseline;
+		/**
+		 * The line-height a frameless inline lends the line once it holds an image (2026-12-12), or NaN: what it adds
+		 * above and below the line's baseline. See {@link TextBuilder#lendInlineLineHeights}.
+		 */
+		public double lentAscent = Double.NaN, lentDescent = Double.NaN;
+		/**
+		 * The line-height that one aligned to the top (or the bottom) of the line lends instead, or NaN: the least the
+		 * line is tall when it closes (2026-12-12, {@link TextBuilder#closeLineHeight}).
+		 */
+		public double lentExtent = Double.NaN;
+		public boolean lentTop;
 
 		public Inline(InlineBox inline) {
 			this.box = inline;
@@ -274,9 +302,56 @@ public class TextBuilder {
 	 * the strut was missing.
 	 * </p>
 	 */
-	private void addStrutIfTextless(final AbstractLineBox line) {
-		if (this.lineHasText || !this.lineHasAtomic) {
+	/**
+	 * The line-heights lent by inlines aligned to the top and the bottom of the line (2026-12-12): the line is at least
+	 * as tall when it closes, growing downward from its top or upward from its bottom, after the strut, which comes
+	 * last too.
+	 */
+	private double lineTopExtent, lineBottomExtent;
+
+	/** The strut, then what the inlines aligned to the top or the bottom of the line lent it. */
+	private void closeLineHeight(final AbstractLineBox line) {
+		this.addStrutIfTextless(line);
+		this.growToLentExtents(line);
+	}
+
+	/**
+	 * Grows the line to what the inlines aligned to its top or bottom lent it, counting the strut it gets when it closes
+	 * (2026-12-12). Before the line is aligned: a top-aligned image went where the top of the line had been before it
+	 * grew (a review of the fix).
+	 */
+	private void growToLentExtents(final AbstractLineBox line) {
+		if (this.lineTopExtent == 0 && this.lineBottomExtent == 0) {
 			return;
+		}
+		final double[] strut = this.textlessStrut(line);
+		for (final boolean top : new boolean[] { true, false }) {
+			final double extent = top ? this.lineTopExtent : this.lineBottomExtent;
+			double ascent = line.hasAscentDescent() ? line.getAscent() : 0;
+			double descent = line.hasAscentDescent() ? line.getDescent() : 0;
+			if (strut != null) {
+				ascent = Math.max(ascent, strut[0]);
+				descent = Math.max(descent, strut[1]);
+			}
+			final double rest = extent - (ascent + descent);
+			if (rest > 0) {
+				line.addAscentDescent(top ? ascent : ascent + rest, top ? descent + rest : descent);
+			}
+		}
+		this.lineTopExtent = this.lineBottomExtent = 0;
+	}
+
+	private void addStrutIfTextless(final AbstractLineBox line) {
+		final double[] strut = this.textlessStrut(line);
+		if (strut != null) {
+			line.addAscentDescent(strut[0], strut[1]);
+		}
+	}
+
+	/** The strut {@link #addStrutIfTextless} gives the line, or null. */
+	private double[] textlessStrut(final AbstractLineBox line) {
+		if (this.lineHasText || !this.lineHasAtomic) {
+			return null;
 		}
 		final AbstractTextParams params = line.getTextParams();
 		final double lineHeight = line.getLineParams().lineHeight;
@@ -286,10 +361,9 @@ public class TextBuilder {
 			// (StyleEventMachine, 2026-10-08). Marker lines used to get no strut at all, so the marker box was only as
 			// tall as the bullet, the enclosing line split the rest of its line-height above and below it, and a
 			// bullet list's first line came out taller than the others (14.4pt instead of 12pt for 10pt text).
-			return;
+			return null;
 		}
-		final double[] strut = strutAscentDescent(params, lineHeight);
-		line.addAscentDescent(strut[0], strut[1]);
+		return strutAscentDescent(params, lineHeight);
 	}
 
 	/**
@@ -355,12 +429,21 @@ public class TextBuilder {
 		measure.fontStyle = this.fontStyle == null ? this.builder.getOpenRunFontStyle() : this.fontStyle;
 		measure.fontMetrics = this.fontMetrics == null ? this.builder.getOpenRunFontMetrics() : this.fontMetrics;
 		measure.textParamStack = this.textParamStack == null ? null : new ArrayList<>(this.textParamStack);
+		measure.openEndAdvances.addAll(this.openEndAdvances);
+		measure.breakableTexts.addAll(this.breakableTexts);
+		measure.breakableFrames.addAll(this.breakableFrames);
+		measure.lineTopExtent = this.lineTopExtent;
+		measure.lineBottomExtent = this.lineBottomExtent;
 		measure.changeTextState(this.currentTextParams());
 		if (this.inlineStack != null) {
 			measure.inlineStack = new ArrayList<>();
 			for (final Inline inline : this.inlineStack) {
 				final Inline copy = new Inline(copyInlineForMeasurement(inline.box));
 				copy.baseline = inline.baseline;
+				copy.lentAscent = inline.lentAscent;
+				copy.lentDescent = inline.lentDescent;
+				copy.lentExtent = inline.lentExtent;
+				copy.lentTop = inline.lentTop;
 				measure.inlineStack.add(copy);
 			}
 		}
@@ -368,6 +451,9 @@ public class TextBuilder {
 		if (this.text != null) {
 			measure.text = measureTextSlice(this.text, 0, this.text.getGlyphCount());
 			buffer.set(buffer.indexOf(this.text), measure.text);
+			if (this.breakableTexts.contains(this.text)) {
+				measure.breakableTexts.add(measure.text);
+			}
 		}
 		measure.textBuffer = buffer;
 		measure.autospace.copyFrom(this.autospace, this.text, measure.text);
@@ -400,23 +486,41 @@ public class TextBuilder {
 			public void close() { }
 		});
 		final double trailingSpace = measure.lastSpaceAdvance;
-		// Even if final delivery reveals overflow, do not finalize the body line. Virtually close the preceding line
-		// using only existing break candidates (the absolute position does not become a new candidate).
-		int from = 0;
+		// Even if final delivery reveals overflow, do not finalize the body line. Virtually close the preceding lines
+		// using only existing break candidates and the fallback (the absolute position does not become a new
+		// candidate). As many lines as the fallback breaks (2026-12-12, reviews of the fix): an absolute box after a
+		// word broken there went onto the word's last line.
+		List<Element> rest = buffer;
 		boolean locate = measure.firstUnit;
-		final double overflow = measure.lineAxis - trailingSpace - (measure.maxLineSize - measure.textIndent);
-		if (!measure.firstUnit && measure.opportunity.elementCount() > 0 && LayoutUtils.compare(overflow, 0) > 0
-				&& !measure.tryJlreqLineShrink(overflow, false)) {
-			from = measure.opportunity.elementCount();
-			final int glyphs = measure.opportunity.glyphCount();
-			if (glyphs > 0 && buffer.get(from - 1) instanceof Text run && glyphs < run.getGlyphCount()) {
-				buffer.set(from - 1, measureTextSlice(run, 0, glyphs));
-				buffer.add(from, measureTextSlice(run, glyphs, run.getGlyphCount()));
+		while (!measure.firstUnit) {
+			final double overflow = measure.lineAxis - trailingSpace - (measure.maxLineSize - measure.textIndent);
+			if (LayoutUtils.compare(overflow, 0) <= 0) {
+				break;
+			}
+			BreakOpportunity at = measure.opportunity;
+			final BreakOpportunity better = measure.betterOpportunity(measure.maxLineSize - measure.textIndent);
+			if (better != null) {
+				at = better;
+			}
+			if (at.elementCount() == 0 || measure.tryJlreqLineShrink(overflow, false)) {
+				break;
+			}
+			int from = at.elementCount();
+			final int glyphs = at.glyphCount();
+			if (glyphs > 0 && rest.get(from - 1) instanceof TextImpl run && glyphs < run.getGlyphCount()) {
+				final TextImpl head = measureTextSlice(run, 0, glyphs);
+				final TextImpl tail = measureTextSlice(run, glyphs, run.getGlyphCount());
+				if (measure.breakableTexts.contains(run)) {
+					measure.breakableTexts.add(head);
+					measure.breakableTexts.add(tail);
+				}
+				rest.set(from - 1, head);
+				rest.add(from, tail);
 			}
 			for (int i = 0; i < from; ++i) {
-				measure.measureElement(buffer.get(i));
+				measure.measureElement(rest.get(i));
 			}
-			measure.addStrutIfTextless(measure.lineBox);
+			measure.closeLineHeight(measure.lineBox);
 			measure.pageAxis += measure.lineBox.getPageSize();
 			measure.lineBox = new LineBox(this.textBlockBox.getBlockParams());
 			measure.lineHasText = measure.lineHasAtomic = false;
@@ -430,26 +534,34 @@ public class TextBuilder {
 				}
 			}
 			if (measure.collapseSpaces) {
-				while (from < buffer.size() && buffer.get(from) instanceof WhiteSpace) {
+				while (from < rest.size() && rest.get(from) instanceof WhiteSpace) {
 					++from;
 				}
 			}
+			rest = new ArrayList<>(rest.subList(from, rest.size()));
+			measure.textBuffer = rest;
+			measure.opportunity = BreakOpportunity.NONE;
+			measure.textIndent = 0;
+			// The width of the next line, beside the floats where it is (review 7 of the fix): the first line's width
+			// beside a float broke the second again, and an absolute box after it went a line too far, over the text
+			// after the block
 			measure.lineAxis = 0;
-			for (int i = from; i < buffer.size(); ++i) {
-				measure.lineAxis += buffer.get(i).getAdvance();
+			measure.locateLine();
+			for (final Element e : rest) {
+				measure.lineAxis += e.getAdvance();
 			}
 			locate = true;
 		}
-		for (int i = from; i < buffer.size(); ++i) {
-			measure.measureElement(buffer.get(i));
+		for (final Element e : rest) {
+			measure.measureElement(e);
 		}
-		measure.addStrutIfTextless(measure.lineBox);
+		measure.closeLineHeight(measure.lineBox);
 		if (measure.lineBox.getPageSize() == 0) {
 			return measure.pageAxis;
 		}
 		if (locate) {
 			// nowrap/pre has not yet passed through locateLine. Read exclusions with the same search.
-			measure.textBuffer = buffer.subList(from, buffer.size());
+			measure.textBuffer = rest;
 			measure.locateLine();
 		}
 		return measure.pageAxis + measure.lineBox.getPageSize();
@@ -566,7 +678,7 @@ public class TextBuilder {
 	 * Adds a line to the text block.
 	 */
 	private void addLine(AbstractLineBox lineBox) {
-		this.addStrutIfTextless(lineBox);
+		this.closeLineHeight(lineBox);
 		this.lineHasText = false;
 		this.lineHasAtomic = false;
 		if (this.lineClamp != null) {
@@ -874,12 +986,38 @@ public class TextBuilder {
 				ascent = ascent + verticalAlign + baseline;
 				descent = descent - verticalAlign - baseline;
 				this.lineBox.addAscentDescent(ascent, descent);
+			} else if (textParams.strictLineBox && !LayoutUtils.isNone(pos.lineHeight)
+					&& pos.verticalAlign instanceof net.zamasoft.foliojet.layout.box.content.CSSVerticalAlignPolicy css
+					&& (css.getVerticalAlignType() == net.zamasoft.foliojet.layout.box.content.CSSVerticalAlignPolicy.TOP
+							|| css.getVerticalAlignType() == net.zamasoft.foliojet.layout.box.content.CSSVerticalAlignPolicy.BOTTOM)) {
+				// One aligned to the top or bottom of the line goes where the line ends up, so it lends only how tall
+				// the line is (2026-12-12): lent from where the line was when it opened, the nested objects of
+				// vertical-align: bottom around the eyes of Acid2 pushed the line down and the eyes under their place;
+				// not lent at all, a span of vertical-align: bottom and line-height: 40pt round an image left a line
+				// of 13pt (a review of the fix).
+				inline.lentExtent = pos.lineHeight;
+				inline.lentTop = css.getVerticalAlignType() == net.zamasoft.foliojet.layout.box.content.CSSVerticalAlignPolicy.TOP;
+			} else if (textParams.strictLineBox && !LayoutUtils.isNone(pos.lineHeight)) {
+				// A frameless inline lends the line its own line-height once it holds an image (CSS 2.1 §10.8;
+				// lendInlineLineHeights). Its text lends it as it comes (addElement), an inline block takes the
+				// line-height it inherits, and one with none of them keeps an otherwise empty line empty (§9.4.2).
+				// Quirks mode leaves it out, as browsers do.
+				final double half = (pos.lineHeight - (ascent + descent)) / 2.0;
+				inline.lentAscent = ascent + half + verticalAlign + baseline;
+				inline.lentDescent = descent + half - verticalAlign - baseline;
 			}
 		}
 			break;
 
 		case REPLACED:
 		case BLOCK: {
+			if (box instanceof net.zamasoft.foliojet.layout.box.AbstractReplacedBox replaced) {
+				// An inline block takes the line-height it inherits as its own (below). Not the ::footnote-call round
+				// a footnote number (2026-12-12): a call in a figure caption of 10pt lines took the 14pt line-height
+				// of its note, which the call inherits; the inlines round it lend theirs. A target-counter() slot
+				// lends as the number it stands for would.
+				this.lendInlineLineHeights(replaced.getReplacedParams().image instanceof net.zamasoft.foliojet.layout.box.impl.FootnoteLabelImage);
+			}
 			final IInlineBox inlineBox = box;
 			final AbstractLineParams lineParams = this.lineBox.getLineParams();
 			final double advance = inlineBox.getLineExtent(lineParams.flow);
@@ -1017,6 +1155,33 @@ public class TextBuilder {
 	private void addRetainedText(final long payloadBytes) {
 		if (!this.measuringLine && this.retainedTextLimit != null) {
 			this.retainedTextLimit.add(payloadBytes);
+		}
+	}
+
+	/**
+	 * Adds to the line the line-height the frameless inlines around an image lend it (2026-12-12,
+	 * the header of aij.or.jp: an image-only logo link with line-height: 80px was as tall as the image, so the navigation
+	 * bar after the header came up over the buttons floated beside it). Each lends it once a line.
+	 */
+	private void lendInlineLineHeights(final boolean exceptInnermost) {
+		final int count = this.inlineStack.size() - (exceptInnermost ? 1 : 0);
+		for (int i = 0; i < count; ++i) {
+			final Inline inline = this.inlineStack.get(i);
+			if (inline == null) {
+				continue;
+			}
+			if (!Double.isNaN(inline.lentAscent)) {
+				this.lineBox.addAscentDescent(inline.lentAscent, inline.lentDescent);
+				inline.lentAscent = inline.lentDescent = Double.NaN;
+			}
+			if (!Double.isNaN(inline.lentExtent)) {
+				if (inline.lentTop) {
+					this.lineTopExtent = Math.max(this.lineTopExtent, inline.lentExtent);
+				} else {
+					this.lineBottomExtent = Math.max(this.lineBottomExtent, inline.lentExtent);
+				}
+				inline.lentExtent = Double.NaN;
+			}
 		}
 	}
 
@@ -1179,6 +1344,7 @@ public class TextBuilder {
 			if (strayHyphen != 0) {
 				lineBox.addAdvance(-strayHyphen);
 			}
+			this.growToLentExtents(lineBox);
 			lineBox.align(this.textIndent, this.minLineAxis, this.maxLineSize, last);
 			this.applyTextOverflow(lineBox);
 			if (this.inlineStack != null && !this.inlineStack.isEmpty()) {
@@ -1376,7 +1542,7 @@ public class TextBuilder {
 							// Undo kerning at the split and calculate the position
 							// (font-layer kern is GPOS only; punctuation compression/autospace
 							// adjustments are undone below).
-							this.lineAxis += this.fontMetrics.getKerning(prevText.glyphIds[prevText.glyphCount - 1],
+							this.lineAxis += text.getFontMetrics().getKerning(prevText.glyphIds[prevText.glyphCount - 1],
 									text.glyphIds[0]);
 							// Undo pair adjustment at the split boundary (equivalent to the old split's
 							// kern restoration). The adjustment is on xadvance[0] of the current glyph,
@@ -1453,6 +1619,12 @@ public class TextBuilder {
 		}
 
 		this.opportunity = this.captureOpportunity();
+		if (!this.breakableTexts.isEmpty() || !this.breakableFrames.isEmpty()) {
+			final java.util.Set<Element> remaining = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+			remaining.addAll(this.textBuffer);
+			this.breakableTexts.retainAll(remaining);
+			this.breakableFrames.retainAll(remaining);
+		}
 		this.builder.checkFloatings();
 		return content;
 	}
@@ -1558,6 +1730,133 @@ public class TextBuilder {
 			}
 			after += e.getAdvance();
 		}
+	}
+
+	/** Runs built where a word may break between characters (overflow-wrap: anywhere or break-word; 2026-12-12). */
+	private final java.util.Set<TextImpl> breakableTexts = java.util.Collections
+			.newSetFromMap(new java.util.IdentityHashMap<>());
+
+	/**
+	 * Inline starts with an opening frame in text where a word may break between characters (2026-12-12): a word may
+	 * break before them, as {@link IntrinsicMeasurer} counts the frame with the next character, even after a child of
+	 * white-space: nowrap (a review of the fix: a nowrap M and a nowrap MM with a border after it stayed on one line,
+	 * over the next item).
+	 */
+	private final java.util.Set<Element> breakableFrames = java.util.Collections
+			.newSetFromMap(new java.util.IdentityHashMap<>());
+
+	/**
+	 * Where an overflowing line breaks instead of {@link #opportunity}, or null (2026-12-12, a review of the fix): at
+	 * the last place a word that breaks anywhere may break and the line holds, when the line up to
+	 * {@link #opportunity} does not hold (or there is none). The line makes those breaks only where a character does
+	 * not fit, so the characters before a child that does not break (white-space: nowrap) or before frames stayed
+	 * together with it past the line: MM and a nowrap MM after them on one line over the next item. Also where the
+	 * line is measured before it closes (getVirtualClosedPageAxis).
+	 */
+	private BreakOpportunity betterOpportunity(final double maxLineAxis) {
+		if (this.breakableTexts.isEmpty() && this.breakableFrames.isEmpty() || this.opportunity.elementCount() > 0
+				&& LayoutUtils.compare(this.axisUpTo(this.opportunity), maxLineAxis) <= 0) {
+			return null;
+		}
+		// Nor where the line holds without the frames that close inlines at its start, left there by the break before
+		// them (review 7 of the fix): the closing padding of a link that ended with a space went to the next line, as in
+		// 19216, and broke the next link as Nex / t
+		double leading = 0;
+		for (final Element e : this.textBuffer) {
+			if (!(e instanceof InlineEndQuad)) {
+				break;
+			}
+			leading += e.getAdvance();
+		}
+		if (leading > 0 && LayoutUtils.compare(
+				this.axisUpTo(new BreakOpportunity(this.textBuffer.size(), 0, null)) - leading, maxLineAxis) <= 0) {
+			return null;
+		}
+		BreakOpportunity best = null;
+		double axis = 0;
+		// Where a break between runs goes: after the frames that close inlines, before those that open them
+		int afterEnd = 0;
+		double axisAfterEnd = 0;
+		// Whether the line holds anything before afterEnd: not after an outside list marker alone (review 7 of the fix),
+		// where the line put 1. alone and #12345 on the next over the next item, nor after frames and spaces alone
+		boolean content = false;
+		boolean contentBeforeAfterEnd = false;
+		for (int i = 0; i < this.textBuffer.size() && LayoutUtils.compare(axisAfterEnd, maxLineAxis) <= 0; ++i) {
+			final Element e = this.textBuffer.get(i);
+			if (e instanceof TextImpl text && this.breakableTexts.contains(text) && text.getGlyphCount() > 0) {
+				// At its start too, even after a child of white-space: nowrap, as IntrinsicMeasurer counts (a review of the
+				// fix): 1920×1080 with the numbers nowrap stayed on one line over the next item
+				if (contentBeforeAfterEnd && LayoutUtils.compare(axisAfterEnd, maxLineAxis) <= 0) {
+					best = new BreakOpportunity(afterEnd, 0, null);
+				}
+				final int[] gids = text.getGlyphIds();
+				final net.zamasoft.pdfg2d.gc.font.FontMetrics metrics = text.getFontMetrics();
+				final net.zamasoft.pdfg2d.gc.text.GlyphAdvances x = text.xAdvances();
+				double glyphAxis = axis;
+				for (int g = 0; g < text.getGlyphCount(); ++g) {
+					if (LayoutUtils.compare(glyphAxis, maxLineAxis) > 0) {
+						break;
+					}
+					if (g > 0) {
+						best = new BreakOpportunity(i + 1, g, null);
+					}
+					glyphAxis += metrics.getAdvance(gids[g]) - (g > 0 ? metrics.getKerning(gids[g - 1], gids[g]) : 0)
+							+ text.getLetterSpacing() + (x != null ? x.get(g) : 0);
+				}
+				axis += e.getAdvance();
+				content = true;
+				afterEnd = i + 1;
+				axisAfterEnd = axis;
+				contentBeforeAfterEnd = true;
+			} else if (e instanceof InlineEndQuad) {
+				axis += e.getAdvance();
+				afterEnd = i + 1;
+				axisAfterEnd = axis;
+				contentBeforeAfterEnd = content;
+			} else if (e instanceof InlineStartQuad) {
+				if (contentBeforeAfterEnd && this.breakableFrames.contains(e)) {
+					best = new BreakOpportunity(afterEnd, 0, null);
+				}
+				axis += e.getAdvance();
+			} else {
+				// A run that does not break, a space, an image: the line's own opportunities serve there
+				axis += e.getAdvance();
+				content |= e instanceof Text text ? text.getGlyphCount() > 0
+						: !(e instanceof WhiteSpace || isOutsideMarker(e)) && e.getAdvance() != 0;
+				afterEnd = i + 1;
+				axisAfterEnd = axis;
+				contentBeforeAfterEnd = content;
+			}
+		}
+		return best;
+	}
+
+	/**
+	 * The width of the buffer up to the opportunity, without the spaces at its end, as {@link #drawLine} counts the line
+	 * (2026-12-12): with them a word that ended at the end of the line did not fit, and break-word broke the next word
+	 * between its characters ("o / f" in a paragraph of break-word).
+	 */
+	private double axisUpTo(final BreakOpportunity opportunity) {
+		double axis = 0;
+		double trailingSpaces = 0;
+		final int count = opportunity.elementCount();
+		for (int i = 0; i < count; ++i) {
+			final Element e = this.textBuffer.get(i);
+			final double advance;
+			if (i == count - 1 && e instanceof TextImpl text && opportunity.glyphCount() > 0
+					&& opportunity.glyphCount() < text.getGlyphCount()) {
+				advance = measureTextSlice(text, 0, opportunity.glyphCount()).getAdvance();
+			} else {
+				advance = e.getAdvance();
+			}
+			axis += advance;
+			if (e instanceof Control) {
+				trailingSpaces += advance;
+			} else if (advance > 0) {
+				trailingSpaces = 0;
+			}
+		}
+		return axis - trailingSpaces;
 	}
 
 	/**
@@ -2019,7 +2318,7 @@ public class TextBuilder {
 		double autospaceGap = this.autospace.gapBefore(ch, coff, fontSize);
 		double punctuationTrim = this.autospace.trimBefore(ch, coff, gid, this.text, this.fontMetrics, fontSize,
 				this.fontStyle);
-		if (!this.measuringLine && this.breakWord == AbstractTextParams.WORD_WRAP_BREAK_WORD && this.unitAdvance > 0) {
+		if (!this.measuringLine && this.breakWord != AbstractTextParams.WORD_WRAP_NORMAL && this.unitAdvance > 0) {
 			if (this.firstUnit) {
 				this.locateLine();
 				this.firstUnit = false;
@@ -2048,6 +2347,9 @@ public class TextBuilder {
 			this.text = new TextImpl(charOffset, this.fontStyle, this.fontMetrics);
 			this.text.setLetterSpacing(this.letterSpacing);
 			this.textBuffer.add(this.text);
+			if (this.breakWord != AbstractTextParams.WORD_WRAP_NORMAL) {
+				this.breakableTexts.add(this.text);
+			}
 		}
 
 		// Use the sole definition of the CSS width formula (GlyphMeasureStep). Add to line accounting
@@ -2171,6 +2473,23 @@ public class TextBuilder {
 			switch (inlineQuad.getType()) {
 			case InlineQuad.INLINE_START: {
 				final InlineStartQuad inlineStartQuad = (InlineStartQuad) inlineQuad;
+				if (!this.measuringLine && this.breakWord != AbstractTextParams.WORD_WRAP_NORMAL && this.unitAdvance > 0
+						&& quad.getAdvance() > 0) {
+					// A word breaks before an inline whose opening frame does not fit after it, as before a character
+					// (2026-12-12, a review of the fix): MM with the border of the i after it ran past the item. The
+					// line's width first, as for a character: it was 0 before the first line was placed, and an
+					// opening border of 1pt after the first M broke the line there.
+					if (this.firstUnit) {
+						this.locateLine();
+						this.firstUnit = false;
+					}
+					if (LayoutUtils.compare(this.unitAdvance + quad.getAdvance(), this.maxLineSize - this.textIndent) > 0) {
+						this.flush();
+					}
+				}
+				if (this.breakWord != AbstractTextParams.WORD_WRAP_NORMAL && quad.getAdvance() > 0) {
+					this.breakableFrames.add(inlineStartQuad);
+				}
 				params = inlineStartQuad.box.getTextParams();
 				this.changeTextState(params);
 				if (this.textParamStack == null) {
@@ -2179,6 +2498,7 @@ public class TextBuilder {
 				assert this.textParamStack.isEmpty() || ((IBox) this.textParamStack.get(this.textParamStack.size() - 1))
 						.getParams().element != params.element : params.element;
 				this.textParamStack.add(inlineStartQuad.box);
+				this.openEndAdvances.add(endAdvance(inlineStartQuad.box));
 				// A frame (padding, border, margin) keeps the spaces before it collapsible at the end of the line, as in
 				// Chrome (collapseFramedTrailingSpaces, 2026-10-11): lastSpaceAdvance stays
 			}
@@ -2195,6 +2515,11 @@ public class TextBuilder {
 				// caused the entire conversion to fail with NullPointerException.
 				if (this.textParamStack != null && !this.textParamStack.isEmpty()) {
 					this.textParamStack.remove(this.textParamStack.size() - 1);
+					// The closing frame as it was when the inline opened (2026-12-12): the end quad measures the box,
+					// which loses its end side at the first line the inline breaks, and a word in a framed inline
+					// broken twice took no room for its closing border on its last line (a review of the fix). The
+					// line draws it from the continued box (endInline).
+					inlineEndQuad.advance = this.openEndAdvances.remove(this.openEndAdvances.size() - 1);
 				}
 				if (this.textParamStack == null || this.textParamStack.isEmpty()) {
 					params = this.lineBox.getTextParams();
@@ -2253,6 +2578,12 @@ public class TextBuilder {
 			if (this.firstUnit) {
 				this.locateLine();
 				this.firstUnit = false;
+			}
+			if (LayoutUtils.compare(this.lineAxis - this.lastSpaceAdvance, this.maxLineSize - this.textIndent) > 0) {
+				final BreakOpportunity better = this.betterOpportunity(this.maxLineSize - this.textIndent);
+				if (better != null) {
+					this.opportunity = better;
+				}
 			}
 			if (this.opportunity.elementCount() > 0) {
 				double lineAxis = this.lineAxis - this.lastSpaceAdvance;
@@ -2366,6 +2697,7 @@ public class TextBuilder {
 			}
 			return;
 		}
+		this.growToLentExtents(this.lineBox);
 		this.lineBox.align(this.textIndent, this.minLineAxis, this.maxLineSize, true);
 		// Apply text-overflow to the block's final line too (a nowrap line passes only here).
 		this.applyTextOverflow(this.lineBox);

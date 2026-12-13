@@ -4,6 +4,8 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import org.apache.pdfbox.Loader;
@@ -58,6 +60,32 @@ public class ImageOrientationTest extends TestCase {
 	}
 
 	/**
+	 * The photo under a CSS filter and in an SVG mask is turned once too (2026-12-12). Both draw the pixels read lazily
+	 * for the PDF's image, and the reader returned them oriented, under the orientation of the image: the photo was
+	 * turned twice and drawn out of its box (the filter since 2026-08-29, the mask since its images were drawn).
+	 */
+	public void testExifOrientationUnderFilterAndInMask() throws Exception {
+		final File dir = new File("local/unittest/image-orientation-filter");
+		dir.mkdirs();
+		final String photo = new File("files/unittest/ioprops/exif-orientation-6.jpg").getAbsoluteFile().toURI()
+				.toString();
+		Files.writeString(new File(dir, "masked.svg").toPath(), "<svg xmlns='http://www.w3.org/2000/svg' "
+				+ "xmlns:xlink='http://www.w3.org/1999/xlink' width='100' height='100'><mask id='m'><rect width='100' "
+				+ "height='100' fill='#fff'/></mask><g mask='url(#m)'><image width='100' height='100' xlink:href='"
+				+ photo + "'/></g></svg>", StandardCharsets.UTF_8);
+		final File document = new File(dir, "input.html");
+		Files.writeString(document.toPath(), "<!DOCTYPE html><html><head><style>@page { size: 300pt 300pt; margin: 0 }"
+				+ " body { margin: 0 } img { display: block; margin: 10pt }</style></head><body>"
+				+ "<img src='" + photo + "' style='filter: contrast(1.01)'><img src='masked.svg'></body></html>",
+				StandardCharsets.UTF_8);
+		final java.awt.Rectangle[] marks = redMarks(this.render(document));
+		assertEquals("赤い帯が2つ写ること", 2, marks.length);
+		for (final java.awt.Rectangle mark : marks) {
+			assertTrue("EXIFの向きで一度だけ回り、赤い帯は縦長になる: " + mark, mark.height > mark.width);
+		}
+	}
+
+	/**
 	 * Return clusters of red pixels from top to bottom. The two images are vertically arranged,
 	 * so gaps between rows suffice to separate them.
 	 */
@@ -89,7 +117,11 @@ public class ImageOrientationTest extends TestCase {
 	}
 
 	private java.awt.image.BufferedImage render() throws Exception {
-		final File out = new File("local/unittest/pdf/" + this.getClass().getName() + ".pdf");
+		return this.render(DOCUMENT);
+	}
+
+	private java.awt.image.BufferedImage render(final File document) throws Exception {
+		final File out = new File("local/unittest/pdf/" + this.getClass().getName() + "-" + this.getName() + ".pdf");
 		out.getParentFile().mkdirs();
 		try (OutputStream stream = new FileOutputStream(out)) {
 			final DirectSession session = (DirectSession) new DirectDriver().getSession(COPPER_URI, null);
@@ -97,7 +129,7 @@ public class ImageOrientationTest extends TestCase {
 				session.setResults(new SingleResult(new StreamFragmentedOutput(stream)));
 				session.setSourceResolver(CompositeSourceResolver.createGenericCompositeSourceResolver());
 				session.property("input.include", "**");
-				CTISessionHelper.transcodeFile(session, DOCUMENT, "text/html", null);
+				CTISessionHelper.transcodeFile(session, document, "text/html", null);
 			} finally {
 				session.close();
 			}

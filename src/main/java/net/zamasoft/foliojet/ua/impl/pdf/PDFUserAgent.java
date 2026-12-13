@@ -285,7 +285,13 @@ public class PDFUserAgent extends AbstractUserAgent implements RandomResultUserA
 					try {
 						final Source s = this.resolve(uri);
 						try {
-							return this.loadImage(s);
+							// The pixels stand in for the PDF's image, unoriented: the EXIF orientation wraps them below,
+							// once (2026-12-12; RasterImageLoader orients what it reads, and a photo of orientation 6 under
+							// a CSS filter, or in an SVG mask, was turned twice and drawn out of its box)
+							final Image pixels = this.loadImage(s);
+							return pixels instanceof net.zamasoft.foliojet.ua.impl.image.RasterImageLoader.OrientedImage oriented
+									? oriented.getImage()
+									: pixels;
 						} finally {
 							this.release(s);
 						}
