@@ -37,7 +37,12 @@ public class BackgroundSize extends AbstractCompositePrimitivePropertyInfo {
 	/** Version with target primitives (shared by mask-size, 2026-08-29). */
 	protected static net.zamasoft.foliojet.layout.box.params.BackgroundFit getFit(CSSStyle style,
 			PrimitivePropertyInfo infoWidth) {
-		Value widthValue = style.get(infoWidth);
+		return getFit(style, infoWidth, 0);
+	}
+
+	private static net.zamasoft.foliojet.layout.box.params.BackgroundFit getFit(CSSStyle style,
+			PrimitivePropertyInfo infoWidth, int layer) {
+		Value widthValue = BackgroundLayers.at(style.get(infoWidth), layer);
 		if (widthValue == KeywordValue.CONTAIN) {
 			return net.zamasoft.foliojet.layout.box.params.BackgroundFit.CONTAIN;
 		}
@@ -55,16 +60,28 @@ public class BackgroundSize extends AbstractCompositePrimitivePropertyInfo {
 	 * remained hundreds of px wide and overflowed their boxes (the Re:Ron logo in the asahi.com footer).
 	 */
 	public static net.zamasoft.foliojet.layout.box.params.BackgroundFit getFit(CSSStyle style, Image image) {
-		return getFit(style, image, INFO_WIDTH, INFO_HEIGHT);
+		return getFit(style, image, 0);
+	}
+
+	/** {@link #getFit(CSSStyle, Image)} of a layer of a multiple background ({@link BackgroundLayers}). */
+	public static net.zamasoft.foliojet.layout.box.params.BackgroundFit getFit(CSSStyle style, Image image,
+			int layer) {
+		return getFit(style, image, INFO_WIDTH, INFO_HEIGHT, layer);
 	}
 
 	protected static net.zamasoft.foliojet.layout.box.params.BackgroundFit getFit(CSSStyle style, Image image,
 			PrimitivePropertyInfo infoWidth, PrimitivePropertyInfo infoHeight) {
-		final net.zamasoft.foliojet.layout.box.params.BackgroundFit declared = getFit(style, infoWidth);
+		return getFit(style, image, infoWidth, infoHeight, 0);
+	}
+
+	private static net.zamasoft.foliojet.layout.box.params.BackgroundFit getFit(CSSStyle style, Image image,
+			PrimitivePropertyInfo infoWidth, PrimitivePropertyInfo infoHeight, int layer) {
+		final net.zamasoft.foliojet.layout.box.params.BackgroundFit declared = getFit(style, infoWidth, layer);
 		if (declared != net.zamasoft.foliojet.layout.box.params.BackgroundFit.NONE) {
 			return declared;
 		}
-		if (style.get(infoWidth) == KeywordValue.AUTO && style.get(infoHeight) == KeywordValue.AUTO
+		if (BackgroundLayers.at(style.get(infoWidth), layer) == KeywordValue.AUTO
+				&& BackgroundLayers.at(style.get(infoHeight), layer) == KeywordValue.AUTO
 				&& image.getIntrinsic() == Image.Intrinsic.RATIO) {
 			return net.zamasoft.foliojet.layout.box.params.BackgroundFit.CONTAIN;
 		}
@@ -72,7 +89,12 @@ public class BackgroundSize extends AbstractCompositePrimitivePropertyInfo {
 	}
 
 	public static Dimension get(CSSStyle style, Image image) {
-		return get(style, image, INFO_WIDTH, INFO_HEIGHT);
+		return get(style, image, 0);
+	}
+
+	/** {@link #get(CSSStyle, Image)} of a layer of a multiple background ({@link BackgroundLayers}). */
+	public static Dimension get(CSSStyle style, Image image, int layer) {
+		return get(style, image, INFO_WIDTH, INFO_HEIGHT, layer);
 	}
 
 	/**
@@ -80,12 +102,12 @@ public class BackgroundSize extends AbstractCompositePrimitivePropertyInfo {
 	 * auto stays auto, which the renderer resolves to the positioning area's along its axis; contain and cover are
 	 * {@link #getFit} with an auto size.
 	 */
-	public static Dimension getWithoutIntrinsic(final CSSStyle style) {
-		final Value widthValue = style.get(INFO_WIDTH);
+	public static Dimension getWithoutIntrinsic(final CSSStyle style, final int layer) {
+		final Value widthValue = BackgroundLayers.at(style.get(INFO_WIDTH), layer);
 		if (widthValue == KeywordValue.CONTAIN || widthValue == KeywordValue.COVER) {
 			return Dimension.AUTO_DIMENSION;
 		}
-		final Value heightValue = style.get(INFO_HEIGHT);
+		final Value heightValue = BackgroundLayers.at(style.get(INFO_HEIGHT), layer);
 		return Dimension.create(lengthOf(widthValue), lengthOf(heightValue), typeOf(widthValue), typeOf(heightValue));
 	}
 
@@ -101,12 +123,17 @@ public class BackgroundSize extends AbstractCompositePrimitivePropertyInfo {
 
 	protected static Dimension get(CSSStyle style, Image image, PrimitivePropertyInfo infoWidth,
 			PrimitivePropertyInfo infoHeight) {
-		Value widthValue = style.get(infoWidth);
+		return get(style, image, infoWidth, infoHeight, 0);
+	}
+
+	private static Dimension get(CSSStyle style, Image image, PrimitivePropertyInfo infoWidth,
+			PrimitivePropertyInfo infoHeight, int layer) {
+		Value widthValue = BackgroundLayers.at(style.get(infoWidth), layer);
 		if (widthValue == KeywordValue.CONTAIN || widthValue == KeywordValue.COVER) {
 			// The renderer calculates the actual dimensions using getFit().
 			return Dimension.AUTO_DIMENSION;
 		}
-		Value heightValue = style.get(infoHeight);
+		Value heightValue = BackgroundLayers.at(style.get(infoHeight), layer);
 		LengthType widthType;
 		double width;
 		if (widthValue instanceof AbsoluteLengthValue length) {
@@ -190,7 +217,7 @@ public class BackgroundSize extends AbstractCompositePrimitivePropertyInfo {
 	 * Computed values are AbsoluteLengthValue, PercentageValue, or AutoValue.
 	 */
 	public Value getComputedValue(Value value, CSSStyle style) {
-		return ValueUtils.emExToAbsoluteLength(value, style);
+		return BackgroundLayers.map(value, v -> ValueUtils.emExToAbsoluteLength(v, style));
 	}
 
 	protected Entry[] parseValues(TokenStream tokens, UserAgent ua, URI uri) throws PropertyException {
@@ -198,6 +225,18 @@ public class BackgroundSize extends AbstractCompositePrimitivePropertyInfo {
 			return new Entry[] { new Entry(this.getPrimitives()[0], KeywordValue.INHERIT),
 					new Entry(this.getPrimitives()[1], KeywordValue.INHERIT) };
 		}
+		// One size per layer of a multiple background (BackgroundLayers); mask-size has one, the first
+		final java.util.List<TokenStream> layers = tokens.splitComma();
+		if (layers.isEmpty()) {
+			throw new PropertyException();
+		}
+		if (this.getPrimitives() == PRIMITIVES) {
+			return BackgroundLayers.parseLayers(layers, layer -> this.parseLayer(layer, ua));
+		}
+		return this.parseLayer(layers.get(0), ua);
+	}
+
+	private Entry[] parseLayer(TokenStream tokens, UserAgent ua) throws PropertyException {
 		Value w, h;
 
 		final CssToken lu = tokens.next();

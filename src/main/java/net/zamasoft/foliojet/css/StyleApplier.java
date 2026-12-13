@@ -117,6 +117,9 @@ public class StyleApplier {
 		if (declaration != null) {
 			declaration.applyProperties(style);
 		}
+		// The last keyframes of the animations that fill forwards: above the author's normal declarations, below the
+		// important ones (2026-12-14, AnimationEndState)
+		net.zamasoft.foliojet.css.impl.property.animation.AnimationEndState.apply(style, this.styleContext.styleSheet);
 		// **Reverse layer order for !important** (CSS Cascade 5). After applying
 		// the cascade once in normal order, apply only important declarations again in reverse order.
 		// Later important declarations win, so the strongest is applied last.

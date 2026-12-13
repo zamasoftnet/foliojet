@@ -33,6 +33,19 @@ public class RectFrame {
 	/** The outline. Null if absent. */
 	public final Outline outline;
 
+	/** A side of {@link #cutSides}. */
+	public static final int CUT_TOP = 1, CUT_RIGHT = 2, CUT_BOTTOM = 4, CUT_LEFT = 8;
+
+	/**
+	 * The sides of the box that a break cut off this fragment ({@link #CUT_TOP} and the rest), for its shadows: the box
+	 * goes on there, so its shadows are drawn as if it were not broken and cut at the fragment's edge
+	 * ({@code box-decoration-break: slice}, the initial value). A {@link CloningRectFrame} has none: each of its
+	 * fragments casts the whole shadows (2026-12-14, measured round 6, currentaffairs.org: the 268px black band of
+	 * {@code .body-container--blog-post {box-shadow: inset 0 268px 0 #000}}, a backdrop of its masthead, came
+	 * back at the top of each of its 30 pages and hid the article's title on the second).
+	 */
+	public final int cutSides;
+
 	public static RectFrame create(Insets margin, RectBorder border, Background background, Insets padding) {
 		return create(margin, border, background, padding, null, null);
 	}
@@ -59,12 +72,18 @@ public class RectFrame {
 
 	RectFrame(Insets margin, RectBorder border, Background background, Insets padding, BoxShadow[] shadows,
 			Outline outline) {
+		this(margin, border, background, padding, shadows, outline, 0);
+	}
+
+	private RectFrame(Insets margin, RectBorder border, Background background, Insets padding, BoxShadow[] shadows,
+			Outline outline, int cutSides) {
 		this.margin = margin;
 		this.border = border;
 		this.background = background;
 		this.padding = padding;
 		this.shadows = shadows;
 		this.outline = outline;
+		this.cutSides = cutSides;
 	}
 
 	/**
@@ -143,8 +162,16 @@ public class RectFrame {
 		RectBorder newBorder = this.border.cut(top, right, bottom, left);
 		Insets newPadding = this.padding.cut(top, right, bottom, left);
 
-		// Draw shadows and outlines for each fragment (equivalent to box-decoration-break: clone).
-		return RectFrame.create(newMargin, newBorder, this.background, newPadding, this.shadows, this.outline);
+		// Outlines go round each fragment; shadows are cut at the cut sides (cutSides).
+		final RectFrame cut = RectFrame.create(newMargin, newBorder, this.background, newPadding, this.shadows,
+				this.outline);
+		// The arguments are the sides kept: the others are cut
+		final int sides = this.cutSides | (top ? 0 : CUT_TOP) | (right ? 0 : CUT_RIGHT) | (bottom ? 0 : CUT_BOTTOM)
+				| (left ? 0 : CUT_LEFT);
+		if (cut.shadows == null || sides == 0) {
+			return cut;
+		}
+		return new RectFrame(cut.margin, cut.border, cut.background, cut.padding, cut.shadows, cut.outline, sides);
 	}
 
 	public String toString() {

@@ -13,3 +13,10 @@
 
 /* The last child's margin-block-end is not dropped: :last-child is known only after the element, so one pass and two
    would differ (the two-pass digest parity test); it only makes the row taller. */
+
+/* A table does not inherit text-align in quirks mode (2026-12-14, measured round 3: html-ua.css set it to left in
+   both modes, and standards mode inherits it; the HTML rendering section's quirks rule, which also resets the font
+   properties: those are not done here). */
+table {
+	text-align: start;
+}

@@ -229,6 +229,10 @@ public class IncrementalTableBuilder implements TableBuilder {
 			if (!LayoutUtils.isNone(maxWidth) && !LayoutUtils.isNone(tableInnerSize)) {
 				tableInnerSize = Math.min(maxWidth, tableInnerSize);
 			}
+			if (flowParams.size.getHeightType() != LengthType.AUTO) {
+				// The specified size is the border box: the margins are outside it (see the horizontal branch)
+				tableInnerSize += this.tableBox.getFrame().margin.getFrameHeight();
+			}
 		} else {
 			tableFrame = this.tableBox.getFrame().getFrameWidth();
 			lineBorderSpacing = tableParams.borderSpacingH;
@@ -238,6 +242,12 @@ public class IncrementalTableBuilder implements TableBuilder {
 			double maxWidth = LayoutUtils.computeDimensionWidth(flowParams.maxSize, lineSize);
 			if (!LayoutUtils.isNone(maxWidth) && !LayoutUtils.isNone(tableInnerSize)) {
 				tableInnerSize = Math.min(maxWidth, tableInnerSize);
+			}
+			if (flowParams.size.getWidthType() != LengthType.AUTO) {
+				// The specified width is the border box and the margins are outside it, as in RetainedTableBuilder: the
+				// frame taken off below holds the margins too (2026-12-13, page-break sweep: width: 100pt with
+				// margin-left: 20pt came out 80pt, its first column narrower than its word, against Chrome's 100pt).
+				tableInnerSize += this.tableBox.getFrame().margin.getFrameWidth();
 			}
 		}
 		if (LayoutUtils.isNone(tableInnerSize)) {
@@ -421,7 +431,7 @@ public class IncrementalTableBuilder implements TableBuilder {
 			default:
 				throw new IllegalStateException();
 			}
-			final BorderAxes ax = BorderAxes.of(this.tableBox.getTableParams().flow);
+			final BorderAxes ax = BorderAxes.of(this.tableBox.getTableParams());
 			for (int row = 0; row < this.cellsUnit.size(); ++row) {
 				List<CellContent> cells = this.cellsUnit.get(row);
 				Border[] lineBorder = new Border[this.columnSizes.length + 1];
@@ -487,7 +497,7 @@ public class IncrementalTableBuilder implements TableBuilder {
 					}
 					final int borderRow = hborders.size() - this.cellsUnit.size() + row;
 					cellSpacing = CollapsedBorderRules.streamSpacing(hborders, vborders, borderRow, i, cell.rowspan,
-							cell.colspan, this.columnSizes.length, this.tableBox.getTableParams().flow);
+							cell.colspan, this.columnSizes.length, this.tableBox.getTableParams());
 				}
 				cellBox.prepareLayout(this.builder.getFlowBox().getLineSize(), this.tableBox, cellSpacing);
 

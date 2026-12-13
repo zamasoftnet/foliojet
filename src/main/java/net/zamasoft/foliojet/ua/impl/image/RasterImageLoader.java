@@ -79,7 +79,7 @@ public class RasterImageLoader implements ImageLoader {
 	 * @param pixelLimit maximum pixel count; a negative value means unlimited
 	 */
 	public Image loadImageForLayout(final Source source, final long pixelLimit) throws IOException {
-		final ImageInputStream imageIn;
+		ImageInputStream imageIn;
 		if (source.isFile()) {
 			imageIn = openFileImageInputStream(source, true);
 		} else {
@@ -89,6 +89,7 @@ public class RasterImageLoader implements ImageLoader {
 				}
 			};
 		}
+		imageIn = WebPReservedBits.of(imageIn);
 		if (imageIn == null) {
 			throw new IOException("ImageIOがサポートしない画像形式です");
 		}
@@ -155,6 +156,7 @@ public class RasterImageLoader implements ImageLoader {
 				}
 			};
 		}
+		imageIn = WebPReservedBits.of(imageIn);
 		// ua may be null (tests and paths that only inspect dimensions).
 		final long pixelLimit = ua == null ? -1L : UAProps.INPUT_IMAGE_PIXEL_LIMIT.getLong(ua);
 		try { // Load a raster image through ImageIO.

@@ -205,6 +205,14 @@ public class TableRowBox extends AbstractInnerTableBox implements IPageBreakable
 	}
 
 	/**
+	 * The physical x of a cell of {@code width} placed at {@code x} from the row's line start: mirrored across the row
+	 * in a right-to-left table ({@link TableParams#lineRtl}, 2026-12-14).
+	 */
+	private double cellX(final double lineOrigin, final double x, final double width) {
+		return this.tableParams.lineRtl() ? lineOrigin + this.getWidth() - (x - lineOrigin) - width : x;
+	}
+
+	/**
 	 * Line-axis offset of cell {@code index} from the row's line start, accumulated the same way the drawing loops do:
 	 * the line extents of the preceding cells that have no explicit offset, and no less than the end of those that
 	 * have one.
@@ -382,7 +390,8 @@ public class TableRowBox extends AbstractInnerTableBox implements IPageBreakable
 				TableCellBox cellBox = cell.getCellBox();
 				if (cell.isSource() && cellBox.getTableCellPos().offset == null) {
 					sourceCells[count] = cellBox;
-					xs[count] = Double.isNaN(cell.getLineOffset()) ? x : lineOrigin + cell.getLineOffset();
+					xs[count] = this.cellX(lineOrigin,
+							Double.isNaN(cell.getLineOffset()) ? x : lineOrigin + cell.getLineOffset(), cellBox.getWidth());
 					ys[count] = y;
 					++count;
 				}
@@ -447,7 +456,9 @@ public class TableRowBox extends AbstractInnerTableBox implements IPageBreakable
 				TableCellBox cellBox = cell.getCellBox();
 				if (cell.isSource() && cellBox.getTableCellPos().offset == null) {
 					cellBox.floats(pageBox, drawer, visitor, clip, transform, contextX, contextY,
-							Double.isNaN(cell.getLineOffset()) ? x : lineOrigin + cell.getLineOffset(), y);
+							this.cellX(lineOrigin, Double.isNaN(cell.getLineOffset()) ? x : lineOrigin + cell.getLineOffset(),
+									cellBox.getWidth()),
+							y);
 
 				}
 				if (Double.isNaN(cell.getLineOffset())) {
@@ -530,7 +541,8 @@ public class TableRowBox extends AbstractInnerTableBox implements IPageBreakable
 				TableCellBox cellBox = cell.getCellBox();
 				if (cell.isSource()) {
 					sourceCells[sourceCount] = cellBox;
-					drawXs[sourceCount] = Double.isNaN(cell.getLineOffset()) ? x : lineOrigin + cell.getLineOffset();
+					drawXs[sourceCount] = this.cellX(lineOrigin,
+							Double.isNaN(cell.getLineOffset()) ? x : lineOrigin + cell.getLineOffset(), cellBox.getWidth());
 					drawYs[sourceCount] = y;
 					++sourceCount;
 				}

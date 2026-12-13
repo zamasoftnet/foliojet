@@ -1,5 +1,6 @@
 package net.zamasoft.foliojet.css.impl.property.box;
 
+import net.zamasoft.foliojet.layout.box.params.BlockParams;
 import net.zamasoft.foliojet.layout.box.params.OverflowMode;
 
 import java.net.URI;
@@ -71,6 +72,27 @@ public class Overflow extends AbstractPrimitivePropertyInfo {
 		// and are equivalent. Prefer the stronger mode (hidden); clip with any of them computes to hidden (CSS Overflow 3).
 		return (x == OverflowMode.HIDDEN || y == OverflowMode.HIDDEN || x == OverflowMode.CLIP
 				|| y == OverflowMode.CLIP) ? OverflowMode.HIDDEN : x;
+	}
+
+	/**
+	 * Which axes the box clips ({@link BlockParams#overflowAxes}): one axis when that one is {@code clip} and the
+	 * other {@code visible}, which CSS Overflow 3 keeps visible (only hidden, scroll and auto turn the other axis'
+	 * visible into auto), otherwise both. 2026-12-13, page-break sweep, docs.arduino.cc: the body's
+	 * {@code overflow-x: clip} cut the page's content at its bottom edge too, and two lines at every page break (the
+	 * content had {@code position: relative; top: 64px}) and the last lines were lost; Chrome clips the sides only.
+	 */
+	public static byte clipAxes(CSSStyle style) {
+		final OverflowMode x = strongest(((OverflowValue) style.get(INFO_X)).getOverflow(),
+				((OverflowValue) style.get(INFO_INLINE)).getOverflow());
+		final OverflowMode y = strongest(((OverflowValue) style.get(INFO_Y)).getOverflow(),
+				((OverflowValue) style.get(INFO_BLOCK)).getOverflow());
+		if (x == OverflowMode.CLIP && y == OverflowMode.VISIBLE) {
+			return BlockParams.OVERFLOW_X;
+		}
+		if (y == OverflowMode.CLIP && x == OverflowMode.VISIBLE) {
+			return BlockParams.OVERFLOW_Y;
+		}
+		return BlockParams.OVERFLOW_BOTH;
 	}
 
 	/**

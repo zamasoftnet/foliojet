@@ -200,9 +200,9 @@ public abstract class PropertySet {
 			// Changes over time
 			"transition", "transition-property", "transition-duration",
 			"transition-timing-function", "transition-delay",
-			"animation", "animation-name", "animation-duration", "animation-timing-function",
-			"animation-delay", "animation-iteration-count", "animation-direction",
-			"animation-fill-mode", "animation-play-state", "will-change",
+			// animation-name, -iteration-count, -direction, -fill-mode, -play-state and the shorthand are kept for the
+			// end state of the animations since 2026-12-14 (AnimationEndState); the times and easings have no use
+			"animation-duration", "animation-timing-function", "animation-delay", "will-change",
 			// Added on 2026-08-29 from observations of 50 sites. Controls screen rendering,
 			// scrolling, GPU compositing, and input devices; has no effect on paper.
 			"text-size-adjust", "font-smoothing", "osx-font-smoothing", "overflow-scrolling",

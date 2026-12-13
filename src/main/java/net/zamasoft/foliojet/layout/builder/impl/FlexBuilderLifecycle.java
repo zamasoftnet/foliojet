@@ -35,8 +35,12 @@ public final class FlexBuilderLifecycle {
 			if (!flexBox.hasDefinitePageSize() && !retainsIndefiniteColumn(params)) {
 				return false;
 			}
+			// A size its container gives it (pageDefiniteByStyle) counts as definite here when recording too, which does
+			// not know it yet: replaying knows it, and the two decided differently (2026-12-13, codex review: a wrapping
+			// column of height: 100% or calc(100% - 10px) and auto width in a definite block was retained when recording
+			// and refused when replaying, and the conversion failed on an anonymous item without its coordinator)
 			if (params.flexWrap != FlexWrap.NOWRAP
-					&& (flexBox.hasDefinitePageSize() || params.maxSize
+					&& (flexBox.hasDefinitePageSize() || params.pageDefiniteByStyle || params.maxSize
 							.getPageType(params.flow) == net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE)
 					&& params.size.getLineType(params.flow) != net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE) {
 				return false;

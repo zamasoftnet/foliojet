@@ -89,7 +89,7 @@ public final class GridPlacementResolver {
 	 *
 	 * @param items        Item specifications in source order (line names already converted to numbers)
 	 * @param columnCount  Explicit column count (positive; include implicit columns for row flow)
-	 * @param explicitRows Explicit row count (0 means no explicit rows; negative row numbers are disallowed)
+	 * @param explicitRows Explicit row count (0 means no explicit rows: line -1 is then line 1)
 	 * @param columnFlow   Whether {@code grid-auto-flow: column} applies
 	 * @param dense        Whether {@code dense} applies
 	 * @return Resolution result (in column flow, {@code Plan.columnCount} is the number of columns used)
@@ -126,8 +126,13 @@ public final class GridPlacementResolver {
 				return new Result.Unsupported(i, reason);
 			}
 			cols[i] = (AxisPlacement) col;
-			// Rows: negative numbers are relative to the explicit row end, if present; otherwise disallowed.
-			final Object row = normalizeAxis(spec.rowStart(), spec.rowEnd(), explicitRows > 0 ? explicitRows : -1);
+			// Rows: negative numbers are relative to the explicit row end, which is line 1 without explicit rows
+			// (css-grid-1 §8.3: -1 is the last explicit line). The common "grid-row: 1 / -1" of a grid with no
+			// row template is then row 1 alone, as in Chrome (2026-12-14, measured round 6, zenmux.ai: its note
+			// boxes put an icon in "grid-row: 1 / -1" of an 18px column; the whole box went back to source order,
+			// the list landed in the 18px column, one letter a line, and the page ran to 23 pages for Chrome's 11).
+			// A line before line 1 (-2 here) still needs an implicit row before the grid and stays unsupported.
+			final Object row = normalizeAxis(spec.rowStart(), spec.rowEnd(), explicitRows);
 			if (row instanceof Reason reason) {
 				return new Result.Unsupported(i, reason);
 			}

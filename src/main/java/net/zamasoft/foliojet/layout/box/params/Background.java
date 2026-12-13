@@ -20,9 +20,8 @@ import net.zamasoft.pdfg2d.gc.paint.Pattern;
  * <p>
  * Stacks {@code background-image} layers over the background color (multiple layers added 2026-08-29).
  * Each layer is an image ({@link BackgroundImage}) or gradient ({@link PaintLayer}); as in CSS, the
- * first layer is frontmost, so drawing starts at the last. All image layers share the first layer's
- * longhand values for repetition, position, and size (per-layer {@code background-repeat}, etc.
- * are unsupported, as documented).
+ * first layer is frontmost, so drawing starts at the last. Each layer has its own repetition, position and size
+ * (2026-12-14, {@code BackgroundLayers}); the attachment is the first layer's for all.
  * </p>
  *
  * @author MIYABE Tatsuhiko

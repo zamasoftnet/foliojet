@@ -363,16 +363,29 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 						itemBox.setStretchedPage(stretched);
 					}
 				}
-			} else if (authored.block() instanceof net.zamasoft.foliojet.layout.box.params.FlexParams nested
-					&& !nested.flexDirection.isRow()) {
+			} else if (authored.block() instanceof net.zamasoft.foliojet.layout.box.params.FlexParams
+					|| authored.block() instanceof net.zamasoft.foliojet.layout.box.params.GridParams) {
 				// A column container stretched in the row takes the size as its main size (2026-12-11,
-				// FlexBox.takeContainerPage)
+				// FlexBox.takeContainerPage); a row container and a grid as their cross size, where they align their
+				// items (2026-12-14, measured round 1 A/B: here.com's menu button, centered in a row container stretched
+				// in its header row, stood at the row's top; GridBox.takeWrapperPage)
 				final double page = this.definiteInnerPage();
 				if (page > 0) {
 					final double stretched = this.stretchedReplacedPage(spec, authored, page);
 					if (stretched > 0) {
 						itemBox.setStretchedPage(stretched);
 					}
+				}
+			}
+			if (!authored.replaced() && authored.block() != null) {
+				// A flex or grid container's percentage page size is of the row's definite size, not of the wrapper's
+				// (2026-12-13, measured round 1: xtb.com's testimonial cards, columns of height: 100% in a swiper row
+				// of height: 545px, grew to their content and their text went past the row's clip; Chrome makes them
+				// 545px). FlexBox.takeContainerPage and GridBox.takeWrapperPage take it.
+				final LengthType pageType = authored.size().getPageType(this.flow());
+				final double base = this.percentPageBase();
+				if ((pageType == LengthType.RELATIVE || pageType == LengthType.MIXED) && base > 0) {
+					itemBox.setPageBase(base);
 				}
 			}
 		}
@@ -441,10 +454,11 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 		final FlexParams params = this.flexBox.getFlexParams();
 		final WritingMode flow = this.flow();
 		double page;
-		if (params.size.getPageType(flow) == LengthType.ABSOLUTE) {
+		if (params.size.getPageType(flow) == LengthType.ABSOLUTE && !this.flexBox.hasFlexedPage()) {
 			page = params.size.getPageLength(flow);
 		} else if (this.flexBox.hasDefinitePageSize()) {
-			// Taken from its container (2026-12-11, FlexBox.takeContainerPage)
+			// Taken from its container (2026-12-11, FlexBox.takeContainerPage), its absolute size too when its wrapper
+			// was flexed to another (2026-12-13)
 			page = this.flexBox.definitePageLength();
 		} else {
 			return Double.NaN;
@@ -475,8 +489,14 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 		}
 		final FlexParams params = this.flexBox.getFlexParams();
 		final WritingMode flow = this.flow();
-		// What the border box less the inner size is, for a border-box min or max
-		final double frame = params.size.getPageLength(flow) - page;
+		// What the border box less the inner size is, for a border-box min or max: the size of its box-sizing less the
+		// inner size; the box's when it took its size from its container: the
+		// params hold the percentage or calc() (2026-12-13, codex review: calc(100% - 20px) gave a frame of -100 and the
+		// default min of 0 raised the basis by it)
+		final double outer = params.size.getPageType(flow) == LengthType.ABSOLUTE && !this.flexBox.hasFlexedPage()
+				? params.size.getPageLength(flow)
+				: this.flexBox.definitePageLength();
+		final double frame = outer - page;
 		final LengthType maxType = params.maxSize.getPageType(flow);
 		if (maxType == LengthType.ABSOLUTE) {
 			page = Math.min(page, params.maxSize.getPageLength(flow) - frame);
@@ -1001,7 +1021,7 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 	private boolean measuresAutomaticMinimum(final FlexItemContent item, final boolean indefiniteMain) {
 		return indefiniteMain && !item.spec.basis().isAuto()
 				&& (this.flow().isVertical() ? item.spec.minWidthAuto() : item.spec.minHeightAuto())
-				&& !item.itemBox.getBlockParams().overflow.isScrollContainer();
+				&& !this.scrollContainer(item);
 	}
 
 	/**
@@ -1147,9 +1167,13 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 				minContent = Math.max(0, minContent - measuredExtra);
 				maxContent = Math.max(0, maxContent - measuredExtra);
 			}
-			// The element's overflow decides along the line axis, which the element fills (2026-10-10). Along the page
-			// axis it keeps its own size: a wrapper shrunk below it let it overlap the next item of a column.
-			final boolean scroll = axis.mainIsLine ? this.scrollContainer(item) : p.overflow.isScrollContainer();
+			// The element's overflow decides (2026-10-10), along the page axis too (2026-12-13, measured round 1:
+			// xtb.com's testimonial cards, a column of a display: flex; overflow: hidden image box over the text in a
+			// card of a set height; the box kept its image's height and pushed the text out of the card, where Chrome
+			// shrinks it). The page axis read the wrapper's own overflow, always visible, lest a wrapper shrunk below its
+			// element let the element overlap the next item; the element now takes the shrunk size and clips there, as
+			// it does with min-height: 0.
+			final boolean scroll = this.scrollContainer(item);
 			final double keywordFrame = borderBox ? mainFrame : 0;
 			final double minMain;
 			if (axis.mainIsLine && this.ownLine(p, p.intrinsicMinLine) != null) {

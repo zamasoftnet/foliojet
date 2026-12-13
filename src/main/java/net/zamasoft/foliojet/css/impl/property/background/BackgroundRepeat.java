@@ -24,7 +24,17 @@ public class BackgroundRepeat extends AbstractPrimitivePropertyInfo {
 	public static final PrimitivePropertyInfo INFO = new BackgroundRepeat();
 
 	public static byte get(CSSStyle style) {
-		return ((BackgroundRepeatValue) style.get(INFO)).getBackgroundRepeat();
+		return get(style, 0);
+	}
+
+	/** The repeat of a layer of a multiple background ({@link BackgroundLayers}). */
+	public static byte get(CSSStyle style, int layer) {
+		return ((BackgroundRepeatValue) BackgroundLayers.at(style.get(INFO), layer)).getBackgroundRepeat();
+	}
+
+	/** Whether the property takes one value per background layer (mask-repeat has one). */
+	private boolean layered() {
+		return this == INFO;
 	}
 
 	protected BackgroundRepeat() {
@@ -49,6 +59,21 @@ public class BackgroundRepeat extends AbstractPrimitivePropertyInfo {
 	}
 
 	public Value parseValue(TokenStream tokens, UserAgent ua, URI uri) throws PropertyException {
+		if (!this.layered()) {
+			return parseLayer(tokens);
+		}
+		final java.util.List<TokenStream> layers = tokens.splitComma();
+		if (layers.isEmpty()) {
+			throw new PropertyException();
+		}
+		final java.util.List<Value> values = new java.util.ArrayList<Value>(layers.size());
+		for (final TokenStream layer : layers) {
+			values.add(parseLayer(layer));
+		}
+		return BackgroundLayers.of(values);
+	}
+
+	private static Value parseLayer(final TokenStream tokens) throws PropertyException {
 		final CssToken lu = tokens.next();
 		final Value value = ColorValueUtils.toBackgroundRepeat(lu);
 		if (value != null) {

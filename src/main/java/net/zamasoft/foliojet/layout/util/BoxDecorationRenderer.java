@@ -88,11 +88,18 @@ public final class BoxDecorationRenderer {
 			return;
 		}
 		final Radius[] radii = resolvedRadii(frame.border, w, h);
+		// The box goes on past a cut side: its shadows are those of a longer box, cut at the fragment's edge (slice)
+		final double[] g = uncut(frame, x, y, w, h, extent);
+		final double gx = g[0], gy = g[1], gw = g[2], gh = g[3];
 		final Path2D.Double clip = new Path2D.Double(Path2D.WIND_EVEN_ODD);
-		clip.append(new Rectangle2D.Double(x - extent - 1, y - extent - 1, w + extent * 2 + 2, h + extent * 2 + 2),
+		clip.append(new Rectangle2D.Double(gx - extent - 1, gy - extent - 1, gw + extent * 2 + 2, gh + extent * 2 + 2),
 				false);
-		clip.append(roundedShape(x, y, w, h, radii), false);
+		clip.append(roundedShape(gx, gy, gw, gh, radii), false);
 		try (final var state = gc.begin()) {
+			if (frame.cutSides != 0) {
+				gc.clip(fragmentSlab(frame, x, y, w, h, gx - extent - 1, gy - extent - 1, gw + extent * 2 + 2,
+						gh + extent * 2 + 2));
+			}
 			gc.clip(clip);
 			// Draw back to front because the first shadow is on top
 			for (int i = shadows.length - 1; i >= 0; --i) {
@@ -101,9 +108,37 @@ public final class BoxDecorationRenderer {
 					continue;
 				}
 				fillLayers(gc, s, "box-shadow", BLUR_DETAIL,
-						d -> expandedShape(x + s.x, y + s.y, w, h, radii, s.spread + d));
+						d -> expandedShape(gx + s.x, gy + s.y, gw, gh, radii, s.spread + d));
 			}
 		}
+	}
+
+	/**
+	 * The box {x, y, w, h} reaching past each side a break cut off ({@link RectFrame#cutSides}) by more than the
+	 * shadows reach, so that no edge of a shadow shows at the cut (box-decoration-break: slice). The box before the
+	 * cut is not known here: a shadow reaching across a whole fragment (an inset band taller than the first
+	 * fragment) stops at the fragment's edge.
+	 */
+	private static double[] uncut(final RectFrame frame, final double x, final double y, final double w,
+			final double h, final double reach) {
+		final int cut = frame.cutSides;
+		if (cut == 0) {
+			return new double[] { x, y, w, h };
+		}
+		final double e = reach + 1;
+		final double l = (cut & RectFrame.CUT_LEFT) != 0 ? e : 0, t = (cut & RectFrame.CUT_TOP) != 0 ? e : 0;
+		final double r = (cut & RectFrame.CUT_RIGHT) != 0 ? e : 0, b = (cut & RectFrame.CUT_BOTTOM) != 0 ? e : 0;
+		return new double[] { x - l, y - t, w + l + r, h + t + b };
+	}
+
+	/** The area {cx, cy, cw, ch} without what lies beyond the fragment's cut sides. */
+	private static Shape fragmentSlab(final RectFrame frame, final double x, final double y, final double w,
+			final double h, final double cx, final double cy, final double cw, final double ch) {
+		final int cut = frame.cutSides;
+		final double x0 = (cut & RectFrame.CUT_LEFT) != 0 ? x : cx, y0 = (cut & RectFrame.CUT_TOP) != 0 ? y : cy;
+		final double x1 = (cut & RectFrame.CUT_RIGHT) != 0 ? x + w : cx + cw;
+		final double y1 = (cut & RectFrame.CUT_BOTTOM) != 0 ? y + h : cy + ch;
+		return new Rectangle2D.Double(x0, y0, x1 - x0, y1 - y0);
 	}
 
 	/**
@@ -164,6 +199,15 @@ public final class BoxDecorationRenderer {
 		final Radius[] radii = { shrink(outer[0], bl, bt), shrink(outer[1], br, bt), shrink(outer[2], bl, bb),
 				shrink(outer[3], br, bb) };
 		final Shape paddingShape = roundedShape(px, py, pw, ph, radii);
+		// Past a cut side the box goes on: the hole of a longer box, so that no band shows at the cut (slice)
+		double insetReach = 0;
+		for (final BoxShadow s : shadows) {
+			if (s.inset) {
+				insetReach = Math.max(insetReach, Math.abs(s.x) + Math.abs(s.y) + Math.abs(s.spread) + 1.5 * s.blur);
+			}
+		}
+		final double[] g = uncut(frame, px, py, pw, ph, insetReach);
+		final double gx = g[0], gy = g[1], gw = g[2], gh = g[3];
 		try (final var state = gc.begin()) {
 			gc.clip(paddingShape);
 			for (int i = shadows.length - 1; i >= 0; --i) {
@@ -177,12 +221,12 @@ public final class BoxDecorationRenderer {
 				final Shape band0;
 				if (s.blur > 0 && gc.supports(GC.Capability.GAUSSIAN_BLUR)) {
 					final double reach = Math.abs(s.x) + Math.abs(s.y) + Math.abs(s.spread) + 1.5 * s.blur + 1;
-					band0 = new Rectangle2D.Double(px - reach, py - reach, pw + reach * 2, ph + reach * 2);
+					band0 = new Rectangle2D.Double(gx - reach, gy - reach, gw + reach * 2, gh + reach * 2);
 				} else {
 					band0 = paddingShape;
 				}
 				fillLayers(gc, s, "box-shadow", BLUR_DETAIL, d -> {
-					final Shape hole = expandedShape(px + s.x, py + s.y, pw, ph, radii, -(s.spread + d));
+					final Shape hole = expandedShape(gx + s.x, gy + s.y, gw, gh, radii, -(s.spread + d));
 					if (hole == null) {
 						// The hole has collapsed = the entire padding box is shadow
 						return paddingShape;

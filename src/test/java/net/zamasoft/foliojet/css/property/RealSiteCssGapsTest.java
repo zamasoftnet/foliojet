@@ -13,6 +13,7 @@ import com.helger.css.reader.CSSReaderSettings;
 import com.helger.css.reader.errorhandler.DoNothingCSSParseErrorHandler;
 
 import junit.framework.TestCase;
+import net.zamasoft.foliojet.css.impl.property.background.BackgroundLayers;
 import net.zamasoft.foliojet.css.impl.property.background.BackgroundPosition;
 import net.zamasoft.foliojet.css.impl.property.box.Display;
 import net.zamasoft.foliojet.css.impl.property.box.Inset;
@@ -259,9 +260,12 @@ public class RealSiteCssGapsTest extends TestCase {
 	 * the first serves every image; the comma ended the reading and the declaration was dropped (Sapporo City).
 	 */
 	public void testBackgroundPositionOfLayers() {
-		// (the two axes share one name, so the map keeps only the last: the first layer's y, the bottom)
-		assertSame(PercentageValue.FULL, parseOk("background-position: left calc(50% + 172px) bottom, left bottom 4px")
-				.get(BackgroundPosition.INFO_Y.getName()));
+		// (the two axes share one name, so the map keeps only the last: the y of each layer, the bottom and 4px
+		// above it; each layer its own since 2026-12-14)
+		final Value y = parseOk("background-position: left calc(50% + 172px) bottom, left bottom 4px")
+				.get(BackgroundPosition.INFO_Y.getName());
+		assertSame(PercentageValue.FULL, BackgroundLayers.at(y, 0));
+		assertNotSame(PercentageValue.FULL, BackgroundLayers.at(y, 1));
 		assertNotNull(parseOk("background-position: 0 0, right 10px bottom 20px"));
 		// a calc() after an offset in the shorthand is the same position, not a second one
 		assertNotNull(parseOk("background: transparent url(x.png) no-repeat 12px calc(50% + 2px)"));

@@ -95,7 +95,7 @@ public abstract class AbstractBlockBox extends AbstractContainerBox {
 		// textless page alive. Measure the same image placement and clip used by drawing.
 		AbsoluteRectFrame f = this.frame;
 		double width = this.getWidth(), height = this.getHeight();
-		if (this.decoration != null && !this.params.overflow.clipsPaint()) {
+		if (this.decoration != null && !this.params.overflowClipsPageAxis()) {
 			if (this.decoration.frame() == null) {
 				return 0;
 			}
@@ -266,7 +266,7 @@ public abstract class AbstractBlockBox extends AbstractContainerBox {
 			final AffineTransform transform, final double x, final double y, final AbsoluteRectFrame.Part part) {
 		AbsoluteRectFrame paintFrame = this.frame;
 		double paintWidth = this.getWidth(), paintHeight = this.getHeight(), paintX = x;
-		if (this.decoration != null && !this.params.overflow.clipsPaint()) {
+		if (this.decoration != null && !this.params.overflowClipsPageAxis()) {
 			if (this.decoration.frame() == null) {
 				return;
 			}
@@ -692,7 +692,7 @@ public abstract class AbstractBlockBox extends AbstractContainerBox {
 		final double specifiedExtent = Double.isNaN(this.continuedPageAxis) ? extent
 				: Math.min(extent, this.continuedPageAxis);
 		final Decoration paint = this.decoration != null ? this.decoration
-				: specified && !this.params.overflow.clipsPaint() ? new Decoration(this.frame, specifiedExtent) : null;
+				: specified && !this.params.overflowClipsPageAxis() ? new Decoration(this.frame, specifiedExtent) : null;
 		final net.zamasoft.foliojet.layout.fragment.FragmentState state = net.zamasoft.foliojet.layout.fragment.FragmentState
 				.of(this.params.flow, columnSpanning, this.frame, this.size,
 						minSize, specifiedExtent, contentLimit, ownerExtent, this.container.getContentSize(), specified,

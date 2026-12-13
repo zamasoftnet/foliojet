@@ -126,6 +126,21 @@ public class TableColumnGroupBox extends TableColumnBox {
 		}
 	}
 
+	/**
+	 * Mirrors the columns' x across the group, which ends at {@code end}, in a right-to-left table
+	 * ({@link TableParams#lineRtl}, 2026-12-14): the first column at the right.
+	 */
+	private void mirrorColumns(final double[] xs, final double end) {
+		if (!this.tableParams.lineRtl() || xs.length == 0) {
+			return;
+		}
+		final double start = xs[0];
+		for (int i = 0; i < xs.length; ++i) {
+			final double width = ((TableColumnBox) this.columns.get(i)).getLineSize();
+			xs[i] = start + end - xs[i] - width;
+		}
+	}
+
 	public final void pushFramesSteps(PageBox pageBox, Drawer drawer, Shape clip, AffineTransform transform, double x,
 			double y, Deque<FramesStep> worklist) {
 		if (this.columns == null) {
@@ -150,6 +165,7 @@ public class TableColumnGroupBox extends TableColumnBox {
 				ys[i] = y;
 				x += column.getLineSize();
 			}
+			this.mirrorColumns(xs, x);
 		}
 		for (int i = n - 1; i >= 0; --i) {
 			TableColumnBox column = (TableColumnBox) this.columns.get(i);
@@ -183,6 +199,7 @@ public class TableColumnGroupBox extends TableColumnBox {
 				drawYs[i] = y;
 				x += column.getLineSize();
 			}
+			this.mirrorColumns(drawXs, x);
 		}
 		for (int i = n - 1; i >= 0; --i) {
 			TableColumnBox column = (TableColumnBox) this.columns.get(i);

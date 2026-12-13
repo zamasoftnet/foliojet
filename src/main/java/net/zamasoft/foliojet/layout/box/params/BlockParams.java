@@ -112,7 +112,49 @@ public class BlockParams extends AbstractLineParams {
 	 * </p>
 	 */
 	public boolean clipsOverflowPaint() {
+		return this.overflowClipsPageAxis() || this.paintClip || this.clipPath != null;
+	}
+
+	/**
+	 * Whether anything clips the box's overflow on either axis: {@link #clipsOverflowPaint} with an overflow clip across
+	 * the page axis too, which keeps a float from the page area's line start as before (2026-12-13).
+	 */
+	public boolean clipsAnyOverflowPaint() {
 		return this.overflow.clipsPaint() || this.paintClip || this.clipPath != null;
+	}
+
+	/** {@link #overflowAxes}: both axes clip. */
+	public static final byte OVERFLOW_BOTH = 0;
+
+	/** {@link #overflowAxes}: only the horizontal axis clips ({@code overflow-x: clip; overflow-y: visible}). */
+	public static final byte OVERFLOW_X = 1;
+
+	/** {@link #overflowAxes}: only the vertical axis clips ({@code overflow-y: clip; overflow-x: visible}). */
+	public static final byte OVERFLOW_Y = 2;
+
+	/**
+	 * The axes {@link #overflow} clips (2026-12-13): {@code clip} with {@code visible} on the other axis clips its own
+	 * axis only, as CSS Overflow 3 and Chrome do
+	 * ({@link net.zamasoft.foliojet.css.impl.property.box.Overflow#clipAxes}).
+	 */
+	public byte overflowAxes = OVERFLOW_BOTH;
+
+	/** Whether overflow clips the horizontal axis. */
+	public boolean overflowClipsX() {
+		return this.overflow.clipsPaint() && this.overflowAxes != OVERFLOW_Y;
+	}
+
+	/** Whether overflow clips the vertical axis. */
+	public boolean overflowClipsY() {
+		return this.overflow.clipsPaint() && this.overflowAxes != OVERFLOW_X;
+	}
+
+	/**
+	 * Whether overflow clips the page axis: the content running past the box in that direction is not painted, and
+	 * does not count where a page is cut.
+	 */
+	public boolean overflowClipsPageAxis() {
+		return this.flow.isVertical() ? this.overflowClipsX() : this.overflowClipsY();
 	}
 
 	public Columns columns = Columns.NONE_COLUMNS;

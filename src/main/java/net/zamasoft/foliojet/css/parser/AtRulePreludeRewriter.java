@@ -19,6 +19,9 @@ import java.util.function.Predicate;
  * {@code font-tech()} and {@code font-format()} are false (an unknown condition). ja.wikipedia's Vector skin starts an
  * {@code @media screen} block with {@code @supports not selector(:focus-visible)}, so the rule that hides the menus was
  * lost and every dropdown printed open.</li>
+ * <li>{@code @supports} declaration conditions whose value is {@code true} or {@code false} (2026-12-14,
+ * {@link #booleanDeclaration}): ph-css drops every rule after them to the end of the stylesheet. They become
+ * {@code (-foliojet-supports:0)}, or {@code 1} for a custom property.</li>
  * <li>{@code @layer} names: ph-css has no grammar for the dotted names of nested layers ({@code @layer a.b {...}},
  * {@code @layer a.b, c.d;}). The dots become {@code \.}, which ph-css reads as part of one identifier;
  * {@link #layerNamePath} splits the name there again. daisyui's utilities ({@code @layer daisyui.l1.l2}) and
@@ -245,6 +248,15 @@ public final class AtRulePreludeRewriter {
 				i = end;
 				continue;
 			}
+			if (c == '(') {
+				final int close = closingParen(prelude, i);
+				final Boolean value = booleanDeclaration(prelude.substring(i + 1, Math.max(i + 1, close - 1)));
+				if (value != null) {
+					out.append('(').append(MARKER).append(':').append(value ? '1' : '0').append(')');
+					i = close;
+					continue;
+				}
+			}
 			if (isNameStart(c) && (i == 0 || !isNameChar(prelude.charAt(i - 1)))) {
 				int j = i;
 				while (j < n && isNameChar(prelude.charAt(j))) {
@@ -269,6 +281,54 @@ public final class AtRulePreludeRewriter {
 			++i;
 		}
 		return out.toString();
+	}
+
+	/**
+	 * The value of a {@code @supports} declaration condition (the text inside its parentheses) whose value holds the
+	 * identifier {@code true} or {@code false}, or null for any other text. ph-css lexes those words as keywords and
+	 * cannot read the condition, and its error recovery dropped every rule after it to the end of the stylesheet
+	 * (2026-12-14, taylorswift.com: SweetAlert2's Edge test {@code @supports (-ms-accelerator:true)} came before the
+	 * {@code .sr-only} rules, so the text for screen readers printed over the page). No property takes these values, so
+	 * the condition is false; a custom property takes any value, so it is true.
+	 */
+	private static Boolean booleanDeclaration(final String condition) {
+		final int n = condition.length();
+		int i = skipSpaces(condition, 0);
+		final int nameStart = i;
+		while (i < n && isNameChar(condition.charAt(i))) {
+			++i;
+		}
+		if (i == nameStart || !isNameStart(condition.charAt(nameStart))) {
+			return null;
+		}
+		final boolean custom = condition.startsWith("--", nameStart);
+		i = skipSpaces(condition, i);
+		if (i >= n || condition.charAt(i) != ':') {
+			return null;
+		}
+		++i;
+		while (i < n) {
+			final char c = condition.charAt(i);
+			if (c == '/' && i + 1 < n && condition.charAt(i + 1) == '*') {
+				i = commentEnd(condition, i);
+			} else if (c == '"' || c == '\'') {
+				i = stringEnd(condition, i);
+			} else if (c == '\\') {
+				i += 2;
+			} else if (isNameStart(c)) {
+				final int start = i;
+				while (i < n && isNameChar(condition.charAt(i))) {
+					++i;
+				}
+				final String word = condition.substring(start, i);
+				if (word.equalsIgnoreCase("true") || word.equalsIgnoreCase("false")) {
+					return custom;
+				}
+			} else {
+				++i;
+			}
+		}
+		return null;
 	}
 
 	/**

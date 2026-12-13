@@ -1085,6 +1085,8 @@ final class StyleEventMachine {
 				HTMLStyle.applyBeforeStyle(beforeStyle);
 				if (beforeDeclaration != null) {
 					beforeDeclaration.applyProperties(beforeStyle);
+					net.zamasoft.foliojet.css.impl.property.animation.AnimationEndState.apply(beforeStyle,
+							this.styleContext.styleSheet);
 				}
 				if (this.usableGeneratedContent(beforeStyle) && Display.get(beforeStyle) != DisplayValue.NONE) {
 					final PendingStringSet.Capture capture = this.pseudoCaptures.get(style);
@@ -1766,6 +1768,8 @@ final class StyleEventMachine {
 				}
 				if (afterDeclaration != null) {
 					afterDeclaration.applyProperties(afterStyle);
+					net.zamasoft.foliojet.css.impl.property.animation.AnimationEndState.apply(afterStyle,
+							this.styleContext.styleSheet);
 				}
 				if (HTMLStyle.placeholder(ce) != null) {
 					// The field's ::placeholder styles the ::after that shows it (2026-11-28), resolved like ::marker;

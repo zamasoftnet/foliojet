@@ -106,10 +106,21 @@ public class GridPlacementResolverTest extends TestCase {
 				instanceof Result.Unsupported); // Before the explicit start.
 	}
 
-	/** Negative row numbers and huge values are Unsupported. */
+	/**
+	 * Without explicit rows, row line -1 is line 1 (2026-12-14, zenmux.ai): "1 / -1" and "-1 / auto" are row 1. A
+	 * line before line 1 and huge values are Unsupported.
+	 */
 	public void testUnsupportedRows() {
+		assertEquals(new GridArea(0, 0, 1, 1), area(GridPlacementResolver.resolve( //
+				List.of(GridItemSpec.of(A, A, GridLineValue.line(-1), A)), 2), 0));
+		final Result note = GridPlacementResolver.resolve(List.of( //
+				GridItemSpec.of(GridLineValue.line(1), A, GridLineValue.line(1), GridLineValue.line(-1)), //
+				col(GridLineValue.line(2), A), col(GridLineValue.line(2), A)), 2);
+		assertEquals(new GridArea(0, 0, 1, 1), area(note, 0));
+		assertEquals(new GridArea(1, 0, 1, 1), area(note, 1));
+		assertEquals(new GridArea(1, 1, 1, 1), area(note, 2));
 		assertTrue(GridPlacementResolver.resolve( //
-				List.of(GridItemSpec.of(A, A, GridLineValue.line(-1), A)), 2) instanceof Result.Unsupported);
+				List.of(GridItemSpec.of(A, A, GridLineValue.line(-2), A)), 2) instanceof Result.Unsupported);
 		assertTrue(GridPlacementResolver.resolve( //
 				List.of(GridItemSpec.of(A, A, GridLineValue.line(2000000000), A)), 2) //
 				instanceof Result.Unsupported);

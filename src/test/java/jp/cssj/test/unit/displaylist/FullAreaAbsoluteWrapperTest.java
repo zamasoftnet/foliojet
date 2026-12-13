@@ -15,12 +15,17 @@ import junit.framework.TestCase;
  * {@code .book-body{position:absolute;top:0;bottom:0;left:300px;right:0}} in {@code .book{position:relative;height:100%}}
  * and ExDoc's {@code .content{position:absolute;width:100%;height:100%}} in a flex wrapper of 100% printed one page cut
  * at its end. Only the body's children were taken (2026-08-17). A full-height sidebar of a set width and an overlay in a
- * box of its content's height stay absolute.
+ * box of its content's height stay absolute. A box of its content's height at the top left of the document, at least as
+ * wide as the page area, flows too (2026-12-14, measured round 5: safer-networking.org, nxtbook.com, novonordisk.com).
  */
 public class FullAreaAbsoluteWrapperTest extends TestCase {
 	private static final Pattern X = Pattern.compile("x=(-?[0-9.]+) y=-?[0-9.]+ Text\\[\"L1\"");
 
 	private static List<String> pages(final String name, final String body) throws Exception {
+		return pages(name, "", body);
+	}
+
+	private static List<String> pages(final String name, final String css, final String body) throws Exception {
 		final File dir = new File("local/full-area-absolute-" + name);
 		dir.mkdirs();
 		final File input = new File(dir, "input.html");
@@ -30,7 +35,7 @@ public class FullAreaAbsoluteWrapperTest extends TestCase {
 		}
 		Files.writeString(input.toPath(), "<!DOCTYPE html><html><head><style>"
 				+ "@page { size: 300pt 200pt; margin: 0 } html, body { margin: 0; height: 100% } p { margin: 0; font: 10pt serif }"
-				+ "</style></head><body>" + body.replace("LINES", lines) + "</body></html>", StandardCharsets.UTF_8);
+				+ css + "</style></head><body>" + body.replace("LINES", lines) + "</body></html>", StandardCharsets.UTF_8);
 		return DisplayListPages.of(input.getPath(), "full-area-" + name);
 	}
 
@@ -58,5 +63,36 @@ public class FullAreaAbsoluteWrapperTest extends TestCase {
 				+ "<div style='position: absolute; top: 0; bottom: 0; width: 100px'>LINES</div></div>").size());
 		assertEquals(1, pages("overlay", "<div style='position: relative'><p>HERO</p>"
 				+ "<div style='position: absolute; top: 0; bottom: 0; left: 0; right: 0'>LINES</div></div>").size());
+	}
+
+	public void testContentWrappersFlow() throws Exception {
+		// safer-networking.org: a wrapper of the whole text at the top of the body
+		final List<String> wrapper = pages("content-wrapper", "",
+				"<div style='position: absolute; top: 0; width: 100%'>LINES</div>");
+		assertTrue(String.join("\n", wrapper), wrapper.size() >= 3);
+		assertTrue(String.join("\n", wrapper), wrapper.get(wrapper.size() - 1).contains("\"L40\""));
+		// nxtbook.com: the body itself
+		final List<String> body = pages("content-body",
+				"html, body { position: absolute; top: 0; left: 0; width: 100%; height: auto }", "LINES");
+		assertTrue(String.join("\n", body), body.size() >= 3);
+		// novonordisk.com: a set width wider than the page area, in a static wrapper
+		final List<String> set = pages("content-set-width", "",
+				"<div><main style='position: absolute; top: 0; left: 0; width: 1200px'>LINES</main></div>");
+		assertTrue(String.join("\n", set), set.size() >= 3);
+	}
+
+	public void testOverlaysAndHiddenBoxesStayAbsolute() throws Exception {
+		// a layer, a narrow box, a box in a positioned one, a box hidden off the page, a box of a set height
+		assertEquals(1, pages("content-z", "", "<div style='position: absolute; top: 0; width: 100%; z-index: 1'>"
+				+ "LINES</div>").size());
+		assertEquals(1, pages("content-narrow", "", "<div style='position: absolute; top: 0; left: 0; width: 100px'>"
+				+ "LINES</div>").size());
+		assertEquals(1, pages("content-relative", "", "<div style='position: relative'><p>HERO</p>"
+				+ "<div style='position: absolute; top: 0; width: 100%'>LINES</div></div>").size());
+		final List<String> hidden = pages("content-hidden", "",
+				"<p>TEXT</p><div style='position: absolute; top: 0; left: -9999px; width: 100%'>LINES</div>");
+		assertEquals(1, hidden.size());
+		assertEquals(1, pages("content-height", "", "<div style='position: absolute; top: 0; width: 100%; height: 50pt'>"
+				+ "LINES</div>").size());
 	}
 }

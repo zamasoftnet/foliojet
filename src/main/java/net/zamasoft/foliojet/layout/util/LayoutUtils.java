@@ -974,6 +974,20 @@ public final class LayoutUtils {
 	 * notes. An inline-block's own percentage page-axis size takes the same gate
 	 * ({@code AbstractStaticBlockBox.shrinkToFit}, 2026-12-05).
 	 */
+	/**
+	 * A min or max page-axis size: an absolute length, a percentage or calc() of {@code base} when it is known (not NaN),
+	 * {@code fallback} otherwise (2026-12-13).
+	 */
+	public static double pageLimit(final net.zamasoft.foliojet.layout.box.params.Dimension limit,
+			final net.zamasoft.foliojet.layout.box.params.WritingMode flow, final double base, final double fallback) {
+		return switch (limit.getPageType(flow)) {
+		case ABSOLUTE -> limit.getPageLength(flow);
+		case RELATIVE -> base >= 0 ? limit.getPageLength(flow) * base : fallback;
+		case MIXED -> base >= 0 ? limit.getPageLength(flow) + limit.getPageRatio(flow) * base : fallback;
+		default -> fallback;
+		};
+	}
+
 	public static boolean pageAxisDefinite(final AbstractContainerBox containerBox) {
 		if (containerBox.isSpecifiedPageSize()) {
 			// A length, or a percentage of a definite containing block (html, body { height: 100% } and what is in

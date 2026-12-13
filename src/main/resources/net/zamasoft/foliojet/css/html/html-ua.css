@@ -402,8 +402,10 @@ fieldset {
 	border: thin groove;
 }
 
+/* A table inherits text-align in standards mode (2026-12-14, measured round 3, smart-radius.com: text-align:left
+   here set the labels of a right-to-left page's centred price tables flush left, under its fixed menu). Quirks
+   mode resets it: html-quirks-ua.css. */
 table {
-	text-align: left;
 	text-indent: 0;
 	border-spacing: 2px;
 }

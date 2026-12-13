@@ -17,6 +17,8 @@ import java.util.logging.Logger;
 import com.helger.css.decl.CSSDeclaration;
 import com.helger.css.decl.CSSFontFaceRule;
 import com.helger.css.decl.CSSImportRule;
+import com.helger.css.decl.CSSKeyframesBlock;
+import com.helger.css.decl.CSSKeyframesRule;
 import com.helger.css.decl.CSSLayerRule;
 import com.helger.css.decl.CSSMediaExpression;
 import com.helger.css.decl.CSSMediaQuery;
@@ -409,6 +411,10 @@ public class CSSStyleSheetBuilder {
 			this.fontFace(fontFaceRule, uri);
 		} else if (rule instanceof CSSLayerRule layerRule) {
 			this.layer(layerRule, uri, mediaOk, layer, containerQuery);
+		} else if (rule instanceof CSSKeyframesRule keyframesRule) {
+			if (mediaOk) {
+				this.keyframes(keyframesRule, uri);
+			}
 		} else if (rule instanceof CSSUnknownRule unknownRule) {
 			// ph-css passes at-rules without dedicated support as name, arguments, and body.
 			final String decl = unknownRule.getDeclaration();
@@ -428,7 +434,63 @@ public class CSSStyleSheetBuilder {
 				}
 			}
 		}
-		// Ignore others (@keyframes, @namespace, and unknown at-rules).
+		// Ignore others (@namespace and unknown at-rules).
+	}
+
+	/**
+	 * Keeps the {@code from} and {@code to} keyframes of an {@code @keyframes} rule for the end state of the animations
+	 * (2026-12-14, measured round 2: rungolf's hero lines are {@code opacity: 0} revealed by
+	 * {@code animation: slideInFromLeft 1.5s ease-out .5s forwards}, and were missing; a browser shows them once the
+	 * page has settled). A keyframe ignores {@code !important} declarations (css-animations-1 §4). The keyframes
+	 * between are not kept: no end state of a whole number of runs is there.
+	 */
+	private void keyframes(final CSSKeyframesRule rule, final URI uri) {
+		Declaration from = null, to = null;
+		for (final CSSKeyframesBlock block : rule.getAllBlocks()) {
+			boolean atFrom = false, atTo = false;
+			for (final String selector : block.getAllKeyframesSelectors()) {
+				final String offset = selector.trim().toLowerCase(Locale.ROOT);
+				atFrom |= offset.equals("from") || isPercentage(offset, 0);
+				atTo |= offset.equals("to") || isPercentage(offset, 100);
+			}
+			if (!atFrom && !atTo) {
+				continue;
+			}
+			final List<CSSDeclaration> declarations = new ArrayList<CSSDeclaration>();
+			for (final CSSDeclaration declaration : block.getAllDeclarations()) {
+				if (!declaration.isImportant()) {
+					declarations.add(declaration);
+				}
+			}
+			final Declaration declaration = DeclarationParser.convert(declarations, null,
+					ElementPropertySet.getInstance(), this.ua, uri);
+			if (atFrom) {
+				from = from == null ? new Declaration() : from;
+				from.merge(declaration);
+			}
+			if (atTo) {
+				to = to == null ? new Declaration() : to;
+				to.merge(declaration);
+			}
+		}
+		String name = rule.getAnimationName();
+		if (name.length() >= 2 && (name.charAt(0) == '"' || name.charAt(0) == '\'')
+				&& name.charAt(name.length() - 1) == name.charAt(0)) {
+			name = name.substring(1, name.length() - 1);
+		}
+		this.cssStyleSheet.addKeyframes(name, new CSSStyleSheet.Keyframes(from, to));
+	}
+
+	/** Whether a keyframe selector is the percentage {@code value}. */
+	private static boolean isPercentage(final String offset, final double value) {
+		if (!offset.endsWith("%")) {
+			return false;
+		}
+		try {
+			return Double.parseDouble(offset.substring(0, offset.length() - 1)) == value;
+		} catch (final NumberFormatException e) {
+			return false;
+		}
 	}
 
 	/** Applies supported @footnote descriptors to the document-wide area. */
@@ -1275,8 +1337,12 @@ public class CSSStyleSheetBuilder {
 			return preference.equals(expression.getValue().getAsCSSString(MEDIA_WRITER_SETTINGS, 0).trim()
 					.toLowerCase(java.util.Locale.ROOT));
 		}
+		final int colorDevice = colorDevice(feature);
+		if (colorDevice >= 0 || feature.equals("color-gamut")) {
+			return this.evaluateColorFeature(feature, colorDevice, expression);
+		}
 		if (expression.getValue() == null) {
-			// Boolean context queries without values (e.g., (color), (monochrome)) are unsupported.
+			// Other boolean context queries without values are unsupported.
 			return false;
 		}
 		String valueText = expression.getValue().getAsCSSString(MEDIA_WRITER_SETTINGS, 0);
@@ -1314,6 +1380,51 @@ public class CSSStyleSheetBuilder {
 			// Conservatively treat unsupported features as non-matching.
 			return false;
 		}
+	}
+
+	/**
+	 * The value Chrome answers for a colour media feature (Media Queries 4 §6), with or without its min-/max- prefix: 8
+	 * bits per colour component, no colour map and no monochrome; -1 for any other feature.
+	 */
+	private static int colorDevice(final String feature) {
+		final String base = feature.startsWith("min-") || feature.startsWith("max-") ? feature.substring(4) : feature;
+		return switch (base) {
+		case "color" -> 8;
+		case "color-index", "monochrome" -> 0;
+		default -> -1;
+		};
+	}
+
+	/**
+	 * Evaluates the colour media features as Chrome answers them (2026-12-13, measured round 1: formel1.de prints the
+	 * addresses of its links after them under print and withdraws them under print and (color); with (color) unmatched,
+	 * 73 addresses ran over the race results and off the paper). Alone, color holds and color-index and monochrome do
+	 * not; color-gamut holds alone and for srgb.
+	 */
+	private boolean evaluateColorFeature(final String feature, final int device, final CSSMediaExpression expression) {
+		final String value = expression.getValue() == null ? null
+				: expression.getValue().getAsCSSString(MEDIA_WRITER_SETTINGS, 0).trim().toLowerCase(java.util.Locale.ROOT);
+		if (device < 0) {
+			// color-gamut: srgb, and the boolean form, which asks for at least srgb (codex review)
+			return value == null || "srgb".equals(value);
+		}
+		if (value == null) {
+			// A min-/max- feature needs its value (Media Queries 4 §2.4.3)
+			return device != 0 && !feature.startsWith("min-") && !feature.startsWith("max-");
+		}
+		final int n;
+		try {
+			n = Integer.parseInt(value);
+		} catch (final NumberFormatException e) {
+			return false;
+		}
+		if (feature.startsWith("min-")) {
+			return device >= n;
+		}
+		if (feature.startsWith("max-")) {
+			return device <= n;
+		}
+		return device == n;
 	}
 
 	/**

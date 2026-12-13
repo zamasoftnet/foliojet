@@ -53,7 +53,9 @@ public class EmptyTableTest extends AbstractTestCase {
 	public boolean check_d(IBox box, int pageNumber, double x, double y) {
 		if (box.getType() == BoxType.TABLE) {
 			System.err.println("width/" + box.getWidth());
-			assertEquals(100, box.getWidth(), 0);
+			// width: 100pt is the border box and the 10pt margins are outside it, as for the auto layout above (70 =
+			// 50 + 2 x 10) and in Chrome: 100 before 2026-12-13, when the fixed layout took the margins out of the width
+			assertEquals(120, box.getWidth(), 0);
 			return true;
 		}
 		return false;
@@ -62,7 +64,9 @@ public class EmptyTableTest extends AbstractTestCase {
 	public boolean check_e(IBox box, int pageNumber, double x, double y) {
 		if (box.getType() == BoxType.TABLE) {
 			System.err.println("width/" + box.getWidth());
-			assertEquals(100, box.getWidth(), 0);
+			// width: 100pt is the border box and the 10pt margins are outside it, as for the auto layout above (70 =
+			// 50 + 2 x 10) and in Chrome: 100 before 2026-12-13, when the fixed layout took the margins out of the width
+			assertEquals(120, box.getWidth(), 0);
 			return true;
 		}
 		return false;
@@ -71,7 +75,9 @@ public class EmptyTableTest extends AbstractTestCase {
 	public boolean check_f(IBox box, int pageNumber, double x, double y) {
 		if (box.getType() == BoxType.TABLE) {
 			System.err.println("width/" + box.getWidth());
-			assertEquals(100, box.getWidth(), 0);
+			// width: 100pt is the border box and the 10pt margins are outside it, as for the auto layout above (70 =
+			// 50 + 2 x 10) and in Chrome: 100 before 2026-12-13, when the fixed layout took the margins out of the width
+			assertEquals(120, box.getWidth(), 0);
 			return true;
 		}
 		return false;

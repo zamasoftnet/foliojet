@@ -23,7 +23,9 @@ public class FixedTablePagebreakTest extends AbstractTestCase {
 			System.out.println("y: " + y);
 			System.out.println("height: " + box.getHeight());
 			assertEquals(66.75, y, 0);
-			assertEquals(94.25, box.getHeight(), 0);
+			// The specified height (the inline size here) is the border box and the 20pt margins are outside it, as in
+			// Chrome: 94.25 before 2026-12-13, when the margins were taken out of the 300pt
+			assertEquals(114.25, box.getHeight(), 0);
 			return true;
 		}
 		return false;
@@ -34,7 +36,9 @@ public class FixedTablePagebreakTest extends AbstractTestCase {
 			System.out.println("y: " + y);
 			System.out.println("height: " + box.getHeight());
 			assertEquals(66.75, y, 0);
-			assertEquals(94.25, box.getHeight(), 0);
+			// The specified height (the inline size here) is the border box and the 20pt margins are outside it, as in
+			// Chrome: 94.25 before 2026-12-13, when the margins were taken out of the 300pt
+			assertEquals(114.25, box.getHeight(), 0);
 			return true;
 		}
 		return false;

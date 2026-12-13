@@ -955,6 +955,7 @@ final class BoxStyleMapper {
 		params.aspectRatio = net.zamasoft.foliojet.css.impl.property.box.AspectRatio.get(style).getRatio();
 
 		params.overflow = Overflow.get(style);
+		params.overflowAxes = Overflow.clipAxes(style);
 		if (pageSequence != null && pageSequence.promoteViewportOverflow(style, params.overflow)) {
 			// Keep computed CSS values for inheritance and root/body selection; only the used value changes.
 			params.overflow = OverflowMode.VISIBLE;
@@ -978,15 +979,21 @@ final class BoxStyleMapper {
 			final net.zamasoft.foliojet.layout.box.params.LengthType currentType = vertical ? max.getWidthType()
 					: max.getHeightType();
 			if (currentType != net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE || current > clampHeight) {
+				// Keep the percentage of a calc() max-width (2026-12-13, measured round 1: xtb.com's testimonials,
+				// max-width: calc(100% - 64px) with -webkit-line-clamp: 7; only the -64px was kept, the box was
+				// 0 wide and its clip hid every line of the text)
 				params.maxSize = vertical
-						? net.zamasoft.foliojet.layout.box.params.Dimension.create(clampHeight, max.getHeight(),
-								net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE, max.getHeightType())
-						: net.zamasoft.foliojet.layout.box.params.Dimension.create(max.getWidth(), clampHeight,
-								max.getWidthType(), net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE);
+						? net.zamasoft.foliojet.layout.box.params.Dimension.create(clampHeight, 0, max.getHeight(),
+								max.getHeightRatio(), net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE,
+								max.getHeightType())
+						: net.zamasoft.foliojet.layout.box.params.Dimension.create(max.getWidth(), max.getWidthRatio(),
+								clampHeight, 0, max.getWidthType(),
+								net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE);
 			}
 			if (params.overflow == net.zamasoft.foliojet.layout.box.params.OverflowMode.VISIBLE) {
 				params.overflow = net.zamasoft.foliojet.layout.box.params.OverflowMode.HIDDEN;
 			}
+			params.overflowAxes = net.zamasoft.foliojet.layout.box.params.BlockParams.OVERFLOW_BOTH;
 		}
 		params.textOverflow = net.zamasoft.foliojet.css.impl.property.text.TextOverflow.get(style);
 		params.blockAlignContent = toBlockContentAlignment(
@@ -1216,15 +1223,18 @@ final class BoxStyleMapper {
 			final net.zamasoft.foliojet.css.value.Value value = values[layerIndex];
 			if (value instanceof PaintValue paint) {
 				// Placed by background-size, -position and -repeat as an image of no intrinsic size (2026-12-01)
-				layers.add(new Background.PaintLayer(paint, BackgroundRepeat.get(style), BackgroundPosition.get(style),
-						net.zamasoft.foliojet.css.impl.property.background.BackgroundSize.getWithoutIntrinsic(style)));
+				layers.add(new Background.PaintLayer(paint, BackgroundRepeat.get(style, layerIndex),
+						BackgroundPosition.get(style, layerIndex),
+						net.zamasoft.foliojet.css.impl.property.background.BackgroundSize.getWithoutIntrinsic(style,
+								layerIndex)));
 				sourceLayerIndexes.add(layerIndex);
 			} else if (value instanceof net.zamasoft.foliojet.css.value.URIValue uri) {
 				final Image image = BackgroundImage.load(style, uri);
 				if (image != null) {
 					layers.add(net.zamasoft.foliojet.layout.box.params.BackgroundImage.create(image,
-							BackgroundRepeat.get(style), BackgroundAttachment.get(style), BackgroundPosition.get(style),
-							BackgroundSize.get(style, image), BackgroundSize.getFit(style, image)));
+							BackgroundRepeat.get(style, layerIndex), BackgroundAttachment.get(style),
+							BackgroundPosition.get(style, layerIndex), BackgroundSize.get(style, image, layerIndex),
+							BackgroundSize.getFit(style, image, layerIndex)));
 					sourceLayerIndexes.add(layerIndex);
 				}
 			}

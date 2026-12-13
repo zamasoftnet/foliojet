@@ -497,7 +497,7 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 	private TableCollapsedBorders createBorders(int columnCount, int headerRowCount, int bodyRowCount,
 			int footerRowCount, List<List<TableRowBox>> rowLists, List<List<CellContent>> cellLists) {
 		final TableParams params = this.tableBox.getTableParams();
-		final BorderAxes ax = BorderAxes.of(this.tableBox.getTableParams().flow);
+		final BorderAxes ax = BorderAxes.of(this.tableBox.getTableParams());
 		final List<Border[]> headerH = new ArrayList<>(), headerV = new ArrayList<>();
 		final List<Border[]> bodyH = new ArrayList<>(), bodyV = new ArrayList<>();
 		final List<Border[]> footerH = new ArrayList<>(), footerV = new ArrayList<>();
@@ -697,7 +697,7 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 					final AbsoluteInsets cellSpacing = tableParams.borderCollapse == TableParams.BORDER_SEPARATE
 							? CollapsedBorderRules.separateSpacing(tableParams)
 							: CollapsedBorderRules.gridSpacing(this.borders, row, col, cellPos.rowspan,
-									cellPos.colspan, rowCount, columnCount, tableParams.flow);
+									cellPos.colspan, rowCount, columnCount, tableParams);
 					cellBox.prepareLayout(this.layoutStack.getFlowBox().getLineSize(), this.tableBox, cellSpacing);
 
 					final double cellFrame;

@@ -799,10 +799,19 @@ public abstract class AbstractContainerBox extends AbstractBox
 			final double py = y + border.getTop().width + this.frame.margin.top;
 			final double pw = this.width + this.frame.padding.getFrameWidth();
 			final double ph = this.height + this.frame.padding.getFrameHeight();
-			// Rounded corners round the overflow clip too (2026-12-05): a round avatar of overflow: hidden and
-			// border-radius: 50% showed its square photo over its ring (Ars Technica's authors)
-			newClip = params.overflow.clipsPaint() && border.isRounded() ? paddingEdgeCurve(border, px, py, pw, ph)
-					: new Rectangle2D.Double(px, py, pw, ph);
+			if (!params.paintClip && params.overflowAxes != BlockParams.OVERFLOW_BOTH) {
+				// overflow: clip on one axis with the other visible clips that axis only (2026-12-13,
+				// BlockParams#overflowAxes). Across it the clip reaches a margin of about two pages past the box, not an
+				// infinite band: PDF clamps numbers to 32767 (2026-12-07, as VisualRescueBox#fragmentRect)
+				newClip = params.overflowAxes == BlockParams.OVERFLOW_X
+						? new Rectangle2D.Double(px, py - VISIBLE_AXIS_MARGIN, pw, ph + VISIBLE_AXIS_MARGIN * 2)
+						: new Rectangle2D.Double(px - VISIBLE_AXIS_MARGIN, py, pw + VISIBLE_AXIS_MARGIN * 2, ph);
+			} else {
+				// Rounded corners round the overflow clip too (2026-12-05): a round avatar of overflow: hidden and
+				// border-radius: 50% showed its square photo over its ring (Ars Technica's authors)
+				newClip = params.overflow.clipsPaint() && border.isRounded() ? paddingEdgeCurve(border, px, py, pw, ph)
+						: new Rectangle2D.Double(px, py, pw, ph);
+			}
 		}
 		if (clipPath != null) {
 			// clip-path (2026-08-22): resolve the shape using the reference box's actual size.
@@ -812,6 +821,9 @@ public abstract class AbstractContainerBox extends AbstractBox
 		}
 		return ClipShapes.intersect(ClipShapes.toPage(newClip, transform), clip);
 	}
+
+	/** How far a clip of one axis ({@link BlockParams#overflowAxes}) reaches past the box along the other axis. */
+	private static final double VISIBLE_AXIS_MARGIN = 2000;
 
 	/**
 	 * The padding edge curve of a box with rounded corners, where overflow clips (CSS Backgrounds 3 §5.3): the outer

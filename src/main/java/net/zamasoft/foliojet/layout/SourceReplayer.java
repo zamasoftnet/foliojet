@@ -180,9 +180,12 @@ public final class SourceReplayer {
 			final FlexParams params = FlexParamsTemplate.freeze(flex).materialize();
 			BlockParamsTemplate.freeze(common).materializeInto(params);
 			// Retain main-axis sizes needed for column eligibility and placement. Neutralize inline size and frame.
+			// The percentage of a calc() size too (2026-12-13, as BoxStyleMapper for line-clamp).
 			params.size = net.zamasoft.foliojet.layout.box.params.Dimension.create(
 					flex.flow.isVertical() ? flex.size.getWidth() : 0,
+					flex.flow.isVertical() ? flex.size.getWidthRatio() : 0,
 					flex.flow.isVertical() ? 0 : flex.size.getHeight(),
+					flex.flow.isVertical() ? 0 : flex.size.getHeightRatio(),
 					flex.flow.isVertical() ? flex.size.getWidthType() : net.zamasoft.foliojet.layout.box.params.LengthType.AUTO,
 					flex.flow.isVertical() ? net.zamasoft.foliojet.layout.box.params.LengthType.AUTO : flex.size.getHeightType());
 			if (!flex.flexDirection.isRow() && flex.flexWrap.isWrap()) {

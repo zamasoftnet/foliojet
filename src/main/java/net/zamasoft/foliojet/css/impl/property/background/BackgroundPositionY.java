@@ -13,9 +13,8 @@ import net.zamasoft.foliojet.css.value.Value;
 import net.zamasoft.foliojet.ua.UserAgent;
 
 /**
- * {@code background-position-y}. For comma-separated values, validates all layers
- * as with existing multiple backgrounds, and sets only the Y component to the first layer's value
- * shared during rendering.
+ * {@code background-position-y}. Sets only the Y component, one per layer of a multiple background
+ * ({@link BackgroundLayers}).
  */
 public class BackgroundPositionY extends AbstractPrimitivePropertyInfo {
 	public static final PrimitivePropertyInfo INFO = new BackgroundPositionY();
@@ -33,7 +32,7 @@ public class BackgroundPositionY extends AbstractPrimitivePropertyInfo {
 	}
 
 	public Value getComputedValue(final Value value, final CSSStyle style) {
-		return ValueUtils.emExToAbsoluteLength(value, style);
+		return BackgroundLayers.map(value, v -> ValueUtils.emExToAbsoluteLength(v, style));
 	}
 
 	@Override

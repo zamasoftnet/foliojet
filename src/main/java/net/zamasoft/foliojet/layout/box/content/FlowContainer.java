@@ -3294,6 +3294,28 @@ public class FlowContainer implements Container {
 	}
 
 	/**
+	 * The table whose anonymous box {@code box} is, when that box holds nothing else; otherwise null (2026-12-13,
+	 * page-break sweep, littlemachineshop.com). A table's source starts with the table, which makes its anonymous box
+	 * again, so replaying it inside the old anonymous box put the table in two of them: a fixed-layout table of
+	 * {@code width: 150%} in the body's grid took 150% of the old box, as wide as itself, and grew half again at each
+	 * page break until its first column was wider than the page; {@code max-width} and margins went the same way.
+	 */
+	private static TableBox wrappedTable(final AbstractContainerBox box) {
+		if (!(box.getBlockParams() instanceof net.zamasoft.foliojet.layout.box.params.TableParams)) {
+			return null;
+		}
+		final TableBox[] table = { null };
+		final int[] count = { 0 };
+		box.getContainer().eachFlowBox(child -> {
+			++count[0];
+			if (child instanceof TableBox t && t.getBlockBox() == box) {
+				table[0] = t;
+			}
+		});
+		return count[0] == 1 ? table[0] : null;
+	}
+
+	/**
 	 * Whether a closed block has its lines from a replay with nothing around them, which another replay would only
 	 * repeat (2026-11-01). What remains of a flex or grid item is laid out again at each page, all of it: replaying a body
 	 * of 6,000 paragraphs beside a side bar took 20s and 28GB. Such a block is restyled as a box and keeps its lines
@@ -3382,7 +3404,19 @@ public class FlowContainer implements Container {
 							// Block box
 							// Anonymous box
 							// Table caption
-							if (lastFlow == holder
+							final boolean chain = lastFlow == holder
+									&& shape instanceof net.zamasoft.foliojet.layout.fragment.OpenShape.OpenChain;
+							final TableBox wrapped = chain ? null : wrappedTable(containerBox);
+							if (wrapped != null
+									&& (builder instanceof net.zamasoft.foliojet.layout.builder.impl.RootBuilder
+											|| builder instanceof net.zamasoft.foliojet.layout.builder.impl.ColumnBuilder)
+									&& builder.getPageContext() != null
+									&& builder.getPageContext().replayFromSource(wrapped, builder)) {
+								// The table's source makes its anonymous box again, so it is replayed in place of this
+								// box, not inside it (wrappedTable).
+								net.zamasoft.foliojet.layout.fragment.ResumeTrace.op(depth, "replay-table",
+										"serial=" + holder.serial);
+							} else if (lastFlow == holder
 									&& shape instanceof net.zamasoft.foliojet.layout.fragment.OpenShape.OpenChain(
 											final net.zamasoft.foliojet.layout.fragment.OpenShape inner)) {
 								// Still-open ancestor chain

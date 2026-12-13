@@ -1406,6 +1406,7 @@ public class HTMLStyle {
 			}
 			HTMLStyleUtils.applyTableAlign("TABLE", style);
 			HTMLStyleUtils.applyBackground("TABLE", style);
+			HTMLStyle.resetLegacyTextAlign(style);
 		}
 			break;
 		case HTMLCodes.TD: {
@@ -1497,6 +1498,28 @@ public class HTMLStyle {
 			if (popover != null) {
 				style.set(Display.INFO, DisplayValue.NONE_VALUE);
 			}
+		}
+	}
+
+	/**
+	 * A table does not inherit the text-align of legacy centering: {@code <center>} and the {@code align} attributes,
+	 * which set {@code -cssj-html-align} with it (2026-12-14, measured round 3). Blink resets their
+	 * {@code -webkit-center}, {@code -webkit-left} and {@code -webkit-right} to start at a table, while an author's
+	 * {@code text-align: center} goes into it: a table now inherits text-align in standards mode (html-ua.css), and the
+	 * cells of the tables in a {@code <center>} (0500-html/020-CENTER.html) kept their text flush left. An author's
+	 * text-align between the legacy centering and the table is taken for it, where Blink would let it in.
+	 */
+	private static void resetLegacyTextAlign(final CSSStyle style) {
+		final CSSStyle parent = style.getParentStyle();
+		if (parent == null) {
+			return;
+		}
+		final Value html = parent.get(CSSJHtmlAlign.INFO);
+		final Value text = parent.get(TextAlign.INFO);
+		if ((html == CSSJHtmlAlignValue.CENTER_VALUE && text == TextAlignValue.CENTER_VALUE)
+				|| (html == CSSJHtmlAlignValue.LEFT_VALUE && text == TextAlignValue.LEFT_VALUE)
+				|| (html == CSSJHtmlAlignValue.RIGHT_VALUE && text == TextAlignValue.RIGHT_VALUE)) {
+			style.set(TextAlign.INFO, TextAlignValue.START_VALUE);
 		}
 	}
 }

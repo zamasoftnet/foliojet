@@ -18,6 +18,7 @@ import net.zamasoft.foliojet.css.value.css3.BackgroundOriginValue;
 import net.zamasoft.foliojet.css.impl.property.background.BackgroundAttachment;
 import net.zamasoft.foliojet.css.impl.property.background.BackgroundColor;
 import net.zamasoft.foliojet.css.impl.property.background.BackgroundImage;
+import net.zamasoft.foliojet.css.impl.property.background.BackgroundLayers;
 import net.zamasoft.foliojet.css.impl.property.background.BackgroundPosition;
 import net.zamasoft.foliojet.css.impl.property.background.BackgroundRepeat;
 import net.zamasoft.foliojet.css.impl.property.background.BackgroundClip;
@@ -55,92 +56,70 @@ public class BackgroundShorthand extends AbstractShorthandPropertyInfo {
 			return;
 		}
 
-		primitives.set(BackgroundColor.INFO, KeywordValue.TRANSPARENT);
-		primitives.set(BackgroundImage.INFO, KeywordValue.NONE);
-		primitives.set(BackgroundAttachment.INFO, BackgroundAttachmentValue.SCROLL_VALUE);
-		primitives.set(BackgroundRepeat.INFO, BackgroundRepeatValue.REPEAT_VALUE);
-		primitives.set(BackgroundPosition.INFO_X, PercentageValue.ZERO);
-		primitives.set(BackgroundPosition.INFO_Y, PercentageValue.ZERO);
-		primitives.set(BackgroundSize.INFO_WIDTH, KeywordValue.AUTO);
-		primitives.set(BackgroundSize.INFO_HEIGHT, KeywordValue.AUTO);
-		primitives.set(BackgroundClip.INFO, BackgroundClipValue.BORDER_BOX_VALUE);
-		primitives.set(BackgroundOrigin.INFO, BackgroundOriginValue.PADDING_BOX_VALUE);
-		// Multiple backgrounds (comma-separated, 2026-08-29): take only the first layer.
-		// Collect <color>, allowed only in the final layer, as the background color.
-		final java.util.List<TokenStream> layers = tokens.splitComma();
-		if (layers.isEmpty()) {
+		// One layer after another (comma-separated, 2026-08-29; each with its own repeat, position and size since
+		// 2026-12-14, BackgroundLayers): the color is the final layer's, the attachment and the clip the first's.
+		final java.util.List<TokenStream> tokenLayers = tokens.splitComma();
+		if (tokenLayers.isEmpty()) {
 			throw new PropertyException();
 		}
-		if (layers.size() > 1) {
-			final TokenStream last = layers.get(layers.size() - 1);
-			final int mark = last.position();
-			while (last.hasNext()) {
-				final CssToken lu = last.next();
-				if (ColorValueUtils.isTransparent(lu)) {
-					primitives.set(BackgroundColor.INFO, KeywordValue.TRANSPARENT);
-				} else if (ColorValueUtils.isCurrentColor(lu)) {
-					primitives.set(BackgroundColor.INFO, KeywordValue.DEFAULT);
-				} else {
-					final Value c = ColorValueUtils.toColor(ua, lu);
-					if (c != null) {
-						primitives.set(BackgroundColor.INFO, c);
-					}
-				}
-			}
-			// The following image/origin parsing reads the same final layer.
-			last.rewind(mark);
+		final java.util.List<Layer> layers = new java.util.ArrayList<Layer>(tokenLayers.size());
+		for (final TokenStream layer : tokenLayers) {
+			layers.add(parseLayer(layer, ua, uri));
 		}
-		// From the second layer onward, collect only images, gradients, and none (2026-08-29).
-		// Repeat, position, and size values are shared from the first layer
-		// (see Background; a documented approximation).
-		final java.util.List<Value> extraLayers = new java.util.ArrayList<Value>();
-		final java.util.List<BackgroundOriginValue> extraOrigins = new java.util.ArrayList<BackgroundOriginValue>();
-		for (int i = 1; i < layers.size(); ++i) {
-			final TokenStream layer = layers.get(i);
-			BackgroundOriginValue layerOrigin = BackgroundOriginValue.PADDING_BOX_VALUE;
-			int layerBoxes = 0;
-			while (layer.hasNext()) {
-				final CssToken lu = layer.next();
-				if (i == layers.size() - 1 && (ColorValueUtils.isTransparent(lu) || ColorValueUtils.isCurrentColor(lu)
-						|| ColorValueUtils.toColor(ua, lu) != null)) {
-					continue;
-				}
-				final BackgroundOriginValue originValue = ColorValueUtils.toBackgroundOrigin(lu);
-				final BackgroundClipValue clipValue = ColorValueUtils.toBackgroundClip(lu);
-				if (originValue != null) {
-					if (++layerBoxes > 2) {
-						throw new PropertyException("boxが3度指定されています");
-					}
-					if (layerBoxes == 1) {
-						layerOrigin = originValue;
-					}
-					continue;
-				} else if (clipValue != null) {
-					if (layerBoxes > 1) {
-						throw new PropertyException("clipが2度指定されています");
-					}
-					layerBoxes = 2;
-					continue;
-				}
-				final Value image = BackgroundImage.parseLayer(ua, uri, lu);
-				if (image != null) {
-					extraLayers.add(image);
-				}
+		Value color = KeywordValue.TRANSPARENT;
+		for (final Layer layer : layers) {
+			if (layer.color != null) {
+				color = layer.color;
 			}
-			extraOrigins.add(layerOrigin);
 		}
-		tokens = layers.get(0);
+		final Layer first = layers.get(0);
+		primitives.set(BackgroundColor.INFO, color);
+		primitives.set(BackgroundAttachment.INFO, first.attachment);
+		primitives.set(BackgroundClip.INFO, first.clip);
+		// Trailing layers without an image draw nothing; dropping them keeps the other layers' indices
+		int images = layers.size();
+		while (images > 1 && layers.get(images - 1).image == KeywordValue.NONE) {
+			--images;
+		}
+		primitives.set(BackgroundImage.INFO, images == 1 ? first.image
+				: new BackgroundImage.LayersValue(
+						layers.stream().limit(images).map(layer -> layer.image).toArray(Value[]::new)));
+		primitives.set(BackgroundRepeat.INFO,
+				BackgroundLayers.of(layers.stream().map(layer -> layer.repeat).toList()));
+		primitives.set(BackgroundPosition.INFO_X,
+				BackgroundLayers.of(layers.stream().map(layer -> layer.x).toList()));
+		primitives.set(BackgroundPosition.INFO_Y,
+				BackgroundLayers.of(layers.stream().map(layer -> layer.y).toList()));
+		primitives.set(BackgroundSize.INFO_WIDTH,
+				BackgroundLayers.of(layers.stream().map(layer -> layer.width).toList()));
+		primitives.set(BackgroundSize.INFO_HEIGHT,
+				BackgroundLayers.of(layers.stream().map(layer -> layer.height).toList()));
+		primitives.set(BackgroundOrigin.INFO,
+				BackgroundOrigin.toValue(layers.stream().map(layer -> layer.origin).toList()));
+	}
+
+	/** The values of one layer of the shorthand; the color is null when the layer has none. */
+	private static final class Layer {
+		Value color = null, image = KeywordValue.NONE, repeat = BackgroundRepeatValue.REPEAT_VALUE,
+				attachment = BackgroundAttachmentValue.SCROLL_VALUE, x = PercentageValue.ZERO, y = PercentageValue.ZERO,
+				width = KeywordValue.AUTO, height = KeywordValue.AUTO;
+		BackgroundOriginValue origin = BackgroundOriginValue.PADDING_BOX_VALUE;
+		BackgroundClipValue clip = BackgroundClipValue.BORDER_BOX_VALUE;
+	}
+
+	private static Layer parseLayer(TokenStream tokens, final UserAgent ua, final URI uri) throws PropertyException {
+		final Layer layer = new Layer();
 		boolean color = false, none = false, uriValue = false, repeat = false, attachment = false, position = false, size = false;
 		int boxes = 0;
 		while (tokens.hasNext()) {
 			final CssToken lu = tokens.next();
 			if (ColorValueUtils.isTransparent(lu)) {
-				primitives.set(BackgroundColor.INFO, KeywordValue.TRANSPARENT);
+				layer.color = KeywordValue.TRANSPARENT;
 				continue;
 			}
 			if (ColorValueUtils.isCurrentColor(lu)) {
 				// currentcolor (2026-08-29). Same DEFAULT sentinel as BackgroundColor.
-				primitives.set(BackgroundColor.INFO, KeywordValue.DEFAULT);
+				layer.color = KeywordValue.DEFAULT;
 				continue;
 			}
 			Value value = ColorValueUtils.toGradient(ua, lu);
@@ -152,7 +131,7 @@ public class BackgroundShorthand extends AbstractShorthandPropertyInfo {
 					throw new PropertyException("urlが2度指定されています");
 				}
 				uriValue = true;
-				primitives.set(BackgroundImage.INFO, value);
+				layer.image = value;
 				continue;
 			}
 			value = ColorValueUtils.toPaint(ua, lu);
@@ -162,7 +141,7 @@ public class BackgroundShorthand extends AbstractShorthandPropertyInfo {
 				}
 				color = true;
 
-				primitives.set(BackgroundColor.INFO, value);
+				layer.color = value;
 				continue;
 			}
 			if (ValueUtils.isNone(lu)) {
@@ -170,7 +149,7 @@ public class BackgroundShorthand extends AbstractShorthandPropertyInfo {
 					throw new PropertyException("noneが2度指定されています");
 				}
 				none = true;
-				primitives.set(BackgroundImage.INFO, KeywordValue.NONE);
+				layer.image = KeywordValue.NONE;
 				continue;
 			}
 			try {
@@ -181,7 +160,7 @@ public class BackgroundShorthand extends AbstractShorthandPropertyInfo {
 						throw new PropertyException("urlが2度指定されています");
 					}
 					uriValue = true;
-					primitives.set(BackgroundImage.INFO, value);
+					layer.image = value;
 					continue;
 				}
 				if (ValueUtils.isImage(lu)) {
@@ -198,7 +177,7 @@ public class BackgroundShorthand extends AbstractShorthandPropertyInfo {
 					throw new PropertyException("repeatが2度指定されています");
 				}
 				repeat = true;
-				primitives.set(BackgroundRepeat.INFO, value);
+				layer.repeat = value;
 				continue;
 			}
 			value = ColorValueUtils.toBackgroundAttachment(lu);
@@ -207,7 +186,7 @@ public class BackgroundShorthand extends AbstractShorthandPropertyInfo {
 					throw new PropertyException("attachmentが2度指定されています");
 				}
 				attachment = true;
-				primitives.set(BackgroundAttachment.INFO, value);
+				layer.attachment = value;
 				continue;
 			}
 
@@ -218,16 +197,16 @@ public class BackgroundShorthand extends AbstractShorthandPropertyInfo {
 					throw new PropertyException("boxが3度指定されています");
 				}
 				if (boxes == 1) {
-					primitives.set(BackgroundOrigin.INFO, originValue);
+					layer.origin = originValue;
 				}
-				primitives.set(BackgroundClip.INFO, clipValue);
+				layer.clip = clipValue;
 				continue;
 			} else if (clipValue != null) {
 				if (boxes > 1) {
 					throw new PropertyException("clipが2度指定されています");
 				}
 				boxes = 2;
-				primitives.set(BackgroundClip.INFO, clipValue);
+				layer.clip = clipValue;
 				continue;
 			}
 
@@ -249,8 +228,8 @@ public class BackgroundShorthand extends AbstractShorthandPropertyInfo {
 				if (wToken instanceof CssToken.Ident sizeKw
 						&& ("cover".equals(sizeKw.lower()) || "contain".equals(sizeKw.lower()))) {
 					final Value kw = "cover".equals(sizeKw.lower()) ? KeywordValue.COVER : KeywordValue.CONTAIN;
-					primitives.set(BackgroundSize.INFO_WIDTH, kw);
-					primitives.set(BackgroundSize.INFO_HEIGHT, kw);
+					layer.width = kw;
+					layer.height = kw;
 					continue;
 				}
 				if (ValueUtils.isAuto(wToken)) {
@@ -269,8 +248,8 @@ public class BackgroundShorthand extends AbstractShorthandPropertyInfo {
 
 				if (!tokens.hasNext()) {
 					h = KeywordValue.AUTO;
-					primitives.set(BackgroundSize.INFO_WIDTH, w);
-					primitives.set(BackgroundSize.INFO_HEIGHT, h);
+					layer.width = w;
+					layer.height = h;
 					continue;
 				}
 
@@ -295,8 +274,8 @@ public class BackgroundShorthand extends AbstractShorthandPropertyInfo {
 				} else {
 					tokens.next();
 				}
-				primitives.set(BackgroundSize.INFO_WIDTH, w);
-				primitives.set(BackgroundSize.INFO_HEIGHT, h);
+				layer.width = w;
+				layer.height = h;
 				continue;
 			}
 
@@ -320,27 +299,14 @@ public class BackgroundShorthand extends AbstractShorthandPropertyInfo {
 			}
 			for (final net.zamasoft.foliojet.css.property.CompositeProperty.Entry entry : ((BackgroundPosition) BackgroundPosition.INFO_X)
 					.parsePositionValues(new TokenStream(pos), ua, uri)) {
-				primitives.set(entry.getPrimitivePropertyInfo(), entry.getValue());
+				if (entry.getPrimitivePropertyInfo() == BackgroundPosition.INFO_X) {
+					layer.x = entry.getValue();
+				} else {
+					layer.y = entry.getValue();
+				}
 			}
 		}
-		if (!extraLayers.isEmpty()) {
-			// Append the second and subsequent layers after the first layer image (frontmost first).
-			final Value first = primitives.get(BackgroundImage.INFO);
-			if (first != null) {
-				extraLayers.add(0, first);
-			}
-			final boolean hasImage = extraLayers.stream().anyMatch(v -> v != KeywordValue.NONE);
-			primitives.set(BackgroundImage.INFO, hasImage
-					? new BackgroundImage.LayersValue(extraLayers.toArray(new Value[extraLayers.size()]))
-					: KeywordValue.NONE);
-		}
-		if (!extraOrigins.isEmpty()) {
-			final java.util.List<BackgroundOriginValue> origins = new java.util.ArrayList<BackgroundOriginValue>(
-					extraOrigins.size() + 1);
-			origins.add((BackgroundOriginValue) primitives.get(BackgroundOrigin.INFO));
-			origins.addAll(extraOrigins);
-			primitives.set(BackgroundOrigin.INFO, BackgroundOrigin.toValue(origins));
-		}
+		return layer;
 	}
 
 	/** Whether a token can be a &lt;position&gt; component (keyword, length, or percentage). */

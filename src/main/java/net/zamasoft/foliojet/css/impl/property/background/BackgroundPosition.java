@@ -48,9 +48,18 @@ public class BackgroundPosition extends AbstractCompositePrimitivePropertyInfo {
 	private static final PrimitivePropertyInfo[] PRIMITIVES = { INFO_X, INFO_Y };
 
 	public static Offset get(CSSStyle style) {
-		Value xValue = style.get(INFO_X);
-		Value yValue = style.get(INFO_Y);
-		return BoxValueUtils.toOffset(xValue, yValue);
+		return get(style, 0);
+	}
+
+	/** The position of a layer of a multiple background ({@link BackgroundLayers}). */
+	public static Offset get(CSSStyle style, int layer) {
+		return BoxValueUtils.toOffset(BackgroundLayers.at(style.get(INFO_X), layer),
+				BackgroundLayers.at(style.get(INFO_Y), layer));
+	}
+
+	/** Whether the property takes one value per background layer (mask- and object-position have one). */
+	private boolean layered() {
+		return this.getPrimitives() == PRIMITIVES;
 	}
 
 	protected BackgroundPosition() {
@@ -78,7 +87,7 @@ public class BackgroundPosition extends AbstractCompositePrimitivePropertyInfo {
 	 * Computed values are PercentageValue or AbsoluteLength.
 	 */
 	public Value getComputedValue(Value value, CSSStyle style) {
-		return ValueUtils.emExToAbsoluteLength(value, style);
+		return BackgroundLayers.map(value, v -> ValueUtils.emExToAbsoluteLength(v, style));
 	}
 
 	/**
@@ -99,15 +108,18 @@ public class BackgroundPosition extends AbstractCompositePrimitivePropertyInfo {
 			return new Entry[] { new Entry(infoX, KeywordValue.INHERIT), new Entry(infoY, KeywordValue.INHERIT) };
 		}
 		{
-			// One position per layer of a multiple background (2026-11-29): each is read, and the first one serves
-			// every image, as the axis properties do (parseAxisValues; the rendering model has one position). The
-			// comma ended the reading and the declaration was dropped: Sapporo City's
+			// One position per layer of a multiple background (2026-11-29; each layer its own since 2026-12-14,
+			// BackgroundLayers). The comma ended the reading and the declaration was dropped: Sapporo City's
 			// "left calc(50% + 172px) bottom, left bottom 4px" put its icons at the top left.
 			final java.util.List<TokenStream> layers = tokens.splitComma();
 			if (layers.isEmpty()) {
 				throw new PropertyException();
 			}
+			if (layers.size() > 1 && this.layered()) {
+				return BackgroundLayers.parseLayers(layers, layer -> this.parseValues(layer, ua, uri));
+			}
 			if (layers.size() > 1) {
+				// object-position and mask-position: the first one
 				Entry[] first = null;
 				for (final TokenStream layer : layers) {
 					final Entry[] entries = this.parseValues(layer, ua, uri);
@@ -292,13 +304,10 @@ public class BackgroundPosition extends AbstractCompositePrimitivePropertyInfo {
 		return new Entry[] { new Entry(infoX, x), new Entry(infoY, y) };
 	}
 
-	/**
-	 * Reads a value for an individual axis property. For multiple backgrounds, validates all layers
-	 * and shares the first layer's value across all images to match the existing rendering model.
-	 */
+	/** Reads a value for an individual axis property: one per layer of a multiple background. */
 	static Value parseAxisValues(final TokenStream tokens, final UserAgent ua, final boolean horizontal)
 			throws PropertyException {
-		Value first = null;
+		final java.util.List<Value> values = new java.util.ArrayList<Value>();
 		for (final TokenStream layer : tokens.splitComma()) {
 			final CssToken token = layer.next();
 			if (token == null || layer.hasNext()) {
@@ -322,14 +331,12 @@ public class BackgroundPosition extends AbstractCompositePrimitivePropertyInfo {
 					throw new PropertyException();
 				}
 			}
-			if (first == null) {
-				first = value;
-			}
+			values.add(value);
 		}
-		if (first == null) {
+		if (values.isEmpty()) {
 			throw new PropertyException();
 		}
-		return first;
+		return BackgroundLayers.of(values);
 	}
 
 	/** Resolves keyword axes in two-value syntax. top/bottom cannot be used on the horizontal axis. */

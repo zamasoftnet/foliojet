@@ -989,6 +989,22 @@ public final class GridBuilder
 	}
 
 	/** Whether row numbers are nondecreasing in source order (for row splitting). */
+	/**
+	 * The physical start of the line-axis interval {@code [start, end]} measured from the inline start of the content.
+	 * The columns of a horizontal grid with {@code direction: rtl} run from the right (2026-12-14, measured round 3,
+	 * the family of smart-radius.com's right-to-left table): the items are placed from the inline start as in ltr and
+	 * mirrored here, as {@code FlexBuilder.lineAxisRtl} does for flex lines. Until then the first column was at the
+	 * left (CSS-SUPPORT §8 kept it as a known limit since 2026-11-25).
+	 */
+	private static double lineToPhysical(final net.zamasoft.foliojet.layout.box.params.AbstractTextParams params,
+			final double lineExtent, final double start, final double end) {
+		if (!params.flow.isVertical()
+				&& params.direction == net.zamasoft.foliojet.layout.box.params.AbstractTextParams.DIRECTION_RTL) {
+			return lineExtent - end;
+		}
+		return LayoutUtils.inlineToPhysical(params, lineExtent, start, end);
+	}
+
 	private static boolean isRowMajor(final GridPlacementResolver.Plan plan, final int count) {
 		int prevRow = -1;
 		for (int i = 0; i < count; ++i) {
@@ -1186,18 +1202,39 @@ public final class GridBuilder
 					: Double.NaN;
 			final double[] frame = takeoverLineFrame(item.itemBox, flow);
 			final double extras = frame[0];
+			double outerMin, outerMax;
 			if (!Double.isNaN(declared)) {
-				final double used = ip.boxSizing == net.zamasoft.foliojet.layout.box.params.BoxSizingMode.BORDER_BOX
-						? Math.max(declared, extras)
-						: declared + extras;
-				itemMin = used + frame[1];
-				itemMax = used + frame[1];
+				outerMin = outerMax = takeoverOuter(ip, declared, extras);
 			} else {
-				itemMin += extras + frame[1];
-				itemMax += extras + frame[1];
+				outerMin = itemMin + extras;
+				outerMax = itemMax + extras;
 			}
+			// Its min-width and max-width (absolute lengths) clamp what it contributes, min-width winning, as for
+			// any box's outer size (2026-12-13, measured round 1: coolgamesfree.org's carousel of cards, each
+			// min-width: 173px with only positioned content, in a column-flow grid of auto columns: the columns
+			// shared the grid's width, the cards stayed 173px wide and piled up, their badges over each other;
+			// Chrome makes each column 173px). The declared width was added back on 2026-08-29, these were not.
+			if (ip.maxSize.getLineType(flow) == LengthType.ABSOLUTE) {
+				final double cap = takeoverOuter(ip, ip.maxSize.getLineLength(flow), extras);
+				outerMin = Math.min(outerMin, cap);
+				outerMax = Math.min(outerMax, cap);
+			}
+			if (ip.minSize.getLineType(flow) == LengthType.ABSOLUTE && ip.minSize.getLineLength(flow) > 0) {
+				final double floor = takeoverOuter(ip, ip.minSize.getLineLength(flow), extras);
+				outerMin = Math.max(outerMin, floor);
+				outerMax = Math.max(outerMax, floor);
+			}
+			itemMin = outerMin + frame[1];
+			itemMax = outerMax + frame[1];
 		}
 		return new double[] { itemMin, itemMax };
+	}
+
+	/** The border-box line size of a taken-over item for an authored length, by its box-sizing. */
+	private static double takeoverOuter(final BlockParams ip, final double length, final double extras) {
+		return ip.boxSizing == net.zamasoft.foliojet.layout.box.params.BoxSizingMode.BORDER_BOX
+				? Math.max(length, extras)
+				: length + extras;
 	}
 
 	/**
@@ -1516,7 +1553,7 @@ public final class GridBuilder
 			final GridItemBox itemBox = this.items.get(i).itemBox;
 			final GridPlacementResolver.GridArea area = plan.areas().get(i);
 			final double logicalLine = contentX + layout.columnStart(area.column()) + itemXOffsets[i];
-			itemBox.setGridLineOffset(LayoutUtils.inlineToPhysical(params, this.gridBox.getLineSize(), logicalLine,
+			itemBox.setGridLineOffset(lineToPhysical(params, this.gridBox.getLineSize(), logicalLine,
 					logicalLine + itemBox.getLineExtent(params.flow)));
 			final double startShim = area.row() == 0 ? 0 : this.rowSubgridGapShim;
 			final double endShim = area.row() + area.rowSpan() == rowHeights.length ? 0
@@ -1755,9 +1792,12 @@ public final class GridBuilder
 					for (int r = area.row(); r < area.row() + area.rowSpan(); ++r) {
 						height += LayoutUtils.isNone(preResolvedRowHeights[r]) ? frShares[r] : preResolvedRowHeights[r];
 					}
+					// Keep the percentage of a calc() line size (2026-12-13, as BoxStyleMapper for line-clamp)
 					base = params.flow.isVertical()
-							? Dimension.create(height, base.getHeight(), LengthType.ABSOLUTE, base.getHeightType())
-							: Dimension.create(base.getWidth(), height, base.getWidthType(), LengthType.ABSOLUTE);
+							? Dimension.create(height, 0, base.getHeight(), base.getHeightRatio(), LengthType.ABSOLUTE,
+									base.getHeightType())
+							: Dimension.create(base.getWidth(), base.getWidthRatio(), height, 0, base.getWidthType(),
+									LengthType.ABSOLUTE);
 				}
 				item.bind(target, itemWidths[i], base, aligns[i] == BoxAlignment.STRETCH);
 				GRID_ITEM_BINDS.incrementAndGet();
@@ -1910,7 +1950,7 @@ public final class GridBuilder
 			final GridItemBox itemBox = this.items.get(i).itemBox;
 			final GridPlacementResolver.GridArea area = plan.areas().get(i);
 			final double logicalLine = contentX + layout.columnStart(area.column()) + itemXOffsets[i];
-			itemBox.setGridLineOffset(LayoutUtils.inlineToPhysical(params, this.gridBox.getLineSize(), logicalLine,
+			itemBox.setGridLineOffset(lineToPhysical(params, this.gridBox.getLineSize(), logicalLine,
 					logicalLine + itemBox.getLineExtent(params.flow)));
 			double areaHeight = this.rowGap * (area.rowSpan() - 1);
 			for (int r = area.row(); r < area.row() + area.rowSpan(); ++r) {

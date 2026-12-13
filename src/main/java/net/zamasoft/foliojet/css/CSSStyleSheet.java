@@ -490,4 +490,23 @@ public class CSSStyleSheet {
 		rule.marginBoxes.computeIfAbsent(box, k -> new Declaration()).merge(declaration);
 	}
 
+	/**
+	 * The {@code from} (0%) and {@code to} (100%) keyframes of an {@code @keyframes} rule, null where it has none
+	 * (2026-12-14): the end states of the animations that run a whole number of times
+	 * ({@code AnimationEndState}).
+	 */
+	public record Keyframes(Declaration from, Declaration to) {
+	}
+
+	/** The {@code @keyframes} rules by name: a later rule of a name replaces the earlier one (css-animations-1 §4). */
+	private final Map<String, Keyframes> keyframes = new HashMap<String, Keyframes>();
+
+	public void addKeyframes(final String name, final Keyframes frames) {
+		this.keyframes.put(name, frames);
+	}
+
+	/** The {@code @keyframes} rule of a name, null if there is none. */
+	public Keyframes getKeyframes(final String name) {
+		return this.keyframes.get(name);
+	}
 }

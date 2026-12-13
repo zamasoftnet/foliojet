@@ -136,7 +136,7 @@ final class FlexItemContent {
 							+ params.size.getPageRatio(params.flow) * this.percentPageBase;
 			this.itemBox.applySpecifiedPageAxis(Math.max(0, page - borderBox));
 			this.itemBox.setContentPageDefinite(true);
-			if (params.overflow.clipsPaint()) {
+			if (params.overflowClipsPageAxis()) {
 				this.itemBox.capPageAxisAtCurrentSize();
 			}
 		}
@@ -160,7 +160,7 @@ final class FlexItemContent {
 			// A row item that clips keeps its specified height: it grew to its content, and the clip with it, so
 			// a 20px language toggle with text-indent: 9999px and overflow: hidden showed its label down every page
 			// (2026-12-08, real-site round 23, usd.edu; Chrome keeps the 20px).
-			if (Double.isNaN(usedPageSize) && params.overflow.clipsPaint()) {
+			if (Double.isNaN(usedPageSize) && params.overflowClipsPageAxis()) {
 				this.itemBox.capPageAxisAtCurrentSize();
 			}
 		}

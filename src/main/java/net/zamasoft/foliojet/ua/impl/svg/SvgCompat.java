@@ -493,13 +493,21 @@ public final class SvgCompat {
 	 * Gives a rect, circle or ellipse whose size is missing, empty or negative the size 0, which draws nothing, as SVG 2
 	 * and Chrome do (2026-12-08: CAMEO Chemicals' NFPA 704 diamond starts with {@code <rect x="0" y="0" fill="white"/>};
 	 * Batik, for which the size is required and may not be negative, failed the whole image, and the chemical cards
-	 * printed the hazard numbers without the diamond). An ellipse's missing radius is the other one (SVG 2's auto).
+	 * printed the hazard numbers without the diamond). An ellipse's missing radius is the other one (SVG 2's auto). A
+	 * rect's negative corner radius is auto, as an invalid value is in SVG 2 and Chrome (2026-12-14, measured round 4,
+	 * pointclickcare.com: an Illustrator icon's {@code rx="-252.3922"} on a rect off the view box failed the whole
+	 * icon).
 	 */
 	private static void fixShapeSize(final Element e, final String name) {
 		switch (name) {
 		case "rect" -> {
 			zeroIfBad(e, "width");
 			zeroIfBad(e, "height");
+			for (final String radius : new String[] { "rx", "ry" }) {
+				if (negative(e, radius)) {
+					e.removeAttributeNode(plainAttr(e, radius));
+				}
+			}
 		}
 		case "circle" -> zeroIfBad(e, "r");
 		case "ellipse" -> {

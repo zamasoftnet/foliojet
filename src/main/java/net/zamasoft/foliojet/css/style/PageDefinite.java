@@ -29,8 +29,9 @@ import net.zamasoft.foliojet.css.value.Value;
  * text block of columns and an image needed a fixed height wherever a flex or grid container gave them theirs).
  *
  * <p>
- * Definite: an absolute length (viewport units resolve to one), a percentage of a definite parent other than html and
- * body (an app shell), or a size its container gives it while its own is auto ({@link #givenByContainer}): an item of a column
+ * Definite: an absolute length (viewport units resolve to one), a percentage (or a calc() with one, 2026-12-13) of a
+ * definite parent other than html and body (an app shell), or a size its container gives it while its own is auto
+ * ({@link #givenByContainer}): an item of a column
  * flex of definite height (CSS Flexbox §9.8 3), an item stretched in a single-line row flex of definite height (§9.8
  * 1), and an item stretched in its grid area of rows known before the items (CSS Grid §6.2, {@link #rowsKnown}; the
  * layout gives the size in {@code GridItemContent.bind}).
@@ -67,7 +68,9 @@ public final class PageDefinite {
 		if (size instanceof AbsoluteLengthValue) {
 			return true;
 		}
-		if (size instanceof PercentageValue) {
+		// calc() with a percentage resolves as a percentage does (2026-12-13: a column flex of height: calc(100% - 20pt)
+		// in a row of definite height kept its content's height; Chrome takes the row's less 20pt)
+		if (size instanceof PercentageValue || size instanceof net.zamasoft.foliojet.css.value.CalcLengthValue) {
 			final byte position = CSSPosition.get(style);
 			if (position == PositionValue.ABSOLUTE || position == PositionValue.FIXED) {
 				return false;

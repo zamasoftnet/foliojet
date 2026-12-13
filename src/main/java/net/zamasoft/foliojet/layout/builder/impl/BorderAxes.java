@@ -20,6 +20,17 @@ record BorderAxes(Function<RectBorder, Border> hStart, Function<RectBorder, Bord
 	static final BorderAxes VERTICAL_LR = new BorderAxes(RectBorder::getLeft, RectBorder::getRight, RectBorder::getTop,
 			RectBorder::getBottom);
 
+	/**
+	 * Horizontal writing whose columns run from right to left (2026-12-14, {@code TableParams.lineRtl}): the line
+	 * axis starts at the right, so a cell's start border is its right one.
+	 */
+	static final BorderAxes HORIZONTAL_RTL = new BorderAxes(RectBorder::getTop, RectBorder::getBottom,
+			RectBorder::getRight, RectBorder::getLeft);
+
+	static BorderAxes of(final net.zamasoft.foliojet.layout.box.params.TableParams params) {
+		return params.lineRtl() ? HORIZONTAL_RTL : of(params.flow);
+	}
+
 	static BorderAxes of(final net.zamasoft.foliojet.layout.box.params.WritingMode flow) {
 		return switch (flow) {
 		case RL -> VERTICAL;

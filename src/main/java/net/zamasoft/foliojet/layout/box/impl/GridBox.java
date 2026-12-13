@@ -151,6 +151,71 @@ public class GridBox extends FlowBlockBox implements PageAtomicBox, RowSplitBox 
 	}
 
 	/**
+	 * Takes the page-axis size its neutral flex wrapper gives it, as {@code FlexBox.takeContainerPage} does for a flex
+	 * container (2026-12-13): the size the wrapper was flexed to as an item of a column of definite size
+	 * ({@link FlexItemBox#flexedWrapper}, whatever the grid declares: an overflow-hiding grid shrunk below its rows kept
+	 * them and showed its last row over the next item), the size it is stretched to in a single-line row of definite size
+	 * ({@link FlexItemBox#getStretchedPage}, 2026-12-14), or a percentage of the row of definite size around the wrapper
+	 * ({@link FlexItemBox#getPageBase}: a grid of height: 100% in a row of height: 100pt came out as high as its content),
+	 * within its min and max. Called by {@code DocumentBuilder} before the grid starts.
+	 */
+	public final void takeWrapperPage(final AbstractContainerBox container) {
+		final WritingMode flow = this.params.flow;
+		if (!(container instanceof FlexItemBox item) || !item.isNeutralLineFill()
+				|| container.getBlockParams().flow.isVertical() != flow.isVertical()) {
+			return;
+		}
+		final net.zamasoft.foliojet.layout.box.params.LengthType type = this.size.getPageType(flow);
+		double page;
+		double percentBase = Double.NaN;
+		final double flexedPage = FlexItemBox.flexedWrapper(container)
+				? FlexItemBox.flexedBorderPage(container, this.params.frame.margin, flow)
+				: Double.NaN;
+		if (!Double.isNaN(flexedPage)) {
+			// The grid's border box: less the border and the absolute part of the padding for content-box, as
+			// FlexBox.takeContainerPage
+			page = flexedPage;
+			if (this.params.boxSizing != net.zamasoft.foliojet.layout.box.params.BoxSizingMode.BORDER_BOX) {
+				page -= this.framePage(flow);
+			}
+		} else if (type == net.zamasoft.foliojet.layout.box.params.LengthType.AUTO && item.getStretchedPage() > 0) {
+			// Stretched in a single-line row of definite size (FlexBuilder.startElementItem, 2026-12-14), its border box
+			page = item.getStretchedPage();
+			if (this.params.boxSizing != net.zamasoft.foliojet.layout.box.params.BoxSizingMode.BORDER_BOX) {
+				page -= this.framePage(flow);
+			}
+		} else if (!LayoutUtils.isNone(item.getPageBase()) && type.needsReference()) {
+			percentBase = item.getPageBase();
+			page = type == net.zamasoft.foliojet.layout.box.params.LengthType.RELATIVE
+					? this.size.getPageLength(flow) * percentBase
+					: this.size.getPageLength(flow) + this.size.getPageRatio(flow) * percentBase;
+		} else {
+			return;
+		}
+		page = Math.min(page, LayoutUtils.pageLimit(this.params.maxSize, flow, percentBase, Double.MAX_VALUE));
+		page = Math.max(page, LayoutUtils.pageLimit(this.params.minSize, flow, percentBase, 0));
+		page = Math.max(0, page);
+		final net.zamasoft.foliojet.layout.box.params.LengthType absolute = net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE;
+		final net.zamasoft.foliojet.layout.box.params.Dimension size = this.size;
+		this.size = flow.isVertical()
+				? net.zamasoft.foliojet.layout.box.params.Dimension.create(page, 0, size.getHeight(),
+						size.getHeightRatio(), absolute, size.getHeightType())
+				: net.zamasoft.foliojet.layout.box.params.Dimension.create(size.getWidth(), size.getWidthRatio(), page, 0,
+						size.getWidthType(), absolute);
+	}
+
+	/** The border and the absolute part of the padding along the page axis, from the params: the box is not laid out yet. */
+	private double framePage(final WritingMode flow) {
+		final net.zamasoft.foliojet.layout.box.params.Insets padding = this.params.frame.padding;
+		final net.zamasoft.foliojet.layout.box.params.LengthType abs = net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE;
+		return flow.isVertical()
+				? this.params.frame.border.getFrameWidth() + (padding.getLeftType() == abs ? padding.getLeft() : 0)
+						+ (padding.getRightType() == abs ? padding.getRight() : 0)
+				: this.params.frame.border.getFrameHeight() + (padding.getTopType() == abs ? padding.getTop() : 0)
+						+ (padding.getBottomType() == abs ? padding.getBottom() : 0);
+	}
+
+	/**
 	 * Sets the used size received by a row subgrid from its parent exactly,
 	 * without constraints from authored height/min/max-height or aspect-ratio (2026-09-03).
 	 */

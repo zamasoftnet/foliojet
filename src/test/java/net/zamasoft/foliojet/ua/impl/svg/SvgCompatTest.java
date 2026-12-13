@@ -499,4 +499,18 @@ public class SvgCompatTest extends TestCase {
 			assertTrue(b.getWidth() == 0 || b.getHeight() == 0);
 		}
 	}
+
+	/**
+	 * A rect's negative corner radius is auto, as in SVG 2 and Chrome: the other radius, or none (2026-12-14,
+	 * pointclickcare.com's icon {@code rx="-252.3922" ry="-252.3922"}; Batik failed the whole icon).
+	 */
+	public void testNegativeCornerRadiusIsAuto() throws Exception {
+		final List<ShapeNode> s = build(HEAD + "<rect width='20' height='20' rx='-252.3922' ry='-252.3922'/>"
+				+ "<rect y='30' width='20' height='20' rx='-1' ry='4'/></svg>");
+		assertEquals(2, s.size());
+		assertTrue(s.get(0).getShape() instanceof java.awt.geom.Rectangle2D);
+		final java.awt.geom.RoundRectangle2D round = (java.awt.geom.RoundRectangle2D) s.get(1).getShape();
+		assertEquals(8.0, round.getArcWidth(), 1e-9);
+		assertEquals(8.0, round.getArcHeight(), 1e-9);
+	}
 }

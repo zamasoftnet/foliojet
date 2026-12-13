@@ -203,23 +203,27 @@ public final class TableCutter {
 		final net.zamasoft.foliojet.layout.part.AbsoluteRectFrame nextFrame, prevFrame;
 		final double rest = Math.max(0, pageExtent - pageLimit);
 		final boolean vertical = flow.isVertical();
+		// Keep the percentage of a calc() line size, as FragmentState does (2026-12-13)
 		if (vertical) {
 			nextSize = size.getWidthType() != net.zamasoft.foliojet.layout.box.params.LengthType.AUTO
-					? net.zamasoft.foliojet.layout.box.params.Dimension.create(rest, size.getHeight(),
-							net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE, size.getHeightType())
+					? net.zamasoft.foliojet.layout.box.params.Dimension.create(rest, 0, size.getHeight(),
+							size.getHeightRatio(), net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE,
+							size.getHeightType())
 					: size;
 			nextMinSize = minSize.getWidthType() != net.zamasoft.foliojet.layout.box.params.LengthType.AUTO
-					? net.zamasoft.foliojet.layout.box.params.Dimension.create(rest, minSize.getHeight(),
-							net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE, minSize.getHeightType())
+					? net.zamasoft.foliojet.layout.box.params.Dimension.create(rest, 0, minSize.getHeight(),
+							minSize.getHeightRatio(), net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE,
+							minSize.getHeightType())
 					: minSize;
 		} else {
 			nextSize = size.getHeightType() != net.zamasoft.foliojet.layout.box.params.LengthType.AUTO
-					? net.zamasoft.foliojet.layout.box.params.Dimension.create(size.getWidth(), rest,
-							size.getWidthType(), net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE)
+					? net.zamasoft.foliojet.layout.box.params.Dimension.create(size.getWidth(), size.getWidthRatio(),
+							rest, 0, size.getWidthType(), net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE)
 					: size;
 			nextMinSize = minSize.getHeightType() != net.zamasoft.foliojet.layout.box.params.LengthType.AUTO
-					? net.zamasoft.foliojet.layout.box.params.Dimension.create(minSize.getWidth(), rest,
-							minSize.getWidthType(), net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE)
+					? net.zamasoft.foliojet.layout.box.params.Dimension.create(minSize.getWidth(),
+							minSize.getWidthRatio(), rest, 0, minSize.getWidthType(),
+							net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE)
 					: minSize;
 		}
 		// The page-start edge of vertical-lr is the left one (2026-10-26; the cut used vertical-rl's edges)

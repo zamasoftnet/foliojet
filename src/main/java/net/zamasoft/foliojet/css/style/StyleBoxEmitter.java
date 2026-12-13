@@ -237,8 +237,18 @@ public final class StyleBoxEmitter {
 	 * 6 and 79 pages). Its insets are dropped where it is turned to normal flow ({@link #toNormalFlow}): bookdown's
 	 * {@code left:300px} (the place of its table of contents, hidden in print) would have shifted the text off the page.
 	 * </p>
+	 * <p>
+	 * A box of its content's height at the top left of the document is one too (2026-12-14, measured round 5 of COPPER
+	 * 4): {@code top:0}, {@code bottom}, {@code height} and {@code z-index} auto, {@code left} and {@code right} auto or
+	 * 0, at least as wide as the page area ({@code width:100%} or more, or a length), its ancestors up to html/body
+	 * static, not transformed, of any height. The whole text of safer-networking.org
+	 * ({@code body > .wrapper {position:absolute; top:0; width:100%}}), nxtbook.com
+	 * ({@code html, body {position:absolute; top:0; left:0; width:100%}}) and novonordisk.com
+	 * ({@code main.root {position:absolute; top:0; left:0; width:1200px}} in a static div) came out on one page (Chrome
+	 * 3, 10 and 5). Overlaid headers have a z-index; a box hidden off the page has an offset or is narrow.
+	 * </p>
 	 */
-	private static boolean isFullViewportWrapper(final CSSStyle style) {
+	private static boolean isFullViewportWrapper(final CSSStyle style, final UserAgent ua) {
 		final net.zamasoft.foliojet.css.value.Value zIndex = style.get(net.zamasoft.foliojet.css.impl.property.box.ZIndex.INFO);
 		if (zIndex instanceof net.zamasoft.foliojet.css.value.IntegerValue z && z.getInteger() < 0) {
 			// A layer behind the content, not a wrapper of it (2026-12-09, real-site round 29, trunkbaseddevelopment.com:
@@ -253,7 +263,8 @@ public final class StyleBoxEmitter {
 		final boolean fullWidth = isFullRatio(width) || width == net.zamasoft.foliojet.css.value.KeywordValue.AUTO
 				&& isLength(Inset.get(style, net.zamasoft.foliojet.css.impl.property.box.Side.LEFT))
 				&& isLength(Inset.get(style, net.zamasoft.foliojet.css.impl.property.box.Side.RIGHT));
-		if (!fullHeight || !fullWidth) {
+		final boolean content = !(fullHeight && fullWidth) && isContentWrapper(style, ua);
+		if (!(fullHeight && fullWidth) && !content) {
 			return false;
 		}
 		int wrappers = 0;
@@ -266,11 +277,41 @@ public final class StyleBoxEmitter {
 			if ("body".equalsIgnoreCase(pName) || "html".equalsIgnoreCase(pName)) {
 				return true;
 			}
-			if (++wrappers > MAX_WRAPPER_DEPTH || !isFullAreaWrapper(parentStyle)) {
+			if (++wrappers > MAX_WRAPPER_DEPTH
+					|| !(content ? isContentWrapperAncestor(parentStyle) : isFullAreaWrapper(parentStyle))) {
 				return false;
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * A box of its content's height at the top left of the document, at least as wide as the page area
+	 * ({@link #isFullViewportWrapper}); z-index has been checked.
+	 */
+	private static boolean isContentWrapper(final CSSStyle style, final UserAgent ua) {
+		final Value auto = net.zamasoft.foliojet.css.value.KeywordValue.AUTO;
+		if (style.get(net.zamasoft.foliojet.css.impl.property.box.ZIndex.INFO) != auto || Height.get(style) != auto
+				|| !isZeroLength(Inset.get(style, Side.TOP)) || Inset.get(style, Side.BOTTOM) != auto
+				|| !isAutoOrZero(Inset.get(style, Side.LEFT)) || !isAutoOrZero(Inset.get(style, Side.RIGHT))) {
+			return false;
+		}
+		final Value width = Width.get(style);
+		return isFullRatio(width) || width instanceof AbsoluteLengthValue length
+				&& length.getLength() >= net.zamasoft.foliojet.css.util.ConfiguredPage.contentArea(ua)[0];
+	}
+
+	/** An ancestor of a content wrapper ({@link #isContentWrapper}): static, of any height, not transformed. */
+	private static boolean isContentWrapperAncestor(final CSSStyle style) {
+		if (CSSPosition.get(style) != PositionValue.STATIC) {
+			return false;
+		}
+		final java.awt.geom.AffineTransform transform = net.zamasoft.foliojet.css.impl.property.box.Transform.get(style);
+		return transform == null || transform.isIdentity();
+	}
+
+	private static boolean isAutoOrZero(final Value value) {
+		return value == net.zamasoft.foliojet.css.value.KeywordValue.AUTO || isZeroLength(value);
 	}
 
 	/** How many wrappers may stand between a full-area absolute box and html/body ({@link #isFullViewportWrapper}). */
@@ -453,7 +494,7 @@ public final class StyleBoxEmitter {
 			// SPEC CSS 2.1 9.7 computation is already implemented in Display
 			final byte display = Display.get(style);
 			byte position = CSSPosition.get(style);
-			if (position == PositionValue.ABSOLUTE && isFullViewportWrapper(style)) {
+			if (position == PositionValue.ABSOLUTE && isFullViewportWrapper(style, this.ua)) {
 				// **Convert full-area absolute positioning directly under the root to normal flow** (2026-08-17).
 				//
 				// The Read the Docs theme's

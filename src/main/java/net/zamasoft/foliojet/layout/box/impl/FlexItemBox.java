@@ -48,7 +48,8 @@ public class FlexItemBox extends FlowBlockBox {
 	 * The percentage basis along the page axis of a replaced element in this neutral wrapper: the flex container's
 	 * definite inner page-axis size, NONE without one (2026-10-10). The element's containing block is the flex
 	 * container in Chrome; the wrapper's own height is not known while the element is measured, so an svg logo with
-	 * height: 80% and only a ratio measured 0 wide (KaTeX's documents).
+	 * height: 80% and only a ratio measured 0 wide (KaTeX's documents). Also of a column flex container of a percentage
+	 * page-axis size in this wrapper, which takes it in {@code FlexBox.takeContainerPage} (2026-12-13).
 	 */
 	private double pageBase = net.zamasoft.foliojet.layout.util.LayoutUtils.NONE;
 
@@ -221,6 +222,42 @@ public class FlexItemBox extends FlowBlockBox {
 	/** See {@link #contentPageDefinite}. */
 	public boolean isContentPageDefinite() {
 		return this.contentPageDefinite;
+	}
+
+	/**
+	 * Whether {@code container} is the neutral wrapper of an item of a column of definite size, given the size the flex
+	 * algorithm flexed it to before its element starts ({@code FlexItemContent.bind}, 2026-12-13): the element takes it
+	 * as its used page-axis size, whatever it declares ({@code FlexBox.takeContainerPage},
+	 * {@code GridBox.takeWrapperPage}).
+	 */
+	public static boolean flexedWrapper(final net.zamasoft.foliojet.layout.box.AbstractContainerBox container) {
+		return container instanceof FlexItemBox item && item.isNeutralLineFill() && container.isSpecifiedPageSize();
+	}
+
+	/**
+	 * The border-box page-axis size of the element in the flexed wrapper {@code container}: the wrapper's inner size,
+	 * which holds the element's margins too, less them; NaN for a percentage margin, as the stretched size
+	 * ({@code FlexBuilder.stretchedReplacedPage}). An auto margin is 0, as the item's own margins are bound
+	 * ({@code FlexItemContent.bind}) (2026-12-14, measured round 1 A/B: a button of height: 5rem and margin-bottom: 16px
+	 * in a column of definite size came out 16px higher).
+	 */
+	public static double flexedBorderPage(final net.zamasoft.foliojet.layout.box.AbstractContainerBox container,
+			final net.zamasoft.foliojet.layout.box.params.Insets margin,
+			final net.zamasoft.foliojet.layout.box.params.WritingMode flow) {
+		final boolean vertical = flow.isVertical();
+		double page = container.getInnerPageExtent(flow);
+		for (final int side : new int[] { 0, 1 }) {
+			final net.zamasoft.foliojet.layout.box.params.LengthType type = vertical
+					? (side == 0 ? margin.getLeftType() : margin.getRightType())
+					: (side == 0 ? margin.getTopType() : margin.getBottomType());
+			if (type == net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE) {
+				page -= vertical ? (side == 0 ? margin.getLeft() : margin.getRight())
+						: (side == 0 ? margin.getTop() : margin.getBottom());
+			} else if (type != net.zamasoft.foliojet.layout.box.params.LengthType.AUTO) {
+				return Double.NaN;
+			}
+		}
+		return page;
 	}
 
 	/** See {@link #pageBase}. */

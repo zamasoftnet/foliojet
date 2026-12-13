@@ -431,7 +431,7 @@ public class TableBox extends AbstractBox implements IPageBreakableBox, IFlowBox
 		case TableParams.BORDER_COLLAPSE: {
 			// Collapsed borders
 			Drawable drawable = CollapsedBordersDrawable.of(pageBox, clip, this.params.opacity, transform,
-					this.borders, this.params.flow).withBlendMode(this.params.blendMode).withFilter(this.params.filter);
+					this.borders, this.params).withBlendMode(this.params.blendMode).withFilter(this.params.filter);
 			drawer.visitDrawable(drawable, xx, yy);
 		}
 			break;
@@ -636,9 +636,13 @@ public class TableBox extends AbstractBox implements IPageBreakableBox, IFlowBox
 			this.vertical = vertical;
 		}
 
-		/** The drawable for the borders of a table in {@code flow}. */
+		/** The drawable for the borders of a table in its writing mode and direction. */
 		static CollapsedBordersDrawable of(PageBox pageBox, Shape clip, float opacity, AffineTransform transform,
-				TableCollapsedBorders borders, net.zamasoft.foliojet.layout.box.params.WritingMode flow) {
+				TableCollapsedBorders borders, TableParams params) {
+			if (params.lineRtl()) {
+				return new RightToLeftCollapsedBordersDrawable(pageBox, clip, opacity, transform, borders);
+			}
+			final net.zamasoft.foliojet.layout.box.params.WritingMode flow = params.flow;
 			return flow == net.zamasoft.foliojet.layout.box.params.WritingMode.LR
 					? new LeftToRightCollapsedBordersDrawable(pageBox, clip, opacity, transform, borders)
 					: new CollapsedBordersDrawable(pageBox, clip, opacity, transform, borders, flow.isVertical());
@@ -697,6 +701,30 @@ public class TableBox extends AbstractBox implements IPageBreakableBox, IFlowBox
 			try (final var state = gc.begin()) {
 				gc.transform(new AffineTransform(-1, 0, 0, 1, 2 * x + extent, 0));
 				BorderRenderer.INSTANCE.drawTableCollapseBorders(gc, this.borders, x, y, true);
+			}
+		}
+	}
+
+	/**
+	 * Collapsed borders of a horizontal right-to-left table (2026-12-14, {@link TableParams#lineRtl}). The grid runs
+	 * from the line start, the first column's start border first; mirrored across the table, the first column is at
+	 * the right, as the cells are drawn.
+	 */
+	protected static final class RightToLeftCollapsedBordersDrawable extends CollapsedBordersDrawable {
+		RightToLeftCollapsedBordersDrawable(PageBox pageBox, Shape clip, float opacity, AffineTransform transform,
+				TableCollapsedBorders borders) {
+			super(pageBox, clip, opacity, transform, borders, false);
+		}
+
+		@Override
+		public void innerDraw(GC gc, double x, double y) throws GraphicsException {
+			double extent = 0;
+			for (int col = 0; col < this.borders.getColumnCount(); ++col) {
+				extent += this.borders.getColumnSize(col);
+			}
+			try (final var state = gc.begin()) {
+				gc.transform(new AffineTransform(-1, 0, 0, 1, 2 * x + extent, 0));
+				BorderRenderer.INSTANCE.drawTableCollapseBorders(gc, this.borders, x, y, false);
 			}
 		}
 	}

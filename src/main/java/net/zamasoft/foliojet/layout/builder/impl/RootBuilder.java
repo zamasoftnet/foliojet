@@ -100,6 +100,18 @@ public class RootBuilder extends BreakableBuilder {
 	private int placedSourceCharEnd = -1;
 	private int breakHistoryCharEnd = -1;
 
+	/**
+	 * The least extent the page's content paints at an automatic page break since the input, the placed text or the
+	 * floats last moved on (2026-12-13, page-break sweep, patternfly.org). A grid or flex container of a definite
+	 * height lays its items out whole before the page takes any of them: all their text is placed at the first break,
+	 * and the later pages take the rest page by page with the input position, the placed text, the cursor and the
+	 * target all unchanged. The guard took 32 such pages for a livelock and the tables after page 34 of a
+	 * {@code height: 100vh} flex container went off the page. Content that paints less far than ever before since
+	 * then (by more than 1pt, as with {@link #leastFloatCarry}) is being taken; content that paints as far or farther
+	 * is not, so the stalls the guard is for are still caught. NaN when none.
+	 */
+	private double leastPaintedExtent = Double.NaN;
+
 	final void notePlacedSourceCharacters(final int end) {
 		this.placedSourceCharEnd = Math.max(this.placedSourceCharEnd, end);
 	}
@@ -145,6 +157,7 @@ public class RootBuilder extends BreakableBuilder {
 		this.stalledBreakRun = 0;
 		this.floatCarry = 0;
 		this.leastFloatCarry = Double.NaN;
+		this.leastPaintedExtent = Double.NaN;
 		this.lastGuardSessions = Integer.MAX_VALUE;
 		this.depthFreeBreakCounts.clear();
 		this.clearNestedGrowth();
@@ -163,6 +176,15 @@ public class RootBuilder extends BreakableBuilder {
 		for (int i = 0; i < marks.length && i < this.flowStack.size(); ++i) {
 			((Flow) this.flowStack.get(i)).box.restorePageAxis(marks[i]);
 		}
+	}
+
+	/** How far the content of the page paints on the page axis ({@link #leastPaintedExtent}); NaN when unknown. */
+	private double paintedPageExtent() {
+		if (this.flowStack.isEmpty()) {
+			return Double.NaN;
+		}
+		final net.zamasoft.foliojet.layout.box.AbstractContainerBox box = ((Flow) this.flowStack.get(0)).box;
+		return box.paintedPageExtent(box.getBlockParams().flow);
 	}
 
 	/**
@@ -226,9 +248,23 @@ public class RootBuilder extends BreakableBuilder {
 		this.floatCarry = 0;
 		final boolean charactersConsumed = this.placedSourceCharEnd > this.breakHistoryCharEnd;
 		this.breakHistoryCharEnd = this.placedSourceCharEnd;
+		// Measured only when nothing else moved on, as it walks the boxes of the page
+		final boolean contentTaken;
+		if (ingest == this.breakHistoryIngest && !floatsConsumed && !charactersConsumed) {
+			final double painted = this.paintedPageExtent();
+			contentTaken = !Double.isNaN(painted) && !Double.isNaN(this.leastPaintedExtent)
+					&& net.zamasoft.foliojet.layout.util.LayoutUtils.compare(painted, this.leastPaintedExtent - 1) < 0;
+			if (!Double.isNaN(painted)) {
+				this.leastPaintedExtent = Double.isNaN(this.leastPaintedExtent) ? painted
+						: Math.min(this.leastPaintedExtent, painted);
+			}
+		} else {
+			contentTaken = false;
+			this.leastPaintedExtent = Double.NaN;
+		}
 		this.leastFloatCarry = ingest != this.breakHistoryIngest || charactersConsumed
 				|| Double.isNaN(this.leastFloatCarry) ? carry : Math.min(this.leastFloatCarry, carry);
-		if (ingest != this.breakHistoryIngest || floatsConsumed || charactersConsumed) {
+		if (ingest != this.breakHistoryIngest || floatsConsumed || charactersConsumed || contentTaken) {
 			this.depthFreeBreakCounts.clear();
 			this.clearNestedGrowth();
 			this.breakHistoryIngest = ingest;
@@ -1023,7 +1059,7 @@ public class RootBuilder extends BreakableBuilder {
 		for (int i = 0; i < this.getFlowCount(); ++i) {
 			final var open = this.getFlow(i).box;
 			if (isFlexOrGrid(open) || open instanceof net.zamasoft.foliojet.layout.box.RowSplitBox || movedWhenDrawn(open)
-					|| open.getBlockParams().clipsOverflowPaint()) {
+					|| open.getBlockParams().clipsAnyOverflowPaint()) {
 				return Double.NaN;
 			}
 		}

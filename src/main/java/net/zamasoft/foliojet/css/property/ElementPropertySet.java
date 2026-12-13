@@ -270,6 +270,13 @@ public final class ElementPropertySet extends PropertySet {
 		reg(net.zamasoft.foliojet.css.impl.property.box.MaskMode.INFO);
 		reg(net.zamasoft.foliojet.css.impl.property.box.MaskComposite.INFO);
 		put(net.zamasoft.foliojet.css.impl.property.shorthand.MaskShorthand.INFO);
+		// The animations' end state (2026-12-14, AnimationEndState)
+		reg(net.zamasoft.foliojet.css.impl.property.animation.AnimationName.INFO);
+		reg(net.zamasoft.foliojet.css.impl.property.animation.AnimationIterationCount.INFO);
+		reg(net.zamasoft.foliojet.css.impl.property.animation.AnimationKeywords.FILL_MODE);
+		reg(net.zamasoft.foliojet.css.impl.property.animation.AnimationKeywords.DIRECTION);
+		reg(net.zamasoft.foliojet.css.impl.property.animation.AnimationKeywords.PLAY_STATE);
+		put(net.zamasoft.foliojet.css.impl.property.shorthand.AnimationShorthand.INFO);
 		reg(net.zamasoft.foliojet.css.impl.property.box.ClipPath.INFO);
 		// css-shapes-1(2026-08-29)
 		reg(net.zamasoft.foliojet.css.impl.property.box.ShapeOutside.INFO);
@@ -528,6 +535,14 @@ public final class ElementPropertySet extends PropertySet {
 		alias("-webkit-mask-size", net.zamasoft.foliojet.css.impl.property.box.MaskSize.INFO_WIDTH);
 		alias("-webkit-mask-repeat", net.zamasoft.foliojet.css.impl.property.box.MaskRepeat.INFO);
 		alias("-webkit-mask", net.zamasoft.foliojet.css.impl.property.shorthand.MaskShorthand.INFO);
+		alias("-webkit-animation", net.zamasoft.foliojet.css.impl.property.shorthand.AnimationShorthand.INFO);
+		alias("-webkit-animation-name", net.zamasoft.foliojet.css.impl.property.animation.AnimationName.INFO);
+		alias("-webkit-animation-iteration-count",
+				net.zamasoft.foliojet.css.impl.property.animation.AnimationIterationCount.INFO);
+		alias("-webkit-animation-fill-mode", net.zamasoft.foliojet.css.impl.property.animation.AnimationKeywords.FILL_MODE);
+		alias("-webkit-animation-direction", net.zamasoft.foliojet.css.impl.property.animation.AnimationKeywords.DIRECTION);
+		alias("-webkit-animation-play-state",
+				net.zamasoft.foliojet.css.impl.property.animation.AnimationKeywords.PLAY_STATE);
 		alias("-webkit-clip-path", net.zamasoft.foliojet.css.impl.property.box.ClipPath.INFO);
 		alias("-webkit-shape-outside", net.zamasoft.foliojet.css.impl.property.box.ShapeOutside.INFO);
 		alias("-webkit-shape-margin", net.zamasoft.foliojet.css.impl.property.box.ShapeMargin.INFO);
