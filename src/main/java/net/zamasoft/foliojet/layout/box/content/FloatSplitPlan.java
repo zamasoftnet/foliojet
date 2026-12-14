@@ -175,7 +175,8 @@ public record FloatSplitPlan(
 		// body text such a remainder is split by content as before 2026-10-18 (strict seed 28051409, triage §83: one
 		// moved page after page was kept whole there, grew to 11,700pt and was rescue-sliced over 290 pages).
 		if (!m.monolithic() && !(first && m.notShrunk())
-				&& !FloatMeasurement.isUnsplittable(m.boxType(), m.sameWritingAxis(), m.pageBreakInside(), first)) {
+				&& !FloatMeasurement.isUnsplittable(m.boxType(), m.sameWritingAxis(),
+						FloatMeasurement.clipsPageExtent(m.box()), m.pageBreakInside(), first)) {
 			// Branch table 3: Mark for a single split at commit time (do not predict the result)
 			final byte splitFlags = first ? IPageBreakableBox.FLAGS_FIRST : IPageBreakableBox.FLAGS_SPLIT;
 			return new FloatItemPlan.SplitOnCommit(m, pageLimit - m.pageStart(), splitFlags);

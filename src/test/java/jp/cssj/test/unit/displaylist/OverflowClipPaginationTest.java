@@ -10,7 +10,8 @@ import junit.framework.TestCase;
 /**
  * A block that clips its overflow and has a definite height or max-height is kept whole: its clipped content makes
  * no pages (2026-11-30, PaginationContract.clipsDefinitePageExtent). A {@code max-height: 100vh; overflow: hidden} box
- * around a child of {@code height: 1000000vh} printed 6464 pages of a book's page (Chrome 2).
+ * around a child of {@code height: 1000000vh} printed 6464 pages of a book's page (Chrome 2). A float of the kind is
+ * kept whole too (2026-12-14, FloatMeasurement.clipsPageExtent).
  */
 public class OverflowClipPaginationTest extends TestCase {
 	private static List<String> pages(final String name, final String body) throws Exception {
@@ -56,6 +57,47 @@ public class OverflowClipPaginationTest extends TestCase {
 				+ "</div><p>AFTER</p>");
 		assertEquals(String.join("\n", pages), 3, pages.size());
 		assertTrue(pages.get(2), pages.get(2).contains("\"AFTER\""));
+	}
+
+	private static String slides(final int n, final String height) {
+		final StringBuilder s = new StringBuilder();
+		for (int i = 1; i <= n; ++i) {
+			s.append("<div style='height: ").append(height).append("'>S").append(i).append("</div>");
+		}
+		return s.toString();
+	}
+
+	public void testFloatIsKeptWhole() throws Exception {
+		// 2026-12-14, real-site round 60, xizang.gov.cn: a news slider floated right, height: 3.8rem; overflow: hidden,
+		// met the page end and was split by its content; its hidden slides came out on the next pages. Now it goes to
+		// the next page whole, as such a block does, and its hidden slides make no pages.
+		for (final String box : new String[] { "float: right; width: 100pt; height: 120pt; overflow: hidden",
+				"float: left; width: 100pt; max-height: 120pt; overflow: hidden",
+				"float: right; width: 100pt; height: 120pt; overflow: auto" }) {
+			final List<String> pages = pages("float", "<div style='height: 120pt'>BEFORE</div><div style='" + box
+					+ "'>" + slides(5, "120pt") + "</div><p>AFTER</p>");
+			final String all = String.join("\n", pages);
+			assertEquals(box + "\n" + all, 2, pages.size());
+			assertTrue(box + "\n" + all, pages.get(1).contains("\"S1\""));
+			// the display list keeps clipped text: the later slides lie wholly outside the box's clip
+			final java.util.regex.Matcher m = java.util.regex.Pattern
+					.compile("y=([\\d.]+) Text\\[\"S([2-5])\".*clip=\\[[\\d.]+ ([\\d.]+) [\\d.]+ ([\\d.]+)\\]").matcher(all);
+			int hidden = 0;
+			while (m.find()) {
+				assertTrue(box + "\n" + all, Double.parseDouble(m.group(1)) >= Double.parseDouble(m.group(3))
+						+ Double.parseDouble(m.group(4)) - 0.01);
+				++hidden;
+			}
+			assertEquals(box + "\n" + all, 4, hidden);
+		}
+	}
+
+	public void testFloatTallerThanThePageIsSliced() throws Exception {
+		// a float of 300pt at the page start: sliced over two pages, the lines past it make none
+		final List<String> pages = pages("float-tall", "<div style='float: left; width: 100pt; height: 300pt;"
+				+ " overflow: hidden'>" + lines(40) + "</div><div style='clear: both'>AFTER</div>");
+		assertEquals(String.join("\n", pages), 2, pages.size());
+		assertTrue(pages.get(1), pages.get(1).contains("\"AFTER\""));
 	}
 
 	public void testAutoHeightAndVisibleStillBreak() throws Exception {

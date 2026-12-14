@@ -1003,7 +1003,7 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 			}
 			crossWidthByOriginal[oi] = crossWidth;
 			itemCrossExtras[oi] = lineExtras;
-			measured[oi] = this.measuresContent(item, indefiniteMain) || this.measuresAutomaticMinimum(item, indefiniteMain)
+			measured[oi] = this.measuresContent(item, indefiniteMain) || this.measuresAutomaticMinimum(item)
 					? item.measureMain(target, crossWidth, innerLine, params.flow)
 					: Double.NaN;
 		}
@@ -1012,14 +1012,17 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 
 	/**
 	 * Whether a column item with a definite flex basis is measured for its automatic minimum (2026-10-25, fit sweep
-	 * seed 37360492): in a container whose main size is indefinite, an item whose min main size is auto and whose
-	 * overflow is visible is at least as long as its content (css-flexbox-1 §4.5), as a streamed column makes it
-	 * ({@code FlowBlockBox.applyStreamedFlexBasis}). It kept the simulated minPage, so a {@code column-reverse} item
-	 * with {@code flex: 2 2 24pt} stayed 24pt and its content overflowed it, in vertical-rl past the paper's left edge.
+	 * seed 37360492): an item whose min main size is auto and whose overflow is visible is at least as long as its
+	 * content (css-flexbox-1 §4.5), as a streamed column makes it ({@code FlowBlockBox.applyStreamedFlexBasis}). It
+	 * kept the simulated minPage, so a {@code column-reverse} item with {@code flex: 2 2 24pt} stayed 24pt and its
+	 * content overflowed it, in vertical-rl past the paper's left edge. In a container of a definite main size too
+	 * (2026-12-14, measured round 51 of COPPER 4, pluginboutique.com): in {@code height: 1px; min-height:
+	 * calc(100vh - 56px)}, a {@code flex: 1} main took only what the tall footer left, its product list ran under the
+	 * footer and was cut at the page, where Chrome keeps it as long as its content and lets the container overflow.
 	 * An item that cannot be replicated keeps minPage rather than making the container fall back.
 	 */
-	private boolean measuresAutomaticMinimum(final FlexItemContent item, final boolean indefiniteMain) {
-		return indefiniteMain && !item.spec.basis().isAuto()
+	private boolean measuresAutomaticMinimum(final FlexItemContent item) {
+		return !item.spec.basis().isAuto()
 				&& (this.flow().isVertical() ? item.spec.minWidthAuto() : item.spec.minHeightAuto())
 				&& !this.scrollContainer(item);
 	}
@@ -1925,9 +1928,16 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 	 * Whether an item is a scroll container, so that its automatic minimum is 0 (CSS Flexbox §4.5). For a neutral
 	 * wrapper, the overflow of the element it holds (2026-10-10): the wrapper's own is always visible, so an element
 	 * with overflow: hidden kept its content's width where Chrome lets it shrink (shadcn-docs' language select, 108.9pt
-	 * where Chrome takes 76.5).
+	 * where Chrome takes 76.5). For a replaced element, its own overflow too (2026-12-14, measured round 52 of COPPER
+	 * 4, etc.uz: a {@code <svg width="241" height="241">} chevron in a 12px flex box kept 241px and its arrow, 180pt
+	 * wide, lay over the top of every page under the fixed navigation; an inline svg is overflow: hidden, as in
+	 * Chrome's UA sheet, and shrinks to the box, an img is not and keeps its size).
 	 */
 	private boolean scrollContainer(final FlexItemContent item) {
+		final net.zamasoft.foliojet.layout.box.params.ReplacedParams image = this.neutralImages.get(item.itemBox);
+		if (image != null) {
+			return image.overflow.isScrollContainer();
+		}
 		final BlockParams element = this.neutralBlocks.get(item.itemBox);
 		return (element != null ? element : item.itemBox.getBlockParams()).overflow.isScrollContainer();
 	}

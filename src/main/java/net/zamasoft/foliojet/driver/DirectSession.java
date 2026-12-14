@@ -158,7 +158,13 @@ public class DirectSession extends AbstractCTISession
 	private boolean middlePath = false;
 
 	public DirectSession() {
-		// ignore
+		this.resolver.setDocumentBase(this::documentBaseURI);
+	}
+
+	/** The base URL of the document being converted, as a {@code <base href>} left it (for the Referer, 2026-12-14). */
+	private URI documentBaseURI() {
+		final RandomResultUserAgent ua = this.ua;
+		return ua == null || ua.getDocumentContext() == null ? null : ua.getDocumentContext().getBaseURI();
 	}
 
 	private static class LRUCache<K, V> extends LinkedHashMap<K, V> {

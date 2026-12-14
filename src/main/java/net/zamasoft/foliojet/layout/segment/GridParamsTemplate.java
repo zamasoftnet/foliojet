@@ -28,7 +28,8 @@ public record GridParamsTemplate(BlockParamsFields common, List<GridTrackListVal
 		List<List<String>> columnLineNames, List<List<String>> rowLineNames,
 		net.zamasoft.foliojet.css.value.GridTemplateAreasValue templateAreas,
 		List<GridTrackListValue.TrackSize> autoColumns, List<GridTrackListValue.TrackSize> autoRows,
-		boolean autoFlowColumn, boolean autoFlowDense, boolean columnsSubgrid, boolean rowsSubgrid) {
+		boolean autoFlowColumn, boolean autoFlowDense, boolean columnsSubgrid, boolean rowsSubgrid,
+		boolean pageDefiniteByStyle) {
 	public static GridParamsTemplate freeze(final GridParams source) {
 		return new GridParamsTemplate(BlockParamsFields.freeze(source), source.templateColumns,
 				source.templateRows, source.rowGap, source.rowGapNormal, source.columnGap, source.columnGapNormal,
@@ -36,7 +37,7 @@ public record GridParamsTemplate(BlockParamsFields common, List<GridTrackListVal
 				source.justifyItems, source.alignItems,
 				source.justifyContent, source.alignContent, source.columnLineNames, source.rowLineNames,
 				source.templateAreas, source.autoColumns, source.autoRows, source.autoFlowColumn,
-				source.autoFlowDense, source.columnsSubgrid, source.rowsSubgrid);
+				source.autoFlowDense, source.columnsSubgrid, source.rowsSubgrid, source.pageDefiniteByStyle);
 	}
 
 	/** Returns the frozen writing direction (for {@code containsMixedFlow}). */
@@ -71,6 +72,7 @@ public record GridParamsTemplate(BlockParamsFields common, List<GridTrackListVal
 		p.autoFlowDense = this.autoFlowDense;
 		p.columnsSubgrid = this.columnsSubgrid;
 		p.rowsSubgrid = this.rowsSubgrid;
+		p.pageDefiniteByStyle = this.pageDefiniteByStyle;
 		return p;
 	}
 }

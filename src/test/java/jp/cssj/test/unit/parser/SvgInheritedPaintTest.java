@@ -23,8 +23,9 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 /**
  * 2026-12-08, round 20, german-sein-paradigm: white icons on black navigation buttons were invisible.
  * Measure PDF pixels: the display list records SVG as an image, and there is no text whose extraction tests paint.
- * All inputs are synthetic and have no fonts or external resources. An svg root that asks for inherit, unset or
- * initial itself is not covered: the HTML value reaches it as a presentation attribute, which those override.
+ * All inputs are synthetic and have no fonts or external resources. An svg root that asks for unset or initial
+ * itself is not covered: the HTML value reaches it as a presentation attribute, which those override. One that asks
+ * for inherit gets the HTML value (2026-12-14, below).
  */
 public class SvgInheritedPaintTest extends TestCase {
 	private static final String RECT = "<rect id='mark' x='20' y='20' width='60' height='60' stroke-width='8' ";
@@ -153,6 +154,27 @@ public class SvgInheritedPaintTest extends TestCase {
 		paints(render("", "fill:white;stroke:white", "fill='url(#paint)' stroke='none'", "",
 				"<defs><linearGradient id='paint'><stop offset='0' stop-color='blue'/>"
 						+ "<stop offset='1' stop-color='blue'/></linearGradient></defs>"), Color.BLUE, Color.BLUE);
+	}
+
+	/**
+	 * inherit on the svg root, in an attribute or in the style attribute, is the HTML ancestors' value, as in Chrome
+	 * (2026-12-14, the family of real-site round 55's {@code <svg fill="inherit">} of ajaib.co.id; Chrome's computed
+	 * values checked): the SVG's own document has no parent, and the root took the initial value, black.
+	 */
+	public void testInheritOnTheRootTakesTheHtmlValue() throws Exception {
+		paints(render("", "fill:white;stroke:white", "fill='inherit' stroke=' INHERIT '", "", ""), Color.WHITE,
+				Color.WHITE);
+		paints(render("", "fill:white;stroke:white", "fill='blue' style='fill: inherit; stroke:inherit'", "", ""),
+				Color.WHITE, Color.WHITE);
+		paints(render("svg{fill:blue!important;stroke:blue!important}", "fill:white;stroke:white",
+				"style='fill:inherit!important;stroke:inherit !important'", "", ""), Color.WHITE, Color.WHITE);
+		// only the last declaration counts
+		paints(render("", "fill:white;stroke:white", "style='fill:inherit;fill:blue;stroke:inherit;stroke:lime'", "",
+				""), Color.BLUE, Color.GREEN);
+		paints(render("", "color:white", "color='inherit' fill='currentColor' stroke='currentColor'", "", ""),
+				Color.WHITE, Color.WHITE);
+		paints(render("", "color:white", "style='color:inherit' fill='currentColor' stroke='currentColor'", "", ""),
+				Color.WHITE, Color.WHITE);
 	}
 
 	/** A paint with alpha is not passed: the svg keeps its own initial paint (black fill, no stroke). */

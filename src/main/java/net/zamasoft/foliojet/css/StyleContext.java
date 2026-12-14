@@ -289,15 +289,19 @@ public class StyleContext {
 	 * Apple's product pages, #sections .group-wrap-layout{display:none} and
 	 * #sections .group-wrap-layout:has(>*:not(.inactive)){display:grid}, were left out whole. As in
 	 * {@link #hidesByGuess}, the guess does not hide what may be content. A rule that hides the element after such a
-	 * rule (in the cascade) still does.
+	 * rule (in the cascade) still does. A rule that shows the element invisible (visibility: hidden or collapse) shows
+	 * no content, only space, and is not guessed (2026-12-14, measured round 54 of COPPER 4, a1.hr: the empty custom
+	 * elements a1-webshop-provider and a1-notify-modal, hidden by :not(:defined){display:none}, were shown by the
+	 * loader's placeholder html:not(.ce-ready) body>:not(:defined):has(:not(:defined)>:not(:defined)){display:block;
+	 * visibility:hidden;height:calc(100vh + 2rem)}, and left four blank pages).
 	 */
 	private List<Rule> showByGuess(final List<Rule> result, final List<List<Rule>> buckets, final CSSElement top) {
 		List<Rule> shown = null;
 		for (final List<Rule> bucket : buckets) {
 			for (final Rule rule : bucket) {
 				final List<Condition> has = hasOnSubject(rule.getSelector().getSimpleSelector());
-				if (has == null || display(rule.getDeclaration()) <= 0 || result.contains(rule)
-						|| shown != null && shown.contains(rule)) {
+				if (has == null || display(rule.getDeclaration()) <= 0 || invisible(rule.getDeclaration())
+						|| result.contains(rule) || shown != null && shown.contains(rule)) {
 					continue;
 				}
 				if (top.withHasMatches(has,
@@ -473,6 +477,21 @@ public class StyleContext {
 			}
 		}
 		return display;
+	}
+
+	/** Whether the declaration sets visibility: hidden or collapse (see {@link #showByGuess}). */
+	private static boolean invisible(final Declaration declaration) {
+		boolean invisible = false;
+		for (int i = 0; i < declaration.getLength(); ++i) {
+			if (declaration.get(i) instanceof net.zamasoft.foliojet.css.property.CompositeProperty composite) {
+				for (final net.zamasoft.foliojet.css.property.CompositeProperty.Entry entry : composite.getEntries()) {
+					if (entry.getPrimitivePropertyInfo() == net.zamasoft.foliojet.css.impl.property.box.Visibility.INFO) {
+						invisible = entry.getValue() != net.zamasoft.foliojet.css.value.VisibilityValue.VISIBLE_VALUE;
+					}
+				}
+			}
+		}
+		return invisible;
 	}
 
 	/** Whether any rule belongs to a layer (whether a reverse merge is worthwhile). */

@@ -1319,12 +1319,45 @@ public final class ColorValueUtils {
 		}
 	}
 
-	/** Skips commas in the argument sequence and returns the next token. */
+	/** Skips commas in the argument sequence and returns the next token, a math function evaluated. */
 	private static CssToken nextComponent(TokenStream args) {
 		while (args.eatComma()) {
 			// skip
 		}
-		return args.next();
+		return evaluateComponent(args.next());
+	}
+
+	/**
+	 * A color channel written as a math function ({@code calc()}, {@code min()}, {@code clamp()} ...) as the number,
+	 * percentage or angle it evaluates to, as browsers accept it (CSS Color 4 channels take any math function of
+	 * their type). The color was invalid and its whole declaration dropped (2026-12-14, measured round 52 of COPPER 4,
+	 * azleg.gov: the Avada theme writes its section backgrounds as {@code hsla(var(--awb-color8-h),
+	 * var(--awb-color8-s), calc(var(--awb-color8-l) + 5%), var(--awb-color8-a))}, and the white text of the dark
+	 * bands printed on white). Any other token, and a function that does not evaluate (one with a length), is
+	 * returned as it is, for the channel to reject.
+	 */
+	private static CssToken evaluateComponent(final CssToken token) {
+		if (!(token instanceof CssToken.Func)) {
+			return token;
+		}
+		final Value value = CalcValueUtils.toCalc(null, token);
+		if (value instanceof net.zamasoft.foliojet.css.value.RealValue real && Double.isFinite(real.getReal())) {
+			final double v = real.getReal();
+			return new CssToken.Num(v, v == Math.rint(v));
+		}
+		if (value instanceof net.zamasoft.foliojet.css.value.PercentageValue percent
+				&& Double.isFinite(percent.getPercentage())) {
+			return new CssToken.Percent(percent.getPercentage());
+		}
+		if (value instanceof net.zamasoft.foliojet.css.value.AngleValue angle && Double.isFinite(angle.getDegrees())) {
+			return new CssToken.Dim(angle.getDegrees(), net.zamasoft.foliojet.css.token.Unit.DEG, "deg");
+		}
+		if (value instanceof net.zamasoft.foliojet.css.value.AbsoluteLengthValue zero && zero.getLength() == 0) {
+			// Percentages that come to 0 (calc(0%), calc(var(--s) * 1%) with --s: 0): without a user agent a length
+			// fails the evaluation, so a length here is a percentage that collapsed into one
+			return new CssToken.Percent(0);
+		}
+		return token;
 	}
 
 	/**
@@ -1586,9 +1619,9 @@ public final class ColorValueUtils {
 			if (colorSpace == null) {
 				return null;
 			}
-			final double c1 = toColorFunctionComponent(args.next());
-			final double c2 = toColorFunctionComponent(args.next());
-			final double c3 = toColorFunctionComponent(args.next());
+			final double c1 = toColorFunctionComponent(evaluateComponent(args.next()));
+			final double c2 = toColorFunctionComponent(evaluateComponent(args.next()));
+			final double c3 = toColorFunctionComponent(evaluateComponent(args.next()));
 			final float alpha = toOptionalAlpha(args);
 			if (args.hasNext()) {
 				return null;

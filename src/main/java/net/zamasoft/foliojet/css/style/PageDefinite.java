@@ -4,6 +4,7 @@ import net.zamasoft.foliojet.css.CSSStyle;
 import net.zamasoft.foliojet.css.impl.property.box.CSSPosition;
 import net.zamasoft.foliojet.css.impl.property.box.Display;
 import net.zamasoft.foliojet.css.impl.property.box.Height;
+import net.zamasoft.foliojet.css.impl.property.box.Inset;
 import net.zamasoft.foliojet.css.impl.property.box.Margin;
 import net.zamasoft.foliojet.css.impl.property.box.Side;
 import net.zamasoft.foliojet.css.impl.property.box.Width;
@@ -30,7 +31,8 @@ import net.zamasoft.foliojet.css.value.Value;
  *
  * <p>
  * Definite: an absolute length (viewport units resolve to one), a percentage (or a calc() with one, 2026-12-13) of a
- * definite parent other than html and body (an app shell), or a size its container gives it while its own is auto
+ * definite parent other than html and body (an app shell), for an absolutely positioned element a percentage of its
+ * containing block or auto between two insets (2026-12-14), or a size its container gives it while its own is auto
  * ({@link #givenByContainer}): an item of a column
  * flex of definite height (CSS Flexbox §9.8 3), an item stretched in a single-line row flex of definite height (§9.8
  * 1), and an item stretched in its grid area of rows known before the items (CSS Grid §6.2, {@link #rowsKnown}; the
@@ -70,16 +72,27 @@ public final class PageDefinite {
 		}
 		// calc() with a percentage resolves as a percentage does (2026-12-13: a column flex of height: calc(100% - 20pt)
 		// in a row of definite height kept its content's height; Chrome takes the row's less 20pt)
+		final byte position = CSSPosition.get(style);
+		final boolean absolute = position == PositionValue.ABSOLUTE || position == PositionValue.FIXED;
 		if (size instanceof PercentageValue || size instanceof net.zamasoft.foliojet.css.value.CalcLengthValue) {
-			final byte position = CSSPosition.get(style);
-			if (position == PositionValue.ABSOLUTE || position == PositionValue.FIXED) {
-				return false;
+			if (absolute) {
+				// Of its containing block, which the absolutely positioned box resolves before its body binds
+				// (AbsoluteBlockBox.getDefinitePageAxis, 2026-12-14)
+				return true;
 			}
 			// Of a definite parent; not of html or body: the boxes do not resolve html, body { height: 100% }, and an
 			// app shell's column of height: 100% of a body of 100vh holds the whole document (2026-12-11, redcross:
 			// laid out as one of definite height, its footer went to the next page)
 			final CSSStyle parent = boxParent(style);
 			return parent != null && !rootOrBody(parent) && sameAxis(style, parent) && definite(parent, depth - 1);
+		}
+		if (size == KeywordValue.AUTO && absolute) {
+			// Between two page-axis insets (2026-12-14, measured round 54, people.inc: a flex column of height: 100% in
+			// an absolutely positioned flex container of inset: 0 came out as high as its text, and so did the overlay
+			// of inset: 0 it held)
+			final boolean vertical = BlockFlow.get(style).isVertical();
+			return Inset.get(style, vertical ? Side.LEFT : Side.TOP) != KeywordValue.AUTO
+					&& Inset.get(style, vertical ? Side.RIGHT : Side.BOTTOM) != KeywordValue.AUTO;
 		}
 		return size == KeywordValue.AUTO && givenByContainer(style, depth);
 	}

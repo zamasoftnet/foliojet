@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<title>flex: the automatic minimum of a replaced row item follows its overflow</title>
+<style type="text/css">
+body { margin: 0; }
+.i { width: 12px; height: 12px; display: flex; justify-content: center; align-items: center; margin: 200px 0; }
+</style>
+</head>
+<body>
+<!-- s1: an inline svg is overflow: hidden (UA sheet) and shrinks into the 12px box (etc.uz, measured round 52, 2026-12-14) -->
+<div class="i"><svg id="s1" width="241" height="241" viewBox="0 0 241 241"><path d="M220 57L120 157L20 57Z"/></svg></div>
+<!-- s2: with overflow: visible it keeps its 241px -->
+<div class="i"><svg id="s2" style="overflow: visible" width="241" height="241" viewBox="0 0 241 241"><path d="M220 57L120 157L20 57Z"/></svg></div>
+<!-- s3: an img keeps its 241px -->
+<div class="i"><img id="s3" width="241" height="241" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='241' height='241'/%3E"></div>
+<!-- s4: an img with overflow: hidden shrinks -->
+<div class="i"><img id="s4" style="overflow: hidden" width="241" height="241" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='241' height='241'/%3E"></div>
+</body>
+</html>

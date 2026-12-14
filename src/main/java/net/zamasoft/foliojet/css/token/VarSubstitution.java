@@ -247,6 +247,10 @@ public final class VarSubstitution {
 			}
 		}
 		if (fallback != null) {
+			if (net.zamasoft.foliojet.css.parser.EmptyCustomPropertyRewriter.isEmpty(fallback)) {
+				// var(--x,): the empty fallback, kept through ph-css (EmptyCustomPropertyRewriter, 2026-12-14)
+				return List.of();
+			}
 			return substitute(fallback, style, resolving, depth + 1, budget);
 		}
 		return null;

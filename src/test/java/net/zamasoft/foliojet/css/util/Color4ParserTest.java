@@ -163,6 +163,27 @@ public class Color4ParserTest extends TestCase {
 		assertEquals(0.5 / 255, color("rgb(0.5, 0, 0)").getRed(), 0.001);
 	}
 
+	/**
+	 * Channels written as math functions, as Chrome computes them (2026-12-14, measured round 52 of COPPER 4: azleg.gov's
+	 * Avada sections, hsla(..., calc(var(--awb-color8-l) + 5%), ...), lost their dark ground). A length is not a
+	 * channel.
+	 */
+	public void testMathFunctionChannels() {
+		assertRGB("hsla(0, 0%, calc(20% + 5%), 1)", 64 / 255.0, 64 / 255.0, 64 / 255.0, 0.003);
+		assertRGB("rgb(calc(32 + 32), 64, 64)", 64 / 255.0, 64 / 255.0, 64 / 255.0, 0.003);
+		assertRGB("hsl(calc(60deg * 2) 100% 25%)", 0, 0.502, 0, 0.005);
+		assertRGB("rgb(min(255, 300) 0 0)", 1, 0, 0, 0.001);
+		assertEquals(0.5, color("rgb(0 0 0 / calc(0.25 + 0.25))").getAlpha(), 0.001);
+		assertRGB("hsl(0 0% clamp(10%, 25%, 50%))", 64 / 255.0, 64 / 255.0, 64 / 255.0, 0.003);
+		assertRGB("color(srgb calc(0.25 * 2) 0 0)", 0.5, 0, 0, 0.001);
+		assertRGB("hwb(calc(100 + 20) 0% 50%)", 0, 0.502, 0, 0.005);
+		assertEquals(color("oklch(0.6 0.1 120)").getGreen(), color("oklch(calc(0.5 + 0.1) 0.1 120)").getGreen(), 0.0001);
+		assertRGB("hsla(0, calc(0%), 25%, 1)", 64 / 255.0, 64 / 255.0, 64 / 255.0, 0.003);
+		assertRGB("hsl(120 calc(10% - 10%) 25%)", 64 / 255.0, 64 / 255.0, 64 / 255.0, 0.003);
+		assertNull(color("rgb(calc(1px) 0 0)"));
+		assertNull(color("rgb(calc(0px) 0 0)"));
+	}
+
 	public void testInvalid() {
 		assertNull(color("oklch(0.5)"));
 		assertNull(color("color-mix(red, blue)"));

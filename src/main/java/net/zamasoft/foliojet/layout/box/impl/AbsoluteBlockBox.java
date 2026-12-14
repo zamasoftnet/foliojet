@@ -330,6 +330,25 @@ public class AbsoluteBlockBox extends AbstractBlockBox implements IAbsoluteBox {
 	}
 
 	/**
+	 * Whether the page-axis size is definite before the contents, judged from the params alone so that a body recorded
+	 * before the size is known and replayed after decide alike: a length or a percentage of the containing block, or
+	 * auto between two page-axis insets (2026-12-14). {@link #isPageAxisDefinite} gives the size once it is known.
+	 * {@code StyleBoxEmitter} gives it to the anonymous flex or grid container it wraps in this box.
+	 */
+	public final boolean isPageAxisDefiniteByStyle() {
+		final WritingMode flow = this.params.flow;
+		if (this.size.getPageType(flow) != LengthType.AUTO) {
+			return true;
+		}
+		final AbsolutePos pos = this.getAbsolutePos();
+		final boolean vertical = flow.isVertical();
+		return !LayoutUtils.isNone(vertical ? LayoutUtils.computeInsetsLeft(pos.location, 0)
+				: LayoutUtils.computeInsetsTop(pos.location, 0))
+				&& !LayoutUtils.isNone(vertical ? LayoutUtils.computeInsetsRight(pos.location, 0)
+						: LayoutUtils.computeInsetsBottom(pos.location, 0));
+	}
+
+	/**
 	 * Whether the line-axis position of a box of definite line size comes from the size of a containing block that is a
 	 * relatively positioned inline, known only when its line is finished: the end inset alone, or a percentage inset.
 	 * Such a box waits for it like one of auto line size (2026-12-07: `right: 0` was resolved against the enclosing

@@ -855,6 +855,7 @@ final class BoxStyleMapper {
 		params.boxSizing = BoxSizing.get(style);
 		params.objectFit = ObjectFit.get(style);
 		params.objectPosition = ObjectPosition.get(style);
+		params.overflow = Overflow.get(style);
 		// clip-path (2026-08-29). Pass the same shapes used for blocks to replaced elements.
 		// Previously only BlockParams held them, so they were silently ignored on <img>.
 		params.clipPath = net.zamasoft.foliojet.css.impl.property.box.ClipPath

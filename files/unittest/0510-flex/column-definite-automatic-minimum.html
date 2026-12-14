@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<title>flex: the automatic minimum of a column item in a container of a definite height</title>
+<style type="text/css">
+body { font: 12pt/20pt serif; margin: 0; }
+div { margin: 0; padding: 0; }
+.c { display: flex; flex-direction: column; height: 1px; min-height: 100pt; width: 100pt; margin-bottom: 200pt; }
+.f { height: 80pt; flex-shrink: 0; }
+</style>
+</head>
+<body>
+<!-- d: flex: 1 keeps the height of its content (160pt) when the container leaves it 20pt beside an 80pt footer
+     (pluginboutique.com, measured round 51, 2026-12-14) -->
+<div class="c"><div id="d1" style="flex: 1">T1<br>T2<br>T3<br>T4<br>T5<br>T6<br>T7<br>T8</div><div id="d2" class="f">F1</div></div>
+<!-- e: a scroll container has no automatic minimum: 20pt -->
+<div class="c"><div id="e1" style="flex: 1; overflow: hidden">T1<br>T2<br>T3<br>T4<br>T5<br>T6<br>T7<br>T8</div><div id="e2" class="f">F2</div></div>
+<!-- g: neither has min-height: 0 -->
+<div class="c"><div id="g1" style="flex: 1; min-height: 0">T1<br>T2<br>T3<br>T4<br>T5<br>T6<br>T7<br>T8</div><div id="g2" class="f">F3</div></div>
+</body>
+</html>

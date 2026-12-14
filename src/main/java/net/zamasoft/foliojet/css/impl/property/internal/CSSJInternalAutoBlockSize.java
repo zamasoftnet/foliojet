@@ -16,8 +16,9 @@ import net.zamasoft.foliojet.ua.UserAgent;
 
 /**
  * Internal property: a form control's natural block size, which an auto block size computes to, as
- * {@link CSSJAutoWidth} is its natural inline size (2026-10-11): a textarea's rows. Not for authors. Kept apart from
- * block-size so that field-sizing: content, which drops the natural sizes, wins over the rows.
+ * {@link CSSJAutoWidth} is its natural inline size (2026-10-11): a textarea's rows, and a list box's (a select with
+ * size or multiple, 2026-12-14, html-ua.css). Not for authors. Kept apart from block-size so that field-sizing: content,
+ * which drops the natural sizes, wins over the rows, and an author's height: auto keeps them.
  */
 public class CSSJInternalAutoBlockSize extends AbstractPrimitivePropertyInfo {
 	public static final PrimitivePropertyInfo INFO = new CSSJInternalAutoBlockSize();

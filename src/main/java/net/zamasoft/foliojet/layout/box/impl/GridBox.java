@@ -157,10 +157,30 @@ public class GridBox extends FlowBlockBox implements PageAtomicBox, RowSplitBox 
 	 * them and showed its last row over the next item), the size it is stretched to in a single-line row of definite size
 	 * ({@link FlexItemBox#getStretchedPage}, 2026-12-14), or a percentage of the row of definite size around the wrapper
 	 * ({@link FlexItemBox#getPageBase}: a grid of height: 100% in a row of height: 100pt came out as high as its content),
-	 * within its min and max. Called by {@code DocumentBuilder} before the grid starts.
+	 * within its min and max; or, as the anonymous grid inside an absolutely positioned grid container, that box's height
+	 * ({@link GridParams#pageDefiniteByStyle}, 2026-12-14). Called by {@code DocumentBuilder} before the grid starts.
 	 */
 	public final void takeWrapperPage(final AbstractContainerBox container) {
 		final WritingMode flow = this.params.flow;
+		if (container instanceof AbsoluteBlockBox absolute) {
+			// The anonymous grid StyleBoxEmitter wraps in an absolutely positioned grid container takes that box's
+			// height once its body binds, as FlexBox.takeContainerPage (2026-12-14, measured round 54: a grid of
+			// position: absolute; inset: 0 and align-items: center put its item at the top). Its min and max are
+			// the wrapper's, already applied.
+			if (this.getGridParams().pageDefiniteByStyle && absolute.isPageAxisDefinite()
+					&& this.size.getPageType(flow) == net.zamasoft.foliojet.layout.box.params.LengthType.AUTO
+					&& absolute.getBlockParams().flow.isVertical() == flow.isVertical()) {
+				final double page = Math.max(0, absolute.getDefinitePageAxis());
+				final net.zamasoft.foliojet.layout.box.params.LengthType abs = net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE;
+				final net.zamasoft.foliojet.layout.box.params.Dimension size = this.size;
+				this.size = flow.isVertical()
+						? net.zamasoft.foliojet.layout.box.params.Dimension.create(page, 0, size.getHeight(),
+								size.getHeightRatio(), abs, size.getHeightType())
+						: net.zamasoft.foliojet.layout.box.params.Dimension.create(size.getWidth(), size.getWidthRatio(),
+								page, 0, size.getWidthType(), abs);
+			}
+			return;
+		}
 		if (!(container instanceof FlexItemBox item) || !item.isNeutralLineFill()
 				|| container.getBlockParams().flow.isVertical() != flow.isVertical()) {
 			return;

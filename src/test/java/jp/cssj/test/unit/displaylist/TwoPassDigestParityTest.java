@@ -918,6 +918,7 @@ public final class TwoPassDigestParityTest extends TestCase {
 					BOX + "impl.FootnoteLabelImage", "net.zamasoft.foliojet.objects.mathml.MathMLImage",
 					"net.zamasoft.foliojet.objects.barcode.BarcodeImage",
 					"net.zamasoft.foliojet.css.impl.part.AltTextImage",
+					"net.zamasoft.foliojet.css.impl.part.AltTextImage$InBox",
 					"net.zamasoft.foliojet.css.impl.part.BrokenImage",
 					"net.zamasoft.foliojet.css.impl.part.NullImage",
 					"net.zamasoft.foliojet.css.impl.part.CheckBoxImage",

@@ -112,4 +112,35 @@ public class SvgCompatInConversionTest extends TestCase {
 		assertEquals(all, parts.length, all.split("AbsoluteRectFrame\\[w=60\\.00 h=60\\.00\\]", -1).length - 1);
 		assertFalse(all, all.contains("w=40.00 h=40.00"));
 	}
+
+	/**
+	 * {@code inherit} on the root element, by an attribute, a {@code style} attribute and a {@code <style>} rule, in an
+	 * image and inline (2026-12-14, real-site round 55, ajaib.co.id's {@code <svg fill="inherit">} chevron;
+	 * SvgDocumentFactory.RootInheritEngine): Batik threw at the inherit value and lost the whole SVG.
+	 */
+	public void testInheritOnRootConverts() throws Exception {
+		final File dir = new File("local/svg-compat-in-conversion-inherit-in");
+		dir.mkdirs();
+		final String[] roots = { "fill='inherit'", "style='stroke-width: inherit; fill-opacity: INHERIT'",
+				"opacity='inherit' visibility='inherit'" };
+		final StringBuilder body = new StringBuilder("<!DOCTYPE html><html><body style='margin:0'><p>BEFORE</p>");
+		for (int i = 0; i < roots.length; ++i) {
+			final String svg = "<svg xmlns='http://www.w3.org/2000/svg' width='80' height='80' " + roots[i]
+					+ "><rect width='80' height='80' fill='blue' stroke='inherit'/></svg>";
+			Files.writeString(new File(dir, i + ".svg").toPath(), svg, StandardCharsets.UTF_8);
+			body.append("<img src='").append(i).append(".svg' alt=''><div>").append(svg).append("</div>");
+		}
+		final String styled = "<svg xmlns='http://www.w3.org/2000/svg' width='80' height='80'>"
+				+ "<style>svg{stroke:inherit}</style><rect width='80' height='80' fill='blue'/></svg>";
+		Files.writeString(new File(dir, "styled.svg").toPath(), styled, StandardCharsets.UTF_8);
+		body.append("<img src='styled.svg' alt=''><div>").append(styled).append("</div><p>AFTER</p></body></html>");
+		final File input = new File(dir, "input.html");
+		Files.writeString(input.toPath(), body.toString(), StandardCharsets.UTF_8);
+		final String all = String.join("\n", DisplayListPages.of(input.getPath(), "svg-compat-in-conversion-inherit"));
+		// 80px = 60pt for each SVG drawn, the images and the inline ones; a failed image is a 40pt box, a failed
+		// inline SVG nothing
+		assertEquals(all, 2 * (roots.length + 1),
+				all.split("AbsoluteRectFrame\\[w=60\\.00 h=60\\.00\\]", -1).length - 1);
+		assertFalse(all, all.contains("w=40.00 h=40.00"));
+	}
 }

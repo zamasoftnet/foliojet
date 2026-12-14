@@ -799,9 +799,18 @@ public abstract class AbstractReplacedBox extends AbstractBox {
 			// No-op for non-image replaced content and when untagged.
 			final int structCount = pageBox.beginStruct(drawer, this.params.element, x, y);
 			clip = this.clipWithClipPath(clip, transform, x, y);
+			Image image = this.params.image;
+			if (image instanceof net.zamasoft.foliojet.layout.box.content.BoxTextImage text) {
+				// Text of the element, at the box's own size: not scaled with the box (2026-12-14, alko.fi)
+				final double width = this.getWidth() - this.frame.getFrameWidth();
+				final double height = this.getHeight() - this.frame.getFrameHeight();
+				if (width > 0 && height > 0) {
+					image = text.inBox(width, height, this.params.color, this.params.fontStyle.getSize());
+				}
+			}
 			final Drawable drawable = new ReplacedBoxDrawable(pageBox, clip, this.params.opacity, transform, this.frame,
-					this.params.image, this.params.objectFit, this.params.objectPosition, this.getWidth(),
-					this.getHeight()).withBlendMode(this.params.blendMode).withFilter(this.params.filter);
+					image, this.params.objectFit, this.params.objectPosition, this.getWidth(), this.getHeight())
+					.withBlendMode(this.params.blendMode).withFilter(this.params.filter);
 			drawer.visitDrawable(drawable, x, y);
 			pageBox.endStruct(drawer, this.params.element, structCount, x, y);
 		}

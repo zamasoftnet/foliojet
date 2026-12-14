@@ -173,6 +173,9 @@ public final class GridBuilder
 
 	private double openItemMinCap = -1;
 
+	/** See {@link #setOpenItemPageMinimum}. */
+	private double openItemPageMin = -1;
+
 	/** Whether the open item is anonymous (direct text). */
 	private boolean openItemAnonymous;
 
@@ -267,6 +270,14 @@ public final class GridBuilder
 		return builder;
 	}
 
+	/**
+	 * Sets the page-axis minimum contribution its styles give the element item just opened
+	 * ({@link GridItemContent#pageMinContribution}; negative when its content gives it, as when this is not called).
+	 */
+	public void setOpenItemPageMinimum(final double minimum) {
+		this.openItemPageMin = minimum;
+	}
+
 	/** Opens an anonymous item for direct text (reuses it if already open). */
 	public TwoPassBlockBuilder requireAnonymousItem(final long sourceAnchor) {
 		if (this.openItemBuilder != null && this.openItemAnonymous) {
@@ -295,6 +306,7 @@ public final class GridBuilder
 		this.openItemBuilder = builder;
 		this.openItemBox = itemBox;
 		this.openItemMinCap = minContributionCap;
+		this.openItemPageMin = -1;
 		this.openItemAnonymous = anonymous;
 		this.openItemSpec = spec;
 		this.openItemAnchor = -1;
@@ -336,7 +348,7 @@ public final class GridBuilder
 					? net.zamasoft.foliojet.layout.fragment.RangeHandle.ReplayMode.CHILDREN_ONLY
 					: net.zamasoft.foliojet.layout.fragment.RangeHandle.ReplayMode.ROOTED_SUBTREE);
 		this.items.add(new GridItemContent(itemBox, builder, builder.getIntrinsicSizes(), anonymous, spec,
-				this.openItemMinCap, takeover));
+				this.openItemMinCap, this.openItemPageMin, takeover));
 	}
 
 	/**
@@ -880,8 +892,39 @@ public final class GridBuilder
 		java.util.Arrays.fill(heights, net.zamasoft.foliojet.layout.util.LayoutUtils.NONE);
 		for (int r = 0; r < heights.length; ++r) {
 			heights[r] = this.fixedRowHeight(r);
+			if (net.zamasoft.foliojet.layout.util.LayoutUtils.isNone(heights[r])
+					&& this.rowTrack(r) instanceof GridTrackListValue.Fr fr && fr.weight() == 0) {
+				heights[r] = this.collapsedRowHeight(plan, r);
+			}
 		}
 		return heights;
+	}
+
+	/**
+	 * The height of a row of 0fr when its items' styles give it, NONE otherwise (2026-12-14). Such a row is as high as
+	 * the largest minimum contribution of its items (CSS Grid §11.5 step 4 and §11.7: its share of the free space is 0
+	 * times the flex fraction), which is known before the items when each has an absolute min-height or is a scroll
+	 * container ({@link GridItemContent#pageMinContribution}). It is then resolved as a fixed row, and the content of
+	 * its items overflows it. Measured round 54 of the real-site test, bitly.com: a mobile menu collapsed by the
+	 * accordion of CSS without script, {@code grid-template-rows: 0fr} around an item of {@code min-height: 0} and
+	 * {@code overflow: hidden}, came out open, as high as its links, in the header repeated on every page, over the text;
+	 * Chrome makes it 0. An item spanning other rows, or one whose content gives its minimum, leaves the row to its
+	 * content as before.
+	 */
+	private double collapsedRowHeight(final GridPlacementResolver.Plan plan, final int r) {
+		double height = 0;
+		for (int i = 0; i < this.items.size(); ++i) {
+			final GridPlacementResolver.GridArea area = plan.areas().get(i);
+			if (r < area.row() || r >= area.row() + area.rowSpan()) {
+				continue;
+			}
+			final double minimum = this.items.get(i).pageMinContribution;
+			if (area.rowSpan() != 1 || minimum < 0) {
+				return net.zamasoft.foliojet.layout.util.LayoutUtils.NONE;
+			}
+			height = Math.max(height, minimum);
+		}
+		return height;
 	}
 
 	/**
@@ -1970,6 +2013,18 @@ public final class GridBuilder
 				// as content height would add padding/borders on top for framed items.
 				final double deficit = areaHeight - itemBox.getPageExtent(params.flow);
 				itemBox.setPageAxis(itemBox.getInnerPageExtent(params.flow) + deficit);
+			} else if (aligns[i] == BoxAlignment.STRETCH && areaHeight < extents[i] && this.items.get(i).takeover
+					&& this.items.get(i).pageMinContribution >= 0
+					&& itemBox.getBlockParams().size.getPageType(params.flow) == LengthType.AUTO) {
+				// In a row of fixed height or of 0fr (collapsedRowHeight) shorter than its content, an item whose styles
+				// give its minimum (an absolute min-height, or a scroll container) is stretched down to the row, not
+				// below that minimum, and its content overflows it, hidden by its own overflow: hidden (CSS Grid §6.6,
+				// 2026-12-14: the accordion of CSS without script, a row of 0fr around an item of overflow: hidden,
+				// showed what it collapsed; Chrome hides it). Only an item that is the authored box itself (takeover):
+				// a wrapper does not clip the box in it.
+				final double collapsed = Math.max(areaHeight, this.items.get(i).pageMinContribution);
+				itemBox.setExactUsedPageSize(Math.max(0,
+						itemBox.getInnerPageExtent(params.flow) + collapsed - itemBox.getPageExtent(params.flow)));
 			}
 			final double free = Math.max(0, areaHeight - extents[i]);
 			final double yOffset = aligns[i] == BoxAlignment.CENTER ? free / 2

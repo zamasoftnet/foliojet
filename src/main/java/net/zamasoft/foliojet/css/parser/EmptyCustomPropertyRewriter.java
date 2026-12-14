@@ -18,6 +18,14 @@ import net.zamasoft.foliojet.css.token.CssToken;
  * identifier {@link #EMPTY}, which the declaration parser turns back into no tokens ({@link #isEmpty}). Comments,
  * strings and escapes are copied unchanged.
  * </p>
+ *
+ * <p>
+ * The empty fallback of {@code var()} ({@code var(--x,)}) is marked the same way (2026-12-14): ph-css dropped the
+ * whole declaration, and {@link net.zamasoft.foliojet.css.token.VarSubstitution} turns the mark back into nothing.
+ * Tailwind CSS 4 composes its filters and transforms with it, {@code filter: var(--tw-blur,) var(--tw-brightness,)
+ * ...}: none of them applied, and the glows of kaseya.com, circles of {@code blur(70px)}, printed as solid discs
+ * (real-site round 59).
+ * </p>
  */
 public final class EmptyCustomPropertyRewriter {
 	/** What stands for an empty value. */
@@ -51,6 +59,29 @@ public final class EmptyCustomPropertyRewriter {
 				i = Math.min(n, j + 1);
 			} else if (c == '\\') {
 				i = Math.min(n, i + 2);
+			} else if ((c == 'v' || c == 'V') && css.regionMatches(true, i, "var(", 0, 4)
+					&& (i == 0 || !isNameChar(css.charAt(i - 1)))) {
+				// var(--name,) with nothing but white space and comments after the comma
+				int j = skipBlank(css, i + 4);
+				if (j + 1 < n && css.charAt(j) == '-' && css.charAt(j + 1) == '-') {
+					j += 2;
+					while (j < n && (isNameChar(css.charAt(j)) || css.charAt(j) == '\\')) {
+						j += css.charAt(j) == '\\' ? 2 : 1;
+					}
+					j = skipBlank(css, Math.min(j, n));
+					if (j < n && css.charAt(j) == ',') {
+						final int end = skipBlank(css, j + 1);
+						if (end < n && css.charAt(end) == ')') {
+							if (out == null) {
+								out = new StringBuilder(n + 32);
+							}
+							out.append(css, copied, j + 1).append(' ').append(EMPTY);
+							copied = j + 1;
+						}
+						j += 1;
+					}
+				}
+				i = Math.max(j, i + 4);
 			} else if (c == '-' && i + 1 < n && css.charAt(i + 1) == '-' && (i == 0 || !isNameChar(css.charAt(i - 1)))) {
 				int j = i + 2;
 				while (j < n && (isNameChar(css.charAt(j)) || css.charAt(j) == '\\')) {
@@ -81,7 +112,7 @@ public final class EmptyCustomPropertyRewriter {
 		return out.append(css, copied, n).toString();
 	}
 
-	/** Whether the tokens are the mark of an empty value. */
+	/** Whether the tokens are the mark of an empty value (or of an empty fallback of {@code var()}). */
 	public static boolean isEmpty(final List<CssToken> tokens) {
 		return tokens.size() == 1 && tokens.get(0) instanceof CssToken.Ident ident && ident.is(EMPTY);
 	}

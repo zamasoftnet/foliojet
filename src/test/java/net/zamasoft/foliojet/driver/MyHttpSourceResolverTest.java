@@ -180,6 +180,84 @@ public class MyHttpSourceResolverTest extends TestCase {
 	}
 
 	/**
+	 * The Referer browsers send by default (2026-12-14, measured round 51): none from a local file, whose path went to
+	 * every server and whose {@code file:} Referer made the CDNs of theweatherchaser.com and skin.club refuse the
+	 * stylesheets with 403; the whole URL to the same origin, the origin to another, none from https to http.
+	 */
+	public void testRefererFollowsTheBrowserDefaultPolicy() throws Exception {
+		final URI css = URI.create("https://cdn.example.com/a.css");
+		assertNull(MyHttpSourceResolver.referrerFor(URI.create("file:///F:/dev/docs/page.html"), css));
+		assertNull(MyHttpSourceResolver.referrerFor(URI.create("data:text/html,x"), css));
+		assertEquals("https://www.example.com/",
+				MyHttpSourceResolver.referrerFor(URI.create("https://www.example.com/p/q?x=1#f"), css));
+		assertEquals("https://www.example.com/p/q?x=1", MyHttpSourceResolver
+				.referrerFor(URI.create("https://u:pw@www.example.com/p/q?x=1#f"), URI.create("https://www.example.com/s.css")));
+		assertEquals("http://www.example.com:8080/", MyHttpSourceResolver
+				.referrerFor(URI.create("http://www.example.com:8080/p"), URI.create("http://www.example.com/s.css")));
+		assertNull(MyHttpSourceResolver.referrerFor(URI.create("https://www.example.com/p"),
+				URI.create("http://www.example.com/s.css")));
+	}
+
+	/** No Referer reaches a server from a document that is a local file without a base on the web (2026-12-14). */
+	public void testNoRefererFromALocalFile() throws Exception {
+		assertNull(refererSent("file:///F:/dev/docs/page.html", null));
+		assertNull(refererSent("file:///F:/dev/docs/page.html", "file:///F:/dev/site/"));
+	}
+
+	/**
+	 * A document that is not on the web is the page at its base URL for the Referer (2026-12-14, the A/B of rounds
+	 * 51-60): unex.es refused COPPER every stylesheet with 403 when no Referer came. A document on the web keeps its
+	 * own URL whatever its base says, as in browsers.
+	 */
+	public void testLocalFileSendsItsBaseURL() throws Exception {
+		final String file = "file:///F:/dev/docs/page.html";
+		assertEquals("http://127.0.0.1:{port}/dir/page.html?q=1",
+				refererSent(file, "http://127.0.0.1:{port}/dir/page.html?q=1#f"));
+		assertEquals("http://www.example.com/", refererSent(file, "http://www.example.com/dir/page.html"));
+		assertNull(refererSent(file, "https://www.example.com/dir/"));
+		assertEquals("http://127.0.0.1:{port}/doc.html",
+				refererSent("http://127.0.0.1:{port}/doc.html", "http://www.example.com/"));
+	}
+
+	/**
+	 * The Referer a request for a stylesheet on a local server carries, for a document at {@code ref} whose base is
+	 * {@code base}; {@code {port}} in either stands for the server's port.
+	 */
+	private static String refererSent(final String ref, final String base) throws Exception {
+		final java.util.concurrent.atomic.AtomicReference<String> referer = new java.util.concurrent.atomic.AtomicReference<>("unset");
+		final HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+		server.createContext("/a.css", exchange -> {
+			try {
+				referer.set(exchange.getRequestHeaders().getFirst("Referer"));
+				final byte[] body = "p{}".getBytes(StandardCharsets.UTF_8);
+				exchange.sendResponseHeaders(200, body.length);
+				exchange.getResponseBody().write(body);
+			} finally {
+				exchange.close();
+			}
+		});
+		server.start();
+		final String port = String.valueOf(server.getAddress().getPort());
+		final MyHttpSourceResolver resolver = new MyHttpSourceResolver();
+		resolver.setReferer(URI.create(ref.replace("{port}", port)));
+		final URI b = base == null ? null : URI.create(base.replace("{port}", port));
+		resolver.setDocumentBase(() -> b);
+		Source source = null;
+		try {
+			source = resolver.resolve(URI.create("http://127.0.0.1:" + port + "/a.css"));
+			source.getInputStream().readAllBytes();
+			final String value = referer.get();
+			return value == null ? null : value.replace(port, "{port}");
+		} finally {
+			if (source != null) {
+				resolver.release(source);
+			}
+			resolver.close();
+			server.stop(0);
+		}
+	}
+
+	/**
 	 * When an administrator explicitly sets User-Agent through input.http-header*.name,
 	 * check that it is neither overwritten by the default nor added a second time.
 	 */

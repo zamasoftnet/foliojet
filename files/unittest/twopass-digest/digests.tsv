@@ -118,11 +118,11 @@
 0070-table-layout/separate-col-width.html	1	248c040f4e3466a6578b24650fabbd7bef262d8f1ec93c82766db7aff8354696
 0070-table-layout/text-in-fixed.html	1	8450377d41a2cd8b8af5f9fa7ec6a918c93d676de3e82bb6ef055c846e26f844
 0070-table-layout/text-in-fixed.html	2	b92a47d28ed7f1f05ed9cafae4d65acb799f675a7361d3bc142d37ed4403ac2a
-0080-width/broken-image-declared-size.html	1	61d29aa2fe9959a5e969b0810dd1a4767c54854ad7d65c63de9ea7c4e4074572
+0080-width/broken-image-declared-size.html	1	166dd632c6e0a7377ee50a4d49e372e55821266ac31e61367aa191097bc39a9a
 0080-width/column-width-copper.html	1	9c56be742f381d55cdc6a0c3495109b1387e6ae6e99b5e1ddde2cf974b28a705
 0080-width/flow-in-table-copper.html	1	7069f1f5fdeebdf72dd1874126762cfbff53c7542f0e7f220ac67fe68d505926
 0080-width/intrinsic-fixed-sibling.html	1	6faab8d2a317a84640211b8168cc03eae518701f3b4583e2c48e3724ca6bc070
-0080-width/negative-attr-width.html	1	707ca4b3bc968180b21f8ffdefe30b28ec104f239dd607bee13332cb9b1bb283
+0080-width/negative-attr-width.html	1	18a1f0b4f39e7373b123fda2991a7e9b7fa5a416cc1c2b16283476a7e9ef9ae1
 0080-width/percent-copper.html	1	87a83eb7aeda9d6b3a27694a26d74ed2896421f8f5914116c5a79efa32430203
 0090-page-break-before/auto-table-row-group.html	1	a5de8a842bfae3606dd11a1bb747744075729229f5dbe75a2a67edb6a29503e6
 0090-page-break-before/auto-table-row-group.html	2	fb2776abf1d4a682aa1bafd6e6878603ccb457b0e5ca5a124fd9d0632b6d6e92
@@ -277,9 +277,9 @@
 0125-footnote/footnote-columns-block-end-balance.html	2	82b51e1a5837b6164eac9b596b712cce065a87d452dc30600e88a73f3296a40a
 0125-footnote/footnote-columns-block-end-carry.html	1	e71376d9d947cacf6251c6f6d13751ca4aa8dc6d31556acb3503ea8f50821414
 0125-footnote/footnote-columns-block-end-carry.html	2	9d48fce2eb4ee441c33d10f6e26dd6de8babeb0cb78e6b0335c45500aa975b4d
-0125-footnote/footnote-columns-block-end-horizontal.html	1	6f04c672865dbf1ce988c9c2b6f9df1041c92a334c36b93fbf935d59e1e28936
+0125-footnote/footnote-columns-block-end-horizontal.html	1	29dbe208548bff0e61b5a49ab1b2b0d6c23aa4ab3757fb96bdad89c637b04359
 0125-footnote/footnote-columns-block-end-horizontal.html	2	9d3b51053711f8df3187155e68fea1aff2c9849eaec9952f897d1486daf01809
-0125-footnote/footnote-columns-block-end.html	1	2443e7c5dfd92a3a30ea336d479db683edcbd9063037d6374f4e18abe80a21de
+0125-footnote/footnote-columns-block-end.html	1	0aafe4124ea03383a4ee65c6a2754c22d577056914fce74dba8563ba2611a9bc
 0125-footnote/footnote-columns-block-end.html	2	4ce7df060f602ee2ab1981d6448855f7befed722e7b54055b2bcc7bb80fc110c
 0125-footnote/footnote-f1.html	1	b0f968fb7c92a6673a7a20a5e993b133ef9f3aa1127abaa98bd7c24295ce7670
 0125-footnote/footnote-oversized.html	1	6e96f404dd178855377c39311f9781282d5630a1dc8c9b5e69a759fcc4bf82e4
@@ -1465,7 +1465,7 @@
 3080-MODERN-CSS/mask-image-url.html	1	1bc3a9d577ce8f8bfbadf71c8c5c45bf9ab535c7a0c1874bc49a154d2005f656
 3080-MODERN-CSS/mix-blend-mode.html	1	8f17ae88efe412941cb5dcc13e3c94fb37dfa40b41f9dd40b1aa4c871610a434
 3080-MODERN-CSS/nesting.html	1	05e0330e3d139578b1bf6125f519cf9320a46f1abf98117583f8aa9b579ca738
-3080-MODERN-CSS/picture-swallow.html	1	0e7339fa68895f0320a0993ab82469f31886f2585c13d9d45d8f205164faf70c
+3080-MODERN-CSS/picture-swallow.html	1	edf1423ffd2e253d7d7a34594739cd25d14bc8eac34cb50a03ab72c268702327
 3080-MODERN-CSS/real-site-gaps.html	1	3e1a76d9e7718534b9622d042bd54be9e44c2c0198e01803261b458385230586
 3080-MODERN-CSS/standard-aliases.html	1	a88fa520be321d3e7e5335ce4c545cfae486d0aba7fc7b7d14cd7896f8d10670
 3080-MODERN-CSS/text-fill-transparent.html	1	6e9472167ca6a22b319802df552e13959e5bb7002db003aa409fab78a249fcb9
@@ -1578,7 +1578,7 @@ fuzz-repro/nested-flex-in-page-float-footnote.html	2	dcb5d3f52010368938758d0ec4e
 fuzz-repro/nested-float-content-loss.html	1	6695086782125c8e77a9e65ec5166e8ddb0fc79b1b63e54d0c01c8fc819fdac0
 fuzz-repro/nested-float-content-loss.html	2	d6d9f0e8414d82659b1e7b12ba432f6faa73b8689ae799885898d8c446aba0b0
 fuzz-repro/oversized-footnote-after-multicol.html	1	46029b85deac879632c4ffaca2b37e390b70a34bde801fcee84907557aa63510
-fuzz-repro/oversized-footnote-after-multicol.html	2	55cc25413febb4482b47b7f69d930f5c92b0662f3e4233d0a3a6b01220f9e534
+fuzz-repro/oversized-footnote-after-multicol.html	2	c951453a4d5bb91f45088f0522a22a1abcf03e83a6397fe1cc548237595628ba
 fuzz-repro/oversized-top-float-before-flow.html	1	af843fdcf858c180993a68a4bd696f2fdb80edcd4afe0cd58a27d97b0252dd48
 fuzz-repro/rescue-split-open-chain-member.html	1	2abce052eca7cc08bba6ae103b4931a84498ca98c52597620b71e36643d363f5
 fuzz-repro/rescue-split-open-chain-member.html	2	a3fd8b7ec04c7501dbf36b9a834726b497f88230d6cb3d7ee4d4c4873420436b
@@ -1745,7 +1745,7 @@ imageTest/legacy/0070-image/040-DATA.html	1	5ff06ade065cf92f112b2f180267331aabd0
 imageTest/legacy/0070-image/050-vertical-align.html	1	c28093fc1d56d748f51404a17bf96cca44ed562f37c3e7322359759008e35ae7
 imageTest/legacy/0070-image/060-FLOAT_AND_IMAGE.html	1	fb476feede83aff104e88f06b34edd4377f3c2f237787520240a908aa46d619a
 imageTest/legacy/0070-image/070-TRANSPARENT.html	1	51174a388cd1048abb42670f22f96f6ad718968ff3bc41c5749f8bed34ff4b1d
-imageTest/legacy/0070-image/080-MISSING_NONE.html	1	0136c3f8992d2bd3fd6bb8defd2e919fa2c1de88e0bc138299f66813761802ca
+imageTest/legacy/0070-image/080-MISSING_NONE.html	1	2d0e4795db5a624accee2344c9ca6f8afc7368c0747620f522b65da322751075
 imageTest/legacy/0090-generated/000-content.html	1	2509baffd93115452732717ad43fe56fe5e5a844f79b9ae000f13c57d8a5d24f
 imageTest/legacy/0090-generated/001-content.html	1	780bbd00a729cc3f0171d3ee8808bef1f692ce6bf8b1a4c118bc5ab7d40d9a0e
 imageTest/legacy/0090-generated/020-counter_STYLE.html	1	7063dfb6a4af583932ab40eefcc2e0072f349e805d25770a5234d78e13a8232d
@@ -2169,7 +2169,7 @@ imageTest/legacy/0500-html/120-background-image_HTML.html	1	b61ef170d167e1f31ebc
 imageTest/legacy/0500-html/121-background-image_HTML.html	1	95f6901a936f3f69e966a48dbfc8f550f2f720f05f85c3cc66d3123b85a46f6d
 imageTest/legacy/0500-html/130-HEADING.html	1	d64115f689c0532dd264a590d4430e6971daf2686f1ce6077d96abbd76a4eb65
 imageTest/legacy/0500-html/140-META.html	1	a74ddad66bf39b466a42422b9c39b47007ce3715b869d6b0806d2f5156f342dc
-imageTest/legacy/0500-html/150-BASE.html	1	ae1b5816a127533d186b8a055a70916fedcbdb5ce9936f91f6c89c42af8c7d63
+imageTest/legacy/0500-html/150-BASE.html	1	1b513cbb5a7c01096ae3addc7f0a1e226e5003f4c478d6221ff7ce9d9ee59112
 imageTest/legacy/0500-html/170-IMG.html	1	0fa765b56edece64cd272cc4d491b955cb8363d1f6a7a5f6f5b77bf746740733
 imageTest/legacy/0500-html/180-FORM.html	1	ac6966263e2c4b8fb3cae721886daaa4fcea4e678540e64e23d1b16e70ee45ff
 imageTest/legacy/0500-html/190-QUOTE.html	1	4a44f6c19d70546e533e838eec774951f386b4abd0f60c367bc627b11926d828
@@ -2188,8 +2188,8 @@ imageTest/legacy/0600-misc/msn.htm	1	03c35dcf36feb632260ee7520541958ade68b6be14c
 imageTest/legacy/0600-misc/msn.htm	2	f8bc6a9b521629206e286330697bf9c26b7242406426ed67416203f61f53dcf9
 imageTest/legacy/0600-misc/temp1.html	1	586a266d81c114026dc660b84121372b6d713f64a0cbc10ecdc1a2db758fb5a0
 imageTest/legacy/0600-misc/temp2.html	1	d5b548dff1c57d7c16a43e4893050f215ebd5b895bc2a1622611d3cf1a9d960c
-imageTest/legacy/0600-misc/yahoo.html	1	4b7095e584415b20d2515a4c8237d3b59b1ef3ec52b66d39e8c30e7501840bf9
-imageTest/legacy/0600-misc/yahoo.html	2	c3fd6ccd50e912af928cb79be171c722d9d6e8149a9d3fdc10b9616684788aee
+imageTest/legacy/0600-misc/yahoo.html	1	8f341d3952285509b91b4d5b7c3c1012546b789eb1e265ef96b8a4158a0558a8
+imageTest/legacy/0600-misc/yahoo.html	2	ee36e04c61790da97c290258a0b5970ec077d23b7ce9b2cf097f6471245847c2
 imageTest/legacy/0700-barcode/isbn.html	1	1b7fd2db5d075d24adc94d39b299d1b042cdb842ed053b6dd7350ae2abee01bb
 imageTest/legacy/index.html	1	cb48e6b390d0b705d4101b97da75ab0eb85618fc8877b28c76c3a4031540d923
 imageTest/legacy/pagebreak-rowspan/span-1-1.html	1	9a490b0bf2732b0021e3257f010a49520fed212de44f95d79f15372984640eea
@@ -2372,8 +2372,8 @@ imageTest/legacy/table/1_F-S-error/test-tr-height-50-1.html	1	5dd4bed068b27411bd
 imageTest/legacy/table/1_F-S-error/test-tr-height-50-1.html	2	db6b02d8b4eff037bd39f9a4791b7477cb3eb4063295ce9b5a7e876d3fe1b1ef
 imageTest/legacy/table/1_F-S-error/test_border_1.html	1	54c06e283fbbf11d5987ab78655ecbd26fa9d9e1ab9b85e7aae4bf6ba21dd47a
 imageTest/legacy/table/1_F-S-error/test_border_1.html	2	3a26cc729675fa4cb08f7ee46982c44bd112c1dac30e02a6fc2f72ed9cb99ba5
-imageTest/legacy/table/1_F-S-error/test_border_1.html	3	a1f503bf741f1cd8056de7158edd299add18e241e24129f4a7e03a27c37a794c
-imageTest/legacy/table/1_F-S-error/test_border_1.html	4	c1a892aecb1367fde299054e9754fdb74799eb68d580411fa983651b5992d608
+imageTest/legacy/table/1_F-S-error/test_border_1.html	3	3bd1626ec2cff3f3d0998da6ba140eb27df0a23f8332c2e10cb6f0657014ed38
+imageTest/legacy/table/1_F-S-error/test_border_1.html	4	4322bfa456bfaa8e948041bfd3f07b7ec21b0e79a7777c54dbba2043ecc01f3f
 imageTest/legacy/table/1_F-S-error/test_border_1.html	5	d6483b8a21b6b37f693113d134c3a45798faa3b658d7f0cec3566ae9794d391f
 imageTest/legacy/table/1_F-S-error/test_border_1.html	6	1a1154c6e90dbdc6e2ac10dcd875de53d72afe1a6e8473b945f3d7e564a6beaa
 imageTest/legacy/table/1_F-S/html_templete_2_FS.html	1	5dd4bed068b27411bddd38292bc80a7359d6a5c662178d1e3c91df7f0507f26d
@@ -2609,8 +2609,8 @@ imageTest/legacy/table/1_F-S/test-tr-height-50-1.html	1	5dd4bed068b27411bddd3829
 imageTest/legacy/table/1_F-S/test-tr-height-50-1.html	2	db6b02d8b4eff037bd39f9a4791b7477cb3eb4063295ce9b5a7e876d3fe1b1ef
 imageTest/legacy/table/1_F-S/test_border_1.html	1	54c06e283fbbf11d5987ab78655ecbd26fa9d9e1ab9b85e7aae4bf6ba21dd47a
 imageTest/legacy/table/1_F-S/test_border_1.html	2	3a26cc729675fa4cb08f7ee46982c44bd112c1dac30e02a6fc2f72ed9cb99ba5
-imageTest/legacy/table/1_F-S/test_border_1.html	3	a1f503bf741f1cd8056de7158edd299add18e241e24129f4a7e03a27c37a794c
-imageTest/legacy/table/1_F-S/test_border_1.html	4	c1a892aecb1367fde299054e9754fdb74799eb68d580411fa983651b5992d608
+imageTest/legacy/table/1_F-S/test_border_1.html	3	3bd1626ec2cff3f3d0998da6ba140eb27df0a23f8332c2e10cb6f0657014ed38
+imageTest/legacy/table/1_F-S/test_border_1.html	4	4322bfa456bfaa8e948041bfd3f07b7ec21b0e79a7777c54dbba2043ecc01f3f
 imageTest/legacy/table/1_F-S/test_border_1.html	5	d6483b8a21b6b37f693113d134c3a45798faa3b658d7f0cec3566ae9794d391f
 imageTest/legacy/table/1_F-S/test_border_1.html	6	1a1154c6e90dbdc6e2ac10dcd875de53d72afe1a6e8473b945f3d7e564a6beaa
 imageTest/legacy/table/2_F-C-error/test-td-height-100-2.html	1	d65038a0b5b4180a4e5bb92c1205b3a4b5257053a7212006ec43d1170535214d
@@ -2649,7 +2649,7 @@ imageTest/legacy/table/2_F-C-error/test-tr-height-25-long-2.html	7	9f5bea1bc6229
 imageTest/legacy/table/2_F-C-error/test-tr-height-25-long-2.html	8	aee4fb7c6c2ad4cbd8f905076e4a3cf215156052eef9f099438526f2f935dad9
 imageTest/legacy/table/2_F-C-error/test_border_2.html	1	54c06e283fbbf11d5987ab78655ecbd26fa9d9e1ab9b85e7aae4bf6ba21dd47a
 imageTest/legacy/table/2_F-C-error/test_border_2.html	2	38d29cca06adf16526d83a8e0de442fb1972068d69c18bec89362fd19711674f
-imageTest/legacy/table/2_F-C-error/test_border_2.html	3	3f45b25214000e46014c3bdb2053daa1eaf7ac81cd39be48e1001661a8f53119
+imageTest/legacy/table/2_F-C-error/test_border_2.html	3	f70b69535637a5a1330164ceaa52274ca94ee6d7c7de264317e2e854d757c4c7
 imageTest/legacy/table/2_F-C-error/test_border_2.html	4	e8c9d1bf4d20290937ab2cbcfa04203b787584cf9f7f70608d486dfbb3172c2c
 imageTest/legacy/table/2_F-C-error/test_border_2.html	5	eedfa37428a5dcfca4d3e37b0a8a07f354e9872d0b1f3d9191cadc8f344377e8
 imageTest/legacy/table/2_F-C-error/test_border_2.html	6	a509922bb7396a361a05ea84bc9ff063742e33437f1c4b69a589a1e305d31038
@@ -2773,7 +2773,7 @@ imageTest/legacy/table/2_F-C/test-tr-height-50-2.html	1	5dd4bed068b27411bddd3829
 imageTest/legacy/table/2_F-C/test-tr-height-50-2.html	2	1ae4e7727630cafbf0e0b987cef7df087dca35d2ae4fdf6f9f6f48c2df614d14
 imageTest/legacy/table/2_F-C/test_border_2.html	1	54c06e283fbbf11d5987ab78655ecbd26fa9d9e1ab9b85e7aae4bf6ba21dd47a
 imageTest/legacy/table/2_F-C/test_border_2.html	2	38d29cca06adf16526d83a8e0de442fb1972068d69c18bec89362fd19711674f
-imageTest/legacy/table/2_F-C/test_border_2.html	3	3f45b25214000e46014c3bdb2053daa1eaf7ac81cd39be48e1001661a8f53119
+imageTest/legacy/table/2_F-C/test_border_2.html	3	f70b69535637a5a1330164ceaa52274ca94ee6d7c7de264317e2e854d757c4c7
 imageTest/legacy/table/2_F-C/test_border_2.html	4	e8c9d1bf4d20290937ab2cbcfa04203b787584cf9f7f70608d486dfbb3172c2c
 imageTest/legacy/table/2_F-C/test_border_2.html	5	eedfa37428a5dcfca4d3e37b0a8a07f354e9872d0b1f3d9191cadc8f344377e8
 imageTest/legacy/table/2_F-C/test_border_2.html	6	a509922bb7396a361a05ea84bc9ff063742e33437f1c4b69a589a1e305d31038
@@ -2799,8 +2799,8 @@ imageTest/legacy/table/3_A-S-error/test-tr-height-25-long-3.html	1	5ef8db46b7e6f
 imageTest/legacy/table/3_A-S-error/test-tr-height-25-long-3.html	2	b323e29c405480ae57b093f6008f64b61778532efe9088e152e655cc253602db
 imageTest/legacy/table/3_A-S-error/test_border_3.html	1	95fa3b56181a4a79e900058919c2aec8fd449406cf1f10eb75d8de1a0dbbea0f
 imageTest/legacy/table/3_A-S-error/test_border_3.html	2	ebcf3a84b174448483c404afffb0dfeb48002240fc7fff5def79231d5aaa5cf5
-imageTest/legacy/table/3_A-S-error/test_border_3.html	3	2894fb30cca85b1dcdf46c487e877253b4852a1a325a9f3637ca402b0d45e161
-imageTest/legacy/table/3_A-S-error/test_border_3.html	4	7006a487667c1762ec1f68c1cc91b9ad0fc2b2eab11d877c1d11ec81043b2bc1
+imageTest/legacy/table/3_A-S-error/test_border_3.html	3	014fd2f76461f6c49d21bcdefdf5a586d0e9d029b421786240acf9af1c2d5337
+imageTest/legacy/table/3_A-S-error/test_border_3.html	4	1f44cc0ab864b66189a9ae85c2fd2ecad983a8a2d03ab2ce8b04f1883d5192ed
 imageTest/legacy/table/3_A-S-error/test_border_3.html	5	b0d76aaf57d6c3ac49b9c0c01983311e257dd3bd6a2514eb8728ef046cfed460
 imageTest/legacy/table/3_A-S-error/test_border_3.html	6	8ddca0eb6195e67b41759d7fa4accdda2b099313c84d5bf839606c7d357d423b
 imageTest/legacy/table/3_A-S/test-border-spacing-10-long-3.html	1	0f3e39b091549ebf9bd74a2714d04872385e3c981c529c737130ab876fd43427
@@ -2895,8 +2895,8 @@ imageTest/legacy/table/3_A-S/test-tr-height-50-3.html	1	5ef8db46b7e6f224b770ec15
 imageTest/legacy/table/3_A-S/test-tr-height-50-3.html	2	63af0767145a0445e4529487c625237668f345ef8c64986569efaebe60f58730
 imageTest/legacy/table/3_A-S/test_border_3.html	1	95fa3b56181a4a79e900058919c2aec8fd449406cf1f10eb75d8de1a0dbbea0f
 imageTest/legacy/table/3_A-S/test_border_3.html	2	ebcf3a84b174448483c404afffb0dfeb48002240fc7fff5def79231d5aaa5cf5
-imageTest/legacy/table/3_A-S/test_border_3.html	3	2894fb30cca85b1dcdf46c487e877253b4852a1a325a9f3637ca402b0d45e161
-imageTest/legacy/table/3_A-S/test_border_3.html	4	7006a487667c1762ec1f68c1cc91b9ad0fc2b2eab11d877c1d11ec81043b2bc1
+imageTest/legacy/table/3_A-S/test_border_3.html	3	014fd2f76461f6c49d21bcdefdf5a586d0e9d029b421786240acf9af1c2d5337
+imageTest/legacy/table/3_A-S/test_border_3.html	4	1f44cc0ab864b66189a9ae85c2fd2ecad983a8a2d03ab2ce8b04f1883d5192ed
 imageTest/legacy/table/3_A-S/test_border_3.html	5	b0d76aaf57d6c3ac49b9c0c01983311e257dd3bd6a2514eb8728ef046cfed460
 imageTest/legacy/table/3_A-S/test_border_3.html	6	8ddca0eb6195e67b41759d7fa4accdda2b099313c84d5bf839606c7d357d423b
 imageTest/legacy/table/4_A-C-error/test-td-height-15-long-4.html	1	5ef8db46b7e6f224b770ec150481ded26e2f249699f3e4061e867a61ab613093
@@ -2929,7 +2929,7 @@ imageTest/legacy/table/4_A-C-error/test-tr-height-25-long-4.html	11	f0d35c6c26df
 imageTest/legacy/table/4_A-C-error/test-tr-height-25-long-4.html	12	54fed53e2b7fd0aef952508d6bb3e368ad01f7c07a8f365a07b0b6f46dda69d3
 imageTest/legacy/table/4_A-C-error/test_border_4.html	1	95fa3b56181a4a79e900058919c2aec8fd449406cf1f10eb75d8de1a0dbbea0f
 imageTest/legacy/table/4_A-C-error/test_border_4.html	2	bc383d4024e7d35ac9f2fa5c6baa4c0c5e263599ea4c13def2f827e76f98953c
-imageTest/legacy/table/4_A-C-error/test_border_4.html	3	ceb0a2f2cc22dd7ae05002b02c7f25db9c393eb2d5886b4e8ff25ce6b709ff0e
+imageTest/legacy/table/4_A-C-error/test_border_4.html	3	7cd62861fa0f4ff2dfb3a89873a61779e8addcaa35ac3b9542e16cfb5a607bd6
 imageTest/legacy/table/4_A-C-error/test_border_4.html	4	b7447ba5eab36eac74c6f5ab0145ea37aa817d5c7b5dcec6054124c4888d2df9
 imageTest/legacy/table/4_A-C-error/test_border_4.html	5	5ed6213f2173224dd4b22ee95fae18ee247fcd1edb6c04eaf6bc58969026d893
 imageTest/legacy/table/4_A-C-error/test_border_4.html	6	a38fd98e34cda7e812774425df9a09f724e655cab63ec7518ec3028f833a31c4
@@ -3023,12 +3023,12 @@ imageTest/legacy/table/4_A-C/test-tr-height-50-4.html	1	5ef8db46b7e6f224b770ec15
 imageTest/legacy/table/4_A-C/test-tr-height-50-4.html	2	8034483633025be5905430b808bcce88b9abd2c3bd67f6637ae0abc60dc2a718
 imageTest/legacy/table/4_A-C/test_border_4.html	1	95fa3b56181a4a79e900058919c2aec8fd449406cf1f10eb75d8de1a0dbbea0f
 imageTest/legacy/table/4_A-C/test_border_4.html	2	bc383d4024e7d35ac9f2fa5c6baa4c0c5e263599ea4c13def2f827e76f98953c
-imageTest/legacy/table/4_A-C/test_border_4.html	3	ceb0a2f2cc22dd7ae05002b02c7f25db9c393eb2d5886b4e8ff25ce6b709ff0e
+imageTest/legacy/table/4_A-C/test_border_4.html	3	7cd62861fa0f4ff2dfb3a89873a61779e8addcaa35ac3b9542e16cfb5a607bd6
 imageTest/legacy/table/4_A-C/test_border_4.html	4	b7447ba5eab36eac74c6f5ab0145ea37aa817d5c7b5dcec6054124c4888d2df9
 imageTest/legacy/table/4_A-C/test_border_4.html	5	5ed6213f2173224dd4b22ee95fae18ee247fcd1edb6c04eaf6bc58969026d893
 imageTest/legacy/table/4_A-C/test_border_4.html	6	a38fd98e34cda7e812774425df9a09f724e655cab63ec7518ec3028f833a31c4
 imageTest/legacy/table/html_templete.html	1	46170850ad96052e5298d319ff3178b97e0364e70b3bcd81f34f73d94d97f24b
-imageTest/legacy/table/html_templete.html	2	c386c82cc9b04393cc7e956a362947e379c14729f095e0ee5f2b5aa65b69c2d8
+imageTest/legacy/table/html_templete.html	2	d3ef9063a84a684c38f357548b9778496b06bdfe37cf0d46544a4e704db2d392
 imageTest/legacy/table/html_templete.html	3	c57da5ebde6ccf0d65c8c16539c660cefe35542426f764eee3e2733576ee782b
 imageTest/opentype/cff-vertical.html	1	c578db70ff8ba57ae5b8e000e409dd750375beaca0fc4e2dc859b2606efbf932
 imageTest/opentype/cff.html	1	e99a1f31d53606c335b3b03f3b7ffaf33ed2e12616e2f72686d4e522c539b8fe
@@ -3049,7 +3049,7 @@ ioprops/headings.html	2	7dc11dc2ecaa3bbf269251c1023ab3207a5e98edc0d4ed454e88e27e
 ioprops/image-orientation.html	1	be8e3bd4330298da30d885fca2ff37179ee3d0bf130077070a95da36b4ca5ed5
 ioprops/japanese.html	1	dab9d7e2ddfde8183db1ea826fb6437395807a66ecb406fb7b9b73a228c669c6
 ioprops/link-and-image.html	1	e23ce6027001ea6939ed8267d9165a6e44349ee31090b51145f05df1843072cf
-ioprops/missing-image.html	1	2a72120c56cf3a8b7f263bad1ff0a5a33e8f9a8a69b7cbabfe205a1f28631069
+ioprops/missing-image.html	1	374532b453aaf84859e5c8d8bb886ec172624ba387dadee1629f92b8546fbc46
 ioprops/retained-float-table.html	1	4c3c75dd95d3333e0cb579183ef8fac04019e95d11bb5283c929fb8b28a91538
 ioprops/retained-prose-4x.html	1	f7911cc399d8ee90e2b4a040273092c97747ad8e91a11c38aeba0af716473e0a
 ioprops/retained-prose-4x.html	2	d25fb3d6c544a14fae420b196eeb48e1ba57f01efa906b2de683dc7d937b792b

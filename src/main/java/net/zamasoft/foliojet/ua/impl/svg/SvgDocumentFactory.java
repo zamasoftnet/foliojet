@@ -19,6 +19,11 @@ import org.w3c.dom.Element;
  * <li>A {@code version} other than 1.2 is read with the SVG 1.1 DOM (Batik threw at {@code version="2.0"}).
  * {@link SvgCompat} takes such a version off before the graphics tree is built, so that the SVG 1.1 bridges draw
  * it.</li>
+ * <li>{@code inherit} on the root element is its initial value, as in CSS (2026-12-14, real-site round 55: a
+ * Next.js chevron icon of ajaib.co.id written {@code <svg fill="inherit">}). Batik left the inherit value itself
+ * there, and the first bridge to read it threw "The invoked method cannot be called for the inherit value type": the
+ * whole SVG was lost, an image and an inline SVG alike, whether by an attribute, a {@code style} attribute or a
+ * {@code <style>} rule (see {@link RootInheritEngine}).</li>
  * </ul>
  * Version 1.2 keeps Batik's SVG 1.2 DOM, as before. Not thread-safe, as Batik's factory.
  */
@@ -58,8 +63,7 @@ public class SvgDocumentFactory extends SAXSVGDocumentFactory {
 				final org.apache.batik.css.engine.value.ValueManager[] vms,
 				final org.apache.batik.css.engine.value.ShorthandManager[] sms) {
 			final org.apache.batik.util.ParsedURL durl = ((org.apache.batik.anim.dom.SVGOMDocument) doc).getParsedURL();
-			final org.apache.batik.css.engine.CSSEngine result = new org.apache.batik.css.engine.SVGCSSEngine(doc, durl,
-					ep, vms, sms, ctx);
+			final org.apache.batik.css.engine.CSSEngine result = new RootInheritEngine(doc, durl, ep, vms, sms, ctx);
 			final java.net.URL url = SVGDOMImplementation.class.getResource("resources/UserAgentStyleSheet.css");
 			if (url != null) {
 				final org.apache.batik.util.ParsedURL purl = new org.apache.batik.util.ParsedURL(url);
@@ -67,6 +71,36 @@ public class SvgDocumentFactory extends SAXSVGDocumentFactory {
 						purl, "all"));
 			}
 			return result;
+		}
+	}
+
+	/**
+	 * Batik's SVG CSS engine, with {@code inherit} on an element that has no parent to inherit from taken as the
+	 * property's initial value (CSS Cascading 4 section 7.3). Batik inherits only where there is a parent, and kept the
+	 * inherit value itself on the root as its computed value.
+	 */
+	private static final class RootInheritEngine extends org.apache.batik.css.engine.SVGCSSEngine {
+		RootInheritEngine(final org.w3c.dom.Document doc, final org.apache.batik.util.ParsedURL durl,
+				final org.apache.batik.css.parser.ExtendedParser ep,
+				final org.apache.batik.css.engine.value.ValueManager[] vms,
+				final org.apache.batik.css.engine.value.ShorthandManager[] sms,
+				final org.apache.batik.css.engine.CSSContext ctx) {
+			super(doc, durl, ep, vms, sms, ctx);
+		}
+
+		@Override
+		public org.apache.batik.css.engine.StyleMap getCascadedStyleMap(
+				final org.apache.batik.css.engine.CSSStylableElement elt, final String pseudo) {
+			final org.apache.batik.css.engine.StyleMap map = super.getCascadedStyleMap(elt, pseudo);
+			if (getParentCSSStylableElement(elt) == null) {
+				// no value cascaded: getComputedStyle gives a parentless element the initial value
+				for (int i = this.getNumberOfProperties() - 1; i >= 0; --i) {
+					if (map.getValue(i) == org.apache.batik.css.engine.value.InheritValue.INSTANCE) {
+						map.putValue(i, null);
+					}
+				}
+			}
+			return map;
 		}
 	}
 }

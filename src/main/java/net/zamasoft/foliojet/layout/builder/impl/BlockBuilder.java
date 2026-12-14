@@ -1926,8 +1926,8 @@ public class BlockBuilder implements Builder, LayoutContext {
 			final net.zamasoft.foliojet.layout.box.params.PageBreakMode pageBreakInside = boxType == BoxType.BLOCK
 					? ((AbstractContainerBox) delta.box()).getBlockParams().pageBreakInside
 					: null;
-			if (FloatMeasurement.isUnsplittable(boxType,
-					FloatMeasurement.sameWritingAxis(ownerFlow, delta.box()), pageBreakInside, first)) {
+			if (FloatMeasurement.isUnsplittable(boxType, FloatMeasurement.sameWritingAxis(ownerFlow, delta.box()),
+					FloatMeasurement.clipsPageExtent(delta.box()), pageBreakInside, first)) {
 				root.reportAtomicFloatPlacement(delta.box(), ownerFlow, pageStart);
 			}
 		}

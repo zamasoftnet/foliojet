@@ -176,6 +176,8 @@ public class FlexBox extends FlowBlockBox implements PageAtomicBox, net.zamasoft
 	 * <li>an item of a column, or in a grid area: the item's size once its content binds again at it
 	 * ({@code FlexItemContent.bind}, {@code GridItemContent.bind}). Recording does not know it: the container lays out
 	 * at its content size, retained ({@code FlexBuilderLifecycle.retainsIndefiniteColumn}) for the replay;</li>
+	 * <li>inside an absolutely positioned flex container, whose anonymous inner box this is: that box's height once its
+	 * body binds ({@code AbsoluteBlockBox.isPageAxisDefiniteByStyle}, 2026-12-14);</li>
 	 * <li>a percentage of a container of specified size (not of html or body: an app shell's column of height: 100%
 	 * holding the whole document stays as before, {@code PageDefinite}), or of the row of definite size around its
 	 * neutral wrapper ({@link FlexItemBox#getPageBase}, 2026-12-13).</li>
@@ -215,6 +217,15 @@ public class FlexBox extends FlowBlockBox implements PageAtomicBox, net.zamasoft
 				borderBox = true;
 			} else if (container instanceof GridItemBox && container.isSpecifiedPageSize()) {
 				page = container.getInnerPageExtent(flow);
+				borderBox = true;
+			} else if (container instanceof AbsoluteBlockBox wrapper && wrapper.isPageAxisDefinite()) {
+				// The anonymous container StyleBoxEmitter wraps in an absolutely positioned one takes that box's height,
+				// given by its insets, a length or a percentage, known when its body is bound (2026-12-14, measured
+				// round 54, people.inc: a video placeholder's overlay of position: absolute; inset: 0 in a flex column of
+				// height: 100% came out as high as its text; align-items: center and justify-content: flex-end in such
+				// overlays put their items at the top). Recording does not know it: pageDefiniteByStyle keeps a column
+				// retained for the replay, as for an item of a column above.
+				page = wrapper.getDefinitePageAxis();
 				borderBox = true;
 			} else {
 				return;

@@ -827,7 +827,13 @@ public class CSSProcessor implements XMLHandler {
 			// as a presentation attribute. The SVG document is detached
 			// from the HTML document's style context, so without this,
 			// icons with fill="currentColor" lose their inherited color and turn black.
-			if ("svg".equalsIgnoreCase(lName) && atts.getValue("color") == null) {
+			// An inherit on the root, in an attribute or in the style attribute, is the HTML ancestors' value too, as in
+			// Chrome (2026-12-14, the family of real-site round 55's <svg fill="inherit"> of ajaib.co.id: the SVG's own
+			// document has no parent, and its root took the initial value, black)
+			final String colorInStyle = "svg".equalsIgnoreCase(lName) ? inheritInStyle(atts.getValue("style"), "color")
+					: null;
+			if ("svg".equalsIgnoreCase(lName)
+					&& (atts.getValue("color") == null || inherits(atts.getValue("color")) || colorInStyle != null)) {
 				if (atts != this.attsi) {
 					this.attsi.clear();
 					this.attsi.setAttributes(atts);
@@ -835,9 +841,19 @@ public class CSSProcessor implements XMLHandler {
 				}
 				final net.zamasoft.pdfg2d.gc.paint.Color color = net.zamasoft.foliojet.css.impl.property.text.CSSColor
 						.get(style);
-				this.attsi.addAttribute("", "color", "color", "CDATA",
-						"rgb(" + Math.round(color.getRed() * 255f) + "," + Math.round(color.getGreen() * 255f) + ","
-								+ Math.round(color.getBlue() * 255f) + ")");
+				final String rgb = "rgb(" + Math.round(color.getRed() * 255f) + ","
+						+ Math.round(color.getGreen() * 255f) + "," + Math.round(color.getBlue() * 255f) + ")";
+				if (colorInStyle != null) {
+					final int index = this.attsi.getIndex("style");
+					this.attsi.setValue(index, this.attsi.getValue(index) + ";color:" + rgb + colorInStyle);
+				} else {
+					final int index = this.attsi.getIndex("color");
+					if (index >= 0) {
+						this.attsi.setValue(index, rgb);
+					} else {
+						this.attsi.addAttribute("", "color", "color", "CDATA", rgb);
+					}
+				}
 			}
 			// The fill and stroke the HTML ancestors pass down, the same way (2026-12-08, round 20,
 			// german-sein-paradigm: .rKnpf { fill: #fff } on the dark buttons, and the icons in them, whose svg sets
@@ -851,8 +867,13 @@ public class CSSProcessor implements XMLHandler {
 					net.zamasoft.foliojet.css.impl.property.text.SVGPaint.STROKE }) {
 				// an empty attribute is invalid, and ignored (german-sein-paradigm's icons have fill="")
 				final String own = atts.getValue(paint.getName());
-				final boolean overAttribute = own != null && !own.isBlank() && style.isDeclared(paint);
-				final String value = "svg".equalsIgnoreCase(lName) && (own == null || own.isBlank() || overAttribute)
+				final String inStyle = "svg".equalsIgnoreCase(lName)
+						? inheritInStyle(atts.getValue("style"), paint.getName())
+						: null;
+				final boolean overAttribute = inStyle != null
+						|| own != null && !own.isBlank() && !inherits(own) && style.isDeclared(paint);
+				final String value = "svg".equalsIgnoreCase(lName)
+						&& (own == null || own.isBlank() || inherits(own) || overAttribute)
 						? svgPaint(style.get(paint))
 						: null;
 				if (value != null && overAttribute) {
@@ -864,7 +885,7 @@ public class CSSProcessor implements XMLHandler {
 						atts = this.attsi;
 					}
 					final int index = this.attsi.getIndex("style");
-					final String declaration = paint.getName() + ":" + value;
+					final String declaration = paint.getName() + ":" + value + (inStyle == null ? "" : inStyle);
 					if (index >= 0) {
 						this.attsi.setValue(index, this.attsi.getValue(index) + ";" + declaration);
 					} else {
@@ -943,6 +964,35 @@ public class CSSProcessor implements XMLHandler {
 				this.noneStack = 1;
 			}
 		}
+	}
+
+	/** Whether a presentation attribute's value is {@code inherit}. */
+	private static boolean inherits(final String value) {
+		return value != null && value.trim().equalsIgnoreCase("inherit");
+	}
+
+	/**
+	 * Whether the last declaration of a property in a style attribute is {@code inherit}: null if not, else the
+	 * priority to repeat ({@code ""} or {@code " !important"}).
+	 */
+	private static String inheritInStyle(final String styleAttribute, final String property) {
+		if (styleAttribute == null || styleAttribute.toLowerCase(java.util.Locale.ROOT).indexOf("inherit") == -1) {
+			return null;
+		}
+		final java.util.regex.Matcher m = java.util.regex.Pattern
+				.compile("(?:^|;)\\s*" + property + "\\s*:([^;]*)", java.util.regex.Pattern.CASE_INSENSITIVE)
+				.matcher(styleAttribute);
+		String last = null;
+		while (m.find()) {
+			last = m.group(1);
+		}
+		if (last == null) {
+			return null;
+		}
+		final java.util.regex.Matcher value = java.util.regex.Pattern
+				.compile("\\s*inherit\\s*(!\\s*important\\s*)?", java.util.regex.Pattern.CASE_INSENSITIVE)
+				.matcher(last);
+		return value.matches() ? (value.group(1) == null ? "" : " !important") : null;
 	}
 
 	private static boolean isIframe(final CSSStyle style) {

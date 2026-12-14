@@ -168,6 +168,18 @@ public record FloatMeasurement(
 	 * was kept whole like an orthogonal one, which left one larger than the page off the page. Only column
 	 * balancing keeps it whole ({@code FlowContainer.balancePageSizeFloor}).
 	 */
+	/**
+	 * Whether a BLOCK float clips its overflow within a definite page-axis extent
+	 * ({@link net.zamasoft.foliojet.layout.fragment.PaginationContract#suppressesPageOverflow}): it is kept whole and
+	 * moved like such a block in the flow (2026-12-14, real-site round 60, xizang.gov.cn: a news slider floated right,
+	 * {@code height: 3.8rem; overflow: hidden}, met a page end and was split by its content; its four hidden slides
+	 * came out on the next two pages and grew the red panel around it from one page to three).
+	 */
+	public static boolean clipsPageExtent(final IFloatBox box) {
+		return box.getType() == BoxType.BLOCK && net.zamasoft.foliojet.layout.fragment.PaginationContract
+				.suppressesPageOverflow(((AbstractContainerBox) box).getBlockParams());
+	}
+
 	public static boolean sameWritingAxis(final WritingMode ownerFlow, final IFloatBox box) {
 		if (box.getType() != BoxType.BLOCK) {
 			return true;
@@ -181,20 +193,22 @@ public record FloatMeasurement(
 	 *
 	 * <p>
 	 * The single entry point for using the same predicate during placement and fragmentation.
-	 * BLOCK is indivisible if its writing axis differs from the owner's, or if it has
-	 * {@code break-inside:avoid} and is not first. REPLACED/RESCUE are always atomic.
+	 * BLOCK is indivisible if its writing axis differs from the owner's, if it clips a definite page-axis extent
+	 * ({@link #clipsPageExtent}), or if it has {@code break-inside:avoid} and is not first. REPLACED/RESCUE are always
+	 * atomic.
 	 * </p>
 	 *
 	 * @param boxType         the target box type
 	 * @param sameWritingAxis whether the actual writing axes of the owner and float match
+	 * @param clipsPageExtent {@link #clipsPageExtent} of the float
 	 * @param pageBreakInside BLOCK's break-inside; null for other box types
 	 * @param first           true to treat the box as physically at the fragment start
 	 */
 	public static boolean isUnsplittable(final BoxType boxType, final boolean sameWritingAxis,
-			final PageBreakMode pageBreakInside, final boolean first) {
+			final boolean clipsPageExtent, final PageBreakMode pageBreakInside, final boolean first) {
 		switch (boxType) {
 		case BLOCK:
-			return !sameWritingAxis || (pageBreakInside == PageBreakMode.AVOID && !first);
+			return !sameWritingAxis || clipsPageExtent || (pageBreakInside == PageBreakMode.AVOID && !first);
 		case REPLACED:
 		case RESCUE:
 			return true;

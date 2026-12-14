@@ -95,6 +95,17 @@ public class RealWeb1205cTest extends TestCase {
 			assertFalse("the box shown by a :has() of an arrangement is shown (" + has + ")", redIn(img, 0, 0, 300, 100));
 			assertTrue("the first panel is hidden (" + has + ")", blueIn(img, 0, 0, 300, 100));
 		}
+		// Nor a box a :has() shows invisible, which shows only space (2026-12-14, measured round 54, a1.hr: a loader's
+		// placeholder for the empty undefined custom elements left four blank pages). The text after it stays on the
+		// first page.
+		for (final String visibility : new String[] { "hidden", "collapse" }) {
+			img = render("realweb-1205c-has-invisible", PAGE + " :not(:defined) { display: none }"
+					+ " body > :not(:defined):has(:not(:defined) > :not(:defined)) { display: block; visibility: "
+					+ visibility + "; height: 300pt } p { margin: 0 } .b { color: red }",
+					"<p>XXXX</p><x-provider></x-provider><x-modal> </x-modal><p class='b'>XXXX</p>");
+			assertTrue("an invisible box shown by a :has() takes the page (" + visibility + ")",
+					redIn(img, 0, 0, 300, 100));
+		}
 	}
 
 	/**

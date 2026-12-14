@@ -404,6 +404,8 @@ final class ResourcePrefetcher {
 						this.baseSeen = true;
 						try {
 							this.base = URIHelper.resolve(this.encoding, this.base, href);
+							// for the Referer of a document that is not on the web (2026-12-14)
+							this.resolver.baseScanned(this.base);
 						} catch (final URISyntaxException e) {
 							// If base cannot be parsed, subsequent relative URLs are unreliable.
 							this.base = null;

@@ -1400,8 +1400,8 @@ public abstract class BreakableBuilder extends BlockBuilder {
 		final PageBreakMode pageBreakInside = boxType == BoxType.BLOCK
 				? ((AbstractContainerBox) box).getBlockParams().pageBreakInside
 				: null;
-		if (FloatMeasurement.isUnsplittable(boxType,
-				FloatMeasurement.sameWritingAxis(ownerFlow, box), pageBreakInside, first)) {
+		if (FloatMeasurement.isUnsplittable(boxType, FloatMeasurement.sameWritingAxis(ownerFlow, box),
+				FloatMeasurement.clipsPageExtent(box), pageBreakInside, first)) {
 			final double physicalPageLimit = this.getPageLimit();
 			final double pageLimit = this.getUnsplittableFloatPageLimit();
 			final double occupiedEnd = pageStart + FloatMeasurement.occupiedPageExtent(box, ownerFlow);

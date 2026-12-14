@@ -824,7 +824,11 @@ public final class StyleBoxEmitter {
 				this.mapper.setupFlexParams(inner, style, this.context.getCurrentStyle(), this.context.isInBody(),
 						this.pageSequence);
 				anonymizeWrappedParams(inner);
-				this.sink.start(this.createBlockBox(style, params, position, DisplayValue.BLOCK, floating));
+				final AbstractBlockBox wrapper = this.createBlockBox(style, params, position, DisplayValue.BLOCK,
+						floating);
+				// The inner box takes the wrapper's height when it is definite (FlexBox.takeContainerPage, 2026-12-14)
+				inner.pageDefiniteByStyle = ((AbsoluteBlockBox) wrapper).isPageAxisDefiniteByStyle();
+				this.sink.start(wrapper);
 				this.wrappedContainers.add(style);
 				blockBox = new net.zamasoft.foliojet.layout.box.impl.FlexBox(inner, new FlowPos());
 			} else {
@@ -878,7 +882,11 @@ public final class StyleBoxEmitter {
 				this.mapper.setupGridParams(inner, style, this.context.getCurrentStyle(), this.context.isInBody(),
 						this.pageSequence);
 				anonymizeWrappedParams(inner);
-				this.sink.start(this.createBlockBox(style, params, position, DisplayValue.BLOCK, floating));
+				final AbstractBlockBox wrapper = this.createBlockBox(style, params, position, DisplayValue.BLOCK,
+						floating);
+				// The inner grid takes the wrapper's height when it is definite (GridBox.takeWrapperPage, 2026-12-14)
+				inner.pageDefiniteByStyle = ((AbsoluteBlockBox) wrapper).isPageAxisDefiniteByStyle();
+				this.sink.start(wrapper);
 				this.wrappedContainers.add(style);
 				blockBox = new net.zamasoft.foliojet.layout.box.impl.GridBox(inner, new FlowPos());
 			} else {

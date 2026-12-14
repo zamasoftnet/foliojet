@@ -54,6 +54,14 @@ final class GridItemContent {
 	final double minContributionCap;
 
 	/**
+	 * The page-axis minimum contribution (its margin box) its styles give it without its content (2026-12-14, CSS Grid
+	 * §6.6): an absolute min-height, or 0 for a scroll container of min-height auto, with the absolute parts of its
+	 * frame; negative when its content gives it. A row of 0fr is as high as the largest of these
+	 * ({@code GridBuilder.preResolvedRowHeights}).
+	 */
+	final double pageMinContribution;
+
+	/**
 	 * Whether this is a takeover item (the authored box itself becomes the item box)
 	 * (2026-08-29). With takeover, <b>the authored root's frame and declared sizes lie
 	 * outside the recorded body</b>, so they must be added back to the intrinsic size contribution.
@@ -62,7 +70,7 @@ final class GridItemContent {
 
 	GridItemContent(final GridItemBox itemBox, final TwoPassBlockBuilder body, final IntrinsicSizes sizes,
 			final boolean anonymous, final net.zamasoft.foliojet.layout.box.params.GridItemSpec spec,
-			final double minContributionCap, final boolean takeover) {
+			final double minContributionCap, final double pageMinContribution, final boolean takeover) {
 		this.itemBox = itemBox;
 		this.content = body.detachDeferredBind();
 		this.body = this.content.handle();
@@ -73,6 +81,7 @@ final class GridItemContent {
 		this.anonymous = anonymous;
 		this.spec = spec;
 		this.minContributionCap = minContributionCap;
+		this.pageMinContribution = pageMinContribution;
 		this.takeover = takeover;
 	}
 

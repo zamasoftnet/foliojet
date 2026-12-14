@@ -28,6 +28,12 @@ dialog:not([open]) {
 	display: none;
 }
 
+/* An inline svg is a scroll container, as in Chrome's UA sheet (2026-12-14, measured round 52, etc.uz): a flex item
+   of one may shrink below its width and height attributes, as Chrome shrinks a 241px chevron into its 12px box */
+svg:not(:root) {
+	overflow: hidden;
+}
+
 /*
  * 閉じたdetailsはsummary以外を表示しない(HTML仕様のUA既定と同じ)。
  * 従来は「常に開いた状態で組む」方針だったが、no-JSナビゲーションを
@@ -864,9 +870,12 @@ select:not([size]):not([multiple]) option ~ optgroup option[selected] {
    HTMLStyle) */
 select:not([size]):not([multiple]) { min-height: calc(1em + 4pt); }
 /* A list box shows its rows: the size attribute, or 4 for multiple (Chrome). It keeps the content box, as attr() does
-   not go into calc() (2026-10-09; a multiple select without size showed one row until then) */
-select[size] { height: attr(size lh, 1lh); box-sizing: content-box; }
-select[multiple]:not([size]) { height: 4lh; box-sizing: content-box; }
+   not go into calc() (2026-10-09; a multiple select without size showed one row until then). The rows are its natural
+   height, which height: auto computes to, as a textarea's (2026-12-14, real-site round 55: Bootstrap's
+   "select[multiple], select[size] { height: auto }" took the rows away, and lookmovie's list of 114 years ran over a
+   page and a half; Chrome's list box keeps its 4 rows) */
+select[size] { -cssj-internal-auto-block-size: attr(size lh, 1lh); box-sizing: content-box; }
+select[multiple]:not([size]) { -cssj-internal-auto-block-size: 4lh; box-sizing: content-box; }
 /* Its rows are a line of the normal height, whatever line-height the author gives the list or its options, as in
    Chrome (2026-10-10: rows of 1em made 4 rows 44pt with the 13.333px control font, Chrome 52.5pt; with the author's
    line-height: 100px they would have been 304pt) */

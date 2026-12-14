@@ -696,6 +696,54 @@ public class DocumentBuilder implements TableBuilderHost {
 		return -1;
 	}
 
+	/**
+	 * The page-axis minimum contribution of a grid item, its margin box, when its styles give it without its content
+	 * ({@link GridBuilder#setOpenItemPageMinimum}, 2026-12-14; CSS Grid §6.6): an absolute min-height, or 0 for a
+	 * scroll container of min-height auto, with the absolute parts of its frame. Negative when its content gives it, or
+	 * when it is laid out in the other writing mode than the grid.
+	 */
+	private static double gridItemPageMinContribution(final IBox box, final GridBuilder grid) {
+		if (!(box instanceof net.zamasoft.foliojet.layout.box.AbstractContainerBox c)
+				|| !(box.getPos() instanceof FlowPos flowPos)) {
+			return -1;
+		}
+		final net.zamasoft.foliojet.layout.box.params.BlockParams params = c.getBlockParams();
+		final net.zamasoft.foliojet.layout.box.params.WritingMode flow = params.flow;
+		if (flow.isVertical() != grid.getGridBox().getGridParams().flow.isVertical()) {
+			return -1;
+		}
+		final boolean vertical = flow.isVertical();
+		final net.zamasoft.foliojet.layout.box.params.LengthType absolute = net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE;
+		final double minimum;
+		boolean borderBox = false;
+		if (!(vertical ? flowPos.flexItem.minWidthAuto() : flowPos.flexItem.minHeightAuto())) {
+			if (params.minSize.getPageType(flow) != absolute) {
+				return -1;
+			}
+			minimum = Math.max(0, params.minSize.getPageLength(flow));
+			borderBox = params.boxSizing == net.zamasoft.foliojet.layout.box.params.BoxSizingMode.BORDER_BOX;
+		} else if (params.overflow.clipsPaint()) {
+			minimum = 0;
+		} else {
+			return -1;
+		}
+		final net.zamasoft.foliojet.layout.box.params.Insets margin = params.frame.margin;
+		double extras = vertical
+				? (margin.getLeftType() == absolute ? margin.getLeft() : 0)
+						+ (margin.getRightType() == absolute ? margin.getRight() : 0)
+				: (margin.getTopType() == absolute ? margin.getTop() : 0)
+						+ (margin.getBottomType() == absolute ? margin.getBottom() : 0);
+		if (!borderBox) {
+			final net.zamasoft.foliojet.layout.box.params.Insets padding = params.frame.padding;
+			extras += vertical
+					? params.frame.border.getFrameWidth() + (padding.getLeftType() == absolute ? padding.getLeft() : 0)
+							+ (padding.getRightType() == absolute ? padding.getRight() : 0)
+					: params.frame.border.getFrameHeight() + (padding.getTopType() == absolute ? padding.getTop() : 0)
+							+ (padding.getBottomType() == absolute ? padding.getBottom() : 0);
+		}
+		return minimum + Math.max(0, extras);
+	}
+
 	/** Extracts explicit placement settings from a box (auto for positions without FlowPos). */
 	private static net.zamasoft.foliojet.layout.box.params.GridItemSpec gridItemSpecOf(final IBox box) {
 		if (box.getPos() instanceof FlowPos flowPos) {
@@ -935,11 +983,16 @@ public class DocumentBuilder implements TableBuilderHost {
 				this.endContainer();
 				this.startContainerBuilder(gridHost.startElementItem(sourceBox, gridItemSpecOf(box),
 						gridItemMinContributionCap(box)));
+				gridHost.setOpenItemPageMinimum(gridItemPageMinContribution(box, gridHost));
 				this.startContainer();
 				this.boxStack.add(box);
 				return;
 			}
-			this.startGridElementItem(gridItemSpecOf(box), gridItemMinContributionCap(box), box.getSourceAnchor());
+			final GridBuilder gridItemHost = this.startGridElementItem(gridItemSpecOf(box),
+					gridItemMinContributionCap(box), box.getSourceAnchor());
+			if (gridItemHost != null) {
+				gridItemHost.setOpenItemPageMinimum(gridItemPageMinContribution(box, gridItemHost));
+			}
 			break;
 		case TABLE:
 			this.startGridElementItem(gridItemSpecOf(box), gridItemMinContributionCap(box), box.getSourceAnchor());

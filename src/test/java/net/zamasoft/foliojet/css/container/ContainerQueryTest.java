@@ -109,10 +109,40 @@ public class ContainerQueryTest extends TestCase {
 		assertFalse(q.getCondition().evaluate(300.5, 12, 12));
 	}
 
-	/** What is not supported (or, unsupported features, cq units, ex) never matches. */
-	public void testUnsupportedIsAlwaysFalse() {
-		assertFalse(ContainerQuery.parse("(min-width: 100pt) or (max-width: 200pt)", ua()).getCondition()
+	/**
+	 * or, groups in parentheses and not inside them, as for @media (2026-12-14, the family of real-site round 60's
+	 * {@code @media ((min-width: 768px))}): they never matched.
+	 */
+	public void testBooleanForms() {
+		final ContainerQuery or = ContainerQuery.parse("card (min-width: 300pt) or (max-width: 100pt)", ua());
+		assertEquals("card", or.getName());
+		assertTrue(or.getCondition().evaluate(50, 12, 12));
+		assertFalse(or.getCondition().evaluate(200, 12, 12));
+		assertTrue(or.getCondition().evaluate(400, 12, 12));
+		assertTrue(ContainerQuery.parse("((min-width: 100pt))", ua()).getCondition().evaluate(150, 12, 12));
+		assertFalse(ContainerQuery.parse("((min-width: 100pt))", ua()).getCondition().evaluate(50, 12, 12));
+		final ContainerQuery nested = ContainerQuery.parse("((min-width: 100pt) or (width < 20pt)) and (max-width: 300pt)",
+				ua());
+		assertTrue(nested.getCondition().evaluate(10, 12, 12));
+		assertFalse(nested.getCondition().evaluate(50, 12, 12));
+		assertTrue(nested.getCondition().evaluate(200, 12, 12));
+		assertFalse(nested.getCondition().evaluate(400, 12, 12));
+		// not of a group: the or of the negations
+		final ContainerQuery not = ContainerQuery.parse("not ((min-width: 100pt) and (max-width: 300pt))", ua());
+		assertTrue(not.getCondition().evaluate(50, 12, 12));
+		assertFalse(not.getCondition().evaluate(200, 12, 12));
+		assertTrue(not.getCondition().evaluate(400, 12, 12));
+		assertTrue(ContainerQuery.parse("(inline-size > 100pt) or (min-inline-size: 500pt)", ua()).getCondition()
 				.evaluate(150, 12, 12));
+		// a term that cannot be read leaves the others
+		assertTrue(ContainerQuery.parse("(aspect-ratio: 1/1) or (min-width: 100pt)", ua()).getCondition()
+				.evaluate(150, 12, 12));
+	}
+
+	/** What is not supported (unsupported features, cq units, ex) never matches. */
+	public void testUnsupportedIsAlwaysFalse() {
+		assertFalse(ContainerQuery.parse("(min-width: 100pt) and (max-width: 200pt) or (width: 5pt)", ua())
+				.getCondition().evaluate(150, 12, 12));
 		assertFalse(ContainerQuery.parse("(aspect-ratio: 1/1)", ua()).getCondition().evaluate(100, 12, 12));
 		assertFalse(ContainerQuery.parse("style(--theme: dark)", ua()).getCondition().evaluate(100, 12, 12));
 		assertFalse(ContainerQuery.parse("(min-width: 10cqw)", ua()).getCondition().evaluate(100, 12, 12));

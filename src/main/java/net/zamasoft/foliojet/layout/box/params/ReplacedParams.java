@@ -43,6 +43,12 @@ public class ReplacedParams extends AbstractTextParams {
 	 */
 	public boolean aspectRatioAuto = false;
 
+	/**
+	 * The element's overflow (2026-12-14). Only a flex container reads it, for the automatic minimum of its item
+	 * (CSS Flexbox §4.5: 0 for a scroll container); the replaced content is clipped to its box whatever it is.
+	 */
+	public OverflowMode overflow = OverflowMode.VISIBLE;
+
 	public ParamsType getType() {
 		return ParamsType.REPLACED;
 	}

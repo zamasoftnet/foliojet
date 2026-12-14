@@ -23,6 +23,8 @@ import net.zamasoft.foliojet.layout.builder.impl.BlockBuilder;
 import net.zamasoft.foliojet.layout.part.AbsoluteInsets;
 import net.zamasoft.pdfg2d.gc.GC;
 import net.zamasoft.pdfg2d.gc.GraphicsException;
+import net.zamasoft.pdfg2d.gc.NoOpGC;
+import net.zamasoft.pdfg2d.gc.font.FontManager;
 import net.zamasoft.pdfg2d.gc.font.FontFamilyList;
 import net.zamasoft.pdfg2d.gc.font.FontPolicyList;
 import net.zamasoft.pdfg2d.gc.text.TextLayoutHandler;
@@ -198,19 +200,34 @@ public final class LayoutUtils {
 		assert isDrawable(width) : "描画幅が異常: " + width;
 		try (final var gcState = gc.begin()) {
 			gc.transform(AffineTransform.getTranslateInstance(x, y));
-
-			PageLayoutGlyphHandler lineHandler = new PageLayoutGlyphHandler(gc);
-		lineHandler.setLineAdvance(width);
-
-		TextLayoutHandler tlf = new TextLayoutHandler(gc, TextBreakingRulesBundle.getRules(null), lineHandler);
-		tlf.setFontFamilies(FontFamilyList.SERIF);
-			tlf.setFontPolicy(fontPolicy);
-			tlf.setFontSize(fontSize);
-			tlf.characters(text);
-			tlf.flush();
-
-			lineHandler.close();
+			layOutText(gc, fontPolicy, fontSize, text, width);
 		}
+	}
+
+	/**
+	 * The widest line and the height of the text as {@link #drawText} sets it in lines of {@code width}, drawn nowhere
+	 * (2026-12-14). A word longer than the line makes the widest line wider than {@code width}.
+	 *
+	 * @return the widest line's advance and the height of the lines
+	 */
+	public static double[] measureText(FontManager fontManager, FontPolicyList fontPolicy, double fontSize, String text,
+			double width) throws GraphicsException {
+		final PageLayoutGlyphHandler lines = layOutText(new NoOpGC(fontManager), fontPolicy, fontSize, text, width);
+		return new double[] { lines.getMaxLineAdvance(), lines.getMaxPageAdvance() };
+	}
+
+	private static PageLayoutGlyphHandler layOutText(GC gc, FontPolicyList fontPolicy, double fontSize, String text,
+			double width) throws GraphicsException {
+		final PageLayoutGlyphHandler lineHandler = new PageLayoutGlyphHandler(gc);
+		lineHandler.setLineAdvance(width);
+		final TextLayoutHandler tlf = new TextLayoutHandler(gc, TextBreakingRulesBundle.getRules(null), lineHandler);
+		tlf.setFontFamilies(FontFamilyList.SERIF);
+		tlf.setFontPolicy(fontPolicy);
+		tlf.setFontSize(fontSize);
+		tlf.characters(text);
+		tlf.flush();
+		lineHandler.close();
+		return lineHandler;
 	}
 
 	/**

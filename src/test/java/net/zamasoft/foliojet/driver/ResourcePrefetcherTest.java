@@ -28,10 +28,16 @@ public class ResourcePrefetcherTest extends TestCase {
 	/** Discovery scanner: pick up only real elements, using the same rules as the engine. */
 	public void testScannerFindsExpectedResources() {
 		final List<URI> found = new ArrayList<>();
+		final List<URI> bases = new ArrayList<>();
 		final MySourceResolver collector = new MySourceResolver() {
 			@Override
 			public void prefetch(final URI uri) {
 				found.add(uri);
+			}
+
+			@Override
+			void baseScanned(final URI base) {
+				bases.add(base);
 			}
 		};
 		final String html = """
@@ -67,6 +73,8 @@ public class ResourcePrefetcherTest extends TestCase {
 		assertFalse("script内は対象外", texts.stream().anyMatch(t -> t.contains("scripted")));
 		assertFalse("rel=iconは対象外", texts.stream().anyMatch(t -> t.contains("favicon")));
 		assertFalse("data:は対象外", texts.stream().anyMatch(t -> t.startsWith("data:")));
+		// the base goes to the resolver for the Referer before what follows it is prefetched (2026-12-14)
+		assertEquals(List.of(URI.create("https://example.com/dir/")), bases);
 	}
 
 	/** Read-ahead stream: deliver all bytes in order, without loss. */

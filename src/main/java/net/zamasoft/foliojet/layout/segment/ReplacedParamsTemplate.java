@@ -6,6 +6,7 @@ import net.zamasoft.foliojet.layout.box.params.ClipPathShape;
 import net.zamasoft.foliojet.layout.box.params.Dimension;
 import net.zamasoft.foliojet.layout.box.params.ObjectFitMode;
 import net.zamasoft.foliojet.layout.box.params.Offset;
+import net.zamasoft.foliojet.layout.box.params.OverflowMode;
 import net.zamasoft.foliojet.layout.box.params.RectFrame;
 import net.zamasoft.foliojet.layout.box.params.ReplacedParams;
 import net.zamasoft.pdfg2d.gc.image.Image;
@@ -70,12 +71,13 @@ public final class ReplacedParamsTemplate {
 	private final double aspectRatio;
 	private final boolean aspectRatioAuto;
 	private final ClipPathShape clipPath;
+	private final OverflowMode overflow;
 
 	private ReplacedParamsTemplate(final TextParamsFields common, final Dimension size, final Dimension minSize,
 			final Dimension maxSize, final BoxSizingMode boxSizing, final ObjectFitMode objectFit,
 			final Offset objectPosition, final RectFrame frame, final double lineHeight, final Image image,
 			final double aspectRatio, final boolean aspectRatioAuto, final ClipPathShape clipPath,
-			final boolean generatedListMarker) {
+			final boolean generatedListMarker, final OverflowMode overflow) {
 		this.common = common;
 		this.size = size;
 		this.minSize = minSize;
@@ -90,6 +92,7 @@ public final class ReplacedParamsTemplate {
 		this.aspectRatio = aspectRatio;
 		this.aspectRatioAuto = aspectRatioAuto;
 		this.clipPath = clipPath;
+		this.overflow = overflow;
 	}
 
 	/**
@@ -103,7 +106,7 @@ public final class ReplacedParamsTemplate {
 		return new ReplacedParamsTemplate(TextParamsFields.freeze(source), source.size, source.minSize,
 				source.maxSize, source.boxSizing, source.objectFit, source.objectPosition, source.frame,
 				source.lineHeight, image, source.aspectRatio, source.aspectRatioAuto, source.clipPath,
-				source.generatedListMarker);
+				source.generatedListMarker, source.overflow);
 	}
 
 
@@ -126,6 +129,8 @@ public final class ReplacedParamsTemplate {
 		// Immutable, shared as BlockParamsFields does (2026-12-07: an image laid out again from its recording, as in a
 		// flex item, lost its clip-path)
 		params.clipPath = this.clipPath;
+		// 2026-12-14: an svg replayed as a flex item kept its overflow: hidden, its automatic minimum 0 (etc.uz)
+		params.overflow = this.overflow;
 		// Distribute a copy of ReplacedBoxImage on each materialize call. Sharing the frozen copy
 		// itself would make multiple replay boxes compete
 		// for the setReplacedBox back-reference, violating the contract that

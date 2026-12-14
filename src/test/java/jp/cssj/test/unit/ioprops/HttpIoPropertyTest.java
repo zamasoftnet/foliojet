@@ -6,6 +6,7 @@ import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -42,9 +43,13 @@ public class HttpIoPropertyTest extends TestCase {
 	/** Path of the most recent request. */
 	private final List<String> paths = Collections.synchronizedList(new ArrayList<String>());
 
+	/** Each request's path and Referer ("path referer", null for none). */
+	private final List<String> referers = Collections.synchronizedList(new ArrayList<String>());
+
 	protected void setUp() throws Exception {
 		this.received.clear();
 		this.paths.clear();
+		this.referers.clear();
 		this.server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
 		// Authentication endpoint (for preemptive-authentication round-trip checks). Returns 401 without Authorization.
 		this.server.createContext("/secure", exchange -> {
@@ -65,6 +70,7 @@ public class HttpIoPropertyTest extends TestCase {
 		});
 		this.server.createContext("/", exchange -> {
 			this.paths.add(exchange.getRequestURI().toString());
+			this.referers.add(exchange.getRequestURI().getPath() + " " + exchange.getRequestHeaders().getFirst("Referer"));
 			exchange.getRequestHeaders().forEach((name, values) -> {
 				for (final String v : values) {
 					this.received.add(name + ": " + v);
@@ -98,6 +104,30 @@ public class HttpIoPropertyTest extends TestCase {
 		assertTrue("副資源(CSS)まで取得されていること", this.paths.contains("/sub.css"));
 		assertTrue("Refererが送られること: " + this.received,
 				this.received.stream().anyMatch(h -> h.toLowerCase().startsWith("referer: ")));
+		// the same origin gets the document's whole URL (2026-12-14)
+		assertTrue("同じ生まれには文書の URL 全体: " + this.received,
+				this.received.contains("Referer: " + this.base() + "/"));
+	}
+
+	/**
+	 * A document that is a local file asks for its resources as the page at its {@code <base href>} (2026-12-14, the
+	 * A/B of rounds 51-60: unex.es refused every stylesheet with 403 when no Referer came), both when the read-ahead
+	 * prefetch asks first and when the parser does.
+	 */
+	public void testLocalFileRefersAsItsBase() throws Exception {
+		final File file = new File("local/unittest/" + this.getClass().getName() + "-base.html");
+		file.getParentFile().mkdirs();
+		for (final String prefetch : new String[] { "true", "false" }) {
+			// a stylesheet of its own for each run, which the HTTP cache would otherwise answer
+			Files.writeString(file.toPath(), "<!DOCTYPE html><html><head><base href=\"" + this.base() + "/dir/page.html\">"
+					+ "<link rel=\"stylesheet\" href=\"" + prefetch + ".css\"></head><body><p>ok</p></body></html>");
+			this.referers.clear();
+			this.convert(file.getAbsoluteFile().toURI().toString(), props("input.prefetch", prefetch));
+			assertTrue("input.prefetch=" + prefetch + ": " + this.referers,
+					this.referers.contains("/dir/" + prefetch + ".css " + this.base() + "/dir/page.html"));
+			assertTrue("input.prefetch=" + prefetch + ", every request with the Referer: " + this.referers,
+					this.referers.stream().allMatch(r -> r.endsWith(" " + this.base() + "/dir/page.html")));
+		}
 	}
 
 	/** {@code input.http.referer=false}: do not send Referer. */

@@ -7,6 +7,7 @@ import java.net.URI;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
 import net.zamasoft.foliojet.formatter.impl.epub.MemberSourceLimiter;
 import net.zamasoft.foliojet.message.MessageHandler;
 import net.zamasoft.foliojet.ua.props.UAProps;
@@ -251,8 +252,37 @@ class MySourceResolver implements SourceResolver, MemberSourceLimiter {
 		return scheme != null && REMOTE_SCHEMES.contains(scheme.toLowerCase(java.util.Locale.ROOT));
 	}
 
+	/** Where the parser's current base URL of the document comes from, for the Referer (2026-12-14). */
+	private Supplier<URI> documentBase = () -> null;
+
+	/** The {@code <base href>} the read-ahead scan found: it reaches it before the parser does. */
+	private volatile URI scannedBase;
+
+	/**
+	 * Gives the HTTP requests of later conversions the document's base URL, read at each request, so that a document
+	 * that is not on the web is the page at its {@code <base href>} for the Referer.
+	 */
+	public void setDocumentBase(final Supplier<URI> documentBase) {
+		this.documentBase = documentBase;
+	}
+
+	/** Called by the read-ahead scan with the document's {@code <base href>}, before it prefetches what follows. */
+	void baseScanned(final URI base) {
+		this.scannedBase = base;
+	}
+
+	/**
+	 * The base URL for the Referer: the parser's once it has reached a {@code <base href>} on the web, else the one
+	 * the read-ahead scan found, whose prefetches go out before the parser gets there.
+	 */
+	private URI documentBaseForReferer() {
+		final URI parsed = this.documentBase.get();
+		return MyHttpSourceResolver.isWeb(parsed) ? parsed : this.scannedBase;
+	}
+
 	public void setup(URI uri, Map<String, String> props, MessageHandler mh) {
 		this.closeHttpResolver();
+		this.scannedBase = null;
 		final long resourceSizeLimit = UAProps.INPUT_RESOURCE_SIZE_LIMIT.getInteger(props, mh);
 		this.resourceBudget = resourceSizeLimit < 0 ? null
 				: new InputByteBudget(resourceSizeLimit, UAProps.INPUT_RESOURCE_SIZE_LIMIT.getName());
@@ -270,6 +300,7 @@ class MySourceResolver implements SourceResolver, MemberSourceLimiter {
 		httpResolver.setMainUri(uri);
 		if (UAProps.INPUT_HTTP_REFERER.getBoolean(props, mh)) {
 			httpResolver.setReferer(uri);
+			httpResolver.setDocumentBase(this::documentBaseForReferer);
 		}
 
 		// Headers.

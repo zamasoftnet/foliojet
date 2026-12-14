@@ -965,9 +965,13 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 
 	/**
 	 * A page-axis size of the table ({@code width} in vertical writing, {@code height} in horizontal): an absolute
-	 * size less the table's frame, a percentage of the nearest box with a fixed page-axis size; NONE for auto.
+	 * size less the table's frame, a percentage of the nearest box with a fixed page-axis size; NONE for auto, and for
+	 * a percentage that does not resolve ({@code percentResolves}, {@link #percentPageAxisResolves}).
 	 */
-	private double pageAxisSize(final Dimension size) {
+	private double pageAxisSize(final Dimension size, final boolean percentResolves) {
+		if (!percentResolves && size.getPageType(this.tableBox.getTableParams().flow).needsReference()) {
+			return LayoutUtils.NONE;
+		}
 		if (this.vertical) {
 			switch (size.getWidthType()) {
 			case ABSOLUTE:
@@ -992,6 +996,23 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 		default:
 			throw new IllegalStateException();
 		}
+	}
+
+	/**
+	 * Whether a percentage page-axis size of the table resolves: against a container whose page-axis size is
+	 * specified, as a block's percentage does ({@code FlowBlockBox}), or across an orthogonal flow, whose line axis is
+	 * definite. Otherwise it behaves as auto (CSS 2.1 section 10.5). Until 2026-12-14 it resolved against the nearest
+	 * ancestor of a specified size, the page in a document of auto heights: the WordPress theme Uncode's
+	 * {@code .uncoltable { display: table; height: 100% }} made every row of authorized.by's footer a page tall, 11
+	 * pages for Chrome's 4 (real-site round 56). A document in quirks mode keeps that: it is the percentage height
+	 * calculation quirk of browsers (the Quirks Mode Standard), with which a layout table of
+	 * {@code height="100%"} fills the page ({@code strictLineBox} is the document's standards mode).
+	 *
+	 * @param containerBox the box the table is laid out in (not its own block, which never counts as specified)
+	 */
+	private boolean percentPageAxisResolves(final AbstractContainerBox containerBox) {
+		return !this.tableBox.getTableParams().strictLineBox
+				|| containerBox.getBlockParams().flow.isVertical() != this.vertical || containerBox.isSpecifiedPageSize();
 	}
 
 	/**
@@ -1025,6 +1046,8 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 	private TableShape resolveShape(final BlockBuilder builder) {
 		final TableParams tableParams = this.tableBox.getTableParams();
 		final AbstractContainerBox containerBox = this.layoutStack.getFlowBox();
+		// before the table's own block is opened below
+		final boolean percentResolves = this.percentPageAxisResolves(containerBox);
 		final boolean sameAxis = containerBox.getBlockParams().flow.isVertical() == tableParams.flow.isVertical();
 		// Orthogonal flow uses LayoutStack.getOrthogonalLineBasis (fragmentainer if no ancestor
 		// has an explicit size). Keep that decision in one place.
@@ -1217,7 +1240,7 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 			columnSizes = sized.columnSizes();
 		}
 
-		double specifiedPageSize = this.pageAxisSize(tableParams.size);
+		double specifiedPageSize = this.pageAxisSize(tableParams.size, percentResolves);
 		if (LayoutUtils.isNone(specifiedPageSize)) {
 			specifiedPageSize = 0;
 		} else {
@@ -1225,18 +1248,20 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 			// 34634928, 2026-10-24: a vertical-rl float table of width: calc(35% + 8em); min-width: 8em; max-width: 90%
 			// in a 96 pt box took 129.6 pt and ran off the paper; Chrome takes 96 pt, and clamps a table's block size by
 			// max-height/min-height alike). An auto page-axis size stays content-driven.
-			final double maxPageSize = this.pageAxisSize(tableParams.maxSize);
+			final double maxPageSize = this.pageAxisSize(tableParams.maxSize, percentResolves);
 			if (!LayoutUtils.isNone(maxPageSize)) {
 				specifiedPageSize = Math.min(maxPageSize, specifiedPageSize);
 			}
-			// No min-size (the default absolute 0) stays none: less the frame, which counts margins, a negative margin
-			// would make it positive.
-			final boolean noMin = tableParams.minSize.getPageType(tableParams.flow) == LengthType.ABSOLUTE
-					&& tableParams.minSize.getPageLength(tableParams.flow) <= 0;
-			final double minPageSize = noMin ? LayoutUtils.NONE : this.pageAxisSize(tableParams.minSize);
-			if (!LayoutUtils.isNone(minPageSize)) {
-				specifiedPageSize = Math.max(minPageSize, specifiedPageSize);
-			}
+		}
+		// The min size holds an auto page-axis size too, as in Chrome (2026-12-14: with the calc() above left auto in
+		// its container of auto width, the table came out one line wide instead of the 8em of min-width). No min-size
+		// (the default absolute 0) stays none: less the frame, which counts margins, a negative margin would make it
+		// positive.
+		final boolean noMin = tableParams.minSize.getPageType(tableParams.flow) == LengthType.ABSOLUTE
+				&& tableParams.minSize.getPageLength(tableParams.flow) <= 0;
+		final double minPageSize = noMin ? LayoutUtils.NONE : this.pageAxisSize(tableParams.minSize, percentResolves);
+		if (!LayoutUtils.isNone(minPageSize)) {
+			specifiedPageSize = Math.max(minPageSize, specifiedPageSize);
 		}
 		final double tableInnerSize = tableSize - tableFrame;
 

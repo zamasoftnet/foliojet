@@ -37,8 +37,8 @@ import net.zamasoft.foliojet.ua.UserAgent;
  * <p>
  * Accepts the syntax specified in design §5:
  * {@code @container [<name>] (<feature>)[ and (<feature>) ]*}, or
- * {@code @container [<name>] not (<feature>)}. {@code or},
- * style queries, container-relative units such as {@code cqw}/{@code cqi},
+ * {@code @container [<name>] not (<feature>)}, and {@code or}, groups in parentheses and {@code not} inside them
+ * (2026-12-14, {@link #parseBoolean}). Style queries, container-relative units such as {@code cqw}/{@code cqi},
  * and features on the {@code container-type: size} axis are out of scope. Input containing
  * these makes {@link ContainerCondition#isValid()} return {@code false}
  * (always non-matching, as in the existing conservative treatment of unsupported {@code @media} features).
@@ -103,7 +103,87 @@ public final class ContainerQuery {
 		return new ContainerQuery(name, parseCondition(text, ua));
 	}
 
-	private static ContainerCondition parseCondition(String text, final UserAgent ua) {
+	private static ContainerCondition parseCondition(final String text, final UserAgent ua) {
+		final ContainerCondition levelThree = parseLevelThree(text, ua);
+		return levelThree.isValid() ? levelThree : parseBoolean(text, ua);
+	}
+
+	/**
+	 * The Media Queries 4 boolean forms, {@code or}, groups in parentheses and {@code not} inside them (2026-12-14, the
+	 * family of real-site round 60's {@code @media ((min-width: 768px))} of freundin.de): the disjunctive normal form
+	 * {@code @media} takes (AtRulePreludeRewriter#mediaQueryList), one condition per query, a feature list or one
+	 * negated feature. A term of negated and other features, which that form cannot write, never matches.
+	 */
+	private static ContainerCondition parseBoolean(final String text, final UserAgent ua) {
+		// not takes one group: not (a) and (b) is no condition (Media Queries 4 §3)
+		final java.util.regex.Matcher leadingNot = java.util.regex.Pattern.compile("(?i)not\\s*(?=\\()").matcher(text);
+		if (leadingNot.lookingAt()) {
+			int depth = 0;
+			int i = leadingNot.end();
+			do {
+				final char c = text.charAt(i++);
+				depth += c == '(' ? 1 : c == ')' ? -1 : 0;
+			} while (depth > 0 && i < text.length());
+			if (depth != 0 || !text.substring(i).isBlank()) {
+				return ContainerCondition.never();
+			}
+		}
+		final String css = net.zamasoft.foliojet.css.parser.AtRulePreludeRewriter
+				.rewrite("@media " + text.replaceAll("(?i)\\binline-size\\b", "width") + "{}", s -> false);
+		final int start = "@media ".length(), end = css.lastIndexOf('{');
+		if (!css.startsWith("@media ") || end < start) {
+			return ContainerCondition.never();
+		}
+		final List<ContainerCondition> terms = new ArrayList<>();
+		final java.util.regex.Pattern negated = java.util.regex.Pattern.compile("(?i)not\\s+all\\s+and\\s+");
+		for (String term : splitQueries(css.substring(start, end))) {
+			term = term.trim();
+			final java.util.regex.Matcher not = negated.matcher(term);
+			final boolean negate = not.lookingAt();
+			if (negate) {
+				term = term.substring(not.end());
+			}
+			final List<String> groups = splitParenGroups(term);
+			if (groups == null || groups.isEmpty()) {
+				continue;
+			}
+			final List<ContainerFeature> features = new ArrayList<>(groups.size());
+			for (final String group : groups) {
+				final ContainerFeature feature = parseFeature(group, ua);
+				if (feature == null) {
+					features.clear();
+					break;
+				}
+				features.add(feature);
+			}
+			if (!features.isEmpty()) {
+				terms.add(negate ? ContainerCondition.not(features) : ContainerCondition.and(features));
+			}
+		}
+		return ContainerCondition.or(terms);
+	}
+
+	/** The queries of a comma-separated list. */
+	private static List<String> splitQueries(final String list) {
+		final List<String> queries = new ArrayList<>();
+		int depth = 0;
+		int start = 0;
+		for (int i = 0; i < list.length(); ++i) {
+			final char c = list.charAt(i);
+			if (c == '(') {
+				++depth;
+			} else if (c == ')') {
+				depth = Math.max(0, depth - 1);
+			} else if (c == ',' && depth == 0) {
+				queries.add(list.substring(start, i));
+				start = i + 1;
+			}
+		}
+		queries.add(list.substring(start));
+		return queries;
+	}
+
+	private static ContainerCondition parseLevelThree(String text, final UserAgent ua) {
 		if (text.isEmpty()) {
 			return ContainerCondition.never();
 		}

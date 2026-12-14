@@ -37,6 +37,10 @@ import java.util.function.Predicate;
  * <li>{@code @media} {@code not} before a condition with no media type (Media Queries 4,
  * {@code not (forced-colors: active)}, 2026-11-29): ph-css drops the rule, and inside a {@code @layer} block every rule
  * after it. It becomes {@code not all and (...)} ({@link #notWithoutType}).</li>
+ * <li>{@code @media} conditions in parentheses, with {@code or}, or with {@code not} before a group (Media Queries 4:
+ * {@code ((min-width: 768px))}, {@code ((a) and (b))}, {@code (a) or (b)}, {@code not ((a))}, 2026-12-14): ph-css drops
+ * the rule, and inside a {@code @layer} or {@code @media} block every rule after it. They become the Level 3 list of
+ * the same meaning ({@link #booleanMedia}).</li>
  * <li>{@code @page} selectors' {@code :nth(An+B [of name])} (CSS GCPM 3, 2026-10-28): ph-css drops the whole
  * stylesheet. Each becomes the pseudo-class {@code :-foliojet-nth-...} ({@link #rewritePage}), which
  * {@code CSSStyleSheetBuilder} reads back ({@link #decodePageNth}).</li>
@@ -121,7 +125,7 @@ public final class AtRulePreludeRewriter {
 				i += 6;
 				final int end = preludeEnd(css, i);
 				final String prelude = css.substring(i, end);
-				final String rewritten = notWithoutType(rewriteMedia(prelude));
+				final String rewritten = mediaQueryList(prelude);
 				changed |= !rewritten.equals(prelude);
 				out.append(rewritten);
 				i = end;
@@ -374,11 +378,14 @@ public final class AtRulePreludeRewriter {
 			supports = withoutComments(prelude.substring(i + 9, close - 1));
 			i = skipSpaces(prelude, close);
 		}
+		// The media query list in the forms @media takes (2026-12-14): ph-css reads only Level 3 here too, so with
+		// @import url(a.css) ((min-width: 2px)) or (a) or (b) the stylesheet never applied
+		final String media = mediaQueryList(prelude.substring(i)).trim();
 		if (layer == null && supports == null) {
-			return prelude;
+			return media.equals(prelude.substring(i).trim()) ? prelude
+					: prelude.substring(0, urlEnd) + (media.isEmpty() ? "" : " " + media);
 		}
 		final StringBuilder out = new StringBuilder(prelude.length() + 64).append(prelude, 0, urlEnd).append(' ');
-		final String media = prelude.substring(i).trim();
 		if (!media.isEmpty()) {
 			out.append(media).append(", ");
 		}
@@ -390,6 +397,15 @@ public final class AtRulePreludeRewriter {
 					.append(encodeImportValue(supports)).append(')');
 		}
 		return out.toString();
+	}
+
+	/**
+	 * A media query list ({@code @media}'s prelude, or what follows an {@code @import}'s URL) in the forms ph-css reads:
+	 * range features ({@link #rewriteMedia}), the Media Queries 4 boolean conditions ({@link #booleanMedia}) and
+	 * {@code not} without a media type ({@link #notWithoutType}).
+	 */
+	static String mediaQueryList(final String prelude) {
+		return notWithoutType(booleanMedia(rewriteMedia(prelude)));
 	}
 
 	/** {@code x} and the hex of the text's UTF-8: an identifier, whatever the text. */
@@ -493,6 +509,305 @@ public final class AtRulePreludeRewriter {
 			}
 		}
 		return out.toString();
+	}
+
+	/** The most queries one condition becomes ({@link #booleanMedia}); a longer one does not match. */
+	private static final int MAX_MEDIA_TERMS = 32;
+
+	/** What a media condition Level 3 cannot write becomes: a feature that does not match. */
+	private static final String MEDIA_UNKNOWN = "(-foliojet-unknown: 0)";
+
+	/** A parenthesized group of a media query, without its parentheses. */
+	private record MediaGroup(String inner) {
+	}
+
+	/** A media condition: a feature, its negation, or features joined with and or with or. */
+	private sealed interface MediaCondition permits MediaFeature, MediaNot, MediaJunction {
+	}
+
+	private record MediaFeature(String text) implements MediaCondition {
+	}
+
+	private record MediaNot(MediaCondition condition) implements MediaCondition {
+	}
+
+	private record MediaJunction(boolean and, List<MediaCondition> parts) implements MediaCondition {
+	}
+
+	/**
+	 * The Media Queries 4 conditions ph-css cannot read, written in the Level 3 form with the same meaning (2026-12-14):
+	 * groups in parentheses ({@code ((min-width: 768px))}, as PostCSS writes custom media, {@code ((a) and (b))},
+	 * {@code screen and ((a))}), {@code or}, and {@code not} before a group or inside one. ph-css dropped the rule, and
+	 * inside an {@code @layer} or {@code @media} block every rule after it: freundin.de's stylesheet has 256 of
+	 * {@code @media ((min-width: ...))} in its {@code @layer base} blocks, the teasers lost their
+	 * {@code display: grid}, and each thumbnail, a square of {@code padding-top: 100%}, took the width of the page
+	 * (12 pages for Chrome's 3, real-site round 60).
+	 *
+	 * <p>
+	 * The condition becomes a list of queries, one per term of its disjunctive normal form: features joined with
+	 * {@code and} (after the media type, if any), or a single negated feature as {@code not all and (f)}. A term that
+	 * mixes negated features with others, which Level 3 cannot write, becomes {@link #MEDIA_UNKNOWN}, which does not
+	 * match, and so does a query with these forms that does not parse ({@code screen and (a) or (b)}; Media Queries 4
+	 * makes it {@code not all}), and {@code not <type> and ...} with more than one term. Each query of a comma-separated
+	 * list is rewritten by itself; a query without these forms and a prelude with comments are kept as they are.
+	 * </p>
+	 */
+	static String booleanMedia(final String prelude) {
+		if (prelude.indexOf('(') == -1 || prelude.contains("/*")) {
+			return prelude;
+		}
+		final StringBuilder out = new StringBuilder(prelude.length() + 16);
+		boolean changed = false;
+		int depth = 0;
+		int start = 0;
+		for (int i = 0; i <= prelude.length(); ++i) {
+			final char c = i < prelude.length() ? prelude.charAt(i) : ',';
+			if (i < prelude.length() && (c == '"' || c == '\'')) {
+				i = stringEnd(prelude, i) - 1;
+			} else if (i < prelude.length() && c == '\\') {
+				++i;
+			} else if (c == '(') {
+				++depth;
+			} else if (c == ')') {
+				depth = Math.max(0, depth - 1);
+			} else if (c == ',' && (depth == 0 || i == prelude.length())) {
+				final String query = prelude.substring(start, Math.min(i, prelude.length()));
+				final String rewritten = booleanQuery(query.strip());
+				if (rewritten == null) {
+					out.append(query);
+				} else {
+					final String lead = query.substring(0, query.length() - query.stripLeading().length());
+					final String trail = query.substring(query.stripTrailing().length());
+					out.append(lead).append(rewritten).append(trail);
+					changed = true;
+				}
+				if (i < prelude.length()) {
+					out.append(',');
+				}
+				start = i + 1;
+			}
+		}
+		return changed ? out.toString() : prelude;
+	}
+
+	/** One media query in the Level 3 form ({@link #booleanMedia}), or null to keep it as it is. */
+	private static String booleanQuery(final String query) {
+		final List<Object> tokens = mediaTokens(query);
+		if (tokens == null || tokens.isEmpty() || !hasBooleanMedia(tokens)) {
+			return null;
+		}
+		String prefix = "";
+		String type = null;
+		int i = 0;
+		if (tokens.size() > 1 && (isWord(tokens.get(0), "not") || isWord(tokens.get(0), "only"))
+				&& tokens.get(1) instanceof String second && !isMediaKeyword(second)) {
+			prefix = ((String) tokens.get(0)).toLowerCase(Locale.ROOT) + " ";
+			type = second;
+			i = 2;
+		} else if (tokens.get(0) instanceof String first && !isMediaKeyword(first)) {
+			type = first;
+			i = 1;
+		}
+		final MediaCondition condition;
+		if (type != null) {
+			condition = i + 1 < tokens.size() && isWord(tokens.get(i), "and")
+					? mediaCondition(tokens, i + 1, tokens.size())
+					: null;
+		} else {
+			condition = mediaCondition(tokens, 0, tokens.size());
+		}
+		// A query that does not parse is not all (Media Queries 4: screen and (a) or (b), not (a) or (b))
+		if (condition == null || condition instanceof MediaJunction junction && !junction.and() && type != null) {
+			return MEDIA_UNKNOWN;
+		}
+		final List<List<String>> terms = disjunctiveTerms(condition, false);
+		final String typed = type == null ? "" : prefix + type + " and ";
+		if (terms == null || prefix.startsWith("not")
+				&& (terms.size() != 1 || terms.get(0).stream().anyMatch(f -> f.startsWith("!")))) {
+			// not screen and ((a) or (b)): Level 3 cannot write it either
+			return MEDIA_UNKNOWN;
+		}
+		final List<String> queries = new ArrayList<>(terms.size());
+		for (final List<String> term : terms) {
+			final boolean negated = term.stream().anyMatch(f -> f.startsWith("!"));
+			if (!negated) {
+				queries.add(typed + String.join(" and ", term));
+			} else if (term.size() == 1 && type == null) {
+				queries.add("not all and " + term.get(0).substring(1));
+			} else {
+				queries.add(typed + MEDIA_UNKNOWN);
+			}
+		}
+		return String.join(", ", queries);
+	}
+
+	/** Whether the tokens of a query hold a nested group, {@code or}, or {@code not} after its start. */
+	private static boolean hasBooleanMedia(final List<Object> tokens) {
+		for (int i = 0; i < tokens.size(); ++i) {
+			final Object token = tokens.get(i);
+			if (token instanceof MediaGroup group) {
+				final List<Object> inner = mediaTokens(group.inner());
+				if (inner != null && !inner.isEmpty()
+						&& (inner.get(0) instanceof MediaGroup || isWord(inner.get(0), "not"))) {
+					return true;
+				}
+			} else if (isWord(token, "or") || i > 0 && isWord(token, "not")) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** The condition of the tokens [from, to), or null when they are not one. */
+	private static MediaCondition mediaCondition(final List<Object> tokens, final int from, final int to) {
+		if (from >= to) {
+			return null;
+		}
+		if (isWord(tokens.get(from), "not")) {
+			final MediaCondition negated = to - from == 2 ? mediaInParens(tokens.get(from + 1)) : null;
+			return negated == null ? null : new MediaNot(negated);
+		}
+		final List<MediaCondition> parts = new ArrayList<>();
+		String op = null;
+		for (int i = from; i < to; i += 2) {
+			final MediaCondition part = mediaInParens(tokens.get(i));
+			if (part == null) {
+				return null;
+			}
+			parts.add(part);
+			if (i + 1 < to) {
+				if (!(tokens.get(i + 1) instanceof String word) || i + 2 >= to) {
+					return null;
+				}
+				final String lower = word.toLowerCase(Locale.ROOT);
+				if (!lower.equals("and") && !lower.equals("or") || op != null && !op.equals(lower)) {
+					// and and or mixed without parentheses is not a condition
+					return null;
+				}
+				op = lower;
+			}
+		}
+		return parts.size() == 1 ? parts.get(0) : new MediaJunction("and".equals(op), parts);
+	}
+
+	/** A group as a condition: a nested condition, or a feature (anything else in parentheses, kept as written). */
+	private static MediaCondition mediaInParens(final Object token) {
+		if (!(token instanceof MediaGroup group)) {
+			return null;
+		}
+		final List<Object> inner = mediaTokens(group.inner());
+		if (inner != null && !inner.isEmpty() && (inner.get(0) instanceof MediaGroup || isWord(inner.get(0), "not"))) {
+			return mediaCondition(inner, 0, inner.size());
+		}
+		return new MediaFeature("(" + group.inner().strip() + ")");
+	}
+
+	/**
+	 * The terms of the condition's disjunctive normal form, each a list of features ({@code !} before a negated one),
+	 * or null past {@link #MAX_MEDIA_TERMS}.
+	 */
+	private static List<List<String>> disjunctiveTerms(final MediaCondition condition, final boolean negated) {
+		if (condition instanceof MediaFeature feature) {
+			return List.of(List.of((negated ? "!" : "") + feature.text()));
+		}
+		if (condition instanceof MediaNot not) {
+			return disjunctiveTerms(not.condition(), !negated);
+		}
+		final MediaJunction junction = (MediaJunction) condition;
+		// De Morgan: a negated and is an or of the negations, a negated or an and
+		final boolean conjunction = junction.and() != negated;
+		List<List<String>> terms = conjunction ? List.of(List.of()) : List.of();
+		for (final MediaCondition part : junction.parts()) {
+			final List<List<String>> partTerms = disjunctiveTerms(part, negated);
+			if (partTerms == null) {
+				return null;
+			}
+			final List<List<String>> next = new ArrayList<>();
+			if (conjunction) {
+				for (final List<String> a : terms) {
+					for (final List<String> b : partTerms) {
+						final List<String> ab = new ArrayList<>(a);
+						ab.addAll(b);
+						next.add(ab);
+					}
+				}
+			} else {
+				next.addAll(terms);
+				next.addAll(partTerms);
+			}
+			if (next.size() > MAX_MEDIA_TERMS) {
+				return null;
+			}
+			terms = next;
+		}
+		return terms;
+	}
+
+	/**
+	 * The words and parenthesized groups of one media query, or null when it holds anything else (a colon, a string
+	 * outside parentheses, an unclosed group).
+	 */
+	private static List<Object> mediaTokens(final String query) {
+		final List<Object> tokens = new ArrayList<>();
+		final int n = query.length();
+		int i = 0;
+		while (i < n) {
+			final char c = query.charAt(i);
+			if (Character.isWhitespace(c)) {
+				++i;
+			} else if (c == '(') {
+				final int close = groupEnd(query, i);
+				if (close == -1) {
+					return null;
+				}
+				tokens.add(new MediaGroup(query.substring(i + 1, close - 1)));
+				i = close;
+			} else if (isNameStart(c)) {
+				int j = i + 1;
+				while (j < n && isNameChar(query.charAt(j))) {
+					++j;
+				}
+				tokens.add(query.substring(i, j));
+				i = j;
+			} else {
+				return null;
+			}
+		}
+		return tokens;
+	}
+
+	/** The index after the parenthesis that closes the one at open, or -1 when it is not closed. */
+	private static int groupEnd(final String s, final int open) {
+		int depth = 0;
+		int i = open;
+		while (i < s.length()) {
+			final char c = s.charAt(i);
+			if (c == '"' || c == '\'') {
+				i = stringEnd(s, i);
+				continue;
+			}
+			if (c == '\\') {
+				i += 2;
+				continue;
+			}
+			if (c == '(') {
+				++depth;
+			} else if (c == ')' && --depth == 0) {
+				return i + 1;
+			}
+			++i;
+		}
+		return -1;
+	}
+
+	private static boolean isWord(final Object token, final String word) {
+		return token instanceof String s && s.equalsIgnoreCase(word);
+	}
+
+	/** The words of a media query that are not a media type. */
+	private static boolean isMediaKeyword(final String word) {
+		return word.equalsIgnoreCase("not") || word.equalsIgnoreCase("only") || word.equalsIgnoreCase("and")
+				|| word.equalsIgnoreCase("or");
 	}
 
 	/** Rewrites the range features of one {@code @media} prelude (every parenthesized group, nested ones too). */

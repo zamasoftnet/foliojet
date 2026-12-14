@@ -13,6 +13,7 @@ import java.net.InetSocketAddress;
 import java.net.PasswordAuthentication;
 import java.net.ProxySelector;
 import java.net.URI;
+import java.net.URISyntaxException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -23,11 +24,13 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.Map.Entry;
 import java.util.AbstractMap.SimpleImmutableEntry;
 import java.util.Base64;
+import java.util.function.Supplier;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -62,6 +65,41 @@ class MyHttpSourceResolver implements SourceResolver {
 
 	public void setReferer(URI refURI) {
 		this.refURI = refURI;
+	}
+
+	/** The document's current base URL, read at each request (see {@link #referringURI()}). */
+	private volatile Supplier<URI> documentBase = () -> null;
+
+	void setDocumentBase(final Supplier<URI> documentBase) {
+		this.documentBase = documentBase;
+	}
+
+	/**
+	 * The URL the Referer is made from: the document's own when it is http or https, else the base URL it declares
+	 * ({@code <base href>}) when that is (2026-12-14, the A/B of rounds 51-60). A document that is not on the web
+	 * still stands for the page at its base URL, which is how a saved page, or HTML a web application passes in
+	 * with its own site as the base, finds its resources. Sending nothing there as browsers do from a local file
+	 * made unex.es, upsellit.com and ibisworld.com refuse COPPER every stylesheet with 403; their own origin as the
+	 * Referer passes there and at the CDNs that refuse a {@code file:} Referer.
+	 *
+	 * @return the URL, or the document's own when no base applies
+	 */
+	private URI referringURI() {
+		final URI ref = this.refURI;
+		if (ref == null || isWeb(ref)) {
+			return ref;
+		}
+		final URI base = this.documentBase.get();
+		return isWeb(base) ? base : ref;
+	}
+
+	/** Whether the URL is on the web: http or https with a host. */
+	static boolean isWeb(final URI uri) {
+		if (uri == null || uri.getHost() == null) {
+			return false;
+		}
+		final String scheme = uri.getScheme();
+		return "http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme);
 	}
 
 	public void addHeader(String name, String value) {
@@ -624,6 +662,45 @@ class MyHttpSourceResolver implements SourceResolver {
 				&& equalsIgnoreCaseOrNull(a.getHost(), b.getHost()) && a.getPort() == b.getPort();
 	}
 
+	/**
+	 * The Referer browsers send by default (the {@code strict-origin-when-cross-origin} policy, 2026-12-14, measured
+	 * round 51): nothing from a document that is not http or https, the whole URL to its own origin, only the origin
+	 * to another, and nothing from https to http; never the user info or the fragment. The whole document URI used to
+	 * be sent to every server: a local file's path went out, and the CDNs of theweatherchaser.com and skin.club
+	 * answered {@code Referer: file:///...} with 403, so their pages lost every stylesheet. For a document that is
+	 * not on the web the caller passes its base URL instead ({@link #referringURI()}).
+	 *
+	 * @param ref the referring URL, from {@link #referringURI()}
+	 * @return the value, or null for none
+	 */
+	static String referrerFor(final URI ref, final URI target) {
+		if (!isWeb(ref)) {
+			return null;
+		}
+		final String scheme = ref.getScheme();
+		if (scheme.equalsIgnoreCase("https") && !"https".equalsIgnoreCase(target.getScheme())) {
+			return null;
+		}
+		final StringBuilder value = new StringBuilder(scheme.toLowerCase(Locale.ROOT)).append("://")
+				.append(ref.getHost());
+		if (ref.getPort() != -1) {
+			value.append(':').append(ref.getPort());
+		}
+		final String path = ref.getRawPath();
+		if (!sameOrigin(ref, target) || path == null || path.isEmpty()) {
+			return value.append('/').toString();
+		}
+		value.append(path);
+		if (ref.getRawQuery() != null) {
+			value.append('?').append(ref.getRawQuery());
+		}
+		try {
+			return new URI(value.toString()).toASCIIString();
+		} catch (final URISyntaxException e) {
+			return null;
+		}
+	}
+
 	private static boolean equalsIgnoreCaseOrNull(final String a, final String b) {
 		return a == null ? b == null : a.equalsIgnoreCase(b);
 	}
@@ -672,8 +749,9 @@ class MyHttpSourceResolver implements SourceResolver {
 				builder.header("Authorization", "Basic " + Base64.getEncoder().encodeToString(raw.getBytes(Charset.forName("ISO-8859-1"))));
 			}
 		}
-		if (refURI != null && !refURI.equals(uri)) {
-			builder.header("Referer", refURI.toASCIIString());
+		final String referer = refURI == null || refURI.equals(uri) ? null : referrerFor(this.referringURI(), uri);
+		if (referer != null) {
+			builder.header("Referer", referer);
 		}
 		if (headers != null) {
 			for (int i = 0; i < headers.size(); ++i) {

@@ -22,7 +22,8 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 /**
  * The empty value of a custom property (2026-12-07, round 18): Lightning CSS writes {@code light-dark()} as two
  * variables, one empty and one {@code initial}. ph-css dropped the empty one, and calendly.com's dark footer printed
- * on the light colour.
+ * on the light colour. The empty fallback of {@code var()} (2026-12-14, real-site round 59): ph-css dropped the
+ * declaration, and Tailwind CSS 4's {@code filter: var(--tw-blur,) var(--tw-brightness,) ...} never applied.
  */
 public class EmptyCustomPropertyTest extends TestCase {
 	private static final String CSS = "@page{size:100pt 100pt;margin:0} body{margin:0}"
@@ -32,7 +33,12 @@ public class EmptyCustomPropertyTest extends TestCase {
 
 	/** The colour at the middle of the page, 0xRRGGBB. */
 	private static int colour(final String body) throws Exception {
-		final String html = "<!DOCTYPE html><html><head><style>" + CSS + "</style></head><body>" + body
+		return colour("", body);
+	}
+
+	/** The colour at the middle of the page with more style rules, 0xRRGGBB. */
+	private static int colour(final String css, final String body) throws Exception {
+		final String html = "<!DOCTYPE html><html><head><style>" + CSS + css + "</style></head><body>" + body
 				+ "</body></html>";
 		final ByteArrayOutputStream out = new ByteArrayOutputStream();
 		final DirectSession session = (DirectSession) new DirectDriver().getSession(URI.create("copper:direct:"),
@@ -71,13 +77,33 @@ public class EmptyCustomPropertyTest extends TestCase {
 				"<div style='--lightningcss-light: /* empty */ ;--lightningcss-dark:initial'><div class='box'></div></div>"));
 	}
 
+	/** var(--x,) with --x defined: the declaration holds. */
+	public void testEmptyFallbackOfDefinedVariable() throws Exception {
+		assertColour(0x071a31, colour(".v{--c:#071a31} .v .box{background-color:var(--c,)}",
+				"<div class='v'><div class='box'></div></div>"));
+	}
+
+	/** The empty fallback of an undefined variable gives nothing, as Tailwind CSS 4 composes its filters. */
+	public void testEmptyFallbackOfUndefinedVariable() throws Exception {
+		assertColour(0x071a31, colour(".v .box{background-color:var(--undefined , /* empty */ ) #071a31 var(--no,)}",
+				"<div class='v'><div class='box'></div></div>"));
+	}
+
+	/** In a style attribute too. */
+	public void testEmptyFallbackInStyleAttribute() throws Exception {
+		assertColour(0x071a31, colour("<div style='background-color:var(--no,) #071a31;height:100pt'></div>"));
+	}
+
 	public void testRewriter() {
 		assertEquals("a{--x: " + EmptyCustomPropertyRewriter.EMPTY + " ;--y:1}",
 				EmptyCustomPropertyRewriter.rewrite("a{--x:;--y:1}"));
 		assertEquals("a{--x: " + EmptyCustomPropertyRewriter.EMPTY + "  !important}",
 				EmptyCustomPropertyRewriter.rewrite("a{--x: !important}"));
-		// not a declaration, a string, a selector, a value
-		final String same = "a{content:'--x: ;'} .--b:hover{--c: d;width:var(--x)}";
+		assertEquals("a{filter:var(--a, " + EmptyCustomPropertyRewriter.EMPTY + ") VAR(--b, "
+				+ EmptyCustomPropertyRewriter.EMPTY + " );--c:var(--d, " + EmptyCustomPropertyRewriter.EMPTY + ")}",
+				EmptyCustomPropertyRewriter.rewrite("a{filter:var(--a,) VAR(--b, );--c:var(--d,)}"));
+		// not a declaration, a string, a selector, a value, a fallback, a function of another name
+		final String same = "a{content:'--x: ;var(--y,)'} .--b:hover{--c: d;width:var(--x);height:var(--x, 0) myvar(--z,)}";
 		assertSame(same, EmptyCustomPropertyRewriter.rewrite(same));
 	}
 }
