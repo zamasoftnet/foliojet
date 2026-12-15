@@ -1,6 +1,7 @@
 package net.zamasoft.foliojet.layout.builder.impl;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.BitSet;
 import java.util.List;
 
@@ -58,12 +59,29 @@ public final class TotalFitProjection {
 
 	/** A measured event. {@link TotalFitSession} constructs it during recording. */
 	public sealed interface Piece {
-		/** Total width of indivisible material (glyphs, etc.) between breakpoint candidates. */
-		record Box(double width) implements Piece {
+		/**
+		 * Total width of indivisible material (glyphs, etc.) between breakpoint candidates.
+		 *
+		 * @param width  the width
+		 * @param shrink at least as much as greedy layout may compress of it to keep a line (JLREQ 3.8.3,
+		 *               {@link TotalFitProjection#balance})
+		 */
+		record Box(double width, double shrink) implements Piece {
+			public Box(final double width) {
+				this(width, 0);
+			}
 		}
 
-		/** Whitespace ({@code WhiteSpace}). The width is the advance before collapse. */
-		record Space(double width) implements Piece {
+		/**
+		 * Whitespace ({@code WhiteSpace}). The width is the advance before collapse.
+		 *
+		 * @param width  the width
+		 * @param shrink at least as much as greedy layout may compress of it (see {@link Box})
+		 */
+		record Space(double width, double shrink) implements Piece {
+			public Space(final double width) {
+				this(width, 0);
+			}
 		}
 
 		/**
@@ -136,12 +154,198 @@ public final class TotalFitProjection {
 	 */
 	public static Plan plan(final List<Piece> pieces, final double firstLineWidth, final double lineWidth,
 			final TotalFit.Parameters params) {
+		final Projection projection = project(pieces, firstLineWidth, lineWidth);
+		if (projection == null) {
+			return null;
+		}
+		final List<BreakNode> nodes = projection.nodes();
+		final List<Integer> ordinals = projection.ordinals();
+
+		// firstLineThenConstant declares easyLine=1. Unless line numbers from the second line onward
+		// collapse into dominance equivalence classes, Japanese text with justify (every character is
+		// a breakpoint) retains active nodes for every line-count variant, taking minutes to solve (measured).
+		final LineMeasure measure = LineMeasure.firstLineThenConstant(firstLineWidth, lineWidth);
+		final List<TotalFit.BrokenLine> lines = TotalFit.totalFit(nodes, measure, params);
+
+		// Post-selection width validation: treat remaining overflowing lines (fit-anyway degeneration
+		// after feasible solutions are exhausted) as projection failure.
+		final double[] sumWidth = projection.sumWidth();
+		final BitSet chosen = new BitSet();
+		for (int lineIndex = 0; lineIndex < lines.size(); ++lineIndex) {
+			final TotalFit.BrokenLine line = lines.get(lineIndex);
+			final int breakIndex = line.breakIndex();
+			// Natural width excluding Glue discarded at the line start.
+			int lineStart = line.begin();
+			while (lineStart < breakIndex && nodes.get(lineStart) instanceof BreakNode.Glue) {
+				++lineStart;
+			}
+			double natural = sumWidth[Math.min(breakIndex, nodes.size())] - sumWidth[lineStart];
+			if (breakIndex < nodes.size() && nodes.get(breakIndex) instanceof BreakNode.Penalty penalty) {
+				natural += penalty.width();
+			}
+			if (LayoutUtils.compare(natural, measure.width(lineIndex)) > 0) {
+				return null;
+			}
+			if (line.kind() == TotalFit.BreakKind.PARAGRAPH_END) {
+				continue;
+			}
+			if (breakIndex < 0 || breakIndex >= ordinals.size()) {
+				return null;
+			}
+			final int ordinal = ordinals.get(breakIndex);
+			if (ordinal < 0) {
+				// Broke at a node that is not a candidate: inconsistent projection. Fail safely.
+				return null;
+			}
+			chosen.set(ordinal);
+		}
+		return new Plan(chosen);
+	}
+
+	/**
+	 * Paragraphs of more lines than this are not balanced (2026-12-15: Chrome balances six lines and sets seven
+	 * greedily, measured).
+	 */
+	public static final int BALANCE_MAX_LINES = 6;
+
+	/**
+	 * Selects the breakpoints of {@code text-wrap-style: balance} (2026-12-15): of the ways to set the paragraph in
+	 * as few lines as it can take, the one whose lines leave the most even room, the last line included (the least
+	 * sum of the squared room, each as a share of its line width). Greedy layout takes as few lines as can be, so
+	 * balancing never adds a line (css-text-4). Room left by a forced break counts too, so each part between forced
+	 * breaks is evened out in the lines it takes anyway.
+	 *
+	 * <p>
+	 * Not the bisection Chrome once used (the least line width that keeps the number of lines, then greedy layout):
+	 * that leaves the last line short when there are many (56 characters at 11 a line: 10, 10, 10, 10, 10 and 6,
+	 * where Chrome now sets 10, 10, 9, 9, 9 and 9, measured).
+	 * </p>
+	 *
+	 * @param pieces         measured event sequence
+	 * @param firstLineWidth available width of the first line (with text-indent applied)
+	 * @param lineWidth      available width of the second and subsequent lines
+	 * @return the selected breakpoints, or null for a paragraph of one line or of more than
+	 *         {@link #BALANCE_MAX_LINES}, or if projection is impossible (the caller lays it out greedily)
+	 */
+	public static Plan balance(final List<Piece> pieces, final double firstLineWidth, final double lineWidth) {
+		final Projection projection = project(pieces, firstLineWidth, lineWidth);
+		if (projection == null) {
+			return null;
+		}
+		final List<BreakNode> nodes = projection.nodes();
+		// The breakpoint candidates, then the paragraph end.
+		final List<Integer> ends = new ArrayList<>();
+		for (int i = 0; i < nodes.size(); ++i) {
+			if (nodes.get(i) instanceof BreakNode.Penalty penalty && penalty.cost() < BreakNode.Penalty.INFINITY
+					&& projection.ordinals().get(i) >= 0) {
+				ends.add(i);
+			}
+		}
+		ends.add(nodes.size());
+		final List<int[]> lines = layers(projection, ends, firstLineWidth, lineWidth, false);
+		if (lines == null || lines.size() < 2) {
+			// One line, or more than BALANCE_MAX_LINES: nothing to balance.
+			return null;
+		}
+		// Greedy layout compresses punctuation, spaces and gaps where a line would overflow (JLREQ 3.8.3), which
+		// these widths do not count: where that may set the paragraph in fewer lines, leave it to greedy layout
+		// (a title that fits one line of 11.7 em only with its "、" compressed was split in two). The balanced lines
+		// fit without compressing.
+		final List<int[]> squeezed = layers(projection, ends, firstLineWidth, lineWidth, true);
+		if (squeezed.size() < lines.size()) {
+			return null;
+		}
+		final BitSet chosen = new BitSet();
+		for (int line = lines.size() - 1, c = lines.get(line)[ends.size() - 1]; line > 0; --line) {
+			chosen.set(projection.ordinals().get(ends.get(c)));
+			c = lines.get(line - 1)[c];
+		}
+		return new Plan(chosen);
+	}
+
+	/**
+	 * Sets the paragraph in as few lines as it can take, up to {@link #BALANCE_MAX_LINES}, the room of each line
+	 * evened out. Layer by layer: the least cost of setting the paragraph up to each end in line + 1 lines, from the
+	 * least of the layer before; the first layer to reach the paragraph end takes the fewest lines.
+	 *
+	 * @param squeeze whether each line may be as much shorter as greedy layout may compress it
+	 * @return for each line, the end the line before closed at for each end (-1: the paragraph start), or null when
+	 *         the paragraph takes more lines
+	 */
+	private static List<int[]> layers(final Projection projection, final List<Integer> ends,
+			final double firstLineWidth, final double lineWidth, final boolean squeeze) {
+		final List<BreakNode> nodes = projection.nodes();
+		final double[] sumWidth = projection.sumWidth(), sumShrink = projection.sumShrink();
+		final int n = nodes.size(), m = ends.size();
+		final List<int[]> back = new ArrayList<>();
+		double[] before = null;
+		for (int line = 0; line < BALANCE_MAX_LINES; ++line) {
+			final double width = line == 0 ? firstLineWidth : lineWidth;
+			final double[] cost = new double[m];
+			final int[] from = new int[m];
+			Arrays.fill(cost, Double.POSITIVE_INFINITY);
+			for (int c = 0; c < m; ++c) {
+				final int end = ends.get(c);
+				final BreakNode.Penalty at = end < n ? (BreakNode.Penalty) nodes.get(end) : null;
+				for (int a = c - 1; a >= -1; --a) {
+					// The line runs from the first box after the end before (the room it discards at its start)
+					int start = a < 0 ? 0 : ends.get(a) + 1;
+					while (start < end && !(nodes.get(start) instanceof BreakNode.Box)) {
+						++start;
+					}
+					double natural = sumWidth[end] - sumWidth[start] + (at == null ? 0 : at.width());
+					if (squeeze) {
+						natural -= sumShrink[end] - sumShrink[start];
+					}
+					if (LayoutUtils.compare(natural, width) > 0) {
+						// Starting earlier only makes the line longer.
+						break;
+					}
+					final double prior = a < 0 ? (line == 0 ? 0 : Double.POSITIVE_INFINITY)
+							: (before == null ? Double.POSITIVE_INFINITY : before[a]);
+					if (prior < Double.POSITIVE_INFINITY) {
+						final double room = (width - natural) / width;
+						final double total = prior + 10000 * room * room + (at == null ? 0 : Math.max(0, at.cost()));
+						if (total < cost[c]) {
+							cost[c] = total;
+							from[c] = a;
+						}
+					}
+					if (a >= 0 && ((BreakNode.Penalty) nodes.get(ends.get(a))).cost() <= BreakNode.Penalty.FORCE) {
+						// A line cannot run past a forced break.
+						break;
+					}
+				}
+			}
+			back.add(from);
+			if (cost[m - 1] < Double.POSITIVE_INFINITY) {
+				return back;
+			}
+			before = cost;
+		}
+		return null;
+	}
+
+	/**
+	 * The {@link BreakNode}s projected from the pieces, with the flush ordinal of each (-1: not a candidate), the
+	 * prefix sums of their widths (penalties count only when broken at) and of their shrink ({@link Piece.Box}).
+	 */
+	private record Projection(List<BreakNode> nodes, List<Integer> ordinals, double[] sumWidth, double[] sumShrink) {
+	}
+
+	/**
+	 * Projects the pieces onto {@link BreakNode}s, or returns null when they cannot be (no breakpoint candidates, an
+	 * indivisible run between candidates wider than a line).
+	 */
+	private static Projection project(final List<Piece> pieces, final double firstLineWidth, final double lineWidth) {
 		if (!(firstLineWidth > 0) || !(lineWidth > 0) || Double.isInfinite(firstLineWidth)
 				|| Double.isInfinite(lineWidth)) {
 			return null;
 		}
 		final List<BreakNode> nodes = new ArrayList<>();
 		final List<Integer> ordinals = new ArrayList<>();
+		// The shrink of each node (at most four nodes a piece)
+		final double[] shrink = new double[pieces.size() * 4 + 1];
 		// Indivisible run width between breakpoint candidates. Do not project a sequence whose width
 		// exceeds the minimum line width: K-P may exhaust feasible solutions and degenerate globally.
 		// (Legacy also overflows in this case, so fallback produces the same output as legacy.)
@@ -179,6 +383,7 @@ public final class TotalFitProjection {
 		for (int i = 0; i < n; ++i) {
 			switch (pieces.get(i)) {
 			case Piece.Box box -> {
+				shrink[nodes.size()] = box.shrink();
 				nodes.add(new BreakNode.Box(box.width()));
 				ordinals.add(-1);
 				unbreakable += box.width();
@@ -201,6 +406,7 @@ public final class TotalFitProjection {
 					addTailGlue(nodes, ordinals, flush);
 					nodes.add(new BreakNode.Penalty(0, 0, false));
 					ordinals.add(flush.ordinal());
+					shrink[nodes.size()] = space.shrink();
 					nodes.add(new BreakNode.Glue(space.width(), space.width() * 0.5, 0));
 					ordinals.add(-1);
 					++i;
@@ -215,6 +421,7 @@ public final class TotalFitProjection {
 					final double w = lineFinal[i] ? 0 : space.width();
 					nodes.add(BreakNode.Penalty.forbidden());
 					ordinals.add(-1);
+					shrink[nodes.size()] = lineFinal[i] ? 0 : space.shrink();
 					nodes.add(new BreakNode.Glue(w, w * 0.5, 0));
 					ordinals.add(-1);
 					unbreakable += w;
@@ -265,51 +472,13 @@ public final class TotalFitProjection {
 			// No breakpoint candidates (a single-line paragraph, nowrap, etc.): nothing to optimize.
 			return null;
 		}
-
-		// firstLineThenConstant declares easyLine=1. Unless line numbers from the second line onward
-		// collapse into dominance equivalence classes, Japanese text with justify (every character is
-		// a breakpoint) retains active nodes for every line-count variant, taking minutes to solve (measured).
-		final LineMeasure measure = LineMeasure.firstLineThenConstant(firstLineWidth, lineWidth);
-		final List<TotalFit.BrokenLine> lines = TotalFit.totalFit(nodes, measure, params);
-
-		// Post-selection width validation: treat remaining overflowing lines (fit-anyway degeneration
-		// after feasible solutions are exhausted) as projection failure.
-		final double[] sumWidth = new double[nodes.size() + 1];
+		final double[] sumWidth = new double[nodes.size() + 1], sumShrink = new double[nodes.size() + 1];
 		for (int i = 0; i < nodes.size(); ++i) {
 			final BreakNode node = nodes.get(i);
-			final double w = node instanceof BreakNode.Penalty ? 0 : node.width();
-			sumWidth[i + 1] = sumWidth[i] + w;
+			sumWidth[i + 1] = sumWidth[i] + (node instanceof BreakNode.Penalty ? 0 : node.width());
+			sumShrink[i + 1] = sumShrink[i] + shrink[i];
 		}
-		final BitSet chosen = new BitSet();
-		for (int lineIndex = 0; lineIndex < lines.size(); ++lineIndex) {
-			final TotalFit.BrokenLine line = lines.get(lineIndex);
-			final int breakIndex = line.breakIndex();
-			// Natural width excluding Glue discarded at the line start.
-			int lineStart = line.begin();
-			while (lineStart < breakIndex && nodes.get(lineStart) instanceof BreakNode.Glue) {
-				++lineStart;
-			}
-			double natural = sumWidth[Math.min(breakIndex, nodes.size())] - sumWidth[lineStart];
-			if (breakIndex < nodes.size() && nodes.get(breakIndex) instanceof BreakNode.Penalty penalty) {
-				natural += penalty.width();
-			}
-			if (LayoutUtils.compare(natural, measure.width(lineIndex)) > 0) {
-				return null;
-			}
-			if (line.kind() == TotalFit.BreakKind.PARAGRAPH_END) {
-				continue;
-			}
-			if (breakIndex < 0 || breakIndex >= ordinals.size()) {
-				return null;
-			}
-			final int ordinal = ordinals.get(breakIndex);
-			if (ordinal < 0) {
-				// Broke at a node that is not a candidate: inconsistent projection. Fail safely.
-				return null;
-			}
-			chosen.set(ordinal);
-		}
-		return new Plan(chosen);
+		return new Projection(nodes, ordinals, sumWidth, sumShrink);
 	}
 
 	/**

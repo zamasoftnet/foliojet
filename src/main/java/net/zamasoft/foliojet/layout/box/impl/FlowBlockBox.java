@@ -170,6 +170,31 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 		this.restyleLineHeight = LayoutUtils.NONE;
 	}
 
+	/**
+	 * Whether this box, moved or continued to the next page, keeps the line size it was laid out at rather than
+	 * resolving its own again (2026-12-15): false here, see {@code FlexItemBox}.
+	 */
+	protected boolean keepsLineWhenMoved() {
+		return false;
+	}
+
+	/**
+	 * Before {@code startFlowBlock} restyles this box on another page: keeps the line size it was laid out at where its
+	 * own sizes would not give it again. A box moved whole keeps the line size its content gave it (width: fit-content
+	 * and the like, 2026-10-09): startFlowBlock resolves only the block rules, which fill the line (a tab list moved to
+	 * the next page came out the width of the page). So does one whose coordinator gave it its line size
+	 * ({@link #keepsLineWhenMoved}), moved whole or continued (2026-12-15). Called by both restyle drivers, the
+	 * recursive one ({@link #restyle}) and the worklist ({@code FlowContainer.descendWorklist}).
+	 */
+	public final void keepLineForRestyle(final net.zamasoft.foliojet.layout.fragment.OpenShape shape) {
+		if ((shape instanceof net.zamasoft.foliojet.layout.fragment.OpenShape.Closed && this.params.intrinsicLine != null
+				|| this.keepsLineWhenMoved())
+				&& LayoutUtils.isNone(this.params.flow.isVertical() ? this.restyleLineHeight : this.restyleLineWidth)) {
+			this.prepareRestyleLineExtent(this.width + this.frame.getFrameWidth(), this.height + this.frame.getFrameHeight(),
+					this.params.flow.isVertical());
+		}
+	}
+
 	/** Whether the next {@link #calculateSize} applies a line-axis size given by {@link #prepareRestyleLineExtent}. */
 	protected final boolean hasRestyleLineExtent() {
 		return !LayoutUtils.isNone(this.params.flow.isVertical() ? this.restyleLineHeight : this.restyleLineWidth);
@@ -1298,14 +1323,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 	}
 
 	public final void restyle(final BlockBuilder builder, final net.zamasoft.foliojet.layout.fragment.OpenShape shape) {
-		if (shape instanceof net.zamasoft.foliojet.layout.fragment.OpenShape.Closed && this.params.intrinsicLine != null
-				&& LayoutUtils.isNone(this.params.flow.isVertical() ? this.restyleLineHeight : this.restyleLineWidth)) {
-			// A box moved whole keeps the line size its content gave it (width: fit-content and the like, 2026-10-09):
-			// startFlowBlock resolves only the block rules, which fill the line (a tab list moved to the next page came
-			// out the width of the page).
-			this.prepareRestyleLineExtent(this.width + this.frame.getFrameWidth(), this.height + this.frame.getFrameHeight(),
-					this.params.flow.isVertical());
-		}
+		this.keepLineForRestyle(shape);
 		builder.startFlowBlock(this);
 		super.restyle(builder, shape);
 		if (!(shape instanceof net.zamasoft.foliojet.layout.fragment.OpenShape.Closed)) {

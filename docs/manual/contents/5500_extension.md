@@ -81,7 +81,7 @@
 | string-set | 4.0.0 |  | none | すべての要素 | CSS Generated Content for Paged Media Module に沿った実装です。<br /> 柱(ランニングヘッダー)のために、要素の内容を名前付き文字列へ取り込みます。 <span class="cssprop">content</span>の中でstring()関数により参照します。 詳細は<a href="#style-running-heading" class="pageref">柱(ランニングヘッダー)</a>を参照してください。 |
 | hyphens | 4.0.0 | する | manual | すべての要素 | CSS Text Module Level 3 に沿った実装です。<br /> 欧文をハイフンで分割するかどうかです。 値はnone, manual, autoのいずれかです。 autoが働くのはlang属性がenの範囲だけです。 詳細は<a href="#style-hyphens" class="pageref">ハイフネーション</a>を参照してください。 |
 | counter-set | 4.0.0 |  | none | すべての要素 | CSS Lists Module Level 3 に沿った実装です。既存の最も内側のカウンタを指定値へ設定し、存在しなければその要素に作ります。値を省略すると0です。 |
-| text-wrap-style<br />text-wrap | 4.0.0 | する | auto | ブロックレベル要素 | CSS Text Module Level 4 に沿った実装です。<br /> 行の分割方法です。 値はauto, prettyのいずれかです(balance, stableは受理しますがauto扱いです)。 詳細は<a href="#style-line-breaking" class="pageref">行分割の品質</a>を参照してください。 |
+| text-wrap-style<br />text-wrap | 4.0.0 | する | auto | ブロックレベル要素 | CSS Text Module Level 4 に沿った実装です。<br /> 行の分割方法です。 値はauto, pretty, balanceのいずれかです(stableは受理しますがauto扱いです)。 詳細は<a href="#style-line-breaking" class="pageref">行分割の品質</a>を参照してください。 |
 | opacity | 3.0.6 |  | 1 | すべての要素 | CSS Color Module Level 3 に沿った実装です。<br /> 要素の透明度を指定します。 詳細は<a href="#style-opacity" class="pageref">透明化</a>を参照してください。 |
 | border-top-left-radius | 3.0.6 |  | 0 | すべての要素 | CSS Backgrounds and Borders Module Level 3 に沿った実装です。<br /> 境界線の左上の半径を指定します。 詳細は<a href="#style-border-radius" class="pageref">角丸境界</a>を参照してください。 |
 | border-top-right-radius | 3.0.6 |  | 0 | すべての要素 | CSS Backgrounds and Borders Module Level 3 に沿った実装です。<br /> 境界線の右上の半径を指定します。 詳細は<a href="#style-border-radius" class="pageref">角丸境界</a>を参照してください。 |

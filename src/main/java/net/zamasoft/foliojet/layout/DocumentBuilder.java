@@ -992,11 +992,19 @@ public class DocumentBuilder implements TableBuilderHost {
 					gridItemMinContributionCap(box), box.getSourceAnchor());
 			if (gridItemHost != null) {
 				gridItemHost.setOpenItemPageMinimum(gridItemPageMinContribution(box, gridItemHost));
+				if (box instanceof net.zamasoft.foliojet.layout.box.AbstractContainerBox c) {
+					gridItemHost.setOpenItemAuthored(GridBuilder.NeutralLine.of(c.getBlockParams()));
+				}
 			}
 			break;
-		case TABLE:
-			this.startGridElementItem(gridItemSpecOf(box), gridItemMinContributionCap(box), box.getSourceAnchor());
+		case TABLE: {
+			final GridBuilder tableItemHost = this.startGridElementItem(gridItemSpecOf(box),
+					gridItemMinContributionCap(box), box.getSourceAnchor());
+			if (tableItemHost != null && box instanceof TableBox table) {
+				tableItemHost.setOpenItemAuthored(GridBuilder.NeutralLine.of(table.getBlockBox().getBlockParams()));
+			}
 			break;
+		}
 		case INLINE:
 			// Anonymous items for direct inlines are shared by Grid/Flex (coordinator generalization).
 			this.requireCoordinatorAnonymousItem();
@@ -1722,7 +1730,12 @@ public class DocumentBuilder implements TableBuilderHost {
 		net.zamasoft.foliojet.layout.builder.ItemCoordinator oneShot = null;
 		switch (replacedBox.getPos().getType()) {
 		case FLOW:
-			oneShot = this.startGridElementItem(gridItemSpecOf(replacedBox), replacedBox.getSourceAnchor());
+			final GridBuilder replacedItemHost = this.startGridElementItem(gridItemSpecOf(replacedBox),
+					replacedBox.getSourceAnchor());
+			if (replacedItemHost != null) {
+				replacedItemHost.setOpenItemAuthored(GridBuilder.NeutralLine.of(replacedBox.getReplacedParams()));
+			}
+			oneShot = replacedItemHost;
 			if (oneShot == null) {
 				// Transfer inline size settings to the wrapper (see FlexBuilder.NeutralTransfer:
 				// percentage-width SVGs, etc. measure as zero in two-pass measurement, so without

@@ -68,9 +68,17 @@ final class GridItemContent {
 	 */
 	final boolean takeover;
 
+	/**
+	 * The element's own params when this item is a neutral wrapper around it (a flex, grid or table box), null
+	 * otherwise (2026-12-15). Its percentages of the line axis are of the grid area, its containing block, not of the
+	 * wrapper ({@code GridBuilder.neutralPercentLine}).
+	 */
+	final GridBuilder.NeutralLine authored;
+
 	GridItemContent(final GridItemBox itemBox, final TwoPassBlockBuilder body, final IntrinsicSizes sizes,
 			final boolean anonymous, final net.zamasoft.foliojet.layout.box.params.GridItemSpec spec,
-			final double minContributionCap, final double pageMinContribution, final boolean takeover) {
+			final double minContributionCap, final double pageMinContribution, final boolean takeover,
+			final GridBuilder.NeutralLine authored) {
 		this.itemBox = itemBox;
 		this.content = body.detachDeferredBind();
 		this.body = this.content.handle();
@@ -83,6 +91,7 @@ final class GridItemContent {
 		this.minContributionCap = minContributionCap;
 		this.pageMinContribution = pageMinContribution;
 		this.takeover = takeover;
+		this.authored = takeover || anonymous ? null : authored;
 	}
 
 	/**

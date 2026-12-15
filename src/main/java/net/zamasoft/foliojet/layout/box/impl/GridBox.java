@@ -589,7 +589,7 @@ public class GridBox extends FlowBlockBox implements PageAtomicBox, RowSplitBox 
 						contGrid.setGridRows(contRows, contItems, contOffsets);
 					}
 				}
-				this.keepHeadRows(boundary + 1);
+				this.keepHeadRows(boundary + 1, pageLimit - boundaryRow.start());
 				return new SplitResult.Split(continuation);
 			}
 			if (anySplit) {
@@ -731,7 +731,7 @@ public class GridBox extends FlowBlockBox implements PageAtomicBox, RowSplitBox 
 					contGrid.markTrackLayout();
 					contGrid.setGridRows(contRows, contItems, allContOffsets);
 				}
-				this.keepHeadRows(boundary + 1);
+				this.keepHeadRows(boundary + 1, consumed);
 				return new SplitResult.Split(continuation);
 			}
 			// No item in the boundary row can split: treat the entire row as the boundary and carry it whole.
@@ -770,7 +770,7 @@ public class GridBox extends FlowBlockBox implements PageAtomicBox, RowSplitBox 
 					new ArrayList<>(this.rowItems.subList(first.startFlow(), this.rowItems.size())),
 					this.offsetsFrom(first.startFlow()));
 		}
-		this.keepHeadRows(firstRow);
+		this.keepHeadRows(firstRow, Double.NaN);
 		return new SplitResult.Split(continuation);
 	}
 
@@ -840,12 +840,31 @@ public class GridBox extends FlowBlockBox implements PageAtomicBox, RowSplitBox 
 	 * For the same reason as the corresponding {@link FlexBox} operation: if the same leading fragment
 	 * is split again while still referring to transferred rows, it splits transferred items again
 	 * and duplicates content.
+	 *
+	 * <p>
+	 * A row the cut line crossed keeps only what this fragment took of it, {@code keptExtent} (2026-12-15, real-site
+	 * round 63, eniplenitude.com): with its whole extent left in the record, a split of this fragment again at the same
+	 * cut line (each enclosing box splits the floats of its descendants once more) found the row still crossing it,
+	 * and the forced split carried the rest of the row's old extent on as a blank continuation. A grid in a float of
+	 * the FAQ, cut in the bottom padding of an answer, left four blank pages. NaN keeps the rows as they are (whole
+	 * rows kept).
+	 * </p>
 	 */
-	private void keepHeadRows(final int rowCount) {
+	private void keepHeadRows(final int rowCount, final double keptExtent) {
 		final int rows = Math.min(rowCount, this.rows.size());
 		final int items = rows == 0 ? 0
 				: Math.min(this.rowItems.size(), this.rows.get(rows - 1).startFlow() + this.rows.get(rows - 1).itemCount());
 		this.rows = new ArrayList<>(this.rows.subList(0, rows));
+		if (rows > 0 && !Double.isNaN(keptExtent)) {
+			final Row last = this.rows.get(rows - 1);
+			if (LayoutUtils.compare(keptExtent, last.extent()) < 0) {
+				// What its items paint past the kept part is measured again from the items (NaN)
+				final double itemsEnd = !Double.isNaN(last.itemsEnd())
+						&& LayoutUtils.compare(last.itemsEnd(), keptExtent) <= 0 ? last.itemsEnd() : Double.NaN;
+				this.rows.set(rows - 1, new Row(last.startFlow(), last.itemCount(), last.start(), Math.max(0, keptExtent),
+						itemsEnd, last.gapBefore(), last.band()));
+			}
+		}
 		this.rowItems = new ArrayList<>(this.rowItems.subList(0, items));
 		if (this.rowItemOffsets != null) {
 			this.rowItemOffsets = java.util.Arrays.copyOf(this.rowItemOffsets, Math.min(items, this.rowItemOffsets.length));

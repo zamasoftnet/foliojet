@@ -176,6 +176,29 @@ public final class GridBuilder
 	/** See {@link #setOpenItemPageMinimum}. */
 	private double openItemPageMin = -1;
 
+	/** The element's sizes of the open neutral element item (see {@link GridItemContent#authored}). */
+	private NeutralLine openItemAuthored;
+
+	/**
+	 * The line-axis sizes of the element in a neutral item (2026-12-15): its size, minimum and maximum, box-sizing and
+	 * frame, and whether its writing mode is vertical (null: the grid's, for a replaced element).
+	 */
+	public record NeutralLine(net.zamasoft.foliojet.layout.box.params.Dimension size,
+			net.zamasoft.foliojet.layout.box.params.Dimension minSize,
+			net.zamasoft.foliojet.layout.box.params.Dimension maxSize,
+			net.zamasoft.foliojet.layout.box.params.BoxSizingMode boxSizing,
+			net.zamasoft.foliojet.layout.box.params.RectFrame frame, Boolean vertical) {
+		/** Of a block: a flex, grid or table box. */
+		public static NeutralLine of(final BlockParams p) {
+			return new NeutralLine(p.size, p.minSize, p.maxSize, p.boxSizing, p.frame, p.flow.isVertical());
+		}
+
+		/** Of a replaced element, which follows the grid's writing mode. */
+		public static NeutralLine of(final net.zamasoft.foliojet.layout.box.params.ReplacedParams p) {
+			return new NeutralLine(p.size, p.minSize, p.maxSize, p.boxSizing, p.frame, null);
+		}
+	}
+
 	/** Whether the open item is anonymous (direct text). */
 	private boolean openItemAnonymous;
 
@@ -278,6 +301,14 @@ public final class GridBuilder
 		this.openItemPageMin = minimum;
 	}
 
+	/**
+	 * Gives the element of the neutral element item just opened (a flex, grid or table box) to the item, whose
+	 * percentages of the line axis are of the grid area (2026-12-15, see {@link GridItemContent#authored}).
+	 */
+	public void setOpenItemAuthored(final NeutralLine authored) {
+		this.openItemAuthored = authored;
+	}
+
 	/** Opens an anonymous item for direct text (reuses it if already open). */
 	public TwoPassBlockBuilder requireAnonymousItem(final long sourceAnchor) {
 		if (this.openItemBuilder != null && this.openItemAnonymous) {
@@ -307,6 +338,7 @@ public final class GridBuilder
 		this.openItemBox = itemBox;
 		this.openItemMinCap = minContributionCap;
 		this.openItemPageMin = -1;
+		this.openItemAuthored = null;
 		this.openItemAnonymous = anonymous;
 		this.openItemSpec = spec;
 		this.openItemAnchor = -1;
@@ -348,7 +380,8 @@ public final class GridBuilder
 					? net.zamasoft.foliojet.layout.fragment.RangeHandle.ReplayMode.CHILDREN_ONLY
 					: net.zamasoft.foliojet.layout.fragment.RangeHandle.ReplayMode.ROOTED_SUBTREE);
 		this.items.add(new GridItemContent(itemBox, builder, builder.getIntrinsicSizes(), anonymous, spec,
-				this.openItemMinCap, this.openItemPageMin, takeover));
+				this.openItemMinCap, this.openItemPageMin, takeover, this.openItemAuthored));
+		this.openItemAuthored = null;
 	}
 
 	/**
@@ -823,11 +856,25 @@ public final class GridBuilder
 		if (!autoStart && !autoEnd) {
 			return false;
 		}
-		double width = !Double.isNaN(authoredLine) ? authoredLine
-				: Sizing.fitContent(sizes.minContent(), sizes.maxContent(), innerArea);
+		widths[index] = clampLineSize(itemBox, flow, areaWidth, !Double.isNaN(authoredLine) ? authoredLine
+				: Sizing.fitContent(sizes.minContent(), sizes.maxContent(), innerArea));
+		final double free = Math.max(0, innerArea - widths[index]);
+		offsets[index] = autoStart ? (autoEnd ? free / 2 : free) : 0;
+		return true;
+	}
+
+	/**
+	 * The content-box line size of a taken-over item clamped by its {@code max-width} and {@code min-width}, of the grid
+	 * area, the minimum winning (2026-12-15). Only the auto margins applied them: an item stretched over its area, of
+	 * a width or fitted to its content went on past its maximum (parisdescartes.fr: the slides of a carousel,
+	 * {@code width: 100%; max-width: 374px} in a one-column grid, came out the column's width and their pictures twice
+	 * as tall).
+	 */
+	private static double clampLineSize(final GridItemBox itemBox,
+			final net.zamasoft.foliojet.layout.box.params.WritingMode flow, final double areaWidth, double width) {
 		final BlockParams p = itemBox.getBlockParams();
 		final double borderBoxAdjust = p.boxSizing == net.zamasoft.foliojet.layout.box.params.BoxSizingMode.BORDER_BOX
-				? frame.getBorderLineExtent(flow)
+				? itemBox.getFrame().getBorderLineExtent(flow)
 				: 0;
 		final double max = LayoutUtils.computeDimensionLine(p.maxSize, flow, areaWidth);
 		if (!LayoutUtils.isNone(max)) {
@@ -837,10 +884,56 @@ public final class GridBuilder
 		if (!LayoutUtils.isNone(min)) {
 			width = Math.max(width, min - borderBoxAdjust);
 		}
-		widths[index] = Math.max(0, width);
-		final double free = Math.max(0, innerArea - widths[index]);
-		offsets[index] = autoStart ? (autoEnd ? free / 2 : free) : 0;
-		return true;
+		return Math.max(0, width);
+	}
+
+	/**
+	 * The margin-box line extent of the element of a neutral item (a flex, grid or table box) whose line size, or whose
+	 * minimum with an auto line size, is a percentage of the grid area, resolved against the area as Chrome does; NaN
+	 * otherwise, and when its line margins are auto, which take the free space inside the wrapper (2026-12-15). Its
+	 * minimum with an auto size is of its content fitted to the area ({@code sizes}, the wrapper's, are its margin box).
+	 * A percentage maximum with an auto size is left as it was: the element fills its wrapper, and its maximum is still
+	 * of the wrapper.
+	 */
+	private static double neutralPercentLine(final NeutralLine p,
+			final net.zamasoft.foliojet.layout.box.params.WritingMode flow, final double area,
+			final IntrinsicSizes sizes) {
+		if (p == null || p.vertical() != null && p.vertical() != flow.isVertical()) {
+			return Double.NaN;
+		}
+		final LengthType sizeType = p.size().getLineType(flow);
+		final LengthType minType = p.minSize().getLineType(flow);
+		final boolean ofWidth = sizeType == LengthType.RELATIVE || sizeType == LengthType.MIXED;
+		final boolean ofMinimum = sizeType == LengthType.AUTO
+				&& (minType == LengthType.RELATIVE || minType == LengthType.MIXED);
+		if (!ofWidth && !ofMinimum) {
+			return Double.NaN;
+		}
+		final net.zamasoft.foliojet.layout.box.params.Insets margin = p.frame().margin;
+		if (flow.isVertical() ? margin.getTopType() == LengthType.AUTO || margin.getBottomType() == LengthType.AUTO
+				: margin.getLeftType() == LengthType.AUTO || margin.getRightType() == LengthType.AUTO) {
+			return Double.NaN;
+		}
+		final net.zamasoft.foliojet.layout.part.AbsoluteRectFrame frame = new net.zamasoft.foliojet.layout.part.AbsoluteRectFrame(
+				p.frame());
+		LayoutUtils.computePaddings(frame.padding, p.frame().padding, area);
+		LayoutUtils.computeMarginsAutoToZero(frame.margin, p.frame().margin, area);
+		final double borderAndPadding = frame.getBorderLineExtent(flow);
+		final double margins = frame.getFrameLineExtent(flow) - borderAndPadding;
+		// Lengths of the box-sizing scale to border-box ones
+		final double toBorderBox = p.boxSizing() == net.zamasoft.foliojet.layout.box.params.BoxSizingMode.BORDER_BOX ? 0
+				: borderAndPadding;
+		double border = ofWidth ? LayoutUtils.computeDimensionLine(p.size(), flow, area) + toBorderBox
+				: Sizing.fitContent(sizes.minContent(), sizes.maxContent(), area) - margins;
+		final double max = LayoutUtils.computeDimensionLine(p.maxSize(), flow, area);
+		if (!LayoutUtils.isNone(max)) {
+			border = Math.min(border, max + toBorderBox);
+		}
+		final double min = LayoutUtils.computeDimensionLine(p.minSize(), flow, area);
+		if (!LayoutUtils.isNone(min)) {
+			border = Math.max(border, min + toBorderBox);
+		}
+		return Math.max(border, borderAndPadding) + margins;
 	}
 
 	/**
@@ -1771,14 +1864,34 @@ public final class GridBuilder
 				// Auto margins took the free space (css-grid-1 §11.1): no stretch, no justify-self.
 				continue;
 			}
+			// The element in a neutral wrapper sized by a percentage of the area (2026-12-15): NaN otherwise
+			final double neutralOuter = justify == BoxAlignment.STRETCH ? Double.NaN
+					: neutralPercentLine(item.authored, params.flow, areaWidth, item.sizes);
+			double usedOuter = Double.NaN;
 			if (!Double.isNaN(authoredLine)) {
 				itemWidths[i] = authoredLine;
 			} else if (justify == BoxAlignment.STRETCH) {
 				itemWidths[i] = innerArea;
+			} else if (!Double.isNaN(neutralOuter)) {
+				// The element's percentages are of the grid area, its containing block, not of the wrapper: fitted to
+				// its content, the wrapper made them of that. A flex item of place-self: start and width: 100% whose
+				// only item is flex: 1 0 0 and width: 1px (Framer's lists of cards) came out one word wide and its
+				// cards ran over pages as one-character columns (2026-12-15, round 61, gurobi.com). Of a percentage
+				// width the element resolves it against the wrapper, which takes the whole area; of a percentage
+				// minimum only, it fills the wrapper, which is as wide as the element
+				final boolean ofWidth = LayoutUtils.computeDimensionLine(item.authored.size(), params.flow,
+						areaWidth) != LayoutUtils.NONE;
+				itemWidths[i] = ofWidth ? innerArea : neutralOuter;
+				usedOuter = neutralOuter;
 			} else {
 				itemWidths[i] = Sizing.fitContent(item.sizes.minContent(), item.sizes.maxContent(), innerArea);
 			}
-			final double freeLineInArea = Math.max(0, areaWidth - (itemWidths[i] + lineExtras));
+			if (item.takeover) {
+				// Of the element itself: a wrapper's element applies its own
+				itemWidths[i] = clampLineSize(item.itemBox, params.flow, areaWidth, itemWidths[i]);
+			}
+			final double freeLineInArea = Math.max(0,
+					areaWidth - (Double.isNaN(usedOuter) ? itemWidths[i] + lineExtras : usedOuter));
 			itemXOffsets[i] = justify == BoxAlignment.CENTER ? freeLineInArea / 2
 					: justify == BoxAlignment.END ? freeLineInArea : 0;
 			assert itemWidths[i] >= 0 && !Double.isNaN(itemWidths[i]) : "不正なitem幅: " + itemWidths[i];

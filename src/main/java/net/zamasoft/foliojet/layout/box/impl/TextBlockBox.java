@@ -722,9 +722,9 @@ public class TextBlockBox extends AbstractBox implements IPageBreakableBox, IFlo
 	 * of text alone ({@link #holdsPlainText()}).
 	 */
 	public final void noteLaidOutAlone(final BlockBuilder builder) {
-		// text-wrap: pretty lays a paragraph out differently depending on whether the page is being resumed
+		// text-wrap: pretty and balance lay a paragraph out differently depending on whether the page is being resumed
 		if (this.slice == null && !this.lines.isEmpty() && !this.overlaysFollowingBlock()
-				&& this.params.textWrapStyle != BlockParams.TEXT_WRAP_STYLE_PRETTY && this.holdsPlainText()) {
+				&& this.params.textWrapStyle == BlockParams.TEXT_WRAP_STYLE_AUTO && this.holdsPlainText()) {
 			this.aloneLineSize = builder.getFlowBox().getLineSize();
 		}
 	}

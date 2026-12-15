@@ -1174,6 +1174,19 @@ public abstract class BreakableBuilder extends BlockBuilder {
 			final FlowPos pos = (FlowPos) flowBox.getPos();
 			if (pos.pageBreakAfter == PageBreakMode.AVOID) {
 				this.interflowBreak = false;
+			} else if (!this.interflowBreak && tookRoom
+					&& LayoutUtils.compare(this.pageAxis - (this.poLastMargin + this.neLastMargin), pageLimit) > 0
+					&& this.inksBeyondPage(flow, flowBox, pageLimit)) {
+				// A block whose content paints past the page is content placed on it, as a line is (2026-12-15, round 62,
+				// doctorville.co.kr): blocks holding only floats set no natural break, and after a page break three such
+				// sections of a definite height that clip their overflow went on below the last page, off the paper.
+				// Measured only past the page: the ink is searched through the descendants. The frames of the blocks do
+				// not count, the absolutely positioned boxes only by their own content (2026-12-15, boursobank.com): an
+				// empty white card and a section's white layer of position: absolute and height: 100%, cut in the
+				// section's bottom padding,
+				// broke there, and the next section, pushed past the next page, went whole to the page after, leaving
+				// one blank.
+				this.interflowBreak = true;
 			}
 			if (this.interflowBreak) {
 				// If the lowest box’s bottom border extends beyond the page’s inner bottom edge
@@ -1542,6 +1555,23 @@ public abstract class BreakableBuilder extends BlockBuilder {
 	 * dimensions (conservative: break the page).
 	 * </p>
 	 */
+	/**
+	 * Whether the content of a block inks past the page ({@code FlowContainer.inkedPageEnd}): the frames of its blocks
+	 * left out, its absolutely positioned boxes counted only when their own content inks (2026-12-15; an empty white
+	 * underlay of {@code height: 100%} made a blank page at boursobank). False for a block of another writing mode or
+	 * whose content is not a flow (a flex or grid container breaks for itself).
+	 */
+	private boolean inksBeyondPage(final Flow flow, final FlowBlockBox flowBox, final double pageLimit) {
+		final WritingMode progression = this.getRootBox().getBlockParams().flow;
+		if (flowBox.getBlockParams().flow != progression
+				|| !(flowBox.getContainer() instanceof net.zamasoft.foliojet.layout.box.content.FlowContainer content)) {
+			return false;
+		}
+		final double end = content.inkedPageEnd();
+		return LayoutUtils.compare(end, 0) > 0 && LayoutUtils
+				.compare(flow.pageAxis + flowBox.getFrame().getFramePageStart(progression) + end, pageLimit) > 0;
+	}
+
 	private boolean paintsBeyondPage(final Flow flow, final FlowBlockBox flowBox, final double pageLimit) {
 		final WritingMode progression = this.getRootBox().getBlockParams().flow;
 		final double painted = flowBox.paintedPageExtent(progression);

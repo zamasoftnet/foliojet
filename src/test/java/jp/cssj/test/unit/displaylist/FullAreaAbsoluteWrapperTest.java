@@ -79,6 +79,15 @@ public class FullAreaAbsoluteWrapperTest extends TestCase {
 		final List<String> set = pages("content-set-width", "",
 				"<div><main style='position: absolute; top: 0; left: 0; width: 1200px'>LINES</main></div>");
 		assertTrue(String.join("\n", set), set.size() >= 3);
+		// dvdfab.cn: the body at its static place (2026-12-15)
+		final List<String> staticBody = pages("content-static-body", "body { position: absolute; width: 100vw; height: auto }",
+				"LINES");
+		assertTrue(String.join("\n", staticBody), staticBody.size() >= 3);
+		// erli.pl: the main element four static boxes down (2026-12-15)
+		final List<String> deepMain = pages("content-deep-main", "",
+				"<div><div><div><section><main style='position: absolute; top: 0; left: 0; width: 100%'>LINES</main>"
+						+ "</section></div></div></div>");
+		assertTrue(String.join("\n", deepMain), deepMain.size() >= 3);
 	}
 
 	public void testOverlaysAndHiddenBoxesStayAbsolute() throws Exception {
@@ -94,5 +103,9 @@ public class FullAreaAbsoluteWrapperTest extends TestCase {
 		assertEquals(1, hidden.size());
 		assertEquals(1, pages("content-height", "", "<div style='position: absolute; top: 0; width: 100%; height: 50pt'>"
 				+ "LINES</div>").size());
+		// a box other than main as deep, and a box at its static place other than the body (2026-12-15)
+		assertEquals(1, pages("content-deep-div", "", "<div><div><div><section><div style='position: absolute; top: 0; "
+				+ "left: 0; width: 100%'>LINES</div></section></div></div></div>").size());
+		assertEquals(1, pages("content-static-div", "", "<div style='position: absolute; width: 100%'>LINES</div>").size());
 	}
 }

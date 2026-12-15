@@ -2429,7 +2429,10 @@ public abstract class AbstractTextBox extends AbstractBox {
 				gh.control(quad);
 			}
 
-			case Control control -> gh.control(control);
+			// A space the line collapsed goes as it was: the lines laid out again may break elsewhere (2026-12-15)
+			case Control control -> gh.control(
+					control instanceof net.zamasoft.foliojet.layout.text.CollapsedSpace collapsed ? collapsed.original()
+							: control);
 
 			case net.zamasoft.foliojet.layout.text.LeaderQuad leader ->
 				// Feed the quad again on rerun (drawLine reallocates the width).

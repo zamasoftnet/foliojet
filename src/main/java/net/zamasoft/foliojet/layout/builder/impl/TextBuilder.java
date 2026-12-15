@@ -187,6 +187,22 @@ public class TextBuilder {
 	private final java.util.Set<WhiteSpace> collapsibleSpaces = java.util.Collections
 			.newSetFromMap(new java.util.IdentityHashMap<>());
 
+	/**
+	 * A collapsed space to put in the place of a collapsible one, which stays as it was delivered for laying the lines
+	 * out again (2026-12-15, {@link net.zamasoft.foliojet.layout.text.CollapsedSpace}).
+	 */
+	private WhiteSpace collapsed(final WhiteSpace space) {
+		if (space instanceof net.zamasoft.foliojet.layout.text.CollapsedSpace) {
+			return space;
+		}
+		final WhiteSpace collapsed = new net.zamasoft.foliojet.layout.text.CollapsedSpace(
+				this.currentTextParams().getFontListMetrics(), space);
+		if (this.collapsibleSpaces.remove(space)) {
+			this.collapsibleSpaces.add(collapsed);
+		}
+		return collapsed;
+	}
+
 	private double unitAdvance = 0;
 
 	/**
@@ -1393,7 +1409,7 @@ public class TextBuilder {
 			if (e instanceof WhiteSpace) {
 				WhiteSpace whiteSpace = (WhiteSpace) e;
 				this.lineAxis -= whiteSpace.getAdvance();
-				whiteSpace.collapse();
+				this.textBuffer.set(i, this.collapsed(whiteSpace));
 				continue;
 			}
 			this.lineHead = false;
@@ -1650,7 +1666,7 @@ public class TextBuilder {
 				}
 				if (framed) {
 					this.lineAxis -= space.getAdvance();
-					space.collapse();
+					this.textBuffer.set(i, this.collapsed(space));
 				}
 				continue;
 			}
@@ -2445,7 +2461,7 @@ public class TextBuilder {
 				WhiteSpace whiteSpace = (WhiteSpace) control;
 				if (this.lineHead) {
 					// Collapse leading space.
-					whiteSpace.collapse();
+					quad = this.collapsed(whiteSpace);
 				} else {
 					// Collapse trailing space.
 					this.lastSpaceAdvance = whiteSpace.getAdvance();

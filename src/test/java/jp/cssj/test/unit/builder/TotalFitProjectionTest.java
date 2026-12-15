@@ -259,4 +259,111 @@ public class TotalFitProjectionTest extends TestCase {
 		plan.arriveFlush(notChosen);
 		assertFalse(plan.takeBreakAtCursor());
 	}
+
+	/** The units on each line of {@link #cjkUnits} of width 10 broken at the chosen flushes. */
+	private static List<Integer> unitsPerLine(final List<Piece> pieces, final BitSet chosen) {
+		final List<Integer> units = new ArrayList<>();
+		for (final double w : lineWidths(pieces, chosen)) {
+			units.add((int) Math.round(w / 10));
+		}
+		return units;
+	}
+
+	private static void assertEven(final List<Integer> units, final int lines) {
+		assertEquals(units.toString(), lines, units.size());
+		assertTrue(units.toString(), java.util.Collections.max(units) - java.util.Collections.min(units) <= 1);
+	}
+
+	/**
+	 * 23 characters at 11 a line take three lines, the last of one character; balanced, they are 8, 8 and 7, as Chrome
+	 * sets them (a chapter title of cti.li's books, 2026-12-15).
+	 */
+	public void testBalanceEvensOutTheLines() {
+		final List<Piece> pieces = cjkUnits(23, 10, 5);
+		final Plan plan = TotalFitProjection.balance(pieces, 110, 110);
+		assertNotNull(plan);
+		assertEven(unitsPerLine(pieces, plan.chosenOrdinals()), 3);
+	}
+
+	/**
+	 * Six lines are balanced with the last line counted like the others: 56 characters at 11 a line are 10, 10, 9, 9,
+	 * 9 and 9 (the least width that keeps six lines would set 10, 10, 10, 10, 10 and 6).
+	 */
+	public void testBalanceCountsTheLastLineOfSix() {
+		final List<Piece> pieces = cjkUnits(56, 10, 5);
+		final Plan plan = TotalFitProjection.balance(pieces, 110, 110);
+		assertNotNull(plan);
+		assertEven(unitsPerLine(pieces, plan.chosenOrdinals()), 6);
+	}
+
+	/** Seven lines and one line are left to greedy layout, as Chrome leaves them. */
+	public void testBalanceLeavesSevenLinesAndOneLineAlone() {
+		assertNull(TotalFitProjection.balance(cjkUnits(67, 10, 5), 110, 110));
+		assertNotNull(TotalFitProjection.balance(cjkUnits(66, 10, 5), 110, 110));
+		assertNull(TotalFitProjection.balance(cjkUnits(11, 10, 5), 110, 110));
+	}
+
+	/** Words are balanced the same way: 10 words of 30 that greedy layout sets 3, 3, 3 and 1 a line. */
+	public void testBalanceOfWords() {
+		final List<Piece> pieces = latinWords(10, 30, 5, 10);
+		final Plan plan = TotalFitProjection.balance(pieces, 130, 130);
+		assertNotNull(plan);
+		final List<Double> widths = lineWidths(pieces, plan.chosenOrdinals());
+		assertEquals(widths.toString(), 4, widths.size());
+		for (final double w : widths) {
+			assertTrue(widths.toString(), w >= 65 && w <= 130);
+		}
+	}
+
+	/** The first line is balanced in its own width (text-indent): 20 characters in 6 then 11 a line. */
+	public void testBalanceTakesTheFirstLineWidth() {
+		final List<Piece> pieces = cjkUnits(20, 10, 5);
+		final Plan plan = TotalFitProjection.balance(pieces, 60, 110);
+		assertNotNull(plan);
+		final List<Integer> units = unitsPerLine(pieces, plan.chosenOrdinals());
+		assertEquals(units.toString(), 3, units.size());
+		assertTrue(units.toString(), units.get(0) <= 6 && units.get(1) <= 8 && units.get(2) <= 8);
+	}
+
+	/**
+	 * A forced break is kept, and the part after it is balanced in the lines it takes anyway: 3 characters, a break,
+	 * then 13 at 11 a line are 3, then 7 and 6 (or 6 and 7).
+	 */
+	public void testBalanceKeepsForcedBreaks() {
+		final List<Piece> pieces = new ArrayList<>();
+		int ordinal = 0;
+		for (int i = 0; i < 3; ++i) {
+			pieces.add(new Piece.Box(10));
+			pieces.add(new Piece.Flush(ordinal++, 5));
+		}
+		pieces.add(new Piece.LineFeed());
+		final int forced = ordinal;
+		pieces.add(new Piece.Flush(ordinal++, 5));
+		for (int i = 0; i < 13; ++i) {
+			pieces.add(new Piece.Box(10));
+			pieces.add(new Piece.Flush(ordinal++, 5));
+		}
+		final Plan plan = TotalFitProjection.balance(pieces, 110, 110);
+		assertNotNull(plan);
+		assertTrue(plan.chosenOrdinals().get(forced));
+		final List<Integer> units = unitsPerLine(pieces, plan.chosenOrdinals());
+		assertEquals(units.toString(), 3, units.size());
+		assertEquals(units.toString(), 3, (int) units.get(0));
+		assertTrue(units.toString(), Math.abs(units.get(1) - units.get(2)) <= 1);
+	}
+
+	/**
+	 * A paragraph that greedy layout may set in fewer lines by compressing it is left to greedy layout: 12 units of 10
+	 * in 117, one of which may give up 5, fit one line compressed.
+	 */
+	public void testBalanceLeavesWhatCompressionMayShorten() {
+		final List<Piece> pieces = new ArrayList<>();
+		for (int i = 0; i < 12; ++i) {
+			pieces.add(new Piece.Box(10, i == 5 ? 5 : 0));
+			pieces.add(new Piece.Flush(i, 5));
+		}
+		assertNull(TotalFitProjection.balance(pieces, 117, 117));
+		// Without the shrink it takes two lines, balanced
+		assertNotNull(TotalFitProjection.balance(cjkUnits(12, 10, 5), 117, 117));
+	}
 }

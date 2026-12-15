@@ -35,7 +35,8 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
  * <li>Per-element switching: direct paragraph declarations work, and paragraph-level {@code auto}
  * can override {@code body: pretty}.</li>
  * <li>The {@code text-wrap: pretty} shorthand maps to {@code text-wrap-style}.</li>
- * <li>{@code balance}/{@code stable} parse successfully but are treated as {@code auto}.</li>
+ * <li>{@code stable} parses successfully but is treated as {@code auto} ({@code balance} is its own strategy since
+ * 2026-12-15, see {@code TextWrapBalanceTest}).</li>
  * <li>Invalid values ({@code text-wrap-style: no-such-value}) and mode values
  * ({@code text-wrap: nowrap}, not accepted by the shorthand) invalidate the entire declaration,
  * leaving the default {@code auto}.</li>
@@ -76,10 +77,9 @@ public class TextWrapStyleTest extends TestCase {
 
 		// Default (unspecified).
 		AUTO.put("default", "");
-		// balance/stable are accepted but treated as auto (unsupported).
-		AUTO.put("balance", "body { text-wrap-style: balance; }");
+		// stable is accepted but treated as auto (it only matters while text is edited).
 		AUTO.put("stable", "body { text-wrap-style: stable; }");
-		AUTO.put("shorthand-balance", "body { text-wrap: stable; }");
+		AUTO.put("shorthand-stable", "body { text-wrap: stable; }");
 		// Per-element override: paragraph-level auto can undo inherited pretty.
 		AUTO.put("override", "body { text-wrap-style: pretty; } p { text-wrap-style: auto; }");
 		// An invalid value invalidates the whole declaration (inherited value stays at the initial auto).

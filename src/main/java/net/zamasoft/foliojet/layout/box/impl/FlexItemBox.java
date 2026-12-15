@@ -109,6 +109,17 @@ public class FlexItemBox extends FlowBlockBox {
 		return this.streamedInFlow;
 	}
 
+	/**
+	 * An item streamed in its host's flow fills its line whatever its own width says ({@code FlexItemContent.stream}),
+	 * which only a one-shot restyle extent gives it: moved whole to the next page, it resolved its own width again
+	 * (2026-12-15, round 61, gurobi.com: the newsletter of a footer, the only item of a row, flex: 1 0 0 and width: 1px,
+	 * came out one character wide down eight pages).
+	 */
+	@Override
+	protected boolean keepsLineWhenMoved() {
+		return this.streamedInFlow;
+	}
+
 	/** Records takeover of the line-axis size (neutral wrappers only). */
 	public void markNeutralLineFill() {
 		this.neutralLineFill = true;

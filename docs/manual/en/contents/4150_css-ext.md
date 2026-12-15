@@ -520,6 +520,12 @@ You can choose the line-breaking method with the <span class="cssprop">text-wrap
 <dd>Finds optimal breaks across the entire paragraph (the Knuth-Plass algorithm).
 	This gives lines more consistent spacing and reduces consecutive lines ending in hyphens.
 	Processing takes longer as a result.</dd>
+<dt>balance</dt>
+<dd>Evens out the line lengths while keeping the same number of lines as <tt>auto</tt>. This keeps
+	the last line of a heading from holding only a character or two. The breaks are chosen so that the space
+	left on every line, the last one included, is as even as possible. It applies to paragraphs of up to six lines;
+	paragraphs of seven or more lines are processed with <tt>auto</tt> (as in browsers).
+	With <span class="cssdecl">text-align: justify</span>, all lines but the last are stretched to the full line width.</dd>
 
 </dl>
 
@@ -552,9 +558,9 @@ p {
 
 <div class="note">
 
-`balance` and `stable` are accepted without an error but are treated as `auto`.
+`stable` is accepted without an error but is treated as `auto`.
 
-`pretty` takes effect only when specified on **the block that forms the paragraph**.
+`pretty` and `balance` take effect only when specified on **the block that forms the paragraph**.
 Specifying it on an inline element or `::first-line` does not change the line-breaking method.
 
 The following paragraphs are processed with `auto` even if you specify `pretty`:
@@ -563,6 +569,8 @@ paragraphs with vertical writing; `white-space` set to `pre` or `pre-wrap`;
 ruby, inline replaced elements, inline blocks, or absolutely positioned inline content;
 tabs; actual `text-autospace` insertion between Japanese and Latin text; floating boxes within the paragraph;
 or `::first-line`.
+`balance` also handles vertical writing and `text-autospace` between Japanese and Latin text. Otherwise, it processes
+the same paragraphs as `pretty` with `auto`.
 
 </div>
 

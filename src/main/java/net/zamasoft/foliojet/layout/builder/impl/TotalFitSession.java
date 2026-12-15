@@ -24,7 +24,8 @@ import net.zamasoft.pdfg2d.gc.text.pipeline.TotalFit;
 /**
  * An opt-in session for Knuth-Plass line breaking (CSS {@code text-wrap-style: pretty})
  * (introduced on 2026-07-23; consolidated from the proprietary
- * {@code text.line-breaker} property into CSS on 2026-07-25).
+ * {@code text.line-breaker} property into CSS on 2026-07-25), and for balanced lines
+ * ({@code text-wrap-style: balance}, 2026-12-15, {@link TotalFitProjection#balance}).
  *
  * <p>
  * Buffers shaped events for the TextBuilder construction session (roughly a paragraph) from
@@ -39,13 +40,14 @@ import net.zamasoft.pdfg2d.gc.text.pipeline.TotalFit;
  * falling back to output identical to legacy:
  * </p>
  * <ul>
- * <li>At start: the paragraph's computed value is {@code text-wrap-style: pretty};
+ * <li>At start: the paragraph's computed value is {@code text-wrap-style: pretty} or {@code balance};
  * this is not a resumption after a page break ({@code BreakToken.midFlow/midLine});
  * horizontal writing ({@code WritingMode.TB}; vertical writing is excluded in the initial version
  * because top alignment in {@code locateLine()} changes the effective width per line);
  * no {@code ::first-line}; no float exclusion area that can affect the paragraph at or below its
  * starting Y; neither {@code white-space: pre/pre-wrap} nor {@code word-wrap: break-word};
- * and a positive, finite line width.</li>
+ * and a positive, finite line width. Balance takes vertical writing and the gaps of
+ * {@code text-autospace} as well (see {@link #balance}).</li>
  * <li>During recording (abort immediately, replay buffered events through legacy, then pass through):
  * a tab; an inline replaced element; an inline block (including ruby); inline absolute positioning;
  * an inline boundary with an advance (frame width); {@code addBound} (a float or absolute positioning
@@ -101,6 +103,15 @@ final class TotalFitSession {
 
 	private final TotalFit.LastLinePolicy lastLine;
 
+	/**
+	 * Whether this session balances the lines ({@code text-wrap-style: balance}) rather than selecting them with K-P.
+	 * Balancing takes what K-P does not, since both only make a line shorter than measured and it needs no exact
+	 * width to stretch to: vertical writing, where an opening bracket at the start of a line moves half its width
+	 * outside it, and the gaps of {@code text-autospace}, counted in full where a break undoes them (a chapter title
+	 * of cti.li's vertical books kept a single character on its last line, 2026-12-15).
+	 */
+	private final boolean balance;
+
 	private final List<Recorded> events = new ArrayList<>();
 
 	private final List<TotalFitProjection.Piece> pieces = new ArrayList<>();
@@ -145,6 +156,9 @@ final class TotalFitSession {
 
 	private double pendingBoxWidth = 0;
 
+	/** The shrink of the pending box ({@link TotalFitProjection.Piece.Box#shrink()}). */
+	private double pendingBoxShrink = 0;
+
 	private int flushOrdinal = 0;
 
 	private TotalFitSession(final BlockBuilder builder, final TextBuilder textBuilder, final BlockParams params,
@@ -156,6 +170,7 @@ final class TotalFitSession {
 		this.lastLine = params.textAlignLast == AbstractLineParams.TEXT_ALIGN_JUSTIFY
 				? TotalFit.LastLinePolicy.JUSTIFY
 				: TotalFit.LastLinePolicy.RAGGED;
+		this.balance = params.textWrapStyle == AbstractTextParams.TEXT_WRAP_STYLE_BALANCE;
 		this.baseParams = params;
 		this.applyTextState(params);
 		// Japanese spacing trim policy (flags remain 0 because paragraphs
@@ -175,13 +190,14 @@ final class TotalFitSession {
 		}
 		final LayoutContext.Flow flow = builder.getFlow();
 		final BlockParams params = flow.box.getBlockParams();
-		if (params.textWrapStyle != AbstractTextParams.TEXT_WRAP_STYLE_PRETTY) {
-			// Opt in via CSS text-wrap-style: pretty (2026-07-25).
-			// The default (auto) is greedy. K-P applies to a paragraph, so examine only
+		if (params.textWrapStyle != AbstractTextParams.TEXT_WRAP_STYLE_PRETTY
+				&& params.textWrapStyle != AbstractTextParams.TEXT_WRAP_STYLE_BALANCE) {
+			// Opt in via CSS text-wrap-style: pretty (2026-07-25) or balance (2026-12-15).
+			// The default (auto) is greedy. Both apply to a paragraph, so examine only
 			// the computed value of the block that establishes the paragraph.
 			return null;
 		}
-		if (params.flow != WritingMode.TB) {
+		if (params.flow != WritingMode.TB && params.textWrapStyle != AbstractTextParams.TEXT_WRAP_STYLE_BALANCE) {
 			// Exclude vertical writing in the initial version: top alignment (CL01 adjustment in locateLine)
 			// changes the effective width per line.
 			return null;
@@ -342,7 +358,9 @@ final class TotalFitSession {
 		// from K-P (K-P does not support discounting pair gaps yet).
 		// Checking actual occurrences instead of properties preserves pretty for purely English
 		// or purely Japanese paragraphs even with text-autospace defaulting to normal.
-		if (this.spacing.gapBefore(cluster, 0, this.fontStyle.getSize()) != 0) {
+		// Balancing counts the gap in full (a line that ends or starts at it gets less on it than it may hold).
+		final double gap = this.spacing.gapBefore(cluster, 0, this.fontStyle.getSize());
+		if (gap != 0 && !this.balance) {
 			this.abortToLegacy();
 			return false;
 		}
@@ -354,10 +372,13 @@ final class TotalFitSession {
 				this.fontStyle.getSize(), this.fontStyle);
 		// Compute candidate widths with the same CSS width formula (GlyphMeasureStep) as TextBuilder.glyph().
 		// This prevents drift among the formulas in the three width accounting paths.
-		// gap=0 because gap!=0 has already exited the K-P path above.
+		// The gap is 0 but in balancing: gap!=0 has already exited the K-P path above.
 		final double advance = new net.zamasoft.foliojet.layout.text.GlyphMeasureStep(
-				this.mirrorText.appendGlyph(cluster, 0, clen, gid), this.letterSpacing, 0, trim).totalAdvance();
+				this.mirrorText.appendGlyph(cluster, 0, clen, gid), this.letterSpacing, gap, trim).totalAdvance();
 		this.pendingBoxWidth += advance;
+		if (this.balance) {
+			this.pendingBoxShrink += gap + shrinkLimit(cluster, this.fontStyle.getSize());
+		}
 		this.spacing.glyphAdded(this.mirrorText, this.fontStyle.getSize(), cluster, 0, clen, gid);
 		this.events.add(new Recorded.Glyph(charOffset, cluster, clen, gid));
 		if (this.mirrorText.getGlyphCount() > 10000) {
@@ -420,7 +441,10 @@ final class TotalFitSession {
 				}
 				final WhiteSpace whiteSpace = (WhiteSpace) control;
 				this.emitPendingBox();
-				this.pieces.add(new TotalFitProjection.Piece.Space(whiteSpace.getAdvance()));
+				// Greedy layout narrows a space between words to a quarter em at the least (JLREQ 3.8.3).
+				final double em = this.fontStyle != null ? this.fontStyle.getSize() : 0;
+				this.pieces.add(new TotalFitProjection.Piece.Space(whiteSpace.getAdvance(),
+						Math.max(0, whiteSpace.getAdvance() - em / 4)));
 				break;
 			}
 
@@ -492,9 +516,25 @@ final class TotalFitSession {
 
 	private void emitPendingBox() {
 		if (this.pendingBoxWidth != 0) {
-			this.pieces.add(new TotalFitProjection.Piece.Box(this.pendingBoxWidth));
+			this.pieces.add(new TotalFitProjection.Piece.Box(this.pendingBoxWidth, this.pendingBoxShrink));
 			this.pendingBoxWidth = 0;
 		}
+		this.pendingBoxShrink = 0;
+	}
+
+	/**
+	 * At least as much as greedy layout may compress of a character to keep a line (JLREQ 3.8.3, see
+	 * {@code TextBuilder.tryJlreqLineShrink}): the half-em space of a bracket, comma or middle dot, and a full stop
+	 * that may hang past the line end. An upper bound only, for {@link TotalFitProjection#balance} to tell the
+	 * paragraphs that compression may set in fewer lines.
+	 */
+	private static double shrinkLimit(final char[] cluster, final double em) {
+		return switch (net.zamasoft.foliojet.layout.text.spacing.JapaneseSpacingClass
+				.of(Character.codePointAt(cluster, 0))) {
+		case OPENING, CLOSING, MIDDLE_DOT -> em / 2;
+		case PUNCTUATION -> em;
+		default -> 0;
+		};
 	}
 
 	/**
@@ -520,8 +560,10 @@ final class TotalFitSession {
 			return;
 		}
 		this.emitPendingBox();
-		final TotalFitProjection.Plan plan = TotalFitProjection.plan(this.pieces, this.lineSize - this.textIndent,
-				this.lineSize, parameters(this.lastLine));
+		final TotalFitProjection.Plan plan = this.balance
+				? TotalFitProjection.balance(this.pieces, this.lineSize - this.textIndent, this.lineSize)
+				: TotalFitProjection.plan(this.pieces, this.lineSize - this.textIndent, this.lineSize,
+						parameters(this.lastLine));
 		this.replay(plan);
 	}
 

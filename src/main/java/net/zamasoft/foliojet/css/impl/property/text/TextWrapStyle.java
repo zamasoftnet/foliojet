@@ -23,11 +23,10 @@ import net.zamasoft.foliojet.ua.UserAgent;
  * </p>
  *
  * <p>
- * <b>{@code balance} and {@code stable} are accepted syntactically
- * but treated as {@code auto}}</b> (unsupported; this limitation is explicitly listed
- * in the support table).
- * {@code balance} requests balanced lines; {@code stable} requests stable initial lines
- * during relayout. Neither has a counterpart in this engine's two strategies (greedy/K-P).
+ * {@code balance} (2026-12-15) evens out the lines of a paragraph of up to six lines without adding
+ * a line, as Chrome does (a chapter title ended with one character alone on its last line in cti.li's books).
+ * <b>{@code stable} is accepted syntactically but treated as {@code auto}</b>: it asks for initial lines
+ * that stay put while the text is edited, which a typeset document never is.
  * </p>
  *
  * <p>
@@ -86,8 +85,10 @@ public class TextWrapStyle extends AbstractPrimitivePropertyInfo {
 			return TextWrapStyleValue.PRETTY_VALUE;
 
 		case "balance":
+			return TextWrapStyleValue.BALANCE_VALUE;
+
 		case "stable":
-			// Accepted syntactically but treated as auto (unsupported).
+			// Accepted syntactically but treated as auto (only matters while text is edited).
 			return TextWrapStyleValue.AUTO_VALUE;
 
 		default:

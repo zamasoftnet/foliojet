@@ -7,9 +7,9 @@ import net.zamasoft.foliojet.layout.box.params.AbstractTextParams;
  * A CSS Text 4 {@code text-wrap-style} value (added on 2026-07-25).
  *
  * <p>
- * Supports only {@code auto} (greedy) and {@code pretty} (Knuth-Plass global optimization).
- * Accepts {@code balance}/{@code stable} syntactically, but maps them
- * to {@link #AUTO_VALUE} (unsupported).
+ * Supports {@code auto} (greedy), {@code pretty} (Knuth-Plass global optimization) and {@code balance}
+ * (lines of even length, 2026-12-15). Accepts {@code stable} syntactically, but maps it
+ * to {@link #AUTO_VALUE} (it only matters while text is edited).
  * </p>
  *
  * @author MIYABE Tatsuhiko
@@ -17,7 +17,9 @@ import net.zamasoft.foliojet.layout.box.params.AbstractTextParams;
 public enum TextWrapStyleValue implements Value {
 	AUTO_VALUE(AbstractTextParams.TEXT_WRAP_STYLE_AUTO),
 
-	PRETTY_VALUE(AbstractTextParams.TEXT_WRAP_STYLE_PRETTY);
+	PRETTY_VALUE(AbstractTextParams.TEXT_WRAP_STYLE_PRETTY),
+
+	BALANCE_VALUE(AbstractTextParams.TEXT_WRAP_STYLE_BALANCE);
 
 	private final byte textWrapStyle;
 
@@ -36,6 +38,9 @@ public enum TextWrapStyleValue implements Value {
 
 		case AbstractTextParams.TEXT_WRAP_STYLE_PRETTY:
 			return "pretty";
+
+		case AbstractTextParams.TEXT_WRAP_STYLE_BALANCE:
+			return "balance";
 
 		default:
 			throw new IllegalStateException();

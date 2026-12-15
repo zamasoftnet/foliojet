@@ -247,6 +247,13 @@ public final class StyleBoxEmitter {
 	 * ({@code main.root {position:absolute; top:0; left:0; width:1200px}} in a static div) came out on one page (Chrome
 	 * 3, 10 and 5). Overlaid headers have a z-index; a box hidden off the page has an offset or is narrow.
 	 * </p>
+	 * <p>
+	 * The body itself is one at its static place too ({@code top:auto}), and a {@code main} element at any depth
+	 * (2026-12-15, real-site rounds 64 and 65): dvdfab.cn sets {@code :root body {position:absolute}} and
+	 * erli.pl's print style sheet {@code main {position:absolute; top:0; left:0; width:100%}} four static boxes down.
+	 * Only the first page of their text came out (Chrome 33 and 7 pages). The body is the document, and the main
+	 * element is its text, not a layer over it.
+	 * </p>
 	 */
 	private static boolean isFullViewportWrapper(final CSSStyle style, final UserAgent ua) {
 		final net.zamasoft.foliojet.css.value.Value zIndex = style.get(net.zamasoft.foliojet.css.impl.property.box.ZIndex.INFO);
@@ -277,7 +284,7 @@ public final class StyleBoxEmitter {
 			if ("body".equalsIgnoreCase(pName) || "html".equalsIgnoreCase(pName)) {
 				return true;
 			}
-			if (++wrappers > MAX_WRAPPER_DEPTH
+			if (++wrappers > MAX_WRAPPER_DEPTH && !(content && isElement(style, "main"))
 					|| !(content ? isContentWrapperAncestor(parentStyle) : isFullAreaWrapper(parentStyle))) {
 				return false;
 			}
@@ -291,14 +298,20 @@ public final class StyleBoxEmitter {
 	 */
 	private static boolean isContentWrapper(final CSSStyle style, final UserAgent ua) {
 		final Value auto = net.zamasoft.foliojet.css.value.KeywordValue.AUTO;
+		final Value top = Inset.get(style, Side.TOP);
 		if (style.get(net.zamasoft.foliojet.css.impl.property.box.ZIndex.INFO) != auto || Height.get(style) != auto
-				|| !isZeroLength(Inset.get(style, Side.TOP)) || Inset.get(style, Side.BOTTOM) != auto
+				|| !(isZeroLength(top) || top == auto && isElement(style, "body")) || Inset.get(style, Side.BOTTOM) != auto
 				|| !isAutoOrZero(Inset.get(style, Side.LEFT)) || !isAutoOrZero(Inset.get(style, Side.RIGHT))) {
 			return false;
 		}
 		final Value width = Width.get(style);
 		return isFullRatio(width) || width instanceof AbsoluteLengthValue length
 				&& length.getLength() >= net.zamasoft.foliojet.css.util.ConfiguredPage.contentArea(ua)[0];
+	}
+
+	/** Whether the style is of the HTML element of the local name. */
+	private static boolean isElement(final CSSStyle style, final String name) {
+		return style.getCSSElement() instanceof CSSElement element && name.equalsIgnoreCase(element.lName());
 	}
 
 	/** An ancestor of a content wrapper ({@link #isContentWrapper}): static, of any height, not transformed. */

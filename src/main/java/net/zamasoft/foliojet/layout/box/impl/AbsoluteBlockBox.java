@@ -94,6 +94,20 @@ public class AbsoluteBlockBox extends AbstractBlockBox implements IAbsoluteBox {
 	}
 
 	/**
+	 * Whether its content inks anything, bound or still to bind (2026-12-15): a box of {@code position: absolute} binds
+	 * its content only when its page is finished, so until then the content's max-content extent answers. An empty
+	 * layer behind a section inks nothing.
+	 */
+	public final boolean contentInks() {
+		if (this.deferredBind != null) {
+			return LayoutUtils.compare(this.deferredBind.sizes().maxContent(), 0) > 0;
+		}
+		return this.getContainer() instanceof net.zamasoft.foliojet.layout.box.content.FlowContainer inner
+				? inner.inksAnything()
+				: this.getContainer().paintsAnything();
+	}
+
+	/**
 	 * Returns whether this box is not anchored to any context builder and has no pending bind
 	 * (DeferredBind) (absolute absorption, 2026-07-30).
 	 * An absolute box recorded in TwoPass always has this state: its context is TwoPass,

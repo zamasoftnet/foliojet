@@ -48,7 +48,7 @@ public abstract class AbstractTextParams extends Params {
 
 	/**
 	 * {@code text-wrap-style: auto} (greedy algorithm; default).
-	 * Unsupported {@code balance}/{@code stable} also map to this value.
+	 * Unsupported {@code stable} also maps to this value.
 	 */
 	public static final byte TEXT_WRAP_STYLE_AUTO = 1;
 
@@ -56,6 +56,11 @@ public abstract class AbstractTextParams extends Params {
 	 * {@code text-wrap-style: pretty} (Knuth-Plass global optimization).
 	 */
 	public static final byte TEXT_WRAP_STYLE_PRETTY = 2;
+
+	/**
+	 * {@code text-wrap-style: balance} (lines of even length in a paragraph of up to six lines, 2026-12-15).
+	 */
+	public static final byte TEXT_WRAP_STYLE_BALANCE = 3;
 
 	/** {@code text-justify: auto}: language-dependent (Japanese text = JLREQ; Korean = inter-word; others = existing behavior). */
 	public static final byte TEXT_JUSTIFY_AUTO = 1;
@@ -289,9 +294,9 @@ public abstract class AbstractTextParams extends Params {
 
 	/**
 	 * Line-breaking strategy (CSS {@code text-wrap-style}) (2026-07-25).
-	 * Attempts Knuth-Plass global optimization ({@code TotalFitSession}) only for
-	 * {@link #TEXT_WRAP_STYLE_PRETTY}; the default {@link #TEXT_WRAP_STYLE_AUTO} uses greedy layout.
-	 * Since K-P operates per paragraph, only the value on the block establishing the paragraph
+	 * Chooses the breaks of a whole paragraph ({@code TotalFitSession}) only for
+	 * {@link #TEXT_WRAP_STYLE_PRETTY} and {@link #TEXT_WRAP_STYLE_BALANCE}; the default
+	 * {@link #TEXT_WRAP_STYLE_AUTO} uses greedy layout. Since both operate per paragraph, only the value on the block establishing the paragraph
 	 * ({@code BlockParams}) is actually read.
 	 */
 	public byte textWrapStyle = TEXT_WRAP_STYLE_AUTO;

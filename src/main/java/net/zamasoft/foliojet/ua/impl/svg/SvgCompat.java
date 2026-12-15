@@ -42,9 +42,10 @@ import org.w3c.dom.Node;
  * ({@link #svg11Display}, 2026-11-28).</li>
  * <li>A {@code version} on the root other than 1.0, 1.1 and 1.2 is taken off, so that it is drawn as SVG 1.1
  * (2026-11-28, see {@link SvgDocumentFactory}).</li>
- * <li>A reference within the document to an element it does not have (or not of the kind the property takes) is
- * drawn as Chrome draws it, see {@link #danglingReference}: in an attribute and a {@code style} attribute, not in a
- * {@code <style>} element; a {@code <use>} of such an element goes (2026-11-28).</li>
+ * <li>A reference within the document to an element it does not have (or not of the kind the property takes), or a
+ * reference outside the document (2026-12-15), is drawn as Chrome draws it, see {@link #danglingReference}: in an
+ * attribute and a {@code style} attribute, not in a {@code <style>} element; a {@code <use>} of such an element goes
+ * (2026-11-28).</li>
  * </ul>
  * Approximations: the opacity is inherited where the colour is, so a descendant that sets its own colour by attribute
  * or {@code style} gets the opacity it had before back (one set by a style sheet rule does not); {@code color} has no
@@ -72,30 +73,41 @@ public final class SvgCompat {
 	private static final Pattern LOCAL_URL = Pattern.compile("\\s*url\\(\\s*(['\"]?)#([^'\")\\s]+)\\1\\s*\\)\\s*(.*)",
 			Pattern.DOTALL);
 
+	/** {@code url(…)} of any target and what follows it. */
+	private static final Pattern ANY_URL = Pattern.compile("\\s*url\\(\\s*(['\"]?)[^'\")]*\\1\\s*\\)\\s*(.*)",
+			Pattern.DOTALL);
+
 	/**
 	 * A reference to an element the document does not have, or not of the kind the property takes, as Chrome draws it
 	 * (2026-11-28: 30 of the local SVG files, among them the icons of a WordPress plugin exported with their patterns
 	 * left out; Batik failed the whole SVG): a paint is its fallback, or none; a clip path, mask, filter or marker is
-	 * as if not given (null: the declaration goes). The value as written, the same instance, otherwise. Only a
-	 * reference within the document ({@code url(#id)}) is looked at.
+	 * as if not given (null: the declaration goes). The value as written, the same instance, otherwise. A reference
+	 * outside the document is one too (2026-12-15, round 62, cmpsport.com: a build tool had rewritten the logo's
+	 * {@code mask="url(#b)"} to {@code url(../../frontend/…/css/#b)}; Chrome draws it unmasked, Batik failed the logo).
 	 */
 	static String danglingReference(final Document doc, final String property, final String value) {
 		final java.util.Set<String> kinds = REFERENCES.get(property);
 		if (kinds == null || value == null) {
 			return value;
 		}
+		final String fallback;
 		final Matcher m = LOCAL_URL.matcher(value);
-		if (!m.matches()) {
-			return value;
-		}
-		final Element target = doc.getElementById(m.group(2));
-		if (target != null && SVG_NS.equals(target.getNamespaceURI()) && kinds.contains(localName(target))) {
-			return value;
+		if (m.matches()) {
+			final Element target = doc.getElementById(m.group(2));
+			if (target != null && SVG_NS.equals(target.getNamespaceURI()) && kinds.contains(localName(target))) {
+				return value;
+			}
+			fallback = m.group(3).trim();
+		} else {
+			final Matcher any = ANY_URL.matcher(value);
+			if (!any.matches()) {
+				return value;
+			}
+			fallback = any.group(2).trim();
 		}
 		if (kinds != PAINT_SERVERS) {
 			return null;
 		}
-		final String fallback = m.group(3).trim();
 		return fallback.isEmpty() ? "none" : fallback;
 	}
 

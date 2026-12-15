@@ -168,7 +168,10 @@ public class SvgAclEnforcementTest extends TestCase {
 		assertFalse("許していないスタイルシートが版面に効いた", r.hasColor("rg", 0, 1, 0));
 	}
 
-	/** The ACL applies to paint from another host. */
+	/**
+	 * The ACL applies to paint from another host. Since 2026-12-15 such paint is not fetched at all, allowed or not
+	 * ({@link SvgFetchReachabilityTest#testExternalPaintIsNotFetched()}); this stays as a guard should it be fetched again.
+	 */
 	public void testExternalPaintObeysAcl() throws Exception {
 		this.probe.put("/paint.svg", "image/svg+xml",
 				"<svg xmlns='http://www.w3.org/2000/svg'>"

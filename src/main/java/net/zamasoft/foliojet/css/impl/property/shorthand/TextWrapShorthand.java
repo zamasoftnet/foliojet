@@ -26,8 +26,8 @@ import net.zamasoft.foliojet.ua.UserAgent;
  * </p>
  *
  * <p>
- * As with {@link TextWrapStyle}, treats {@code balance}/{@code stable}
- * as {@code auto} (unsupported).
+ * As with {@link TextWrapStyle}, treats {@code stable}
+ * as {@code auto}.
  * </p>
  *
  * @author MIYABE Tatsuhiko

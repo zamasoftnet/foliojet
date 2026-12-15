@@ -668,6 +668,7 @@ final class IntrinsicMeasurer {
 				this.stackedPage += tableSizes.maxContentPage();
 				break;
 			case FLOAT:
+				this.clearFloatAdvance(((FloatPos) pos).clear);
 				this.clearFloatPage(((FloatPos) pos).clear);
 				this.floatPage(tableSizes.maxContentPage());
 				break;
@@ -683,6 +684,15 @@ final class IntrinsicMeasurer {
 					tableSizes.minContent() * this.columnCount + this.lineFrame);
 			this.orthogonalMaxLine = Math.max(this.orthogonalMaxLine,
 					tableSizes.maxContent() * this.columnCount + this.lineFrame + this.floatFrame);
+			return;
+		}
+		if (pos.getType() == net.zamasoft.foliojet.layout.box.params.PosType.FLOAT) {
+			// A floated table goes beside the floats around it, as a float does (2026-12-15, round 62, entamenext.com):
+			// taken as the widest of them, a floated list of menu items of display: table, 110px each, made the float
+			// holding them one item wide, and the menu ran down the page in one column.
+			this.columnInflated |= tableSizes.columnInflated();
+			this.minLineSize = Math.max(this.minLineSize, tableSizes.minContent() * this.columnCount + this.lineFrame);
+			this.addFloatMaxLine(tableSizes.maxContent(), ((FloatPos) pos).floating);
 			return;
 		}
 		// As before, do not clamp table widths; the table algorithm owns them.
@@ -797,7 +807,12 @@ final class IntrinsicMeasurer {
 			this.minLineSize = minLineAxis;
 		}
 
-		switch (floatingBox.getFloatPos().floating) {
+		this.addFloatMaxLine(maxLineAxis, floatingBox.getFloatPos().floating);
+	}
+
+	/** Adds a float's max-content line extent beside the floats on its side before it (a float or a floated table). */
+	private void addFloatMaxLine(final double maxLineAxis, final FloatSide side) {
+		switch (side) {
 		case FloatSide.START:
 			this.maxStartFloatAdvance += maxLineAxis;
 			break;
@@ -807,11 +822,10 @@ final class IntrinsicMeasurer {
 		default:
 			throw new IllegalStateException();
 		}
-		maxLineAxis = this.maxStartFloatAdvance + this.maxEndFloatAdvance;
-		maxLineAxis *= this.columnCount;
-		maxLineAxis += this.lineFrame + this.floatFrame;
-		if (maxLineAxis > this.maxLineSize) {
-			this.maxLineSize = maxLineAxis;
+		final double line = (this.maxStartFloatAdvance + this.maxEndFloatAdvance) * this.columnCount + this.lineFrame
+				+ this.floatFrame;
+		if (line > this.maxLineSize) {
+			this.maxLineSize = line;
 		}
 	}
 

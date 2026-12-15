@@ -839,6 +839,90 @@ public class FlowContainer implements Container {
 	}
 
 	/**
+	 * Where the content of this container is inked (2026-12-15): its lines, replaced boxes, tables, floats and the
+	 * like, through its plain blocks of the same writing mode, whose frames are left out. Its absolutely positioned
+	 * boxes ink throughout it, as they paint in {@link #paintedPageEnd}, unless they ink nothing ({@link #inksAnything}).
+	 * A block that clips its overflow inks no farther than its own end. 0 if it inks nothing: an empty white card, or a
+	 * layer of {@code position: absolute; height: 100%} behind a section, is no content of the page.
+	 */
+	public double inkedPageEnd() {
+		final WritingMode flow = this.box.getBlockParams().flow;
+		double end = this.absolutesInk() ? this.box.getInnerPageExtent(flow) : 0;
+		if (this.flows != null) {
+			for (int i = 0; i < this.flows.size(); ++i) {
+				final Flow f = (Flow) this.flows.get(i);
+				if (f.box instanceof net.zamasoft.foliojet.layout.box.impl.FlowBlockBox block
+						&& block.getBlockParams().flow == flow && block.getContainer() instanceof FlowContainer inner) {
+					final double inked = inner.inkedPageEnd();
+					if (LayoutUtils.compare(inked, 0) > 0) {
+						final double at = f.pageAxis + block.getFrame().getFramePageStart(flow) + inked;
+						end = Math.max(end, block.getBlockParams().clipsOverflowPaint()
+								? Math.min(at, f.pageAxis + block.getPageExtent(flow))
+								: at);
+					}
+				} else {
+					end = Math.max(end, paintedEndOf(f.pageAxis, f.box, flow));
+				}
+			}
+		}
+		if (this.floatings != null) {
+			for (int i = 0; i < this.floatings.getCount(); ++i) {
+				final Floating floating = this.floatings.getFloating(i);
+				end = Math.max(end, paintedEndOf(floating.pageAxis, floating.box, flow));
+			}
+		}
+		return end;
+	}
+
+	/**
+	 * Whether this container inks anything (2026-12-15): {@link #paintsAnything} with the frames of its plain blocks and
+	 * absolutely positioned blocks left out, whose content is searched instead ({@code AbsoluteBlockBox.contentInks}).
+	 * Any other box that paints inks.
+	 */
+	public boolean inksAnything() {
+		if (this.absolutesInk()) {
+			return true;
+		}
+		if (this.flows != null) {
+			for (int i = 0; i < this.flows.size(); ++i) {
+				if (inks(((Flow) this.flows.get(i)).box)) {
+					return true;
+				}
+			}
+		}
+		if (this.floatings != null) {
+			for (int i = 0; i < this.floatings.getCount(); ++i) {
+				if (this.floatings.getFloating(i).box.paintsAnything()) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	private boolean absolutesInk() {
+		if (this.absolutes != null) {
+			for (int i = 0; i < this.absolutes.getCount(); ++i) {
+				if (inks(this.absolutes.getAbsolute(i).box)) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	private static boolean inks(final IBox box) {
+		if (box instanceof net.zamasoft.foliojet.layout.box.impl.AbsoluteBlockBox absolute) {
+			return absolute.contentInks();
+		}
+		if (box instanceof net.zamasoft.foliojet.layout.box.impl.FlowBlockBox block
+				&& block.getContainer() instanceof FlowContainer inner) {
+			return inner.inksAnything();
+		}
+		return box.paintsAnything();
+	}
+
+	/**
 	 * A child that paints nothing ({@code paintedPageExtent==0}) contributes <b>0 regardless
 	 * of position</b>. Prevents a box that paints nothing but sits deep in the page
 	 * from making {@link #paintedPageEnd()} nonzero.
@@ -3273,6 +3357,7 @@ public class FlowContainer implements Container {
 			net.zamasoft.foliojet.layout.fragment.OpenShape inner) {
 		final Container childContainer = containerBox.getContainer();
 		if (childContainer instanceof FlowContainer childFc && containerBox instanceof FlowBlockBox flowBox) {
+			flowBox.keepLineForRestyle(inner);
 			builder.startFlowBlock(flowBox);
 			childFc.pushWorklistFrame(stack, builder, inner, false, List.of());
 		} else if (childContainer instanceof ColumnsContainer columns && containerBox instanceof FlowBlockBox flowBox) {

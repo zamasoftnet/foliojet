@@ -165,6 +165,9 @@ public class SvgCompatTest extends TestCase {
 		final String kept = "url(#g) red";
 		assertSame(kept, SvgCompat.danglingReference(this.doc, "fill", kept));
 		assertNull(SvgCompat.danglingReference(this.doc, "clip-path", "url(#r)"));
+		// a reference outside the document is one too (2026-12-15, cmpsport.com's logo): Chrome draws it unmasked
+		assertNull(SvgCompat.danglingReference(this.doc, "mask", "url(../../frontend/css/#r)"));
+		assertEquals("none", SvgCompat.danglingReference(this.doc, "fill", "url(other.svg#g)"));
 	}
 
 	/**

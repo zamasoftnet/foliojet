@@ -229,10 +229,12 @@ public class SvgFetchReachabilityTest extends TestCase {
 	 * Whether paint from another host ({@code fill="url(…#id)"}) is fetched.
 	 *
 	 * <p>
-	 * This references an external paint server, a separate entry point from {@code <use>}.
+	 * This references an external paint server, a separate entry point from {@code <use>}. It was fetched and not
+	 * drawn until 2026-12-15; since then a reference outside the document is its fallback or none, as Chrome draws it
+	 * ({@code SvgCompat.danglingReference}, round 62, cmpsport.com), and nothing is fetched.
 	 * </p>
 	 */
-	public void testExternalPaintIsFetched() throws Exception {
+	public void testExternalPaintIsNotFetched() throws Exception {
 		// Use **a genuinely separate server**. Reusing the same ProbeServer
 		// does not prove that a different host can be fetched.
 		try (ProbeServer other = new ProbeServer()) {
@@ -253,13 +255,10 @@ public class SvgFetchReachabilityTest extends TestCase {
 				+ "#p)'/></svg></body></html>");
 		System.out.println("[別サーバの塗り] 主文書側=" + this.probe.hitPaths() + " 別サーバ側="
 				+ this.paintProbe.hitPaths() + " 緑=" + r.hasColor("rg", 0, 1, 0) + " " + r.describe());
-		// **It is fetched.** Thus, whether the ACL applies is meaningful.
-		assertTrue("別サーバの塗りが取得されていない: " + this.paintProbe.hitPaths(),
-				this.paintProbe.hits("/paint.svg") >= 1);
-		// **However, it does not appear in the type area** (measured on 2026-09-08). The external paint-server
-		// reference has no effect in this form. Since it is fetched but unused,
-		// blocking cannot be measured in the type area; only fetch counts can determine it.
-		// Record this asymmetry (this assertion fails if it starts taking effect in the future).
+		// **It is not fetched** (2026-12-15): the reference goes before Batik sees it. Until then it was fetched and
+		// not drawn (measured on 2026-09-08), so only fetch counts could tell whether the ACL applied.
+		assertEquals("別サーバの塗りが取得された: " + this.paintProbe.hitPaths(), 0, this.paintProbe.hits("/paint.svg"));
+		// Nor does it appear in the type area (this assertion fails if it starts taking effect in the future).
 		assertFalse("別サーバの塗りが版面に出るようになった。設計(§4-8)を見直すこと: " + r.describe(),
 				r.hasColor("rg", 0, 1, 0));
 	}
