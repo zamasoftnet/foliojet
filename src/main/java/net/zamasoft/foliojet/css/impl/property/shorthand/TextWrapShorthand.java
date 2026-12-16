@@ -10,6 +10,7 @@ import net.zamasoft.foliojet.css.property.ShorthandPropertyInfo;
 import net.zamasoft.foliojet.css.token.CssToken;
 import net.zamasoft.foliojet.css.token.TokenStream;
 import net.zamasoft.foliojet.css.value.Value;
+import net.zamasoft.foliojet.css.value.css3.TextWrapStyleValue;
 import net.zamasoft.foliojet.ua.UserAgent;
 
 /**
@@ -20,7 +21,11 @@ import net.zamasoft.foliojet.ua.UserAgent;
  * {@code auto}/{@code pretty}/{@code balance}/{@code stable}, since 2026-08-29
  * accepts mode ({@code text-wrap-mode}) value {@code nowrap} as equivalent to
  * {@code white-space: nowrap}, and {@code wrap} as a no-op
- * ({@code text-wrap: nowrap} appeared on real sites).
+ * ({@code text-wrap: nowrap} appeared on real sites). A declaration of the mode
+ * alone sets {@code text-wrap-style} to its initial {@code auto}, as every
+ * shorthand does (2026-12-16: a theme's {@code p { text-wrap: wrap }} did not
+ * undo a framework's {@code p { text-wrap: pretty }}, and the paragraphs were
+ * set pretty where Chrome sets them greedily).
  * Interaction with {@code white-space} is incomplete; {@code nowrap} overrides
  * the white-space primitive value.
  * </p>
@@ -70,6 +75,9 @@ public class TextWrapShorthand extends AbstractShorthandPropertyInfo {
 		}
 		if (!style && !mode) {
 			throw new PropertyException();
+		}
+		if (!style) {
+			primitives.set(TextWrapStyle.INFO, TextWrapStyleValue.AUTO_VALUE);
 		}
 	}
 }

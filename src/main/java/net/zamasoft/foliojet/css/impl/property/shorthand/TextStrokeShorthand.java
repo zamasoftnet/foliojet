@@ -33,6 +33,10 @@ public class TextStrokeShorthand extends AbstractShorthandPropertyInfo {
 			return;
 		}
 
+		if (!tokens.hasNext()) {
+			// Empty after var() substitution: invalid at computed-value time, not a reset
+			throw new PropertyException();
+		}
 		Value width = null;
 		Value color = null;
 		while (tokens.hasNext()) {
@@ -56,8 +60,10 @@ public class TextStrokeShorthand extends AbstractShorthandPropertyInfo {
 			throw new PropertyException();
 		}
 
-		primitives.set(TextStrokeWidth.INFO, width);
-		primitives.set(TextStrokeColor.INFO, color);
+		// Omitted parts go back to their initial values, not to the parent's (2026-12-16: both longhands inherit,
+		// so null took the parent's red stroke for "-webkit-text-stroke: 1px"; Chrome draws it in currentColor)
+		primitives.set(TextStrokeWidth.INFO, width != null ? width : KeywordValue.INITIAL);
+		primitives.set(TextStrokeColor.INFO, color != null ? color : KeywordValue.INITIAL);
 	}
 
 }

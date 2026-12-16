@@ -159,6 +159,30 @@ final class TotalFitSession {
 	/** The shrink of the pending box ({@link TotalFitProjection.Piece.Box#shrink()}). */
 	private double pendingBoxShrink = 0;
 
+	/** The line-end shrink of the pending box ({@link TotalFitProjection.Piece.Box#endShrink()}). */
+	private double pendingBoxEndShrink = 0;
+
+	/** Whether line-end punctuation may hang (hanging-punctuation: allow-end or force-end). */
+	private boolean hangsEnd = false;
+
+	/**
+	 * The code point and font size of the glyph recorded last, as greedy layout's line compression sees it
+	 * ({@code TextBuilder.tryJlreqLineShrink}: -1 after a space or a control other than a soft hyphen or a zero-width
+	 * inline boundary).
+	 */
+	private int lastCodePoint = -1;
+
+	private double lastEm = 0;
+
+	/**
+	 * The index in {@link #pieces} of the space whose shrink waits on the glyph after it (-1: none), and the font size of
+	 * the glyph before it when that is western (0 otherwise): greedy layout narrows a space only between two
+	 * western characters.
+	 */
+	private int pendingSpace = -1;
+
+	private double pendingSpaceEm = 0;
+
 	private int flushOrdinal = 0;
 
 	private TotalFitSession(final BlockBuilder builder, final TextBuilder textBuilder, final BlockParams params,
@@ -183,9 +207,11 @@ final class TotalFitSession {
 	 * (null otherwise, for conventional direct delivery).
 	 */
 	static TotalFitSession tryBegin(final BlockBuilder builder, final TextBuilder textBuilder,
-			final BreakToken breakToken) {
-		if (breakToken.midFlow()) {
-			// Resumption after a page break, a column break, or within the same flow (including midLine).
+			final BreakToken breakToken, final boolean beginsParagraph) {
+		if (!beginsParagraph) {
+			// Resumption after a page break, a column break, or within the same paragraph (including midLine).
+			// Text after a block in the same flow begins a paragraph of its own (an anonymous block box), which
+			// inherits text-wrap-style: it is laid out without the text-indent and ::first-line of the flow.
 			return null;
 		}
 		final LayoutContext.Flow flow = builder.getFlow();
@@ -202,7 +228,7 @@ final class TotalFitSession {
 			// changes the effective width per line.
 			return null;
 		}
-		if (params.firstLineStyle != null) {
+		if (params.firstLineStyle != null && !breakToken.midFlow()) {
 			// ::first-line changes the style of the first line only.
 			return null;
 		}
@@ -223,7 +249,8 @@ final class TotalFitSession {
 			}
 		}
 		final double lineSize = flow.box.getLineSize();
-		final double indent = flow.box.getTextIndent();
+		// TextBuilder indents the first line of a flow only
+		final double indent = breakToken.midFlow() ? 0 : flow.box.getTextIndent();
 		if (!(lineSize > 0) || Double.isInfinite(lineSize) || !(lineSize - indent > 0)) {
 			return null;
 		}
@@ -266,6 +293,7 @@ final class TotalFitSession {
 				&& params.whiteSpace != AbstractTextParams.WHITE_SPACE_PRE_WRAP;
 		this.letterSpacing = LayoutUtils.computeLength(params.letterSpacing,
 				this.builder.getFlowBox().getLineSize());
+		this.hangsEnd = params.hangingPunctuationEnd || params.hangingPunctuationForceEnd;
 		// Enabled by default (2026-08-01): give the mirror tracker autospace flags as well, so
 		// recordGlyph's gapBefore check (abortToLegacy when a gap actually occurs)
 		// tracks the TextBuilder side (changeTextState) at the same granularity.
@@ -375,10 +403,32 @@ final class TotalFitSession {
 		// The gap is 0 but in balancing: gap!=0 has already exited the K-P path above.
 		final double advance = new net.zamasoft.foliojet.layout.text.GlyphMeasureStep(
 				this.mirrorText.appendGlyph(cluster, 0, clen, gid), this.letterSpacing, gap, trim).totalAdvance();
-		this.pendingBoxWidth += advance;
-		if (this.balance) {
-			this.pendingBoxShrink += gap + shrinkLimit(cluster, this.fontStyle.getSize());
+		// A pair trimmed across a break candidate ("。「") is set whole on the next line when the line breaks there:
+		// count the glyph whole and its trim as what greedy layout takes off the line that keeps the pair (2026-12-16,
+		// codex: counted trimmed, a line starting at the bracket ran past the line end by up to half an em)
+		final boolean acrossBreak = trim > 0 && this.pendingBoxWidth == 0 && !this.pieces.isEmpty()
+				&& this.pieces.get(this.pieces.size() - 1) instanceof TotalFitProjection.Piece.Flush;
+		this.pendingBoxWidth += acrossBreak ? advance + trim : advance;
+		// What greedy layout may compress of it, for both balance and pretty (neither takes more lines than greedy
+		// layout may: TotalFitProjection)
+		final double em = this.fontStyle.getSize();
+		this.pendingBoxShrink += gap + shrinkLimit(cluster, em) + (acrossBreak ? trim : 0);
+		this.pendingBoxEndShrink = endShrinkLimit(cluster, em, this.hangsEnd);
+		final int codePoint = Character.codePointAt(cluster, 0);
+		if (this.pendingSpace >= 0) {
+			// The space before narrows to a quarter em of the smaller font when both its neighbours are western
+			if (this.pendingSpaceEm > 0
+					&& net.zamasoft.foliojet.layout.text.spacing.TextAutospaceClasses.western(codePoint)) {
+				final double width = this.pieces.get(this.pendingSpace) instanceof TotalFitProjection.Piece.Space space
+						? space.width()
+						: 0;
+				this.pieces.set(this.pendingSpace, new TotalFitProjection.Piece.Space(width,
+						Math.max(0, width - Math.min(this.pendingSpaceEm, em) / 4)));
+			}
+			this.pendingSpace = -1;
 		}
+		this.lastCodePoint = codePoint;
+		this.lastEm = em;
 		this.spacing.glyphAdded(this.mirrorText, this.fontStyle.getSize(), cluster, 0, clen, gid);
 		this.events.add(new Recorded.Glyph(charOffset, cluster, clen, gid));
 		if (this.mirrorText.getGlyphCount() > 10000) {
@@ -418,6 +468,15 @@ final class TotalFitSession {
 						|| inlineQuad.getType() == InlineQuad.INLINE_END)
 				&& inlineQuad.getAdvance() == 0)) {
 			this.spacing.reset();
+			if (!(quad instanceof SoftHyphen)) {
+				// A space keeps whether the glyph before it is western; any control ends the pair for greedy layout
+				this.pendingSpaceEm = this.lastCodePoint >= 0
+						&& net.zamasoft.foliojet.layout.text.spacing.TextAutospaceClasses.western(this.lastCodePoint)
+								? this.lastEm
+								: 0;
+				this.lastCodePoint = -1;
+				this.pendingSpace = -1;
+			}
 		}
 		if (quad instanceof Control control) {
 			switch (control.getControlChar()) {
@@ -441,10 +500,10 @@ final class TotalFitSession {
 				}
 				final WhiteSpace whiteSpace = (WhiteSpace) control;
 				this.emitPendingBox();
-				// Greedy layout narrows a space between words to a quarter em at the least (JLREQ 3.8.3).
-				final double em = this.fontStyle != null ? this.fontStyle.getSize() : 0;
-				this.pieces.add(new TotalFitProjection.Piece.Space(whiteSpace.getAdvance(),
-						Math.max(0, whiteSpace.getAdvance() - em / 4)));
+				// Greedy layout narrows a space between western characters to a quarter em at the least (JLREQ 3.8.3):
+				// its shrink waits on the glyph after it (recordGlyph).
+				this.pieces.add(new TotalFitProjection.Piece.Space(whiteSpace.getAdvance(), 0));
+				this.pendingSpace = this.pendingSpaceEm > 0 ? this.pieces.size() - 1 : -1;
 				break;
 			}
 
@@ -516,25 +575,45 @@ final class TotalFitSession {
 
 	private void emitPendingBox() {
 		if (this.pendingBoxWidth != 0) {
-			this.pieces.add(new TotalFitProjection.Piece.Box(this.pendingBoxWidth, this.pendingBoxShrink));
+			this.pieces.add(new TotalFitProjection.Piece.Box(this.pendingBoxWidth, this.pendingBoxShrink,
+					this.pendingBoxEndShrink));
 			this.pendingBoxWidth = 0;
 		}
 		this.pendingBoxShrink = 0;
+		this.pendingBoxEndShrink = 0;
 	}
 
 	/**
 	 * At least as much as greedy layout may compress of a character to keep a line (JLREQ 3.8.3, see
-	 * {@code TextBuilder.tryJlreqLineShrink}): the half-em space of a bracket, comma or middle dot, and a full stop
-	 * that may hang past the line end. An upper bound only, for {@link TotalFitProjection#balance} to tell the
-	 * paragraphs that compression may set in fewer lines.
+	 * {@code TextBuilder.tryJlreqLineShrink}): the half-em space of a bracket, comma or middle dot. An upper bound
+	 * only, for {@link TotalFitProjection} to tell the paragraphs that compression may set in fewer lines.
+	 * A full stop is not compressed within a line, and what the end of a line adds is {@link #endShrinkLimit}: counting
+	 * a full em for every comma kept a heading of 25 characters with two of them greedy, its last character alone on
+	 * the second line (2026-12-15).
 	 */
 	private static double shrinkLimit(final char[] cluster, final double em) {
-		return switch (net.zamasoft.foliojet.layout.text.spacing.JapaneseSpacingClass
-				.of(Character.codePointAt(cluster, 0))) {
+		final int codePoint = Character.codePointAt(cluster, 0);
+		return switch (net.zamasoft.foliojet.layout.text.spacing.JapaneseSpacingClass.of(codePoint)) {
 		case OPENING, CLOSING, MIDDLE_DOT -> em / 2;
-		case PUNCTUATION -> em;
+		case PUNCTUATION -> net.zamasoft.foliojet.layout.text.spacing.JapaneseSpacingResolver.isComma(codePoint) ? em / 2
+				: 0;
 		default -> 0;
 		};
+	}
+
+	/**
+	 * What greedy layout may compress of a character besides {@link #shrinkLimit} when it ends a line: the half-em space
+	 * of a full stop, and the rest of a comma or full stop that hangs past the line end.
+	 */
+	private static double endShrinkLimit(final char[] cluster, final double em, final boolean hangs) {
+		final int codePoint = Character.codePointAt(cluster, 0);
+		if (net.zamasoft.foliojet.layout.text.spacing.JapaneseSpacingClass
+				.of(codePoint) != net.zamasoft.foliojet.layout.text.spacing.JapaneseSpacingClass.PUNCTUATION) {
+			return 0;
+		}
+		final double trim = net.zamasoft.foliojet.layout.text.spacing.JapaneseSpacingResolver.isComma(codePoint) ? 0
+				: em / 2;
+		return trim + (hangs ? em / 2 : 0);
 	}
 
 	/**
@@ -573,8 +652,14 @@ final class TotalFitSession {
 	 * set in {@code TotalFit}, which does not remove active nodes (see the stretch/shrink model
 	 * note in {@link TotalFitProjection}).
 	 */
+	/** Chrome's room for a short last line ({@link TotalFit.Parameters#shortLastLineRoom()}): 223.6 CSS px in pt. */
+	private static final double SHORT_LAST_LINE_ROOM = Math.sqrt(50000) * 0.75;
+
 	private static TotalFit.Parameters parameters(final TotalFit.LastLinePolicy lastLine) {
-		return new TotalFit.Parameters(200, 10, 10000, 10000, 5000, lastLine);
+		// A short last word takes a word from the line before as Chrome's pretty, for which authors use it
+		// (2026-12-16): where that keeps the number of lines and adds less than 223.6 CSS px of room, squared, to the
+		// lines before (measured at 12 to 40 px: the same; a heading of 40 px kept "advantage." alone)
+		return new TotalFit.Parameters(200, 10, 10000, 10000, 5000, lastLine).withShortLastLine(SHORT_LAST_LINE_ROOM);
 	}
 
 	/**

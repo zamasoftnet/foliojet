@@ -62,11 +62,17 @@ public class FontShorthand extends AbstractShorthandPropertyInfo {
 			primitives.set(FontVariantEastAsian.INFO, global);
 			primitives.set(FontVariantNumeric.INFO, global);
 			primitives.set(FontPalette.INFO, global);
+			resetOutsideSyntax(primitives, global);
 			return;
 		} else if (tokens.peek() instanceof CssToken.Ident systemFont) {
 			String ident = systemFont.lower();
 			if (ident.equals("caption") || ident.equals("icon") || ident.equals("menu") || ident.equals("message-box")
 					|| ident.equals("small-caption") || ident.equals("status-bar")) {
+				tokens.next();
+				if (tokens.hasNext()) {
+					// A system font stands alone ("font: menu bogus" is invalid, as in Chrome; 2026-12-16)
+					throw new PropertyException();
+				}
 				// Not very important.
 				final FontFamilyValue defaultFamily = ua.getDefaultFontFamily();
 				primitives.set(CSSFontStyle.INFO, FontStyleValue.NORMAL_VALUE);
@@ -82,6 +88,7 @@ public class FontShorthand extends AbstractShorthandPropertyInfo {
 				primitives.set(FontVariantEastAsian.INFO, FontVariantEastAsianValue.NORMAL_VALUE);
 				primitives.set(FontVariantNumeric.INFO, FontVariantNumericValue.NORMAL_VALUE);
 				primitives.set(FontPalette.INFO, FontPaletteValue.NORMAL_VALUE);
+				resetOutsideSyntax(primitives, KeywordValue.INITIAL);
 				return;
 			}
 		}
@@ -163,6 +170,17 @@ public class FontShorthand extends AbstractShorthandPropertyInfo {
 		primitives.set(FontVariantEastAsian.INFO, FontVariantEastAsianValue.NORMAL_VALUE);
 		primitives.set(FontVariantNumeric.INFO, FontVariantNumericValue.NORMAL_VALUE);
 		primitives.set(FontPalette.INFO, FontPaletteValue.NORMAL_VALUE);
+		resetOutsideSyntax(primitives, KeywordValue.INITIAL);
+	}
+
+	/**
+	 * The font properties this parser does not read that font still resets (2026-12-16: an earlier
+	 * font-stretch: condensed or font-kerning: none survived a later font declaration; Chrome resets them).
+	 */
+	private static void resetOutsideSyntax(final Primitives primitives, final Value value) {
+		primitives.set(net.zamasoft.foliojet.css.impl.property.font.FontStretch.INFO, value);
+		primitives.set(net.zamasoft.foliojet.css.impl.property.font.FontKerning.INFO, value);
+		primitives.set(net.zamasoft.foliojet.css.impl.property.font.FontVariationSettings.INFO, value);
 	}
 
 }

@@ -490,19 +490,17 @@ public class RasterImageLoader implements ImageLoader {
 			at.scale(1, -1);
 			at.translate(0, -height);
 			break;
-		case 5: // Flip horizontally, then rotate 90 degrees clockwise.
-			at.rotate(Math.PI / 2);
-			at.scale(-1, 1);
-			at.translate(0, -height);
+		case 5: // Transpose: flip horizontally, then rotate 270 degrees clockwise.
+			// (x, y) to (y, x) (2026-12-16: 5 and 7 were swapped and drawn a whole image above their box, in PDF out
+			// of place and in paged SVG left blank)
+			at.setTransform(0, 1, 1, 0, 0, 0);
 			break;
 		case 6: // Rotate 90 degrees clockwise.
 			at.rotate(Math.PI / 2);
 			at.translate(0, -height);
 			break;
-		case 7: // Flip horizontally, then rotate 270 degrees clockwise.
-			at.rotate(-Math.PI / 2);
-			at.scale(-1, 1);
-			at.translate(-width, 0);
+		case 7: // Transverse: flip horizontally, then rotate 90 degrees clockwise. (x, y) to (h - y, w - x).
+			at.setTransform(0, -1, -1, 0, height, width);
 			break;
 		case 8: // Rotate 270 degrees clockwise.
 			at.rotate(-Math.PI / 2);
@@ -636,6 +634,21 @@ public class RasterImageLoader implements ImageLoader {
 			return inner == transformed.getImage() ? transformed
 					: new TransformedImage(inner, transformed.getTransform());
 		}
+		if (image instanceof Rewrappable rewrappable
+				&& image instanceof net.zamasoft.pdfg2d.gc.image.WrappedImage wrapped) {
+			final Image inner = withoutOrientation(wrapped.getImage());
+			return inner == wrapped.getImage() ? image : rewrappable.rewrap(inner);
+		}
 		return image;
+	}
+
+	/**
+	 * A wrapper that {@link #withoutOrientation} rebuilds around the image without its orientation (2026-12-16: paged
+	 * SVG wraps each image with its source URI, and image-orientation: none, not seeing through that wrapper, left the
+	 * photo turned).
+	 */
+	public interface Rewrappable {
+		/** The same wrapper around another image. */
+		Image rewrap(Image inner);
 	}
 }

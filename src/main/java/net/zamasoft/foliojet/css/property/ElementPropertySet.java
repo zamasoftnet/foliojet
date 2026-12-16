@@ -153,6 +153,9 @@ public final class ElementPropertySet extends PropertySet {
 
 	private static short CODE_SIZE = 0;
 
+	/** The second components of composite properties, which all also sets (2026-12-16). */
+	private static final java.util.List<PrimitivePropertyInfo> PARTS = new java.util.ArrayList<>();
+
 	public static int getCodeSize() {
 		return CODE_SIZE;
 	}
@@ -181,6 +184,21 @@ public final class ElementPropertySet extends PropertySet {
 	 */
 	private void regCode(PrimitivePropertyInfo info) {
 		CODES.put(info, (short) CODE_SIZE++);
+	}
+
+	/** Registers the second component of a composite property: a cascade code, and a place in all. */
+	private void regPart(PrimitivePropertyInfo info) {
+		this.regCode(info);
+		PARTS.add(info);
+	}
+
+	/**
+	 * The second components of composite properties (the vertical half of border-spacing, object-position, ...).
+	 * They have no name of their own, so all finds them here (2026-12-16: "all: initial" left an earlier
+	 * object-position: 10% 90% at 50% 90%).
+	 */
+	public static java.util.List<PrimitivePropertyInfo> getCompositeParts() {
+		return java.util.Collections.unmodifiableList(PARTS);
 	}
 
 	private ElementPropertySet() {
@@ -261,9 +279,9 @@ public final class ElementPropertySet extends PropertySet {
 		// The mask longhands and shorthand. Keeping only mask-image and dropping
 		// the others can produce the opposite of the intended appearance.
 		reg(net.zamasoft.foliojet.css.impl.property.box.MaskPosition.INFO_X);
-		regCode(net.zamasoft.foliojet.css.impl.property.box.MaskPosition.INFO_Y);
+		regPart(net.zamasoft.foliojet.css.impl.property.box.MaskPosition.INFO_Y);
 		reg(net.zamasoft.foliojet.css.impl.property.box.MaskSize.INFO_WIDTH);
-		regCode(net.zamasoft.foliojet.css.impl.property.box.MaskSize.INFO_HEIGHT);
+		regPart(net.zamasoft.foliojet.css.impl.property.box.MaskSize.INFO_HEIGHT);
 		reg(net.zamasoft.foliojet.css.impl.property.box.MaskRepeat.INFO);
 		reg(net.zamasoft.foliojet.css.impl.property.box.MaskOrigin.INFO);
 		reg(net.zamasoft.foliojet.css.impl.property.box.MaskClip.INFO);
@@ -354,7 +372,7 @@ public final class ElementPropertySet extends PropertySet {
 		reg(BackgroundRepeat.INFO);
 		reg(BackgroundAttachment.INFO);
 		reg(BackgroundPosition.INFO_X);
-		regCode(BackgroundPosition.INFO_Y);
+		regPart(BackgroundPosition.INFO_Y);
 		reg(net.zamasoft.foliojet.css.impl.property.background.BackgroundPositionX.INFO);
 		reg(net.zamasoft.foliojet.css.impl.property.background.BackgroundPositionY.INFO);
 		reg(Content.INFO);
@@ -373,7 +391,7 @@ public final class ElementPropertySet extends PropertySet {
 		reg(BorderCollapse.INFO);
 		reg(EmptyCells.INFO);
 		reg(BorderSpacing.INFO_H);
-		regCode(BorderSpacing.INFO_V);
+		regPart(BorderSpacing.INFO_V);
 		reg(PageBreakBefore.INFO);
 		reg(PageBreakAfter.INFO);
 		reg(PageBreakInside.INFO);
@@ -427,7 +445,7 @@ public final class ElementPropertySet extends PropertySet {
 		reg(BackgroundClip.INFO);
 		reg(BackgroundOrigin.INFO);
 		reg(BackgroundSize.INFO_WIDTH);
-		regCode(BackgroundSize.INFO_HEIGHT);
+		regPart(BackgroundSize.INFO_HEIGHT);
 		reg(BlockFlow.INFO);
 		reg(WritingModeVariant.INFO);
 		reg(TextOrientation.INFO);
@@ -439,7 +457,7 @@ public final class ElementPropertySet extends PropertySet {
 		// CSS Images 3: fitting the content of replaced elements (2026-08-27)
 		reg(net.zamasoft.foliojet.css.impl.property.box.ObjectFit.INFO);
 		reg(net.zamasoft.foliojet.css.impl.property.box.ObjectPosition.INFO_X);
-		regCode(net.zamasoft.foliojet.css.impl.property.box.ObjectPosition.INFO_Y);
+		regPart(net.zamasoft.foliojet.css.impl.property.box.ObjectPosition.INFO_Y);
 		reg(TextAlignLast.INFO);
 		reg(TextJustify.INFO);
 		put(WritingModeStandard.INFO);
@@ -503,7 +521,7 @@ public final class ElementPropertySet extends PropertySet {
 		put(TextCombineShorthand.INFO);
 		reg(Transform.INFO);
 		reg(TransformOrigin.INFO_X);
-		regCode(TransformOrigin.INFO_Y);
+		regPart(TransformOrigin.INFO_Y);
 		reg(TextStrokeWidth.INFO);
 		reg(TextStrokeColor.INFO);
 		reg(TextFillColor.INFO);

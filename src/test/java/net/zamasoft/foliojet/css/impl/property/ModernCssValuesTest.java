@@ -483,7 +483,10 @@ public class ModernCssValuesTest extends TestCase {
 		assertSame(WhiteSpaceValue.PRE_WRAP_VALUE, this.single("white-space", "-o-pre-wrap"));
 		assertSame(WhiteSpaceValue.NORMAL_VALUE, this.single("white-space", "wrap"));
 		assertSame(WhiteSpaceValue.NOWRAP_VALUE, entry(this.parse("text-wrap", "nowrap"), WhiteSpace.INFO));
-		assertEquals(0, this.parse("text-wrap", "wrap").length);
+		// The mode alone resets text-wrap-style to auto, as in Chrome (2026-12-16; it used to set nothing)
+		assertSame(net.zamasoft.foliojet.css.value.css3.TextWrapStyleValue.AUTO_VALUE,
+				entry(this.parse("text-wrap", "wrap"), net.zamasoft.foliojet.css.impl.property.text.TextWrapStyle.INFO));
+		assertEquals(2, this.parse("text-wrap", "nowrap").length);
 		assertEquals(1, this.parse("text-wrap", "pretty").length);
 		assertEquals(2, this.parse("text-wrap", "nowrap balance").length);
 		this.assertInvalid("text-wrap", "bogus");

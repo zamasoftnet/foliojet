@@ -16,7 +16,8 @@ import net.zamasoft.pdfg2d.gc.image.WrappedImage;
  * so inserting this wrapper does not change drawing behavior.
  * </p>
  */
-final class SourcedImage extends WrappedImage {
+final class SourcedImage extends WrappedImage
+		implements net.zamasoft.foliojet.ua.impl.image.RasterImageLoader.Rewrappable {
 	final URI uri;
 
 	/**
@@ -49,5 +50,14 @@ final class SourcedImage extends WrappedImage {
 	@Override
 	public String getAltString() {
 		return this.image.getAltString();
+	}
+
+	/** The same source around another image (image-orientation: none), the companion PDF's image turned back too. */
+	@Override
+	public Image rewrap(final Image inner) {
+		final SourcedImage rewrapped = new SourcedImage(inner, this.uri);
+		rewrapped.companion = this.companion == null ? null
+				: net.zamasoft.foliojet.ua.impl.image.RasterImageLoader.withoutOrientation(this.companion);
+		return rewrapped;
 	}
 }

@@ -41,6 +41,7 @@ public class BorderShorthand extends AbstractShorthandPropertyInfo {
 			primitives.set(BorderWidth.BOTTOM, global);
 			primitives.set(BorderStyle.BOTTOM, global);
 			primitives.set(BorderColor.BOTTOM, global);
+			resetBorderImage(primitives, global);
 			return;
 		}
 
@@ -86,6 +87,19 @@ public class BorderShorthand extends AbstractShorthandPropertyInfo {
 		primitives.set(BorderColor.TOP, color);
 		primitives.set(BorderColor.RIGHT, color);
 		primitives.set(BorderColor.BOTTOM, color);
+		resetBorderImage(primitives, KeywordValue.INITIAL);
+	}
+
+	/**
+	 * border also resets border-image (CSS Backgrounds 3 §4.4; 2026-12-16: a later "border: 4px solid" kept an
+	 * earlier border-image, as Chrome does not).
+	 */
+	private static void resetBorderImage(final Primitives primitives, final Value value) {
+		primitives.set(net.zamasoft.foliojet.css.impl.property.border.BorderImageSource.INFO, value);
+		primitives.set(net.zamasoft.foliojet.css.impl.property.border.BorderImageSlice.INFO, value);
+		primitives.set(net.zamasoft.foliojet.css.impl.property.border.BorderImageWidth.INFO, value);
+		primitives.set(net.zamasoft.foliojet.css.impl.property.border.BorderImageOutset.INFO, value);
+		primitives.set(net.zamasoft.foliojet.css.impl.property.border.BorderImageRepeat.INFO, value);
 	}
 
 }

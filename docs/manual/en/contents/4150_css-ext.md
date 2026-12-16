@@ -519,6 +519,10 @@ You can choose the line-breaking method with the <span class="cssprop">text-wrap
 <dt>pretty</dt>
 <dd>Finds optimal breaks across the entire paragraph (the Knuth-Plass algorithm).
 	This gives lines more consistent spacing and reduces consecutive lines ending in hyphens.
+	When one short word or character would be left alone on the last line (or on the line before a forced
+	break), a word moves down from the line before if that keeps the number of lines and does not leave the
+	lines before much room (in paragraphs of four words or more, as in browsers). A paragraph that would take more lines
+	than with <tt>auto</tt> is set as with <tt>auto</tt>.
 	Processing takes longer as a result.</dd>
 <dt>balance</dt>
 <dd>Evens out the line lengths while keeping the same number of lines as <tt>auto</tt>. This keeps
@@ -562,6 +566,8 @@ p {
 
 `pretty` and `balance` take effect only when specified on **the block that forms the paragraph**.
 Specifying it on an inline element or `::first-line` does not change the line-breaking method.
+The text before and after a block-level element inside the block is broken as a paragraph of its own
+(such as the title in `<h1><span style="display: block">Chapter 1</span>Title</h1>`).
 
 The following paragraphs are processed with `auto` even if you specify `pretty`:
 paragraphs with vertical writing; `white-space` set to `pre` or `pre-wrap`;

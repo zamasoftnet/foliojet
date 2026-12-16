@@ -163,6 +163,86 @@ public class DirectPagedSvgTest extends TestCase {
 		assertEquals("the CSS height must be honoured", 30.0, drawn[1], 1.0);
 	}
 
+	/**
+	 * A photo's EXIF orientation turns the pixels of its asset as it turns its frame (2026-12-16, cti.li: a phone photo of
+	 * orientation 6 chosen for a book's cover lay sideways in the reader, stretched; the frame was turned and the PNG was
+	 * not). The test photo is 40 by 80 pixels, its top quarter red, of orientation 6: turned, it is 80 by 40 with the red
+	 * on the right, and image-orientation: none keeps it as stored. A tiled background takes the same asset, and a
+	 * reconversion that reuses the assets (resources=omit) writes the same page.
+	 */
+	public void testExifOrientationTurnsTheAsset() throws Exception {
+		final String photo = new File("files/unittest/ioprops/exif-orientation-6.jpg").getAbsoluteFile().toURI()
+				.toString();
+		final String style = "<!DOCTYPE html><html><head><meta charset=\"UTF-8\"><style type=\"text/css\">"
+				+ "@page { size: 300pt 300pt; margin: 0 } body { margin: 0 } img { display: block; margin: 10pt }"
+				+ " div { width: 120px; height: 30px; background: url(" + photo + ") 0 0 / 60px 30px repeat }"
+				+ "</style></head><body><img src=\"" + photo + "\"><div></div>";
+		final CapturingResults r = run(Map.of(), style + "<img style=\"image-orientation: none\" src=\"" + photo
+				+ "\"></body></html>");
+		final org.w3c.dom.NodeList images = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder()
+				.parse(new ByteArrayInputStream(r.data.get("pages/0001.svg").toByteArray())).getElementsByTagName("image");
+		int turned = 0, asStored = 0;
+		for (int i = 0; i < images.getLength(); ++i) {
+			final org.w3c.dom.Element image = (org.w3c.dom.Element) images.item(i);
+			final String href = image.getAttribute("xlink:href");
+			final java.awt.image.BufferedImage pixels = javax.imageio.ImageIO
+					.read(new ByteArrayInputStream(r.data.get(href.substring(href.indexOf("assets/"))).toByteArray()));
+			final int w = pixels.getWidth(), h = pixels.getHeight();
+			final double frame = Double.parseDouble(image.getAttribute("width"))
+					/ Double.parseDouble(image.getAttribute("height"));
+			assertEquals("the asset has the shape of its frame (" + w + "x" + h + ")", frame, w / (double) h, 0.05);
+			if (w > h) {
+				++turned;
+				assertTrue("turned clockwise, the red is on the right",
+						red(pixels.getRGB(w - w / 8 - 1, h / 2)) && !red(pixels.getRGB(w / 8, h / 2)));
+			} else {
+				++asStored;
+				assertTrue("as stored, the red is at the top",
+						red(pixels.getRGB(w / 2, h / 8)) && !red(pixels.getRGB(w / 2, h - h / 8 - 1)));
+			}
+		}
+		assertTrue("the photo and its tile are turned: " + turned, turned >= 2);
+		assertEquals("image-orientation: none keeps the photo as stored", 1, asStored);
+
+		final String html = style + "</body></html>";
+		final CapturingResults first = run(Map.of(), html);
+		final CapturingResults reused = run(Map.of("output.paged-svg.resources", "omit", "input.image-metrics",
+				"data:application/json;base64," + java.util.Base64.getEncoder()
+						.encodeToString(first.text("metrics.json").getBytes(StandardCharsets.UTF_8))),
+				html);
+		assertEquals("the reconversion writes the same page", first.text("pages/0001.svg"),
+				reused.text("pages/0001.svg"));
+	}
+
+	/** All eight EXIF orientations turn the asset as they turn the frame (2026-12-16: 5 and 7 wrote blank assets). */
+	public void testEveryExifOrientation() throws Exception {
+		final File[] photos = ImageOrientationTest.orientedPhotos(new File("local/unittest/paged-svg-orientation"));
+		final StringBuilder html = new StringBuilder("<!DOCTYPE html><html><head><meta charset=\"UTF-8\"><style>"
+				+ "@page { size: 300pt 900pt; margin: 0 } body { margin: 0 } img { display: block; margin: 10pt }"
+				+ "</style></head><body>");
+		for (int o = 1; o <= 8; ++o) {
+			html.append("<img src=\"").append(photos[o].getAbsoluteFile().toURI()).append("\">");
+		}
+		final CapturingResults r = run(Map.of(), html.append("</body></html>").toString());
+		final org.w3c.dom.NodeList images = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder()
+				.parse(new ByteArrayInputStream(r.data.get("pages/0001.svg").toByteArray())).getElementsByTagName("image");
+		assertEquals(8, images.getLength());
+		for (int o = 1; o <= 8; ++o) {
+			final org.w3c.dom.Element image = (org.w3c.dom.Element) images.item(o - 1);
+			final String href = image.getAttribute("xlink:href");
+			final java.awt.image.BufferedImage pixels = javax.imageio.ImageIO
+					.read(new ByteArrayInputStream(r.data.get(href.substring(href.indexOf("assets/"))).toByteArray()));
+			assertEquals("frame of orientation " + o, o >= 5,
+					Double.parseDouble(image.getAttribute("width")) > Double.parseDouble(image.getAttribute("height")));
+			assertEquals("asset of orientation " + o, ImageOrientationTest.QUADRANTS[o],
+					ImageOrientationTest.quadrants(pixels, 0, 0, pixels.getWidth(), pixels.getHeight()));
+		}
+	}
+
+	private static boolean red(final int rgb) {
+		return (rgb >> 16 & 0xFF) > 150 && (rgb >> 8 & 0xFF) < 100 && (rgb & 0xFF) < 100;
+	}
+
 	/** Return the actual width and height occupied by the first {@code <image>}, including ancestor transforms. */
 	private static double[] imageBox(final byte[] svg) throws Exception {
 		final org.w3c.dom.Document doc = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder()

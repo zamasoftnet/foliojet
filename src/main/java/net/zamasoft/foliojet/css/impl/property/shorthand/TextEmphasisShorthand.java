@@ -108,7 +108,14 @@ public class TextEmphasisShorthand extends AbstractShorthandPropertyInfo {
 				}
 			}
 		}
-		if (str != null) {
+		if (str == null && !none && type == 0 && fill == 0) {
+			if (color == null) {
+				// Empty after var() substitution: invalid at computed-value time, not a reset
+				throw new PropertyException();
+			}
+			// A color alone leaves the style at its initial none (2026-12-16: it drew filled marks; Chrome draws none)
+			primitives.set(TextEmphasisStyle.INFO, KeywordValue.INITIAL);
+		} else if (str != null) {
 			primitives.set(TextEmphasisStyle.INFO, new StringValue(str));
 		} else if (!none) {
 			if (type == 0) {
@@ -163,9 +170,8 @@ public class TextEmphasisShorthand extends AbstractShorthandPropertyInfo {
 			}
 			primitives.set(TextEmphasisStyle.INFO, strv);
 		}
-		if (color != null) {
-			primitives.set(TextEmphasisColor.INFO, color);
-		}
+		// An omitted color goes back to currentColor (2026-12-16; it kept an earlier red, as Chrome does not)
+		primitives.set(TextEmphasisColor.INFO, color != null ? color : KeywordValue.INITIAL);
 	}
 
 }

@@ -366,4 +366,108 @@ public class TotalFitProjectionTest extends TestCase {
 		// Without the shrink it takes two lines, balanced
 		assertNotNull(TotalFitProjection.balance(cjkUnits(12, 10, 5), 117, 117));
 	}
+
+	/**
+	 * A paragraph that greedy layout sets in fewer lines with its spaces narrowed (JLREQ 3.8.3) is left to greedy
+	 * layout: pretty does not add a line (2026-12-15: "TCF v2.2 for publishers and ad networks" took two lines, the
+	 * last of one word, where greedy layout and Chrome set one). Nine words of 30 with spaces of 10 take three lines
+	 * of 170 (four words at most, 150), two with each space narrowed by 5 (five words, 170).
+	 */
+	public void testPrettyLeavesWhatCompressionMayShorten() {
+		final List<Piece> pieces = new ArrayList<>();
+		for (int i = 0; i < 9; ++i) {
+			pieces.add(new Piece.Box(30));
+			if (i < 8) {
+				pieces.add(new Piece.Space(10, 5));
+				pieces.add(new Piece.Flush(i, 5));
+			}
+		}
+		assertNull(TotalFitProjection.plan(pieces, 170, 170, params()));
+		// Spaces that may not narrow take three lines either way: the plan stands
+		final List<Piece> fixed = latinWords(9, 30, 10, 10);
+		final Plan plan = TotalFitProjection.plan(fixed, 170, 170, params());
+		assertNotNull(plan);
+		assertEquals(3, lineWidths(fixed, plan.chosenOrdinals()).size());
+	}
+
+	/**
+	 * Greedy layout keeps on a line what overflows it by less than half a point, and so does pretty (2026-12-16: a
+	 * shrink-to-fit box exactly as wide as its line, short of it by rounding, took two lines, and pretty was refused).
+	 */
+	public void testPrettyKeepsWhatGreedyKeepsByThreshold() {
+		final List<Piece> pieces = new ArrayList<>();
+		pieces.add(new Piece.Box(50));
+		pieces.add(new Piece.Space(4));
+		// Room enough to break there at a moderate ratio
+		pieces.add(new Piece.Flush(0, 100));
+		pieces.add(new Piece.Box(46.3));
+		final Plan plan = TotalFitProjection.plan(pieces, 100, 100, params());
+		assertNotNull(plan);
+		assertTrue(plan.chosenOrdinals().isEmpty());
+	}
+
+	/**
+	 * A space at the paragraph end makes no candidate: the line after it would hold nothing (2026-12-16, codex: the
+	 * fewest lines counted one more there, and a line greedy layout fits by narrowing its space took two).
+	 */
+	public void testTrailingSpaceMakesNoCandidate() {
+		final List<Piece> pieces = new ArrayList<>();
+		pieces.add(new Piece.Box(60));
+		pieces.add(new Piece.Space(10, 5));
+		pieces.add(new Piece.Flush(0, 10));
+		pieces.add(new Piece.Box(35));
+		pieces.add(new Piece.Space(10));
+		pieces.add(new Piece.Flush(1, 10));
+		final Plan plan = TotalFitProjection.plan(pieces, 100, 100, params());
+		assertTrue(String.valueOf(plan == null ? null : plan.chosenOrdinals()),
+				plan == null || plan.chosenOrdinals().isEmpty());
+		// Nor a character's flush at the end, which K-P broke at to leave an empty last line, not a short one
+		final List<Piece> one = new ArrayList<>(List.of(new Piece.Box(10), new Piece.Flush(0, 5)));
+		final Plan alone = TotalFitProjection.plan(one, 31, 31, params().withShortLastLine(100000));
+		assertTrue(alone == null || alone.chosenOrdinals().isEmpty());
+	}
+
+	/**
+	 * Where moving a word down to the last line takes a line more, pretty keeps the short last line, as Chrome
+	 * (2026-12-16, codex: three lines with a hyphen, refused for greedy layout).
+	 */
+	public void testShortLastLineDoesNotAddALine() {
+		final List<Piece> pieces = new ArrayList<>();
+		for (int i = 0; i < 3; ++i) {
+			pieces.add(new Piece.Box(10));
+			pieces.add(new Piece.Flush(i, 15));
+		}
+		pieces.add(new Piece.Box(65));
+		pieces.add(new Piece.Hyphen(6));
+		pieces.add(new Piece.Flush(3, 10));
+		pieces.add(new Piece.Box(5));
+		pieces.add(new Piece.Flush(4, 10));
+		pieces.add(new Piece.Box(32));
+		final Plan plan = TotalFitProjection.plan(pieces, 100, 100, params().withShortLastLine(100000));
+		assertNotNull(plan);
+		assertEquals("{4}", plan.chosenOrdinals().toString());
+	}
+
+	/**
+	 * The line a forced break ends is ragged like the last line (2026-12-16, verifone: measured as full, its room set
+	 * the next line, which fit whole, on two to step between them, one line more than greedy layout, and pretty was
+	 * refused).
+	 */
+	public void testLineBeforeForcedBreakIsRagged() {
+		final List<Piece> pieces = new ArrayList<>();
+		pieces.add(new Piece.Box(30));
+		pieces.add(new Piece.LineFeed());
+		pieces.add(new Piece.Flush(0, 5));
+		int ordinal = 1;
+		for (int i = 0; i < 10; ++i) {
+			pieces.add(new Piece.Box(5));
+			if (i < 9) {
+				pieces.add(new Piece.Space(4));
+				pieces.add(new Piece.Flush(ordinal++, 5));
+			}
+		}
+		final Plan plan = TotalFitProjection.plan(pieces, 100, 100, params());
+		assertNotNull(plan);
+		assertEquals("only the forced break: the ten words take one line", "{0}", plan.chosenOrdinals().toString());
+	}
 }

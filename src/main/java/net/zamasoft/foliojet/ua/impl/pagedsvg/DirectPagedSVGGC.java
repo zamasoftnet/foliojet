@@ -7,6 +7,7 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 
 import net.zamasoft.foliojet.ua.impl.image.EncodedRasterImage;
+import net.zamasoft.foliojet.ua.impl.image.RasterImageLoader;
 import net.zamasoft.pdfg2d.g2d.image.RasterImageImpl;
 import net.zamasoft.pdfg2d.font.ColorGlyphFont;
 import net.zamasoft.pdfg2d.font.Font;
@@ -231,6 +232,15 @@ final class DirectPagedSVGGC extends DirectSVGGC {
 
 	/** Makes an image a shared resource and returns a URI reachable from the page SVG. Returns null if unwritable. */
 	private String assetHref(final Image image) throws IOException {
+		Image original = image;
+		while (original instanceof final WrappedImage wrapped) {
+			original = wrapped.getImage();
+		}
+		if (original instanceof final KnownAssetImage known) {
+			// A resource of the previous output, as drawImage references it (2026-12-16): a tile of one, rasterized,
+			// drew nothing and referenced a blank PNG the reconversion did not write
+			return this.resources.knownImage(known.asset).href();
+		}
 		final BufferedImage raster = this.toRaster(image);
 		if (raster == null) {
 			return null;
@@ -478,10 +488,21 @@ final class DirectPagedSVGGC extends DirectSVGGC {
 	 */
 	private BufferedImage toRaster(final Image image) throws GraphicsException {
 		Image original = image;
+		RasterImageLoader.OrientedImage oriented = null;
 		while (original instanceof final WrappedImage wrapped) {
+			if (oriented == null && original instanceof final RasterImageLoader.OrientedImage o) {
+				oriented = o;
+			}
 			original = wrapped.getImage();
 		}
 		if (original instanceof final RasterImageImpl rasterImage) {
+			if (oriented != null) {
+				// The EXIF orientation turns the pixels too (2026-12-16, cti.li): the frame is the size of the turned
+				// image, and leaving out the turn of the wrapper set a photo of orientation 6, 300 by 200 pixels,
+				// sideways and stretched in its 200 by 300 frame. Not a transform on <image>: a reconversion
+				// (resources=omit) takes the frame size and the asset from metrics.json alone.
+				return orient(rasterImage.getImage(), oriented);
+			}
 			if (original instanceof final EncodedRasterImage encoded) {
 				// An image whose original JPEG can be emitted unchanged. Do not recompress.
 				this.resources.rememberOriginal(encoded.getImage(), encoded.getEncoded(), encoded.getMediaType(),
@@ -490,6 +511,44 @@ final class DirectPagedSVGGC extends DirectSVGGC {
 			return rasterImage.getImage();
 		}
 		return this.rasterize(image);
+	}
+
+	/**
+	 * The pixels of an image turned as its EXIF orientation turns it: the transform of the wrapper maps the inner
+	 * image, in its own logical units, into the turned frame. Quarter turns and flips move whole pixels, copied as
+	 * they are stored (16-bit samples, palettes and alpha kept, and no larger than the image).
+	 */
+	private static BufferedImage orient(final BufferedImage pixels, final RasterImageLoader.OrientedImage oriented) {
+		// A raster's logical size is its pixel size; scale the transform in case the inner image is not one
+		final double scale = pixels.getWidth() / Math.max(1e-6, oriented.getImage().getWidth());
+		final AffineTransform at = AffineTransform.getScaleInstance(scale, scale);
+		at.concatenate(oriented.getTransform());
+		at.scale(1 / scale, 1 / scale);
+		final AffineTransform inverse;
+		try {
+			inverse = at.createInverse();
+		} catch (final java.awt.geom.NoninvertibleTransformException e) {
+			return pixels;
+		}
+		final int width = Math.max(1, (int) Math.round(oriented.getWidth() * scale));
+		final int height = Math.max(1, (int) Math.round(oriented.getHeight() * scale));
+		final java.awt.image.Raster from = pixels.getRaster();
+		final java.awt.image.WritableRaster to = java.awt.image.Raster
+				.createWritableRaster(from.getSampleModel().createCompatibleSampleModel(width, height), null);
+		final double[] point = new double[2];
+		Object pixel = null;
+		for (int y = 0; y < height; ++y) {
+			for (int x = 0; x < width; ++x) {
+				point[0] = x + 0.5;
+				point[1] = y + 0.5;
+				inverse.transform(point, 0, point, 0, 1);
+				final int sx = Math.max(0, Math.min(from.getWidth() - 1, (int) Math.floor(point[0])));
+				final int sy = Math.max(0, Math.min(from.getHeight() - 1, (int) Math.floor(point[1])));
+				pixel = from.getDataElements(sx, sy, pixel);
+				to.setDataElements(x, y, pixel);
+			}
+		}
+		return new BufferedImage(pixels.getColorModel(), to, pixels.isAlphaPremultiplied(), null);
 	}
 
 	/** Rasterizes images that cannot be written directly, such as SVG, by drawing once through Java2D. */

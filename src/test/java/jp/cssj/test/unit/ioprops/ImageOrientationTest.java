@@ -86,6 +86,83 @@ public class ImageOrientationTest extends TestCase {
 	}
 
 	/**
+	 * All eight EXIF orientations turn and flip the photo as they say (2026-12-16): 5 and 7 were swapped and each drawn
+	 * a whole image above its box, over the line before, its own line left empty. One photo to a page.
+	 */
+	public void testEveryExifOrientationInPdf() throws Exception {
+		final File dir = new File("local/unittest/image-orientation-every");
+		final File[] photos = orientedPhotos(dir);
+		final StringBuilder html = new StringBuilder("<!DOCTYPE html><html><head><style>@page { size: 100pt 100pt;"
+				+ " margin: 0 } body { margin: 0 } img { display: block; margin: 10pt; break-after: page }"
+				+ "</style></head><body>");
+		for (int o = 1; o <= 8; ++o) {
+			html.append("<img src='").append(photos[o].getName()).append("'>");
+		}
+		final File document = new File(dir, "input.html");
+		Files.writeString(document.toPath(), html.append("</body></html>"), StandardCharsets.UTF_8);
+		this.render(document);
+		final File out = new File("local/unittest/pdf/" + this.getClass().getName() + "-" + this.getName() + ".pdf");
+		try (PDDocument pdf = Loader.loadPDF(out)) {
+			assertEquals("one photo to a page", 8, pdf.getNumberOfPages());
+			for (int o = 1; o <= 8; ++o) {
+				// 40 by 80 pixels are 30 by 60pt, at 144 dpi 60 by 120 device pixels, from (20, 20)
+				final java.awt.image.BufferedImage page = new PDFRenderer(pdf).renderImageWithDPI(o - 1, 144);
+				final int w = o >= 5 ? 120 : 60, h = o >= 5 ? 60 : 120;
+				assertEquals("orientation " + o, QUADRANTS[o], quadrants(page, 20, 20, w, h));
+				assertEquals("nothing above the photo, orientation " + o, '-', color(page.getRGB(20 + w / 2, 10)));
+			}
+		}
+	}
+
+	/**
+	 * The quadrants, top left, top right, bottom left and bottom right, of the 40 by 80 test photo (red, green over
+	 * blue, yellow as stored) for each EXIF orientation, as Pillow's {@code ImageOps.exif_transpose} turns it.
+	 */
+	static final String[] QUADRANTS = { null, "RG/BY", "GR/YB", "YB/GR", "BY/RG", "RB/GY", "BR/YG", "YG/BR", "GY/RB" };
+
+	/** The test photo with each EXIF orientation, {@code o1.jpg} to {@code o8.jpg} in the directory (index 1 to 8). */
+	static File[] orientedPhotos(final File dir) throws java.io.IOException {
+		final byte[] stored = Files.readAllBytes(new File("files/unittest/ioprops/exif-quadrants.jpg").toPath());
+		// The orientation tag (0x0112, SHORT, one value) of the big-endian EXIF: its value's low byte
+		int at = -1;
+		for (int i = 0; i + 9 < stored.length && at < 0; ++i) {
+			if (stored[i] == 0x01 && stored[i + 1] == 0x12 && stored[i + 2] == 0 && stored[i + 3] == 3) {
+				at = i + 9;
+			}
+		}
+		assertTrue("the test photo has an orientation tag", at > 0);
+		dir.mkdirs();
+		final File[] photos = new File[9];
+		for (int o = 1; o <= 8; ++o) {
+			final byte[] bytes = stored.clone();
+			bytes[at] = (byte) o;
+			photos[o] = new File(dir, "o" + o + ".jpg");
+			Files.write(photos[o].toPath(), bytes);
+		}
+		return photos;
+	}
+
+	/** The colors at the centers of the quadrants of a box, as {@code "RG/BY"}. */
+	static String quadrants(final java.awt.image.BufferedImage image, final int x, final int y, final int w,
+			final int h) {
+		return "" + color(image.getRGB(x + w / 4, y + h / 4)) + color(image.getRGB(x + 3 * w / 4, y + h / 4)) + "/"
+				+ color(image.getRGB(x + w / 4, y + 3 * h / 4)) + color(image.getRGB(x + 3 * w / 4, y + 3 * h / 4));
+	}
+
+	/** R, G, B or Y for the colors of the test photo, - for white, ? for anything else. */
+	static char color(final int rgb) {
+		final int r = (rgb >> 16) & 0xFF, g = (rgb >> 8) & 0xFF, b = rgb & 0xFF;
+		if (r > 200 && g > 200 && b > 200) {
+			return '-';
+		}
+		if (r > 150 && g > 150 && b < 100) {
+			return 'Y';
+		}
+		return r > 150 && g < 100 && b < 100 ? 'R' : g > 150 && r < 100 && b < 100 ? 'G'
+				: b > 150 && r < 100 && g < 100 ? 'B' : '?';
+	}
+
+	/**
 	 * Return clusters of red pixels from top to bottom. The two images are vertically arranged,
 	 * so gaps between rows suffice to separate them.
 	 */

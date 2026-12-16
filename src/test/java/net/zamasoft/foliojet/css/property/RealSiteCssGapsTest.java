@@ -56,6 +56,7 @@ public class RealSiteCssGapsTest extends TestCase {
 	/** A mock UA that collects warnings. Responds only to the minimum needed for length resolution. */
 	private static final class Probe {
 		final List<String> warnings = new ArrayList<>();
+		final net.zamasoft.foliojet.ua.UAContext context = new net.zamasoft.foliojet.ua.UAContext();
 		final UserAgent ua = (UserAgent) java.lang.reflect.Proxy.newProxyInstance(
 				RealSiteCssGapsTest.class.getClassLoader(), new Class[] { UserAgent.class },
 				(proxy, method, args) -> {
@@ -68,6 +69,12 @@ public class RealSiteCssGapsTest extends TestCase {
 						return null;
 					case "getFontSize":
 						return 12.0;
+					case "getFontMagnification":
+						return 1.0;
+					case "getDefaultFontFamily":
+						return net.zamasoft.foliojet.css.value.FontFamilyValue.SERIF;
+					case "getUAContext":
+						return this.context;
 					case "getDocumentContext":
 						return new net.zamasoft.foliojet.ua.DocumentContext();
 					default:
@@ -271,6 +278,95 @@ public class RealSiteCssGapsTest extends TestCase {
 		assertNotNull(parseOk("background: transparent url(x.png) no-repeat 12px calc(50% + 2px)"));
 		// a layer that is not a position fails the declaration, as before
 		assertNull(parse(new Probe(), "background-position: 0 0, foo"));
+	}
+
+	/** The longhands a declaration sets, by identity (the second component of a composite has its first's name). */
+	private static java.util.Map<PrimitivePropertyInfo, Value> expand(final String declaration) {
+		final Probe probe = new Probe();
+		final int colon = declaration.indexOf(':');
+		final Property property = ElementPropertySet.getInstance().parseDeclaration(
+				declaration.substring(0, colon).trim(), tokens(declaration), probe.ua, URI.create("file:///test.css"),
+				false);
+		assertNotNull("解釈できるべき: " + declaration + " " + probe.warnings, property);
+		final java.util.Map<PrimitivePropertyInfo, Value> values = new java.util.HashMap<>();
+		for (final CompositeProperty.Entry entry : ((CompositeProperty) property).getEntries()) {
+			values.put(entry.getPrimitivePropertyInfo(), entry.getValue());
+		}
+		return values;
+	}
+
+	/**
+	 * A shorthand sets every longhand it covers: what the declaration omits goes back to the initial value, so an
+	 * earlier declaration of that longhand loses (2026-12-16, measured in Chrome). text-wrap: wrap kept a
+	 * framework's pretty on truendo.com; the others were found by reading every shorthand.
+	 */
+	public void testShorthandsResetOmittedLonghands() {
+		assertSame(net.zamasoft.foliojet.css.value.css3.TextWrapStyleValue.AUTO_VALUE,
+				expand("text-wrap: wrap").get(net.zamasoft.foliojet.css.impl.property.text.TextWrapStyle.INFO));
+		final PrimitivePropertyInfo type = net.zamasoft.foliojet.css.impl.property.content.ListStyleType.INFO;
+		final PrimitivePropertyInfo image = net.zamasoft.foliojet.css.impl.property.content.ListStyleImage.INFO;
+		final java.util.Map<PrimitivePropertyInfo, Value> list = expand("list-style: square");
+		assertSame(net.zamasoft.foliojet.css.value.ListStyleTypeValue.SQUARE_VALUE, list.get(type));
+		assertEquals(KeywordValue.INITIAL, list.get(net.zamasoft.foliojet.css.impl.property.content.ListStyleImage.INFO));
+		assertEquals(KeywordValue.INITIAL,
+				list.get(net.zamasoft.foliojet.css.impl.property.content.ListStylePosition.INFO));
+		assertEquals(KeywordValue.INITIAL, expand("list-style: inside")
+				.get(net.zamasoft.foliojet.css.impl.property.content.ListStyleType.INFO));
+		// none goes to whichever of type and image is omitted; a second position keyword names a counter style
+		// (codex's review of the first fix, measured in Chrome)
+		assertSame(net.zamasoft.foliojet.css.value.ListStyleTypeValue.SQUARE_VALUE,
+				expand("list-style: square none").get(type));
+		assertEquals(KeywordValue.INITIAL, expand("list-style: square none").get(image));
+		assertSame(net.zamasoft.foliojet.css.value.ListStyleTypeValue.NONE_VALUE, expand("list-style: none").get(type));
+		assertSame(net.zamasoft.foliojet.css.value.ListStyleTypeValue.NONE_VALUE,
+				expand("list-style: none none").get(type));
+		assertNull(parse(new Probe(), "list-style: square none none"));
+		assertNull(parse(new Probe(), "list-style: square disc"));
+		final Value outside = expand("list-style: inside outside").get(type);
+		assertNotNull(outside);
+		assertNotSame(KeywordValue.INITIAL, outside);
+		for (final ShorthandPropertyInfo info : new ShorthandPropertyInfo[] {
+				net.zamasoft.foliojet.css.impl.property.shorthand.ListStyleShorthand.INFO,
+				net.zamasoft.foliojet.css.impl.property.shorthand.TextStrokeShorthand.INFO,
+				net.zamasoft.foliojet.css.impl.property.shorthand.TextEmphasisShorthand.INFO }) {
+			try {
+				// Empty after var() substitution: invalid at computed-value time, not a reset
+				info.parse(new net.zamasoft.foliojet.css.token.TokenStream(java.util.List.of()), new Probe().ua,
+						URI.create("file:///test.css"), false);
+				fail(info.getName());
+			} catch (final PropertyException e) {
+				// As expected.
+			}
+		}
+		assertNull(parse(new Probe(), "font: menu bogus"));
+		assertNotNull(expand("font: menu").get(FontKerning.INFO));
+		final java.util.Map<PrimitivePropertyInfo, Value> colorOnly = expand("text-emphasis: red");
+		assertEquals(KeywordValue.INITIAL,
+				colorOnly.get(net.zamasoft.foliojet.css.impl.property.text.TextEmphasisStyle.INFO));
+		assertNotSame(KeywordValue.INITIAL,
+				colorOnly.get(net.zamasoft.foliojet.css.impl.property.text.TextEmphasisColor.INFO));
+		final java.util.Map<PrimitivePropertyInfo, Value> font = expand("font: 16px serif");
+		assertEquals(KeywordValue.INITIAL, font.get(net.zamasoft.foliojet.css.impl.property.font.FontStretch.INFO));
+		assertEquals(KeywordValue.INITIAL, font.get(FontKerning.INFO));
+		assertEquals(KeywordValue.INITIAL,
+				font.get(net.zamasoft.foliojet.css.impl.property.font.FontVariationSettings.INFO));
+		assertEquals(KeywordValue.INHERIT,
+				expand("font: inherit").get(net.zamasoft.foliojet.css.impl.property.font.FontStretch.INFO));
+		final java.util.Map<PrimitivePropertyInfo, Value> border = expand("border: 4px solid black");
+		assertEquals(KeywordValue.INITIAL,
+				border.get(net.zamasoft.foliojet.css.impl.property.border.BorderImageSource.INFO));
+		assertEquals(KeywordValue.INITIAL,
+				border.get(net.zamasoft.foliojet.css.impl.property.border.BorderImageRepeat.INFO));
+		assertEquals(KeywordValue.INITIAL, expand("text-emphasis: open circle")
+				.get(net.zamasoft.foliojet.css.impl.property.text.TextEmphasisColor.INFO));
+		final java.util.Map<PrimitivePropertyInfo, Value> stroke = expand("-webkit-text-stroke: 1px");
+		assertEquals(KeywordValue.INITIAL, stroke.get(net.zamasoft.foliojet.css.impl.property.text.TextStrokeColor.INFO));
+		assertEquals(KeywordValue.INITIAL,
+				expand("-webkit-text-stroke: blue").get(net.zamasoft.foliojet.css.impl.property.text.TextStrokeWidth.INFO));
+		final java.util.Map<PrimitivePropertyInfo, Value> all = expand("all: initial");
+		assertEquals(KeywordValue.INITIAL, all.get(net.zamasoft.foliojet.css.impl.property.box.ObjectPosition.INFO_Y));
+		assertEquals(KeywordValue.INITIAL,
+				all.get(net.zamasoft.foliojet.css.impl.property.table.BorderSpacing.INFO_V));
 	}
 
 	public void testMaskProperties() {

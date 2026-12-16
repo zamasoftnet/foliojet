@@ -163,8 +163,9 @@ public class InkGapBuilderTest extends TestCase {
 		final var b = builder(p);
 		final var tb = textBuilder(b);
 		final Class<?> type = Class.forName("net.zamasoft.foliojet.layout.builder.impl.TotalFitSession");
-		final Object session = call(type, "tryBegin", new Class<?>[] {BlockBuilder.class, TextBuilder.class, BreakToken.class},
-				b, tb, BreakToken.NONE);
+		final Object session = call(type, "tryBegin",
+				new Class<?>[] {BlockBuilder.class, TextBuilder.class, BreakToken.class, boolean.class}, b, tb,
+				BreakToken.NONE, true);
 		assertNotNull("horizontal pretty must enter TotalFitSession", session);
 		assertEquals(true, call(session, "recordRun", new Class<?>[] {FontStyle.class, net.zamasoft.pdfg2d.gc.font.FontMetrics.class}, s, m));
 		final char[] chars = "；（".toCharArray();

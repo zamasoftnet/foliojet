@@ -52,6 +52,7 @@ import net.zamasoft.foliojet.layout.box.params.BlockParams;
 import net.zamasoft.foliojet.layout.box.params.Columns;
 import net.zamasoft.foliojet.layout.box.params.FloatPos;
 import net.zamasoft.foliojet.layout.box.params.FlowPos;
+import net.zamasoft.foliojet.layout.box.params.PosType;
 import net.zamasoft.foliojet.layout.box.params.Insets;
 
 import net.zamasoft.foliojet.layout.builder.Builder;
@@ -142,6 +143,15 @@ public class BlockBuilder implements Builder, LayoutContext {
 	 * Continuation state of the next text block.
 	 */
 	protected BreakToken breakToken = BreakToken.NONE;
+
+	/**
+	 * Whether an in-flow block ended in the current flow since its last text block, so that the next text block begins
+	 * a paragraph of its own (an anonymous block box) though {@link #breakToken} says it is in the middle of the flow:
+	 * text-indent and ::first-line stay off it, text-wrap: balance and pretty lay it out as a paragraph (2026-12-15,
+	 * cti.li: the title after a {@code display: block} label in a chapter heading kept a single character on its last
+	 * line).
+	 */
+	private boolean paragraphAfterBlock = false;
 
 	protected double poLastMargin = 0, neLastMargin = 0;
 
@@ -1002,6 +1012,7 @@ public class BlockBuilder implements Builder, LayoutContext {
 			}
 		}
 		this.breakToken = BreakToken.NONE;
+		this.paragraphAfterBlock = false;
 	}
 
 			/**
@@ -1350,6 +1361,8 @@ public class BlockBuilder implements Builder, LayoutContext {
 		// margin:auto is resolved inside the flow, so the values can differ, such as
 		// subtracting 106.75 after pushing 0 (see the description of Flow.frameHead).
 		this.lineAxis -= flow.frameHead;
+		final PosType posType = flowBox.getPos().getType();
+		this.paragraphAfterBlock = posType != PosType.FLOAT && posType != PosType.ABSOLUTE;
 	}
 
 	/**
@@ -2502,6 +2515,18 @@ public class BlockBuilder implements Builder, LayoutContext {
 
 	public void setBreakToken(BreakToken breakToken) {
 		this.breakToken = this.breakToken.combine(breakToken);
+		if (breakToken != BreakToken.MidFlow.UNKNOWN && breakToken.midFlow()) {
+			// the rest of a paragraph split by a page or a column
+			this.paragraphAfterBlock = false;
+		}
+	}
+
+	/**
+	 * Whether the next text block begins a paragraph: at the start of a flow, or after an in-flow block in it (see
+	 * {@link #paragraphAfterBlock}).
+	 */
+	final boolean beginsParagraph() {
+		return !this.breakToken.midFlow() || this.paragraphAfterBlock && this.breakToken == BreakToken.MidFlow.UNKNOWN;
 	}
 
 	protected void requireTextBlock() {
@@ -2511,6 +2536,8 @@ public class BlockBuilder implements Builder, LayoutContext {
 		// (to clamp the delivery boundary), so check only that it is not recording.
 		assert this.textSession == null || !this.textSession.recording();
 		final BreakToken breakToken = this.breakToken;
+		final boolean beginsParagraph = this.beginsParagraph();
+		this.paragraphAfterBlock = false;
 		final Flow flow = this.getFlow();
 		if (isStreamedColumnFlex(flow.box) && !flow.flexTextPlaced) {
 			// Text directly in a streamed column is an anonymous item: the gap separates it from the item before it
@@ -2527,7 +2554,7 @@ public class BlockBuilder implements Builder, LayoutContext {
 		// Start a K-P accumulation session for an eligible paragraph
 		// only when opted in (text-wrap-style: pretty).
 		if (this.textSession == null && this.optimizedTextEnabled()) {
-			this.textSession = TotalFitSession.tryBegin(this, this.textBuilder, breakToken);
+			this.textSession = TotalFitSession.tryBegin(this, this.textBuilder, breakToken, beginsParagraph);
 		}
 	}
 
@@ -2549,9 +2576,10 @@ public class BlockBuilder implements Builder, LayoutContext {
 	 * Returns whether this context can start a Knuth-Plass line-breaking accumulation session.
 	 * Opt-in itself depends on the paragraph's computed value ({@code text-wrap-style: pretty}) and is
 	 * checked by {@link TotalFitSession#tryBegin} (2026-07-25, unified under CSS instead of the proprietary
-	 * {@code text.line-breaker} property). This checks only context conditions: conservatively disables
-	 * the session during break-remainder reconstruction (restyle) to avoid interference with resumption
-	 * mechanisms such as split-paragraph tail replay.
+	 * {@code text.line-breaker} property). This checks only context conditions. A paragraph laid out again in the
+	 * rest of a page after a break (restyle) gets a session as well (2026-12-15): it was disabled there for the
+	 * split-paragraph tail replay, removed on 2026-10-07, and a heading moved whole to the next page came out greedy
+	 * (cti.li's chapter titles). The rest of a split paragraph does not begin one ({@link #beginsParagraph}).
 	 */
 	private boolean optimizedTextEnabled() {
 		final RootBuilder root;
@@ -2563,13 +2591,7 @@ public class BlockBuilder implements Builder, LayoutContext {
 			// Relayout builder without page context
 			return false;
 		}
-		if (root == null || root.isRestyling()) {
-			return false;
-		}
-		if (this instanceof BreakableBuilder breakable && breakable.isRestyling()) {
-			return false;
-		}
-		return true;
+		return root != null;
 	}
 
 	/**
@@ -2805,6 +2827,7 @@ public class BlockBuilder implements Builder, LayoutContext {
 		final Flow flow = this.getFlow();
 		final double start = this.pageAxis;
 		this.breakToken = BreakToken.MidFlow.UNKNOWN;
+		this.paragraphAfterBlock = false;
 		flow.box.addFlow(block, this.pageAxis - flow.pageAxis);
 		this.pageAxis += pageAdvance;
 		if (endsMargins) {
