@@ -116,6 +116,94 @@ public class AvoidChainPageStartTest extends TestCase {
 		assertTrue("pages: " + pages.size(), pages.size() <= 3);
 	}
 
+	private static final Pattern BLOCK = Pattern.compile("Text\\[\"B(\\d\\d)");
+
+	/**
+	 * Blocks that avoid breaks inside them and between them fill the page, breaking inside the block that crosses its
+	 * end, as Chrome 160 does: 5, 4 and 1 blocks of 70pt on pages of 300pt (2026-12-16). The pushback walked back to
+	 * the first block, which the start of the page lets split where the probe asks, 1pt before its end: one block on
+	 * the first page and blank below it, the same on each page the chain began.
+	 */
+	public void testBlocksAvoidingBreaksFillThePage() throws Exception {
+		final String blocks = blocks(10);
+		final String inside = ".b { height: 70pt; break-inside: avoid; ";
+		assertBlocksByPage("break-after", inside + "break-after: avoid }", blocks, "01 02 03 04 05", "06 07 08 09", "10");
+		assertBlocksByPage("break-before", inside + "break-before: avoid }", blocks, "01 02 03 04 05", "06 07 08 09",
+				"10");
+		assertBlocksByPage("nested", inside + "break-after: avoid }", "<div>" + blocks + "</div>", "01 02 03 04 05",
+				"06 07 08 09", "10");
+		// Inside a table cell, a flex item and a grid item, split when their row is
+		final String chain = ".b { height: 70pt; break-inside: avoid; break-after: avoid } ";
+		assertBlocksByPage("cell", chain + "table { border-collapse: collapse } td { padding: 0 }",
+				"<table><tr><td>" + blocks + "</td><td>X</td></tr></table>", "01 02 03 04 05", "06 07 08 09", "10");
+		assertBlocksByPage("flex-item", chain + ".f { display: flex } .f > div { flex: 1 }",
+				"<div class='f'><div>" + blocks + "</div><div>X</div></div>", "01 02 03 04 05", "06 07 08 09", "10");
+		assertBlocksByPage("grid-item", chain + ".g { display: grid; grid-template-columns: 1fr 1fr }",
+				"<div class='g'><div>" + blocks + "</div><div>X</div></div>", "01 02 03 04 05", "06 07 08 09", "10");
+		// The chain begins on the second page, after a break it keeps
+		assertBlocksByPage("chain-on-next-page", inside + "} .b:not(:nth-of-type(2)) { break-after: avoid }", blocks,
+				"01 02", "03 04 05 06 07", "08 09 10");
+	}
+
+	/**
+	 * Where the pushback reaches a first block that avoids breaks inside it, the avoids relax as for a move at the page
+	 * start, in the same order (codex 2026-12-16): the probe of a parent's pushback is answered with the box whole, and
+	 * a box too tall for a page is split inside. Chrome 160 breaks the same.
+	 */
+	public void testFirstBlockRelaxesAsAtThePageStart() throws Exception {
+		assertBlocksByPage("probe-of-parent", ".w { break-after: avoid } .x { height: 30pt; break-inside: avoid;"
+				+ " widows: 2 } .x1 { break-after: avoid } .big { height: 270pt; break-inside: avoid; background: #ccc }",
+				"<div class='w'><div class='x x1'>B01 one<br>B01 two</div><div class='x'>B02 one<br>B02 two</div></div>"
+						+ "<div class='big'>B03</div>",
+				"01 01 02 02 03", "");
+		// The display list keeps the text the slices clip, on both pages
+		final List<String> tooTall = blocksByPage("h3 { font: 10pt/15pt serif; margin: 0; widows: 2; break-inside: avoid;"
+				+ " break-after: avoid } .big { height: 400pt; overflow: hidden; break-inside: avoid; background: #ccc }",
+				"<h3>B01 one<br>B01 two</h3><div class='big'>B02 top<div style='height: 300pt'></div>B02 bottom</div>");
+		assertEquals("too-tall " + tooTall, 2, tooTall.size());
+		assertTrue("too-tall " + tooTall, tooTall.get(0).startsWith("01 01 02"));
+		// The first block overflows past the page in a float: the probe splits its lines (codex 2026-12-16; the
+		// restart kept it whole and lost the lines below the page)
+		final StringBuilder lines = new StringBuilder();
+		for (int i = 1; i <= 24; ++i) {
+			lines.append(i == 1 ? "" : "<br>").append(String.format("B%02d", i));
+		}
+		final List<String> overflow = blocksByPage("div { break-inside: avoid; break-after: avoid } .f { float: left;"
+				+ " width: 100% } .a { height: 150pt } .bb { height: 60pt } .cc { height: 180pt }",
+				"<div class='f'><div class='a'>" + lines + "</div><div class='bb'>B30</div><div class='cc'>B31</div></div>");
+		// (the display list keeps the lines below the page, so look for the last one on the second page)
+		assertEquals("overflow " + overflow, 2, overflow.size());
+		assertTrue("overflow " + overflow, Arrays.asList(overflow.get(1).split(" ")).contains("24"));
+	}
+
+	private static String blocks(final int count) {
+		final StringBuilder blocks = new StringBuilder();
+		for (int i = 1; i <= count; ++i) {
+			blocks.append(String.format("<div class='b'>B%02d</div>", i));
+		}
+		return blocks.toString();
+	}
+
+	private static void assertBlocksByPage(final String name, final String css, final String body,
+			final String... expected) throws Exception {
+		assertEquals(name, Arrays.asList(expected), blocksByPage(css, body));
+	}
+
+	/** The numbers of the blocks (B01...) of each page. */
+	private static List<String> blocksByPage(final String css, final String body) throws Exception {
+		final List<String> pages = convert("<style>" + css + "</style>" + body);
+		final List<String> actual = new ArrayList<>();
+		for (final String page : pages) {
+			final StringBuilder numbers = new StringBuilder();
+			final Matcher m = BLOCK.matcher(page);
+			while (m.find()) {
+				numbers.append(numbers.length() == 0 ? "" : " ").append(m.group(1));
+			}
+			actual.add(numbers.toString());
+		}
+		return actual;
+	}
+
 	private static List<String> convert(final String body) throws Exception {
 		final String html = "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>"
 				+ "@page { size: 300pt 300pt; margin: 0 } body { margin: 0; font: 10pt/15pt serif }"

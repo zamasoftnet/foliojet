@@ -2037,10 +2037,30 @@ public class FlowContainer implements Container {
 				}
 				// When splitting is impossible. Resolution rules are pure in FlowCutter;
 				// this code only applies the decision.
-				final FlowCutter.MoveResolution resolution = FlowCutter.resolveMove(lflags, flags, i, lastOrphan,
+				FlowCutter.MoveResolution resolution = FlowCutter.resolveMove(lflags, flags, i, lastOrphan,
 						ignoreAvoid, relaxInsideIndex, prevPageSize, pageLimit, ((AutoBreakMode) mode).fragmentCapacity,
 						flowPageStarts, flowPageExtents, avoidBefore, avoidAfter,
 						flowPageEndFrames, floatPageStarts, floatPageExtents, floatUncut);
+				if (resolution instanceof FlowCutter.MoveResolution.Pushback pushback && pushback.resumeIndex() + 1 == 0
+						&& (flags & (IPageBreakableBox.FLAGS_FIRST | IPageBreakableBox.FLAGS_SPLIT)) == IPageBreakableBox.FLAGS_FIRST
+						&& LayoutUtils.compare(flowPageStarts[0], 0) <= 0 && keepsWholeUnderProbe(this.flows.get(0).box)
+						&& reachesNoFurther(flowBottoms, lastOrphan, savePageLimit)) {
+					// The pushback reached the first flow at the page start, which cannot break inside (2026-12-16,
+					// break-inside: avoid): decide as if it had moved there, which relaxes the avoids (a box too
+					// tall for a page split inside, the probe of a parent's pushback answered with the box whole,
+					// else the restart that ignores them and breaks at the last point). Probed, it was split all
+					// the same, 1pt before its end (the start of a page lets a box that avoids breaks inside split),
+					// so blocks with break-inside: avoid and break-after: avoid put one block on each page and left
+					// the rest of the page blank; Chrome 160 breaks at the last point. Not where the container must
+					// split (FLAGS_SPLIT), which would cut at its head instead, nor where a flow the restart keeps
+					// whole reaches past the cut line by its overflow, which the probe split (in a float its
+					// last lines were lost).
+					resolution = FlowCutter.resolveMove(FlowCutter.stepFlags(pageLimit, flowPageStarts[0], 0,
+							this.flows.size(), ((AutoBreakMode) mode).box == this.box, innerFlags).positionMask(), flags,
+							0, lastOrphan, ignoreAvoid, relaxInsideIndex, prevPageSize, pageLimit,
+							((AutoBreakMode) mode).fragmentCapacity, flowPageStarts, flowPageExtents, avoidBefore,
+							avoidAfter, flowPageEndFrames, floatPageStarts, floatPageExtents, floatUncut);
+				}
 				if (DebugFlags.FLOAT_TRACE) {
 					System.err.println("[move-resolution] " + resolution + " i=" + i + " lastOrphan=" + lastOrphan
 							+ " pageLimit=" + pageLimit + " el=" + (this.box.getParams() == null ? "-" : this.box.getParams().element));
@@ -2589,6 +2609,28 @@ public class FlowContainer implements Container {
 			}
 		}
 		return size;
+	}
+
+	/**
+	 * Whether no flow before {@code end} reaches past {@code limit}, its overflow included.
+	 */
+	private static boolean reachesNoFurther(final double[] flowBottoms, final int end, final double limit) {
+		for (int k = 0; k < end; ++k) {
+			if (LayoutUtils.compare(flowBottoms[k], limit) > 0) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Whether the probe of an avoid pushback finds no break inside the box that keeps the avoids: a block with
+	 * {@code break-inside: avoid} (2026-12-16; chains of flex, grid and tables with it fill their pages too, breaking
+	 * before the box that crosses the page end where Chrome breaks inside it). A chain of images already filled its page.
+	 */
+	private static boolean keepsWholeUnderProbe(final IFlowBox box) {
+		return box.getType() == BoxType.BLOCK
+				&& ((AbstractContainerBox) box).getBlockParams().pageBreakInside == PageBreakMode.AVOID;
 	}
 
 	/**

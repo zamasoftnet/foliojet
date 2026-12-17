@@ -212,11 +212,28 @@ public class TextBuilder {
 
 	/**
 	 * Selected breakpoint sequence for Knuth-Plass line breaking ({@code text-wrap-style: pretty}) (2026-07-23).
-	 * Non-null only during optimized replay by {@link TotalFitSession}. Bound to this instance; not carried over if a
-	 * page break between lines replaces it with a new TextBuilder (the remainder uses the legacy greedy algorithm).
-	 * Always null on the default legacy path, leaving behavior unchanged.
+	 * Non-null only during optimized replay by {@link TotalFitSession}. Bound to this instance; the rest of a paragraph
+	 * that a page break splits keeps the lines by {@link #keptBreaks} instead. Always null on the default legacy path,
+	 * leaving behavior unchanged.
 	 */
 	TotalFitProjection.Plan totalFitPlan = null;
+
+	/**
+	 * The glyphs from the start of the paragraph after which a balanced or pretty layout broke the paragraph this text
+	 * block continues, in ascending order ({@link #keepBreaks}), null for none (2026-12-16). Laid out greedily, the rest
+	 * of a balanced paragraph that a page break split was a full line and a word alone on the next page.
+	 */
+	private int[] keptBreaks = null;
+
+	/**
+	 * The glyphs of the paragraph this block took, counting those before it ({@link #keepBreaks}). Glyphs, not source
+	 * offsets: the rest of a split paragraph comes back with offsets counted again from each text's start, which a
+	 * character reference within a word moved (jebbit's "everyone&amp;#x27;s").
+	 */
+	private int glyphsTaken = 0;
+
+	/** The kept break the last line was broken at, so that a flush with no glyph since takes it once. */
+	private int keptBreakTaken = -1;
 
 	private final net.zamasoft.foliojet.layout.RetainedTextLimit retainedTextLimit;
 
@@ -2302,6 +2319,7 @@ public class TextBuilder {
 	}
 
 	public void glyph(int charOffset, char[] ch, int coff, byte clen, int gid) {
+		++this.glyphsTaken;
 		// **If the font was not inherited, restore it from the open run**
 		// (2026-08-17). When the progress guard abandons an automatic page break,
 		// a TextBuilder rebuilt midway can receive characters without receiving startTextRun.
@@ -2586,6 +2604,9 @@ public class TextBuilder {
 			// During optimized replay (text-wrap-style: pretty), break lines only at flushes selected by K-P.
 			return this.plannedFlush();
 		}
+		if (this.keptBreaks != null && this.keptFlush()) {
+			return true;
+		}
 		this.unitAdvance = 0;
 		if (this.textBuffer.isEmpty()) {
 			return false;
@@ -2596,6 +2617,12 @@ public class TextBuilder {
 				this.firstUnit = false;
 			}
 			if (LayoutUtils.compare(this.lineAxis - this.lastSpaceAdvance, this.maxLineSize - this.textIndent) > 0) {
+				// A line that runs past the line end gives the kept breaks up: greedy layout from its last opportunity,
+				// on the next page too (codex 2026-12-16)
+				if (this.keptBreaks != null) {
+					this.keptBreaks = null;
+					this.textBlockBox.setPlannedBreaks(null, 0, Double.NaN);
+				}
 				final BreakOpportunity better = this.betterOpportunity(this.maxLineSize - this.textIndent);
 				if (better != null) {
 					this.opportunity = better;
@@ -2696,6 +2723,54 @@ public class TextBuilder {
 		}
 		this.opportunity = this.captureOpportunity();
 		return this.newLine(false);
+	}
+
+	/**
+	 * Breaks the line at a kept break of a paragraph laid out again ({@link #keepBreaks}): {@link TotalFitSession}
+	 * chooses the first flush after the last glyph of a line, as this does. Any other flush, a forced break included,
+	 * takes the greedy path, which gives the kept breaks up when a line runs past the line end (a float on the new
+	 * page, glyphs that do not come back as they went).
+	 *
+	 * @return true when the line is broken here
+	 */
+	private boolean keptFlush() {
+		if (this.textBuffer.isEmpty() || this.toLineFeed || this.glyphsTaken == this.keptBreakTaken
+				|| java.util.Arrays.binarySearch(this.keptBreaks, this.glyphsTaken) < 0) {
+			return false;
+		}
+		if (this.lineAxis > 0) {
+			if (this.firstUnit) {
+				this.locateLine();
+				this.firstUnit = false;
+			}
+			double lineAxis = this.lineAxis - this.lastSpaceAdvance;
+			if (this.textBuffer.get(this.textBuffer.size() - 1) instanceof SoftHyphen softHyphen) {
+				// with the hyphen drawn at the line end, as greedy layout counts it (codex 2026-12-16)
+				lineAxis += softHyphen.getText().getAdvance();
+			}
+			if (LayoutUtils.compare(lineAxis, this.maxLineSize - this.textIndent) > 0) {
+				// Greedy layout breaks it (compressed, or at its last opportunity) and gives the kept breaks up
+				return false;
+			}
+		}
+		this.unitAdvance = 0;
+		this.keptBreakTaken = this.glyphsTaken;
+		this.opportunity = this.captureOpportunity();
+		return this.newLine(false);
+	}
+
+	/**
+	 * Breaks the lines of this block, the rest of a paragraph that a page break split, after the given counts of glyphs
+	 * from the start of the paragraph, where its balanced or pretty layout broke them ({@link TotalFitSession}), the
+	 * glyphs before this block being {@code before}; and passes them on to the rest of this block in its turn.
+	 */
+	void keepBreaks(final int[] breaks, final int before, final double lineSize) {
+		this.keptBreaks = breaks;
+		this.glyphsTaken = before;
+		// The break before this block was taken on the page before: a soft hyphen or a space the block begins with
+		// takes no line of its own (codex 2026-12-16, a line of only a hyphen after "&shy;&shy;")
+		this.keptBreakTaken = before;
+		this.textBlockBox.setPlannedBreaks(breaks, before, lineSize);
 	}
 
 	void finish(final boolean fragmentBreak) {

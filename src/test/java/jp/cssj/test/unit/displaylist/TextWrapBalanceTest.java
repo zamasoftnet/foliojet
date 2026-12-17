@@ -4,11 +4,8 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
-import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -49,16 +46,30 @@ public class TextWrapBalanceTest extends TestCase {
 				+ " .v { writing-mode: vertical-rl; height: 60mm; width: auto }" + css + "</style></head><body>" + body
 				+ "</body></html>", StandardCharsets.UTF_8);
 		final List<String> pages = DisplayListPages.of(input.getPath(), "text-wrap-balance-" + name);
-		final Map<Double, StringBuilder> lines = new TreeMap<>(
-				vertical ? Collections.<Double>reverseOrder() : Comparator.<Double>naturalOrder());
+		// Texts by line, then along the line: the text of an inline element stands a little off its line (3.62pt)
+		final List<double[]> at = new ArrayList<>();
+		final List<String> texts = new ArrayList<>();
 		final Matcher m = TEXT.matcher(pages.get(page));
 		while (m.find()) {
-			final double at = Double.parseDouble(m.group(vertical ? 1 : 2));
-			lines.computeIfAbsent(at, k -> new StringBuilder()).append(m.group(3));
+			final double x = Double.parseDouble(m.group(1)), y = Double.parseDouble(m.group(2));
+			at.add(vertical ? new double[] { -x, y, texts.size() } : new double[] { y, x, texts.size() });
+			texts.add(m.group(3));
 		}
+		at.sort(Comparator.<double[]>comparingDouble(a -> a[0]));
 		final List<String> result = new ArrayList<>();
-		for (final StringBuilder line : lines.values()) {
-			result.add(line.toString());
+		for (int i = 0; i < at.size();) {
+			int j = i + 1;
+			while (j < at.size() && at.get(j)[0] - at.get(j - 1)[0] < 6) {
+				++j;
+			}
+			final List<double[]> line = new ArrayList<>(at.subList(i, j));
+			line.sort(Comparator.<double[]>comparingDouble(a -> a[1]));
+			final StringBuilder text = new StringBuilder();
+			for (final double[] a : line) {
+				text.append(texts.get((int) a[2]));
+			}
+			result.add(text.toString());
+			i = j;
 		}
 		return result;
 	}
@@ -290,5 +301,142 @@ public class TextWrapBalanceTest extends TestCase {
 		}
 		assertEquals(TITLE, String.join("", title));
 		assertBalanced(title, 3, 1);
+	}
+
+	/**
+	 * A balanced paragraph that a page break splits keeps its balanced lines on the next page (2026-12-16, tech: the
+	 * rest came out greedy there, a full line and a word alone, worse than no balance). The rest is laid out again on the
+	 * next page (TextBlockBox.restyle), after the whole paragraph or, two lines past the page, between its lines.
+	 */
+	public void testSplitAcrossPages() throws Exception {
+		final String css = " .b { text-wrap: balance }";
+		// 36 characters: 9, 9 | 9, 9 balanced (11, 11 | 11, 3 greedy), split after the paragraph
+		assertSplitKeepsLines("split-after", css, "<p class='b'>" + KANA.substring(0, 36) + "</p>", 350, false);
+		// 46 characters: 10, 9 | 9, 9, 9 (11, 11 | 11, 11, 2 greedy), split between its lines during the balanced layout
+		assertSplitKeepsLines("split-between", css, "<p class='b'>" + KANA.substring(0, 46) + "</p>", 350, false);
+		// English, as tech's
+		assertSplitKeepsLines("split-english", css, "<p class='b' lang='en'>Balanced wrapping should make these lines"
+				+ " about equal length, on this page and on the next.</p>", 350, false);
+		// vertical writing, a page break across the lines of a chapter title in a book
+		assertSplitKeepsLines("split-vertical", css + " body { writing-mode: vertical-rl } p { width: auto; height: 60mm }",
+				"<p class='b'>" + KANA.substring(0, 36) + "</p>", 200, true);
+		// a character reference in the rest, whose source offsets the rest counts again from each text's start (jebbit's
+		// "everyone&#x27;s time" heading)
+		assertSplitKeepsLines("split-charref", css, "<p class='b'>" + KANA.substring(0, 20) + "&#x"
+				+ Integer.toHexString(KANA.charAt(20)) + ";" + KANA.substring(21, 36) + "</p>", 350, false);
+		// a hyphen drawn at the end of a line before the page break, a glyph the rest does not count
+		assertSplitKeepsLines("split-hyphen", css, "<p class='b' lang='en' style='hyphens: manual'>Extra&shy;ordinary"
+				+ " hyphen&shy;ation keeps bal&shy;anced lines even, on this page and on the next one too, where the rest"
+				+ " goes.</p>", 350, false);
+		// an inline element across the page break
+		assertSplitKeepsLines("split-inline", css, "<p class='b'>" + KANA.substring(0, 14) + "<span style='color: red'>"
+				+ KANA.substring(14, 24) + "</span>" + KANA.substring(24, 36) + "</p>", 350, false);
+	}
+
+	/** A pretty paragraph that a page break splits keeps a word from standing alone on the next page as well. */
+	public void testPrettySplitAcrossPages() throws Exception {
+		// "... paragraph that a page break / splits." greedy, "... page / breaks splits." pretty
+		assertSplitKeepsLines("pretty-split", " .b { text-wrap: pretty }", "<p class='b' lang='en'>Pretty wrapping keeps"
+				+ " a short word from standing alone at the end of a paragraph that a page break splits.</p>", 350, false);
+	}
+
+	/**
+	 * Forced breaks in the rest of a split balanced paragraph stay as they were: the one after a kept line takes no line
+	 * more, two in a row keep the empty line between them (2026-12-16, codex: the flush before a line feed ends at the
+	 * same glyph as the forced one, and greedy layout, which takes forced breaks, did not run between kept breaks).
+	 */
+	public void testSplitKeepsForcedBreaks() throws Exception {
+		final String css = " .b { text-wrap: balance }";
+		final String block = "<div style='height: 350pt'></div>";
+		// 9, 9 | 9, 9 <br> 9: three lines on the next page, where they are without balance (11, 7 | 11, 7 <br> 9)
+		final String br = "<p class='b'>" + KANA.substring(0, 18) + "<br>" + KANA.substring(18, 36) + "<br>"
+				+ KANA.substring(36, 45) + "</p>";
+		final List<Double> at = lineAxes("forced-br", css, block + br, 1);
+		assertEquals(at.toString(), 3, at.size());
+		assertEquals(lineAxes("forced-br-auto", "", block + br.replace(" class='b'", ""), 1), at);
+		// 9, 9 | <br><br> 9, 9: the empty line first on the next page, as without balance
+		final String blank = "<p class='b'>" + KANA.substring(0, 18) + "<br><br>" + KANA.substring(18, 36) + "</p>";
+		assertEquals(lineAxes("forced-blank-auto", "", block + blank.replace(" class='b'", ""), 1),
+				lineAxes("forced-blank", css, block + blank, 1));
+	}
+
+	/**
+	 * The rest of a split balanced paragraph does not take the break before it again: a second soft hyphen at the
+	 * start of the rest stood alone as a line of a hyphen (codex 2026-12-16).
+	 */
+	public void testSplitAfterDoubleSoftHyphen() throws Exception {
+		final String css = " .b { text-wrap: balance; orphans: 1; widows: 1 }";
+		final String paragraph = "<p class='b'>" + KANA.substring(0, 9) + "&shy;&shy;" + KANA.substring(9, 27) + "</p>";
+		final String body = "<div style='height: 370pt'></div>" + paragraph;
+		final List<String> split = new ArrayList<>(lines("double-shy", css, body, false, 0));
+		assertEquals(split.toString(), 1, split.size());
+		split.addAll(lines("double-shy", css, body, false, 1));
+		final List<String> whole = lines("double-shy-whole", css, paragraph, false, 0);
+		assertEquals(whole + " " + split, whole, split);
+	}
+
+	/**
+	 * A soft hyphen that hyphens: none leaves out moves the source offsets of the rest of a split balanced paragraph
+	 * (codex 2026-12-16), not the glyphs it keeps the lines by.
+	 */
+	public void testSplitWithOffsetsMoved() throws Exception {
+		assertSplitKeepsLines("offsets-moved", " .b { text-wrap: balance; hyphens: none }", "<p class='b'>"
+				+ KANA.substring(0, 22) + "\u00ad" + KANA.substring(22, 36) + "</p>", 350, false);
+	}
+
+	/** The y of each line of text of the given page. */
+	private static List<Double> lineAxes(final String name, final String css, final String body, final int page)
+			throws Exception {
+		lines(name, css, body, false, page);
+		final List<String> pages = DisplayListPages.of(new File("local/text-wrap-balance-in-" + name, "input.html").getPath(),
+				"text-wrap-balance-" + name);
+		final java.util.TreeSet<Double> ys = new java.util.TreeSet<>();
+		final Matcher m = TEXT.matcher(pages.get(page));
+		while (m.find()) {
+			ys.add(Double.parseDouble(m.group(2)));
+		}
+		return new ArrayList<>(ys);
+	}
+
+	/** A balanced paragraph over three pages keeps its lines on the third as well. */
+	public void testSplitOverThreePages() throws Exception {
+		// 57 characters in lines of 180pt, two to a page: 10, 10 | 10, 9 | 9, 9 (11, 11 | 11, 11 | 11, 2 greedy)
+		final String css = " .b { text-wrap: balance; line-height: 180pt }";
+		final String body = "<p class='b'>" + KANA.substring(0, 57) + "</p>";
+		final List<String> all = new ArrayList<>();
+		for (int page = 0; page < 3; ++page) {
+			all.addAll(lines("three-pages", css, body, false, page));
+		}
+		assertEquals(all.toString(), KANA.substring(0, 57), String.join("", all));
+		assertBalanced(all, 6, 1);
+	}
+
+	/** The rest of a balanced paragraph on a page of another width is laid out greedily there, as before. */
+	public void testSplitOntoWiderPage() throws Exception {
+		final String css = " .b { text-wrap: balance; width: 75% } @page :first { size: 80mm 176mm }";
+		final String text = KANA.substring(0, 36);
+		final String body = "<div style='height: 350pt'></div><p class='b'>" + text + "</p>";
+		final List<String> first = lines("wider-page", css, body, false, 0);
+		final List<String> next = lines("wider-page", css, body, false, 1);
+		assertEquals(first + " " + next, text, String.join("", first) + String.join("", next));
+		// 75% of 87mm, 185pt, takes 12 characters to a line
+		assertEquals(next.toString(), 12, next.get(0).length());
+	}
+
+	/**
+	 * Lays the paragraph out after a block of the given extent, which leaves room for two lines of it, and alone on a
+	 * page, and compares the lines.
+	 */
+	private static void assertSplitKeepsLines(final String name, final String css, final String paragraph,
+			final int before, final boolean vertical) throws Exception {
+		final List<String> whole = lines(name + "-whole", css, paragraph, vertical, 0);
+		final String block = vertical ? "<div style='width: " + before + "pt'></div>"
+				: "<div style='height: " + before + "pt'></div>";
+		final List<String> first = lines(name, css, block + paragraph, vertical, 0);
+		final List<String> next = lines(name, css, block + paragraph, vertical, 1);
+		assertEquals(first.toString(), 2, first.size());
+		final List<String> split = new ArrayList<>(first);
+		split.addAll(next);
+		assertEquals(whole + " " + split, whole, split);
 	}
 }

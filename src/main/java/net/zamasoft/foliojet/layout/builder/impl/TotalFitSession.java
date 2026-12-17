@@ -57,10 +57,11 @@ import net.zamasoft.pdfg2d.gc.text.pipeline.TotalFit;
  *
  * <p>
  * If a page break between lines ({@code BreakableBuilder.flush()}) replaces TextBuilder during
- * optimized replay, the plan remains bound to the original TextBuilder instance, so the remaining
- * events naturally use legacy greedy layout (the plan's coordinate system does not get mixed
- * with the replay mechanism after the page break). If the break closes TextBuilder without opening
- * another, replay reopens it at the next event as live delivery does (2026-10-24).
+ * optimized replay, the plan remains bound to the original TextBuilder instance (the plan's coordinate system does not
+ * get mixed with the replay mechanism after the page break). The rest of the paragraph keeps the lines by the
+ * glyphs before the chosen breaks instead, which the text block carries to the next page (2026-12-16,
+ * {@link #plannedBreaks}). If the break closes TextBuilder without opening another, replay reopens it at the next event
+ * as live delivery does (2026-10-24).
  * </p>
  */
 final class TotalFitSession {
@@ -643,7 +644,38 @@ final class TotalFitSession {
 				? TotalFitProjection.balance(this.pieces, this.lineSize - this.textIndent, this.lineSize)
 				: TotalFitProjection.plan(this.pieces, this.lineSize - this.textIndent, this.lineSize,
 						parameters(this.lastLine));
+		if (plan != null) {
+			this.textBuilder.textBlockBox.setPlannedBreaks(this.plannedBreaks(plan), 0, this.lineSize);
+		}
 		this.replay(plan);
+	}
+
+	/**
+	 * The glyphs from the start of the paragraph before each chosen flush, in ascending order: the rest of the paragraph
+	 * that a page break splits keeps the lines by them ({@code TextBuilder.keepBreaks}). A forced break is left out, as
+	 * greedy layout takes it by itself (the flush before its line feed follows the same glyph: two line feeds in a row
+	 * lost the empty line between them, codex 2026-12-16).
+	 */
+	private int[] plannedBreaks(final TotalFitProjection.Plan plan) {
+		final java.util.BitSet chosen = plan.chosenOrdinals();
+		final int[] breaks = new int[chosen.cardinality()];
+		int count = 0, ordinal = 0, glyphs = 0;
+		boolean forced = false;
+		for (final Recorded event : this.events) {
+			switch (event) {
+			case Recorded.Glyph glyph -> ++glyphs;
+			case Recorded.Ctrl ctrl -> forced |= ctrl.quad() instanceof Control control && control.getControlChar() == '\n';
+			case Recorded.Flush flush -> {
+				if (chosen.get(ordinal++) && !forced && glyphs > 0 && (count == 0 || glyphs > breaks[count - 1])) {
+					breaks[count++] = glyphs;
+				}
+				forced = false;
+			}
+			default -> {
+			}
+			}
+		}
+		return Arrays.copyOf(breaks, count);
 	}
 
 	/**

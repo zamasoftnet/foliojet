@@ -91,6 +91,25 @@ public class TextBlockBox extends AbstractBox implements IPageBreakableBox, IFlo
 		this.breakToken = breakToken;
 	}
 
+	/**
+	 * The glyphs from the start of the paragraph after which a balanced or pretty layout broke its lines, in ascending
+	 * order, the glyphs of the paragraph before this block, and the line size the lines were broken at (2026-12-16):
+	 * the rest of the paragraph that a page break splits off keeps them on the next page ({@link #restyle}). Null when
+	 * the lines were broken greedily.
+	 */
+	private int[] plannedBreaks = null;
+
+	private int plannedBefore = 0;
+
+	private double plannedLineSize = Double.NaN;
+
+	/** @see #plannedBreaks */
+	public final void setPlannedBreaks(final int[] breaks, final int before, final double lineSize) {
+		this.plannedBreaks = breaks;
+		this.plannedBefore = before;
+		this.plannedLineSize = lineSize;
+	}
+
 	public final BoxType getType() {
 		return BoxType.TEXT_BLOCK;
 	}
@@ -665,6 +684,13 @@ public class TextBlockBox extends AbstractBox implements IPageBreakableBox, IFlo
 			}
 			nextTextBlock.slice = nextTextBlock.recordSlice(bidiPrefix);
 			nextTextBlock.lines.clear();
+			if (this.plannedBreaks != null) {
+				int before = this.plannedBefore;
+				for (final Line line : this.lines) {
+					before += line.box.glyphCount();
+				}
+				nextTextBlock.setPlannedBreaks(this.plannedBreaks, before, this.plannedLineSize);
+			}
 			return new SplitResult.Split(nextTextBlock);
 		}
 		}
@@ -704,7 +730,12 @@ public class TextBlockBox extends AbstractBox implements IPageBreakableBox, IFlo
 		// structurally identical call sequences, so behavior is unchanged.
 		final net.zamasoft.foliojet.layout.fragment.TextReplaySlice slice = this.slice != null ? this.slice
 				: this.recordSlice();
-		slice.replay(new BuilderGlyphHandler(builder));
+		builder.keepBreaks(this.plannedBreaks, this.plannedBefore, this.plannedLineSize);
+		try {
+			slice.replay(new BuilderGlyphHandler(builder));
+		} finally {
+			builder.keepBreaks(null, 0, Double.NaN);
+		}
 	}
 
 	/** How many text blocks stayed instead of being laid out again ({@link #keepLines}, 2026-10-31, for tests). */

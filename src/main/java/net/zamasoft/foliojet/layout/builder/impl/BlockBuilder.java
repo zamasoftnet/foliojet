@@ -2522,6 +2522,27 @@ public class BlockBuilder implements Builder, LayoutContext {
 	}
 
 	/**
+	 * The breaks of a balanced or pretty paragraph whose rest the next text block lays out, and the line size they were
+	 * made at ({@link net.zamasoft.foliojet.layout.box.impl.TextBlockBox#restyle}, 2026-12-16), null for none.
+	 */
+	private int[] keptBreaks = null;
+
+	private int keptBefore = 0;
+
+	private double keptLineSize = Double.NaN;
+
+	/**
+	 * Has the next text block, a paragraph laid out again (the rest of one that a page break split), break its lines
+	 * after the given counts of glyphs from the paragraph's start, {@code before} of them before the block, where the
+	 * line size is the same; null for none.
+	 */
+	public final void keepBreaks(final int[] breaks, final int before, final double lineSize) {
+		this.keptBreaks = breaks;
+		this.keptBefore = before;
+		this.keptLineSize = lineSize;
+	}
+
+	/**
 	 * Whether the next text block begins a paragraph: at the start of a flow, or after an in-flow block in it (see
 	 * {@link #paragraphAfterBlock}).
 	 */
@@ -2556,6 +2577,12 @@ public class BlockBuilder implements Builder, LayoutContext {
 		if (this.textSession == null && this.optimizedTextEnabled()) {
 			this.textSession = TotalFitSession.tryBegin(this, this.textBuilder, breakToken, beginsParagraph);
 		}
+		if (this.keptBreaks != null && LayoutUtils.compare(flow.box.getLineSize(), this.keptLineSize) == 0) {
+			// A balanced or pretty paragraph laid out again keeps its lines on a page as wide as the one it left (a
+			// session that begins again breaks them itself)
+			this.textBuilder.keepBreaks(this.keptBreaks, this.keptBefore, this.keptLineSize);
+		}
+		this.keptBreaks = null;
 	}
 
 	/**

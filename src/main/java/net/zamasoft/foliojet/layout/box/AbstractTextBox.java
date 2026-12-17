@@ -294,6 +294,26 @@ public abstract class AbstractTextBox extends AbstractBox {
 		return -1;
 	}
 
+	/**
+	 * Returns the glyphs within, of inlines too, leaving out hyphens materialized at the line end: as many as the text
+	 * builder took for them (2026-12-16, for the rest of a split balanced paragraph, TextBlockBox#setPlannedBreaks).
+	 */
+	public final int glyphCount() {
+		int count = 0;
+		if (this.contents != null) {
+			for (final Object content : this.contents) {
+				if (content instanceof Text text) {
+					if (!(text instanceof TextImpl impl && impl.materializedHyphen)) {
+						count += text.getGlyphCount();
+					}
+				} else if (content instanceof Inline inline && inline.box instanceof AbstractTextBox nested) {
+					count += nested.glyphCount();
+				}
+			}
+		}
+		return count;
+	}
+
 	public final double getLineSize() {
 		return this.lineSize;
 	}
