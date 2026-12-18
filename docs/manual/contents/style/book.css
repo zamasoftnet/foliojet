@@ -56,7 +56,7 @@ pre {
 	 * URLや長い識別子は語の途中でも折る。
 	 */
 	white-space: pre-wrap;
-	-cssj-word-wrap: break-word;
+	overflow-wrap: break-word;
 }
 
 code {
@@ -207,7 +207,7 @@ tr {
 /* 例 */
 div.example pre {
 	white-space: pre-wrap;
-	-cssj-word-wrap: break-word;
+	overflow-wrap: break-word;
 	font-size: 9pt;
 	margin: 0 0 1em 4mm;
 	widows: 10;

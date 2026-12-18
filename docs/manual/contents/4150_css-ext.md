@@ -568,7 +568,7 @@ p {
 
 次の段落は`pretty`を指定しても`auto`で処理します。
 縦書き、`white-space`が`pre`または`pre-wrap`、
-<span class="cssprop">-cssj-word-wrap</span>が`break-word`、
+<span class="cssprop">overflow-wrap</span>が`break-word`、
 ルビ・インラインの置換要素・インラインブロック・インラインの絶対配置を含む、
 タブを含む、和欧間の`text-autospace`が実際に発生する、段落内に浮動ボックスがある、
 `::first-line`がある場合です。
@@ -853,19 +853,16 @@ filledかopenだけが指定された場合は、横書きではそれぞれ fil
 
 ### <a id="style-text-stroke">袋文字<span class="since">3.0.8</span></a>
 
-レンダリングエンジンとしてWebKitやWebKitから派生したBlinkを利用しているブラウザ（Safari, Google Chrome等）との互換性のために、テキストの輪郭と塗りを別々に指定するプロパティを用意しています。
-これは袋文字の効果を実現するために使うことができます。
-
-<span class="cssprop">-cssj-text-fill-color</span>,
-<span class="cssprop">-cssj-text-stroke-width</span>,
-<span class="cssprop">-cssj-text-stroke-color</span>,
-<span class="cssprop">-cssj-text-stroke</span>
-という４つの独自プロパティを用意しています。これらは、WebKitとの互換性のために、それぞれ
+テキストの輪郭と塗りを別々に指定できます。袋文字の効果に使えます。
+名前はSafariやGoogle Chromeなどのブラウザと同じ
 <span class="cssprop">-webkit-text-fill-color</span>,
 <span class="cssprop">-webkit-text-stroke-width</span>,
 <span class="cssprop">-webkit-text-stroke-color</span>,
 <span class="cssprop">-webkit-text-stroke</span>
-というプロパティ名でも利用することができます。
+の４つです。
+3.xの<span class="cssprop">-cssj-text-stroke</span>などの名前は4.0.0で廃止しました。
+指定は無視されるので、<span class="cssprop">color</span>を`transparent`にして輪郭だけで描く字は消えます。
+**廃止された機能**(サーバー製品の説明書)の表に沿って書き換えてください。
 
 輪郭は既定では塗りの上に描かれるため、太い輪郭では字が痩せます。
 SVGと同じ<span class="cssprop">paint-order</span>プロパティに
@@ -875,12 +872,12 @@ SVGと同じ<span class="cssprop">paint-order</span>プロパティに
 
 ```css
 h1.title {
-	-cssj-text-stroke: 2pt white;
+	-webkit-text-stroke: 2pt white;
 	paint-order: stroke fill;
 }
 ```
 
-#### -cssj-text-fill-color
+#### -webkit-text-fill-color
 
 <dl>
 
@@ -898,7 +895,7 @@ h1.title {
 テキストの塗りつぶし色を設定します。
 なにも指定しない場合は、<span class="cssprop">color</span>による指定と同じになります。
 
-#### -cssj-text-stroke-width
+#### -webkit-text-stroke-width
 
 <dl>
 
@@ -913,10 +910,10 @@ h1.title {
 
 </dl>
 
-テキストの枠の幅をしていします。
+テキストの枠の幅を指定します。
 0以外の値を設定すると、枠が描画されるようになります。
 
-#### -cssj-text-stroke-color
+#### -webkit-text-stroke-color
 
 <dl>
 
@@ -934,7 +931,7 @@ h1.title {
 テキストの枠の色を設定します。
 なにも指定しない場合は、<span class="cssprop">color</span>による指定と同じになります。
 
-#### -cssj-text-stroke
+#### -webkit-text-stroke
 
 <dl>
 
@@ -959,11 +956,11 @@ h1.title {
       font-size: 32pt;
     }
     #a {
-      -cssj-text-stroke-width: 2pt;
+      -webkit-text-stroke-width: 2pt;
     }
     #b {
-      -cssj-text-stroke: 1pt Black;
-      -cssj-text-fill-color: White;
+      -webkit-text-stroke: 1pt Black;
+      -webkit-text-fill-color: White;
     }
     </style>
   </head>
@@ -975,8 +972,8 @@ h1.title {
 ```
 
 <div title="袋文字（表示結果）" class="example">
-<p style="font-size: 32pt; -cssj-text-stroke-width: 2pt;">輪郭を太らせた文字</p>
-<p style="font-size: 32pt;">文章の<span style="-cssj-text-stroke: 1pt Black; -cssj-text-fill-color: White;">この部分</span>が白抜き</p>
+<p style="font-size: 32pt; -webkit-text-stroke-width: 2pt;">輪郭を太らせた文字</p>
+<p style="font-size: 32pt;">文章の<span style="-webkit-text-stroke: 1pt Black; -webkit-text-fill-color: White;">この部分</span>が白抜き</p>
 </div>
 
 ### <a id="style-opacity">透明化<span class="since">3.0.6</span></a>
@@ -1236,8 +1233,7 @@ rgba関数内の数値は、それぞれ赤、緑、青、不透明度の順で�
 
 標準の<span class="cssprop">transform</span>,
 <span class="cssprop">transform-origin</span>で指定してください。
-互換のために<span class="cssprop">-cssj-transform</span>,
-<span class="cssprop">-webkit-transform</span>,
+互換のために<span class="cssprop">-webkit-transform</span>,
 <span class="cssprop">-moz-transform</span>(および対応する
 <span class="cssprop">*-transform-origin</span>)も受け付けます。
 

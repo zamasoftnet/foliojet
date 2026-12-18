@@ -6,7 +6,7 @@ horizontal-tb、vertical-rl、vertical-lrと縦中横です。
 
 ### writing-mode
 
-書字方向は CSS Writing Modes Level 3 の<span class="cssprop">writing-mode</span>で指定します。旧い名前(<span class="cssprop">-cssj-writing-mode</span>・<span class="cssprop">-epub-writing-mode</span>)でも指定できますが、**新しく書く文書では標準の名前を使ってください**。仕様は次のとおりです。
+書字方向は CSS Writing Modes Level 3 の<span class="cssprop">writing-mode</span>で指定します。EPUBの旧い名前<span class="cssprop">-epub-writing-mode</span>でも指定できますが、**新しく書く文書では標準の名前を使ってください**。仕様は次のとおりです。
 
 <dl>
 
@@ -196,7 +196,7 @@ vertical-lrは、日本語の縦書きではなく**回転させたラベル**�
 }
 ```
 
-<span class="cssprop">-cssj-text-combine</span>・<span class="cssprop">-epub-text-combine</span>の
+<span class="cssprop">-epub-text-combine</span>の
 <tt>horizontal</tt>は従来どおり自然な幅のままです（縮小しません）。
 どちらも縦組みの中でだけ働きます。
 

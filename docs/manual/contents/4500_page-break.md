@@ -384,7 +384,7 @@ body {
 
 #### 段の高さは近似のことがある
 
-段組で<span class="cssdecl">-cssj-column-fill: balance;</span>を使うと
+段組で<span class="cssdecl">column-fill: balance;</span>を使うと
 各段の高さを揃えますが、これは**一度の見積りによる近似**です。
 浮動ボックスがあるなど、段の高さによって入る内容の量が変わる場合は、
 段の高さが揃わないことがあります。

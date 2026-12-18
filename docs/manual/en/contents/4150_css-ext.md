@@ -571,7 +571,7 @@ The text before and after a block-level element inside the block is broken as a 
 
 The following paragraphs are processed with `auto` even if you specify `pretty`:
 paragraphs with vertical writing; `white-space` set to `pre` or `pre-wrap`;
-<span class="cssprop">-cssj-word-wrap</span> set to `break-word`;
+<span class="cssprop">overflow-wrap</span> set to `break-word`;
 ruby, inline replaced elements, inline blocks, or absolutely positioned inline content;
 tabs; actual `text-autospace` insertion between Japanese and Latin text; floating boxes within the paragraph;
 or `::first-line`.
@@ -857,19 +857,15 @@ Shadows are drawn as <b>glyph outlines</b> rather than text<span class="since">4
 
 ### <a id="style-text-stroke">Outlined text<span class="since">3.0.8</span></a>
 
-Properties that specify text outlines and fills separately are provided for compatibility with browsers that use the WebKit rendering engine or Blink, which derives from WebKit (such as Safari and Google Chrome).
-You can use them to create an outlined text effect.
-
-The four proprietary properties <span class="cssprop">-cssj-text-fill-color</span>,
-<span class="cssprop">-cssj-text-stroke-width</span>,
-<span class="cssprop">-cssj-text-stroke-color</span>,
-<span class="cssprop">-cssj-text-stroke</span>
-are available. For compatibility with WebKit, you can also use the respective property names
+You can specify text outlines and fills separately, for example to create an outlined text effect.
+The four properties have the same names as in browsers such as Safari and Google Chrome:
 <span class="cssprop">-webkit-text-fill-color</span>,
 <span class="cssprop">-webkit-text-stroke-width</span>,
-<span class="cssprop">-webkit-text-stroke-color</span>,
-<span class="cssprop">-webkit-text-stroke</span>
-as aliases.
+<span class="cssprop">-webkit-text-stroke-color</span>, and
+<span class="cssprop">-webkit-text-stroke</span>.
+The 3.x names such as <span class="cssprop">-cssj-text-stroke</span> were removed in 4.0.0.
+They are ignored, so text drawn only by its outline with <span class="cssprop">color</span> set to `transparent` disappears.
+Rewrite them as listed in **Removed Features** (the server product manual).
 
 By default, the stroke is drawn over the fill, so a thick stroke makes the filled text appear thinner.
 Set the <span class="cssprop">paint-order</span> property, as in SVG, to
@@ -879,12 +875,12 @@ You can use this for effects such as a white outline around a title placed over 
 
 ```css
 h1.title {
-	-cssj-text-stroke: 2pt white;
+	-webkit-text-stroke: 2pt white;
 	paint-order: stroke fill;
 }
 ```
 
-#### -cssj-text-fill-color
+#### -webkit-text-fill-color
 
 <dl>
 
@@ -902,7 +898,7 @@ h1.title {
 Set the text fill color.
 If you do not specify it, it is the same as the color specified by <span class="cssprop">color</span>.
 
-#### -cssj-text-stroke-width
+#### -webkit-text-stroke-width
 
 <dl>
 
@@ -920,7 +916,7 @@ If you do not specify it, it is the same as the color specified by <span class="
 Specify the text stroke width.
 Setting a value other than 0 causes the stroke to be drawn.
 
-#### -cssj-text-stroke-color
+#### -webkit-text-stroke-color
 
 <dl>
 
@@ -938,7 +934,7 @@ Setting a value other than 0 causes the stroke to be drawn.
 Set the text stroke color.
 If you do not specify it, it is the same as the color specified by <span class="cssprop">color</span>.
 
-#### -cssj-text-stroke
+#### -webkit-text-stroke
 
 <dl>
 
@@ -963,11 +959,11 @@ Set the text stroke width and color together.
       font-size: 32pt;
     }
     #a {
-      -cssj-text-stroke-width: 2pt;
+      -webkit-text-stroke-width: 2pt;
     }
     #b {
-      -cssj-text-stroke: 1pt Black;
-      -cssj-text-fill-color: White;
+      -webkit-text-stroke: 1pt Black;
+      -webkit-text-fill-color: White;
     }
     </style>
   </head>
@@ -979,8 +975,8 @@ Set the text stroke width and color together.
 ```
 
 <div title="Outlined text (rendered output)" class="example">
-<p style="font-size: 32pt; -cssj-text-stroke-width: 2pt;">Text with a thicker outline</p>
-<p style="font-size: 32pt;">In this sentence, <span style="-cssj-text-stroke: 1pt Black; -cssj-text-fill-color: White;">this part</span> has a white fill</p>
+<p style="font-size: 32pt; -webkit-text-stroke-width: 2pt;">Text with a thicker outline</p>
+<p style="font-size: 32pt;">In this sentence, <span style="-webkit-text-stroke: 1pt Black; -webkit-text-fill-color: White;">this part</span> has a white fill</p>
 </div>
 
 ### <a id="style-opacity">Transparency<span class="since">3.0.6</span></a>
@@ -1240,8 +1236,7 @@ Three-dimensional transformations are not supported.
 
 Use the standard <span class="cssprop">transform</span> and
 <span class="cssprop">transform-origin</span> properties.
-For compatibility, <span class="cssprop">-cssj-transform</span>,
-<span class="cssprop">-webkit-transform</span>,
+For compatibility, <span class="cssprop">-webkit-transform</span>,
 <span class="cssprop">-moz-transform</span> (and the corresponding
 <span class="cssprop">*-transform-origin</span> properties) are also accepted.
 

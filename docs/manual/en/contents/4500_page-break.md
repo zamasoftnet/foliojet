@@ -384,7 +384,7 @@ so that it fits on the page.
 
 #### Column heights may be approximate
 
-Using <span class="cssdecl">-cssj-column-fill: balance;</span> in multi-column layout
+Using <span class="cssdecl">column-fill: balance;</span> in multi-column layout
 balances column heights, but this is **an approximation based on a single estimate**.
 If the amount of content that fits depends on the column height, as when floating boxes are present,
 the column heights may be uneven.

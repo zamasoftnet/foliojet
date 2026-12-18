@@ -6,7 +6,7 @@ horizontal-tb, vertical-rl, vertical-lr, and tate-chu-yoko, as described in this
 
 ### writing-mode
 
-Specify the writing mode with <span class="cssprop">writing-mode</span> from CSS Writing Modes Level 3. The older names (<span class="cssprop">-cssj-writing-mode</span> and <span class="cssprop">-epub-writing-mode</span>) are also available, but **use the standard name in new documents**. The specification is as follows.
+Specify the writing mode with <span class="cssprop">writing-mode</span> from CSS Writing Modes Level 3. The older EPUB name <span class="cssprop">-epub-writing-mode</span> is also available, but **use the standard name in new documents**. The specification is as follows.
 
 <dl>
 
@@ -196,7 +196,7 @@ do not shift from side to side because of differences in the digits' left and ri
 }
 ```
 
-For <span class="cssprop">-cssj-text-combine</span> and <span class="cssprop">-epub-text-combine</span>,
+For <span class="cssprop">-epub-text-combine</span>,
 <tt>horizontal</tt> retains the natural width as before (without scaling).
 Both work only within vertical writing.
 
