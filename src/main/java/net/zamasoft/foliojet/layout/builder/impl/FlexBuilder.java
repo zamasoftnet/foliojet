@@ -21,6 +21,7 @@ import net.zamasoft.foliojet.layout.box.params.FlowPos;
 import net.zamasoft.foliojet.layout.box.params.Insets;
 import net.zamasoft.foliojet.layout.box.params.LengthType;
 import net.zamasoft.foliojet.layout.box.params.RectFrame;
+import net.zamasoft.foliojet.layout.box.params.ReplacedParams;
 import net.zamasoft.foliojet.layout.box.params.WritingMode;
 import net.zamasoft.foliojet.layout.builder.Builder;
 import net.zamasoft.foliojet.layout.builder.LayoutContext;
@@ -513,7 +514,33 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 	}
 
 	/**
-	 * The content size suggestion of a replaced element along the line axis (CSS Flexbox §4.5), on its wrapper's scale,
+	 * The min-content contribution of a compressible replaced element to its flex ancestors (CSS Sizing 3 §5.2.2).
+	 * Resolve percentages against zero only for this contribution, keeping the absolute part of calc() and the
+	 * frame. Check the element's own sizes since the wrapper's may include percentage padding.
+	 * Apply a cyclic maximum here only, before the flex basis clamp (Flexbox §9.9.1). A non-shrinkable
+	 * row item still contributes at least its definite flex base size (cyrisma.com).
+	 *
+	 * On gamingonlinux.com (2026-12-19) an img with width="740" and max-width: 100% gave the link around it
+	 * 740px of min-content and pushed the article off the page.
+	 */
+	private double compressibleLineMinimum(final ReplacedParams image, final double measured) {
+		final WritingMode flow = this.flow();
+		final LengthType size = image.size.getLineType(flow);
+		final LengthType max = image.maxSize.getLineType(flow);
+		if (!size.needsReference() && !max.needsReference()) {
+			return Double.NaN;
+		}
+		final double frame = insetsLine(image.frame.padding, 0) + borderLine(image.frame);
+		final double extra = image.boxSizing == BoxSizingMode.BORDER_BOX ? 0 : frame;
+		double min = size == LengthType.AUTO ? measured : lineValue(image.size, 0) + extra;
+		if (max != LengthType.AUTO) {
+			min = Math.min(min, lineValue(image.maxSize, 0) + extra);
+		}
+		return Math.max(frame, min);
+	}
+
+	/**
+	 * The content size suggestion of a replaced element along the main axis (CSS Flexbox §4.5), on its wrapper's scale,
 	 * the border box (2026-10-10): the other axis's absolute size, within its absolute min and max, through the ratio,
 	 * else the natural size; then within the min and max of the other axis through the ratio and within its own absolute
 	 * max. NaN (the measured min-content stays) without either, and for a percentage on the other axis, whose transferred
@@ -801,6 +828,20 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 					: insetsPage(frame.margin, this.marginBase);
 		}
 
+		double replacedSuggestion(final ReplacedParams image, final FlexItemBox box) {
+			final WritingMode flow = FlexBuilder.this.flow();
+			if (this.mainIsLine) {
+				return replacedContentSuggestion(image, flow.isVertical(), box.getStretchedPage());
+			}
+			// In a definite column with a percentage height or limit, the definite width gives the
+			// minimum height through the aspect ratio. Keep the measured height for the flex basis.
+			if (!Double.isNaN(this.mainBase) && image.size.getLineType(flow) == LengthType.ABSOLUTE
+					&& (image.size.getPageType(flow).needsReference() || image.maxSize.getPageType(flow).needsReference())) {
+				return replacedContentSuggestion(image, !flow.isVertical(), Double.NaN);
+			}
+			return Double.NaN;
+		}
+
 		/** Checks main-axis min-size:auto (§4.5; FlexItemSpec records whether it was declared). */
 		boolean minMainAuto(final FlexItemSpec spec) {
 			final boolean vertical = FlexBuilder.this.flow().isVertical();
@@ -963,7 +1004,7 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 	/**
 	 * Column cross sizes before line breaking (explicit width, stretch for a single nowrap column, otherwise
 	 * fit-content) and the main sizes of the items that depend on their content, measured at those cross sizes
-	 * (NaN for the others; 2026-10-08).
+	 * (the simulated minPage for the others; 2026-10-08).
 	 */
 	private double[] measureColumnItems(final BlockBuilder target, final double innerLine,
 			final boolean indefiniteMain, final double[] crossWidthByOriginal, final double[] itemCrossExtras) {
@@ -1003,9 +1044,10 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 			}
 			crossWidthByOriginal[oi] = crossWidth;
 			itemCrossExtras[oi] = lineExtras;
-			measured[oi] = this.measuresContent(item, indefiniteMain) || this.measuresAutomaticMinimum(item)
+			final double content = this.measuresContent(item, indefiniteMain) || this.measuresAutomaticMinimum(item)
 					? item.measureMain(target, crossWidth, innerLine, params.flow)
 					: Double.NaN;
+			measured[oi] = Double.isNaN(content) ? item.sizes.minPage() : content;
 		}
 		return measured;
 	}
@@ -1101,9 +1143,9 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 				? Math.max(0, params.maxSize.getPageLength(params.flow)) - pageFrameAdjust(params)
 				: Double.POSITIVE_INFINITY;
 		final double min = params.minSize.getPageType(params.flow) == LengthType.ABSOLUTE
-				? Math.max(0, params.minSize.getPageLength(params.flow)) - pageFrameAdjust(params)
+				? Math.max(0, params.minSize.getPageLength(params.flow) - pageFrameAdjust(params))
 				: 0;
-		return Math.max(Math.max(0, min), Math.min(sum, max));
+		return Math.max(min, Math.min(sum, max));
 	}
 
 	/** The container's page-axis border+padding when box-sizing is border-box (min/max are border-box sizes then). */
@@ -1121,22 +1163,17 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 			final BlockParams p = item.itemBox.getBlockParams();
 			// For column, the intrinsic main size is the content height measured at the item's cross size
 			// (2026-10-08); items that were not measured keep the simulated minPage (an approximation).
-			final double measured = measuredMain == null ? Double.NaN : measuredMain[oi];
-			double minContent = axis.mainIsLine ? item.sizes.minContent()
-					: Double.isNaN(measured) ? item.sizes.minPage() : measured;
-			final net.zamasoft.foliojet.layout.box.params.ReplacedParams image = this.neutralImages.get(item.itemBox);
-			if (axis.mainIsLine && image != null) {
-				// The automatic minimum of a replaced item takes its content size suggestion, not its min-content
-				// contribution (2026-10-10, CSS Flexbox §4.5): an image of width 200pt and height 20pt stayed 200pt in a
-				// 100pt row, where Chrome lets it shrink down to what the height asks through the ratio (40pt)
-				final double suggestion = replacedContentSuggestion(image, this.flow().isVertical(),
-						item.itemBox.getStretchedPage());
+			double maxContent = axis.mainIsLine ? item.sizes.maxContent() : measuredMain[oi];
+			double minContent = axis.mainIsLine ? item.sizes.minContent() : measuredMain[oi];
+			final ReplacedParams image = this.neutralImages.get(item.itemBox);
+			if (image != null) {
+				// A percentage can lower the min-content contribution to an ancestor (CSS Sizing 3 §5.2.2)
+				// without lowering the item's own content size suggestion (Flexbox §4.5).
+				final double suggestion = axis.replacedSuggestion(image, item.itemBox);
 				if (!Double.isNaN(suggestion)) {
 					minContent = suggestion;
 				}
 			}
-			double maxContent = axis.mainIsLine ? item.sizes.maxContent()
-					: Double.isNaN(measured) ? item.sizes.minPage() : measured;
 			// In a row, the item of a neutral wrapper is the element it holds (2026-10-11): its sizes, in its own
 			// box-sizing, its padding and border as the frame, its margins as the item's (a replaced element's are the
 			// wrapper's own); the wrapper's measured content, the element's margin or border box, less them
@@ -1161,10 +1198,8 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 				// The measured content counted no percentage of the frame, its basis unknown then (cy2). A replaced
 				// element sized by its content keeps the size it measured, its ratio taken through its padding
 				// unresolved (q2): its percentage padding comes out of its content
-				final net.zamasoft.foliojet.layout.box.params.ReplacedParams measuredImage = this.neutralImages
-						.get(item.itemBox);
 				final double measuredExtra = this.wrappedFrameOf(item, 0).extra()
-						+ (measuredImage != null && this.contentSized(item, measuredImage)
+						+ (image != null && this.contentSized(item, image)
 								? this.wrappedPercentFrame(item, axis.marginBase)
 								: 0);
 				minContent = Math.max(0, minContent - measuredExtra);
@@ -1851,9 +1886,12 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 		// What a length in the box-sizing box adds or takes off to compare with the content size
 		final double adjust = element == null ? (p.boxSizing == BoxSizingMode.BORDER_BOX ? -frame : 0)
 				: this.wrappedFrame(item, 0);
-		final double minContent = item.sizes.minContent(), maxContent = item.sizes.maxContent();
+		final ReplacedParams image = this.neutralImages.get(item.itemBox);
+		final double maxContent = item.sizes.maxContent();
+		final double minimum = image == null ? Double.NaN : this.compressibleLineMinimum(image, maxContent);
+		final double minContent = Double.isNaN(minimum) ? item.sizes.minContent() : minimum;
 		final double[] width = this.lineSize(p, p.intrinsicLine, p.size, adjust, minContent, maxContent);
-		double low = Double.isNaN(width[0]) ? minContent : width[0];
+		double low = Double.isNaN(width[0]) || !Double.isNaN(minimum) ? minContent : width[0];
 		double high = Double.isNaN(width[1]) ? maxContent : width[1];
 		double unclamped = low;
 		if (row) {

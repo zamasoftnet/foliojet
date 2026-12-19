@@ -30,10 +30,16 @@ public class DocumentContext {
 	}
 
 	/**
-	 * Stores SVGs for {@code mask-image:url(...)} by the color painted into the mask.
+	 * Stores the images of {@code mask-image:url(...)} by the color painted into the mask.
 	 * DocumentContext is recreated for each pass, so these do not carry over to another document.
+	 * A raster mask is a whole tinted ARGB copy per color, so the least recently used are dropped past
+	 * {@link #MASK_IMAGE_PIXELS} (a 2048 px square in 100 colors held 1.6 GB; codex review, 2026-12-19).
 	 */
-	private final Map<String, Image> maskImages = new HashMap<String, Image>();
+	private final java.util.LinkedHashMap<String, Image> maskImages = new java.util.LinkedHashMap<>(16, 0.75f, true);
+
+	private static final long MASK_IMAGE_PIXELS = 1L << 25;
+
+	private long maskImagePixels = 0;
 
 	public Image getMaskImage(final String key) {
 		return this.maskImages.get(key);
@@ -41,8 +47,24 @@ public class DocumentContext {
 
 	public void putMaskImage(final String key, final Image image) {
 		if (key != null && image != null) {
-			this.maskImages.put(key, image);
+			final Image old = this.maskImages.put(key, image);
+			this.maskImagePixels += pixels(image) - (old == null ? 0 : pixels(old));
+			for (final java.util.Iterator<Image> i = this.maskImages.values().iterator(); this.maskImagePixels > MASK_IMAGE_PIXELS
+					&& this.maskImages.size() > 1 && i.hasNext();) {
+				this.maskImagePixels -= pixels(i.next());
+				i.remove();
+			}
 		}
+	}
+
+	/** The pixels a raster mask holds; an SVG mask holds none. */
+	private static long pixels(final Image image) {
+		Image inner = image;
+		while (inner instanceof net.zamasoft.pdfg2d.gc.image.WrappedImage wrapped) {
+			inner = wrapped.getImage();
+		}
+		return inner instanceof net.zamasoft.pdfg2d.g2d.image.RasterImage raster
+				? (long) raster.getImage().getWidth() * raster.getImage().getHeight() : 0;
 	}
 
 	/**

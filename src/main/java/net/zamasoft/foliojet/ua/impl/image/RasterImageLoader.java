@@ -610,9 +610,14 @@ public class RasterImageLoader implements ImageLoader {
 	 * used for px-to-pt conversion. Mark it with a dedicated type so
 	 * {@code image-orientation: none} can <b>remove only the orientation</b>.
 	 */
-	public static final class OrientedImage extends TransformedImage {
+	public static final class OrientedImage extends TransformedImage implements Rewrappable {
 		OrientedImage(final Image image, final AffineTransform at) {
 			super(image, at);
+		}
+
+		@Override
+		public Image rewrap(final Image inner) {
+			return new OrientedImage(inner, this.getTransform());
 		}
 	}
 
@@ -643,7 +648,7 @@ public class RasterImageLoader implements ImageLoader {
 	}
 
 	/**
-	 * A wrapper that {@link #withoutOrientation} rebuilds around the image without its orientation (2026-12-16: paged
+	 * A wrapper that can be rebuilt around replacement pixels or an image without its orientation (2026-12-16: paged
 	 * SVG wraps each image with its source URI, and image-orientation: none, not seeing through that wrapper, left the
 	 * photo turned).
 	 */

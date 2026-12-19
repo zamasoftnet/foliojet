@@ -56,6 +56,93 @@ public class MyHttpSourceResolverTest extends TestCase {
 		}
 	}
 
+	/**
+	 * A host that refuses HTTP/2 with GOAWAY is asked again over HTTP/1.1, and over HTTP/1.1 for the rest of the
+	 * session (2026-12-19, real-site round 73): ruger.com answered the JDK client's first HEADERS frame with GOAWAY
+	 * (COMPRESSION_ERROR), so all six of the page's style sheets were lost; HTTP/1.1, curl and Chrome got them. The
+	 * server here refuses the client's h2c upgrade the same way and answers plain HTTP/1.1 requests.
+	 */
+	public void testGoAwayIsAskedAgainOverHttp11() throws Exception {
+		final java.util.concurrent.atomic.AtomicInteger upgrades = new java.util.concurrent.atomic.AtomicInteger();
+		final java.util.concurrent.atomic.AtomicInteger plain = new java.util.concurrent.atomic.AtomicInteger();
+		try (java.net.ServerSocket server = new java.net.ServerSocket(0, 50, InetAddress.getLoopbackAddress())) {
+			final Thread thread = new Thread(() -> {
+				while (!server.isClosed()) {
+					try (java.net.Socket socket = server.accept()) {
+						socket.setSoTimeout(5000);
+						final java.io.InputStream in = socket.getInputStream();
+						final StringBuilder head = new StringBuilder();
+						for (int c; !head.toString().endsWith("\r\n\r\n") && (c = in.read()) != -1;) {
+							head.append((char) c);
+						}
+						final java.io.OutputStream out = socket.getOutputStream();
+						if (head.toString().toLowerCase(java.util.Locale.ROOT).contains("upgrade: h2c")) {
+							upgrades.incrementAndGet();
+							out.write("HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: h2c\r\n\r\n"
+									.getBytes(StandardCharsets.US_ASCII));
+							// SETTINGS (empty), then GOAWAY: last stream 0, COMPRESSION_ERROR (0x9)
+							out.write(new byte[] { 0, 0, 0, 0x4, 0, 0, 0, 0, 0 });
+							out.write(new byte[] { 0, 0, 8, 0x7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x9 });
+							out.flush();
+							try {
+								socket.setSoTimeout(500);
+								while (in.read() != -1) {
+									// drain the client's preface until it closes
+								}
+							} catch (final IOException e) {
+								// timed out or reset
+							}
+						} else {
+							plain.incrementAndGet();
+							final byte[] body = "p{color:red}".getBytes(StandardCharsets.US_ASCII);
+							out.write(("HTTP/1.1 200 OK\r\nContent-Type: text/css\r\nContent-Length: " + body.length
+									+ "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+							out.write(body);
+							out.flush();
+						}
+					} catch (final IOException e) {
+						// closed at the end of the test, or one exchange failed
+					}
+				}
+			});
+			thread.setDaemon(true);
+			thread.start();
+			final String host = InetAddress.getLoopbackAddress().getHostAddress();
+			final MyHttpSourceResolver resolver = new MyHttpSourceResolver();
+			try {
+				final Source a = resolver.resolve(new URI("http", null, host, server.getLocalPort(), "/a.css", null, null));
+				assertEquals("p{color:red}", new String(a.getInputStream().readAllBytes(), StandardCharsets.US_ASCII));
+				resolver.release(a);
+				// JDK 21.0.13 asks once more over HTTP/2 itself (an unprocessed request); 21.0.7 does not
+				final int refused = upgrades.get();
+				assertTrue(String.valueOf(refused), refused >= 1 && refused <= 2);
+				assertEquals(1, plain.get());
+				final Source b = resolver.resolve(new URI("http", null, host, server.getLocalPort(), "/b.css", null, null));
+				assertEquals("p{color:red}", new String(b.getInputStream().readAllBytes(), StandardCharsets.US_ASCII));
+				resolver.release(b);
+				assertEquals("the host is remembered: no new HTTP/2 attempt", refused, upgrades.get());
+				assertEquals(2, plain.get());
+			} finally {
+				resolver.close();
+			}
+		}
+	}
+
+	/** The two ways the JDK reports a GOAWAY before the request was processed; other failures are not retried. */
+	/** The host is remembered whatever its case (codex review, 2026-12-19). */
+	public void testHostKeyIgnoresCase() throws Exception {
+		assertEquals(MyHttpSourceResolver.hostKey(new URI("https://example.com/b.css")),
+				MyHttpSourceResolver.hostKey(new URI("HTTPS://EXAMPLE.com:443/a.css")));
+	}
+
+	public void testRefusedHttp2() {
+		assertTrue(MyHttpSourceResolver.refusedHttp2(new IOException("/192.168.10.13:55974: GOAWAY received")));
+		assertTrue(MyHttpSourceResolver.refusedHttp2(new IOException("request not processed by peer")));
+		assertFalse(MyHttpSourceResolver.refusedHttp2(new IOException("Connection reset")));
+		assertFalse(MyHttpSourceResolver.refusedHttp2(new IOException((String) null)));
+		assertFalse(MyHttpSourceResolver.refusedHttp2(new RuntimeException("GOAWAY received")));
+	}
+
 	public void testGzipContentEncodingIsDecompressedEvenWithoutBeingRequested() throws Exception {
 		String text = "こんにちは、世界。gzip圧縮された応答のテストです。";
 		ByteArrayOutputStream gzipped = new ByteArrayOutputStream();

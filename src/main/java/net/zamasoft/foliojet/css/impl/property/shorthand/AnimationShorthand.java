@@ -4,6 +4,7 @@ import java.net.URI;
 import java.util.List;
 import java.util.Set;
 
+import net.zamasoft.foliojet.css.impl.property.animation.AnimationDelay;
 import net.zamasoft.foliojet.css.impl.property.animation.AnimationIterationCount;
 import net.zamasoft.foliojet.css.impl.property.animation.AnimationKeywords;
 import net.zamasoft.foliojet.css.impl.property.animation.AnimationName;
@@ -18,7 +19,8 @@ import net.zamasoft.foliojet.ua.UserAgent;
 
 /**
  * {@code animation} shorthand (css-animations-1 §3.9, 2026-12-14), into the longhands kept for the end state of the
- * animations ({@code AnimationEndState}); the times and the easing functions are read and dropped.
+ * animations ({@code AnimationEndState}); the duration and the easing function are read and dropped, the second time is
+ * the delay (kept since 2026-12-19 for the start frame of infinite animations).
  *
  * <p>
  * A keyword that some other part takes goes to that part while it is not set yet, and to the name after that
@@ -38,7 +40,8 @@ public class AnimationShorthand extends AbstractShorthandPropertyInfo {
 	@Override
 	protected PrimitivePropertyInfo[] longhands() {
 		return new PrimitivePropertyInfo[] { AnimationName.INFO, AnimationIterationCount.INFO,
-				AnimationKeywords.FILL_MODE, AnimationKeywords.DIRECTION, AnimationKeywords.PLAY_STATE };
+				AnimationKeywords.FILL_MODE, AnimationKeywords.DIRECTION, AnimationKeywords.PLAY_STATE,
+				AnimationDelay.INFO };
 	}
 
 	@Override
@@ -50,19 +53,22 @@ public class AnimationShorthand extends AbstractShorthandPropertyInfo {
 		}
 		final int n = layers.size();
 		final String[] names = new String[n];
-		final double[] counts = new double[n];
+		final double[] counts = new double[n], delays = new double[n];
 		final String[] fills = new String[n], directions = new String[n], states = new String[n];
 		for (int i = 0; i < n; ++i) {
 			final TokenStream layer = layers.get(i);
 			boolean name = false, easing = false;
 			int times = 0;
-			double count = Double.NaN;
+			double count = Double.NaN, delay = 0;
 			String fill = null, direction = null, state = null;
 			while (layer.hasNext()) {
 				final CssToken token = layer.next();
 				if (token instanceof CssToken.Dim dim && (dim.unit() == Unit.S || dim.unit() == Unit.MS)) {
 					if (++times > 2) {
 						throw new PropertyException();
+					}
+					if (times == 2) {
+						delay = AnimationDelay.fromToken(dim);
 					}
 					continue;
 				}
@@ -105,6 +111,7 @@ public class AnimationShorthand extends AbstractShorthandPropertyInfo {
 				name = true;
 			}
 			counts[i] = Double.isNaN(count) ? 1 : count;
+			delays[i] = delay;
 			fills[i] = fill == null ? "none" : fill;
 			directions[i] = direction == null ? "normal" : direction;
 			states[i] = state == null ? "running" : state;
@@ -114,5 +121,6 @@ public class AnimationShorthand extends AbstractShorthandPropertyInfo {
 		primitives.set(AnimationKeywords.FILL_MODE, new AnimationKeywords.KeywordsValue(fills));
 		primitives.set(AnimationKeywords.DIRECTION, new AnimationKeywords.KeywordsValue(directions));
 		primitives.set(AnimationKeywords.PLAY_STATE, new AnimationKeywords.KeywordsValue(states));
+		primitives.set(AnimationDelay.INFO, new AnimationDelay.DelaysValue(delays));
 	}
 }

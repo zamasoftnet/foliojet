@@ -201,8 +201,9 @@ public abstract class PropertySet {
 			"transition", "transition-property", "transition-duration",
 			"transition-timing-function", "transition-delay",
 			// animation-name, -iteration-count, -direction, -fill-mode, -play-state and the shorthand are kept for the
-			// end state of the animations since 2026-12-14 (AnimationEndState); the times and easings have no use
-			"animation-duration", "animation-timing-function", "animation-delay", "will-change",
+			// end state of the animations since 2026-12-14 (AnimationEndState), and animation-delay since 2026-12-19 for
+			// the start frame of infinite ones; the durations and easings have no use
+			"animation-duration", "animation-timing-function", "will-change",
 			// Added on 2026-08-29 from observations of 50 sites. Controls screen rendering,
 			// scrolling, GPU compositing, and input devices; has no effect on paper.
 			"text-size-adjust", "font-smoothing", "osx-font-smoothing", "overflow-scrolling",
@@ -236,6 +237,28 @@ public abstract class PropertySet {
 		return IGNORED_PROPERTIES.contains(bare);
 	}
 
+	/**
+	 * Whether the name has the prefix of an engine other than Chrome's (Gecko, Trident, Presto, KHTML). Such a property
+	 * is never supported in {@code @supports}, as in Chrome, even when it is accepted as an alias in declarations
+	 * ({@code -moz-appearance}): {@code @supports (-moz-appearance: none)} is how pages find Firefox (2026-12-19,
+	 * real-site round 74: movavi.net hid {@code #app} with {@code opacity: 0; visibility: hidden} under it, a fix for
+	 * Firefox's flash of unstyled content, and all 18 pages came out blank).
+	 * <p>
+	 * The Safari-only {@code -webkit-} names that Chrome lacks ({@code -webkit-hyphens}, {@code -webkit-text-decoration})
+	 * stay supported on purpose. Tailwind CSS v4 gives the initial values of its custom properties
+	 * ({@code --tw-border-style: solid}, {@code --tw-shadow}, …) under
+	 * {@code @supports ((-webkit-hyphens: none) and (not (margin-trim: inline))) or ((-moz-orient: inline) and …)}
+	 * for engines without {@code @property}; Chrome takes them from {@code @property}, which COPPER does not read, so
+	 * that block is how COPPER gets them (2026-12-19: making {@code -webkit-hyphens} false as in Chrome took the
+	 * borders and shadows off koahlabs.com's cards).
+	 * </p>
+	 */
+	static boolean isOtherEnginePrefix(final String name) {
+		final String lower = name.toLowerCase(java.util.Locale.ROOT);
+		return lower.startsWith("-moz-") || lower.startsWith("-ms-") || lower.startsWith("-o-")
+				|| lower.startsWith("-khtml-");
+	}
+
 	private static boolean isCustomPropertyName(String name) {
 		return name.length() > 2 && name.charAt(0) == '-' && name.charAt(1) == '-';
 	}
@@ -251,6 +274,9 @@ public abstract class PropertySet {
 			// Custom property declaration syntax is always valid (CSS specification: properties
 			// starting with -- accept arbitrary token sequences).
 			return true;
+		}
+		if (isOtherEnginePrefix(name)) {
+			return false;
 		}
 		PropertyInfo ph = this.getPropertyParser(name.toLowerCase(java.util.Locale.ROOT));
 		if (ph == null) {

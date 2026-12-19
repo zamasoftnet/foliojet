@@ -4,6 +4,7 @@ import net.zamasoft.foliojet.layout.RetainedTextLimit;
 
 import net.zamasoft.foliojet.layout.box.content.BreakToken;
 import net.zamasoft.foliojet.layout.box.content.FloatMeasurement;
+import net.zamasoft.foliojet.layout.box.content.FlowContainer;
 
 import net.zamasoft.foliojet.layout.sizing.IntrinsicSizes;
 
@@ -935,14 +936,10 @@ public class BlockBuilder implements Builder, LayoutContext {
 		// For a positive and a negative margin, add both.
 		// For two negative margins, use the one with the larger absolute value.
 		LayoutContext.Flow parentFlow = this.getFlow(this.getFlowCount() - 1);
-		double marginStart, frameStart, frameHead;
-		boolean bordered;
 		// The start side of the page axis: top, right in vertical-rl, left in vertical-lr (2026-10-26, see
 		// AbsoluteRectFrame.getFramePageStart)
-		marginStart = frame.getMarginPageStart(cParams.flow);
-		frameStart = frame.getFramePageStart(cParams.flow);
-		bordered = frame.isBorderedPageStart(cParams.flow);
-		frameHead = frame.getFrameLineStart(cParams.flow);
+		final boolean bordered = frame.isBorderedPageStart(cParams.flow);
+		final double frameHead = frame.getFrameLineStart(cParams.flow);
 		if (flexItem) {
 			// Flex items' margins do not collapse with each other (css-flexbox-1 §4.2), and the main-axis gap separates
 			// them (2026-10-08; until then streamed columns ignored gap).
@@ -954,21 +951,8 @@ public class BlockBuilder implements Builder, LayoutContext {
 		final boolean throughParent = parentFlow.topOpen && this.poLastMargin == parentFlow.openPositiveMargin
 				&& this.neLastMargin == parentFlow.openNegativeMargin && this.pageAxis == parentFlow.pageAxis;
 		final double collapsedBefore = this.poLastMargin + this.neLastMargin;
-		if (marginStart >= 0) {
-			if (marginStart > this.poLastMargin) {
-				this.pageAxis -= this.poLastMargin;
-				this.poLastMargin = marginStart;
-			} else {
-				this.pageAxis -= marginStart;
-			}
-		} else {
-			if (marginStart < this.neLastMargin) {
-				this.pageAxis -= this.neLastMargin;
-				this.neLastMargin = marginStart;
-			} else {
-				this.pageAxis -= marginStart;
-			}
-		}
+		final boolean moved = this.placingMovedFlow(parentFlow);
+		this.collapseStartMargin(frame, cParams.flow, moved);
 		if (throughParent) {
 			// The margin grew past what the parent took. In CSS 2.1 §8.3.1 and Chrome the parent goes down with it; here
 			// the parent keeps its place and holds the margin inside, which comes to the same for a parent of an auto size.
@@ -993,12 +977,16 @@ public class BlockBuilder implements Builder, LayoutContext {
 
 		this.lineAxis += frameHead;
 		parentFlow.box.addFlow(flowBox, this.pageAxis - parentFlow.pageAxis);
-		this.pageAxis += frameStart;
+		this.pageAxis += frame.getFramePageStart(cParams.flow);
 
 		if (this.flowStack == null) {
 			this.flowStack = new ArrayList<Flow>();
 		}
 		final Flow flow = new Flow(flowBox, this.lineAxis, this.pageAxis, frameHead);
+		// Inspect the retained subtree before restyle detaches its children. Changing the first overlap would
+		// resize the padding box used by its absolutely positioned descendants, moving a bottom inset too.
+		flow.firstOnResumedPage = moved && !(flowBox.getContainer() instanceof FlowContainer content
+				&& content.firstBlockStartsBefore(0) && content.hasAbsoluteDescendant());
 		flow.flexItem = flexItem;
 		flow.topOpen = !seals;
 		flow.openPositiveMargin = this.poLastMargin;
@@ -1355,6 +1343,7 @@ public class BlockBuilder implements Builder, LayoutContext {
 		if (flowBox.isContinuation() && this.pageAxis < flow.pageAxis) {
 			this.pageAxis = flow.pageAxis;
 		}
+		this.limitReplayedEndMargin(marginEnd, !flowBox.isContinuation() && this.placingMovedFlow(flow));
 
 		parentFlow.box.setPageAxisAtChildEnd(this.pageAxis - parentFlow.pageAxis);
 		// **Undo exactly the amount pushed.** Do not reread it from frame:
@@ -1596,7 +1585,38 @@ public class BlockBuilder implements Builder, LayoutContext {
 		// Collapse the block-start margin with the preceding one (2026-10-27: the top margin was taken in vertical writing
 		// too, so a table or block image added its margin-block-start to the paragraph's, and a margin: 10pt 0 written for
 		// horizontal writing took the paragraph's away; seen by the sweep's writing-mode mirror check)
-		final double marginStart = frame.getMarginPageStart(params.flow);
+		final boolean moved = this.placingMovedFlow(flow);
+		this.collapseStartMargin(frame, params.flow, moved);
+		// The end margin goes to the side of its sign (2026-12-09, real-site A/B, arstechnica.com: the 16px end margin of
+		// the photo credit's inline-flex was also kept as the last negative margin, and the -16px top of the text settings
+		// bar after it took 16px more, so the bar covered the credit)
+		final double marginEnd = frame.getMarginPageEnd(params.flow);
+		this.poLastMargin = Math.max(0, marginEnd);
+		this.neLastMargin = Math.min(0, marginEnd);
+		flow.box.addFlow(flowBox, this.pageAxis - flow.pageAxis);
+
+		this.pageAxis += flowBox.getPageExtent(params.flow);
+		this.limitReplayedEndMargin(marginEnd, moved);
+		flow.box.setPageAxis(this.pageAxis - flow.pageAxis);
+	}
+
+	private boolean placingMovedFlow(final Flow parent) {
+		return this instanceof RootBuilder root && root.atResumedPageStart(parent);
+	}
+
+	private void collapseStartMargin(final AbsoluteRectFrame frame, final WritingMode flow, final boolean moved) {
+		double marginStart = frame.getMarginPageStart(flow);
+		// During page replay even a box moved whole may contain a child reaching back onto the previous page
+		// (2026-12-19, bunny.net: -286px inside a section with 60px padding lost the price). Trim only the excess
+		// in the used frame. The pending negative margin is already in the cursor and collapses with this one.
+		if (moved && marginStart < this.neLastMargin && marginStart < this.neLastMargin - this.pageAxis) {
+			marginStart = this.neLastMargin - this.pageAxis;
+			switch (flow) {
+			case TB -> frame.margin.top = marginStart;
+			case RL -> frame.margin.right = marginStart;
+			case LR -> frame.margin.left = marginStart;
+			}
+		}
 		if (marginStart >= 0) {
 			if (marginStart > this.poLastMargin) {
 				this.pageAxis -= this.poLastMargin;
@@ -1612,16 +1632,12 @@ public class BlockBuilder implements Builder, LayoutContext {
 				this.pageAxis -= marginStart;
 			}
 		}
-		// The end margin goes to the side of its sign (2026-12-09, real-site A/B, arstechnica.com: the 16px end margin of
-		// the photo credit's inline-flex was also kept as the last negative margin, and the -16px top of the text settings
-		// bar after it took 16px more, so the bar covered the credit)
-		final double marginEnd = frame.getMarginPageEnd(params.flow);
-		this.poLastMargin = Math.max(0, marginEnd);
-		this.neLastMargin = Math.min(0, marginEnd);
-		flow.box.addFlow(flowBox, this.pageAxis - flow.pageAxis);
+	}
 
-		this.pageAxis += flowBox.getPageExtent(params.flow);
-		flow.box.setPageAxis(this.pageAxis - flow.pageAxis);
+	private void limitReplayedEndMargin(final double marginEnd, final boolean moved) {
+		if (moved && marginEnd < 0 && this.pageAxis < 0) {
+			this.pageAxis = 0;
+		}
 	}
 
 	/** Receives a float. Mid-line, either places it on the current line or defers it until line end. */

@@ -83,11 +83,67 @@ public class FullAreaAbsoluteWrapperTest extends TestCase {
 		final List<String> staticBody = pages("content-static-body", "body { position: absolute; width: 100vw; height: auto }",
 				"LINES");
 		assertTrue(String.join("\n", staticBody), staticBody.size() >= 3);
+		final List<String> transformedBody = pages("content-transformed-body",
+				"body { position: absolute; width: 100%; height: auto; transform: translateX(1px) }",
+				"<div style='position: absolute; top: 0; width: 100%'>LINES</div>");
+		assertTrue(String.join("\n", transformedBody), transformedBody.size() >= 3);
 		// erli.pl: the main element four static boxes down (2026-12-15)
 		final List<String> deepMain = pages("content-deep-main", "",
 				"<div><div><div><section><main style='position: absolute; top: 0; left: 0; width: 100%'>LINES</main>"
 						+ "</section></div></div></div>");
 		assertTrue(String.join("\n", deepMain), deepMain.size() >= 3);
+	}
+
+	public void testZeroPercentInsetsFlow() throws Exception {
+		// penguinrandomhouse.com (2026-12-19): .page-wrap {position:absolute; top:118px; width:100%; left:0%;
+		// overflow:hidden} below a fixed masthead. The offset stays as a top margin.
+		final List<String> pages = pages("content-zero-percent", "",
+				"<div style='position: absolute; top: 50pt; left: 0%; width: 100%; overflow: hidden'>LINES</div>");
+		final String all = String.join("\n", pages);
+		assertTrue(all, pages.size() >= 3);
+		assertTrue(all, pages.get(pages.size() - 1).contains("\"L40\""));
+		final Matcher y = Pattern.compile("y=(-?[0-9.]+) Text\\[\"L1\"").matcher(pages.get(0));
+		assertTrue(all, y.find());
+		assertEquals(all, 50, Double.parseDouble(y.group(1)), 12);
+		// a box moved off the page stays absolute
+		assertEquals(1, pages("content-off-page", "",
+				"<div style='position: absolute; top: -9999px; left: 0; width: 100%'>LINES</div>").size());
+		// providerportal.com (2026-12-19): an auto width between left:0 and right:0, in a static form
+		final List<String> stretched = pages("content-stretched", "",
+				"<form><div style='position: absolute; left: 0; top: 0; right: 0; min-height: 100%'>LINES</div></form>");
+		assertTrue(String.join("\n", stretched), stretched.size() >= 3);
+		// a box as wide as its content stays absolute
+		assertEquals(1, pages("content-shrunk", "",
+				"<div style='position: absolute; left: 0; top: 0'>LINES</div>").size());
+	}
+
+	public void testMainAtStaticPositionFlows() throws Exception {
+		final List<String> pages = pages("content-static-main",
+				"<p>HEADER</p><main style='position: absolute; width: 100%'>LINES</main>");
+		final String all = String.join("\n", pages);
+		assertTrue(all, pages.size() >= 3);
+		assertTrue(all, pages.get(pages.size() - 1).contains("\"L40\""));
+	}
+
+	public void testNestedContentAtStaticPositionFlows() throws Exception {
+		// isu.edu (2026-12-19): both the main and the article inside the flex row were absolute in print.
+		final List<String> pages = pages("content-static-nested",
+				"body { display: flex } #content, #contentArea { position: absolute; width: 100% }",
+				"<main id='content'><div><div style='display: flex'><div id='contentArea'>LINES</div></div></div></main>");
+		final String all = String.join("\n", pages);
+		assertTrue(all, pages.size() >= 3);
+		assertTrue(all, pages.get(pages.size() - 1).contains("\"L40\""));
+	}
+
+	public void testHiddenPrintAreaWithVisibleContentFlows() throws Exception {
+		// novonordisk.com (2026-12-19): print only the main element. The main is hidden and its content visible.
+		final List<String> pages = pages("content-print-area",
+				"body * { visibility: hidden } .root * { visibility: visible } "
+						+ ".root { position: absolute; left: 0; top: 0; width: 100% }",
+				"<div><main class='root'><div>LINES</div></main></div>");
+		final String all = String.join("\n", pages);
+		assertTrue(all, pages.size() >= 3);
+		assertTrue(all, pages.get(pages.size() - 1).contains("\"L40\""));
 	}
 
 	public void testOverlaysAndHiddenBoxesStayAbsolute() throws Exception {
@@ -98,14 +154,28 @@ public class FullAreaAbsoluteWrapperTest extends TestCase {
 				+ "LINES</div>").size());
 		assertEquals(1, pages("content-relative", "", "<div style='position: relative'><p>HERO</p>"
 				+ "<div style='position: absolute; top: 0; width: 100%'>LINES</div></div>").size());
+		assertEquals(1, pages("content-relative-in-main", "<main style='position: absolute; width: 100%'>"
+				+ "<div style='position: relative'><div style='position: absolute; width: 100%'>LINES</div></div></main>")
+				.size());
+		assertEquals(1, pages("content-transparent-menu", "<div style='position: absolute; width: 100%; height: 100%'>"
+				+ "<div style='position: absolute; width: 100%; opacity: 0'>LINES</div><p>TEXT</p></div>").size());
+		assertEquals(1, pages("content-drawer", "<main style='position: absolute; width: 100%'>"
+				+ "<div style='transform: translateX(-200%)'><div style='position: absolute; width: 100%'>LINES</div>"
+				+ "</div></main>").size());
+		assertEquals(1, pages("content-translated", "<div style='position: absolute; top: 0; width: 100%; "
+				+ "translate: -200%'>LINES</div>").size());
+		assertEquals(1, pages("content-contents", "<div style='display: contents; position: absolute; top: 0; width: 100%'>"
+				+ "<div style='position: absolute; width: 100%'>LINES</div></div>").size());
 		final List<String> hidden = pages("content-hidden", "",
 				"<p>TEXT</p><div style='position: absolute; top: 0; left: -9999px; width: 100%'>LINES</div>");
 		assertEquals(1, hidden.size());
 		assertEquals(1, pages("content-height", "", "<div style='position: absolute; top: 0; width: 100%; height: 50pt'>"
 				+ "LINES</div>").size());
-		// a box other than main as deep, and a box at its static place other than the body (2026-12-15)
+		// a div as deep as the main, and a div at its static place directly in the body (2026-12-15)
 		assertEquals(1, pages("content-deep-div", "", "<div><div><div><section><div style='position: absolute; top: 0; "
 				+ "left: 0; width: 100%'>LINES</div></section></div></div></div>").size());
 		assertEquals(1, pages("content-static-div", "", "<div style='position: absolute; width: 100%'>LINES</div>").size());
+		assertEquals(1, pages("content-static-div-in-body", "body { position: absolute; width: 100%; height: auto }",
+				"<div style='position: absolute; width: 100%'>LINES</div>").size());
 	}
 }

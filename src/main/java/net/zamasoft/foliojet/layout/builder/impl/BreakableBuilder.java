@@ -22,6 +22,7 @@ import net.zamasoft.foliojet.layout.box.content.BreakMode.ForceBreakMode;
 import net.zamasoft.foliojet.layout.box.content.BreakMode.TableForceBreakMode;
 import net.zamasoft.foliojet.layout.box.content.Container;
 import net.zamasoft.foliojet.layout.box.content.FloatMeasurement;
+import net.zamasoft.foliojet.layout.box.content.FlowContainer;
 import net.zamasoft.foliojet.layout.box.impl.FlowBlockBox;
 import net.zamasoft.foliojet.layout.box.impl.TableBox;
 import net.zamasoft.foliojet.layout.box.impl.TableRowBox;
@@ -1564,16 +1565,26 @@ public abstract class BreakableBuilder extends BlockBuilder {
 	private boolean inksBeyondPage(final Flow flow, final FlowBlockBox flowBox, final double pageLimit) {
 		final WritingMode progression = this.getRootBox().getBlockParams().flow;
 		if (flowBox.getBlockParams().flow != progression
-				|| !(flowBox.getContainer() instanceof net.zamasoft.foliojet.layout.box.content.FlowContainer content)) {
+				|| !(flowBox.getContainer() instanceof FlowContainer content)) {
 			return false;
 		}
 		final double end = content.inkedPageEnd();
-		return LayoutUtils.compare(end, 0) > 0 && LayoutUtils
-				.compare(flow.pageAxis + flowBox.getFrame().getFramePageStart(progression) + end, pageLimit) > 0;
+		// Both the cursor saved on entry and the ink measurement start inside the frame.
+		return LayoutUtils.compare(end, 0) > 0 && LayoutUtils.compare(flow.pageAxis + end, pageLimit) > 0;
 	}
 
 	private boolean paintsBeyondPage(final Flow flow, final FlowBlockBox flowBox, final double pageLimit) {
 		final WritingMode progression = this.getRootBox().getBlockParams().flow;
+		// A first block pulled over the preceding content belongs with it while its lines fit (2026-12-19,
+		// bunny.net). A background on either block made the trailing padding trigger a cut back into the card.
+		if (flowBox.getBlockParams().flow == progression && !flowBox.isSpecifiedPageSize()
+				&& !(flowBox instanceof net.zamasoft.foliojet.layout.box.PageAtomicBox)
+				&& flowBox.getContainer() instanceof FlowContainer content && content.firstBlockStartsBefore(0)
+				&& LayoutUtils.compare(flow.pageAxis + flowBox.getInnerPageExtent(progression), pageLimit) <= 0
+				// An inset can place an absolute descendant in the padding, past inkedPageEnd's inner extent.
+				&& !content.hasAbsoluteDescendant()) {
+			return this.inksBeyondPage(flow, flowBox, pageLimit);
+		}
 		final double painted = flowBox.paintedPageExtent(progression);
 		if (LayoutUtils.compare(painted, 0) <= 0) {
 			// A box that paints nothing cannot justify a page break, regardless of position.

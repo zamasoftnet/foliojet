@@ -294,6 +294,7 @@ public final class ElementPropertySet extends PropertySet {
 		reg(net.zamasoft.foliojet.css.impl.property.animation.AnimationKeywords.FILL_MODE);
 		reg(net.zamasoft.foliojet.css.impl.property.animation.AnimationKeywords.DIRECTION);
 		reg(net.zamasoft.foliojet.css.impl.property.animation.AnimationKeywords.PLAY_STATE);
+		reg(net.zamasoft.foliojet.css.impl.property.animation.AnimationDelay.INFO);
 		put(net.zamasoft.foliojet.css.impl.property.shorthand.AnimationShorthand.INFO);
 		reg(net.zamasoft.foliojet.css.impl.property.box.ClipPath.INFO);
 		// css-shapes-1(2026-08-29)
@@ -561,6 +562,7 @@ public final class ElementPropertySet extends PropertySet {
 		alias("-webkit-animation-direction", net.zamasoft.foliojet.css.impl.property.animation.AnimationKeywords.DIRECTION);
 		alias("-webkit-animation-play-state",
 				net.zamasoft.foliojet.css.impl.property.animation.AnimationKeywords.PLAY_STATE);
+		alias("-webkit-animation-delay", net.zamasoft.foliojet.css.impl.property.animation.AnimationDelay.INFO);
 		alias("-webkit-clip-path", net.zamasoft.foliojet.css.impl.property.box.ClipPath.INFO);
 		alias("-webkit-shape-outside", net.zamasoft.foliojet.css.impl.property.box.ShapeOutside.INFO);
 		alias("-webkit-shape-margin", net.zamasoft.foliojet.css.impl.property.box.ShapeMargin.INFO);

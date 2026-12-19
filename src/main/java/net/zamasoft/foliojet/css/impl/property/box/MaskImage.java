@@ -1,32 +1,44 @@
 package net.zamasoft.foliojet.css.impl.property.box;
 
+import java.awt.geom.AffineTransform;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.Locale;
 
 import net.zamasoft.foliojet.css.CSSStyle;
-import net.zamasoft.foliojet.css.util.ValueUtils;
-import net.zamasoft.foliojet.css.value.ColorValue;
+import net.zamasoft.foliojet.css.impl.property.background.BackgroundColor;
+import net.zamasoft.foliojet.css.impl.property.text.CSSColor;
 import net.zamasoft.foliojet.css.property.AbstractPrimitivePropertyInfo;
 import net.zamasoft.foliojet.css.property.PrimitivePropertyInfo;
 import net.zamasoft.foliojet.css.property.PropertyException;
 import net.zamasoft.foliojet.css.token.CssToken;
 import net.zamasoft.foliojet.css.token.TokenStream;
+import net.zamasoft.foliojet.css.token.Unit;
+import net.zamasoft.foliojet.css.util.LengthUtils;
+import net.zamasoft.foliojet.css.util.ValueUtils;
+import net.zamasoft.foliojet.css.value.ColorValue;
 import net.zamasoft.foliojet.css.value.KeywordValue;
 import net.zamasoft.foliojet.css.value.PaintValue;
 import net.zamasoft.foliojet.css.value.URIValue;
 import net.zamasoft.foliojet.css.value.Value;
-import net.zamasoft.foliojet.css.impl.property.background.BackgroundColor;
-import net.zamasoft.foliojet.css.impl.property.text.CSSColor;
+import net.zamasoft.foliojet.layout.util.FilterOps;
 import net.zamasoft.foliojet.message.MessageCodes;
 import net.zamasoft.foliojet.ua.ImageLoadDiagnostics;
 import net.zamasoft.foliojet.ua.UserAgent;
+import net.zamasoft.foliojet.ua.impl.image.RasterImageLoader;
 import net.zamasoft.foliojet.ua.impl.svg.SVGImageLoader;
 import net.zamasoft.pdfg2d.gc.image.Image;
+import net.zamasoft.pdfg2d.gc.image.util.TransformedImage;
 import net.zamasoft.pdfg2d.gc.paint.Color;
 
 /**
- * <b>Approximation of gradient forms of mask-image</b> (added 2026-08-09).
+ * Approximations of gradient and URL masks.
+ *
+ * <p>
+ * For a solid background, draw the URL mask tinted with the background color.
+ * SVG masks use the SVG loader's paint substitution. Raster masks use the image's
+ * alpha multiplied by the background alpha (simplify.jobs wordmarks, 2026-12-19).
+ * </p>
  *
  * <p>
  * Real sites use an excerpt idiom that fixes the body text excerpt with {@code max-height}
@@ -44,8 +56,6 @@ import net.zamasoft.pdfg2d.gc.paint.Color;
  * (with no layout effects such as establishing a BFC).
  * Drawing inside the box remains unfaded. This compromise prioritizes hiding overflow
  * over fading for print.
- * {@code url()} masks (icon cutouts, etc.) cannot be approximated by clipping,
- * so they remain ignored ({@link KeywordValue#NONE}).
  * </p>
  */
 public class MaskImage extends AbstractPrimitivePropertyInfo {
@@ -57,12 +67,7 @@ public class MaskImage extends AbstractPrimitivePropertyInfo {
 	}
 
 	/**
-	 * Returns a URL mask as an SVG image tinted with the background color.
-	 *
-	 * <p>This approximation directly draws a solid-color SVG on a transparent background,
-	 * rather than using a PDF alpha mask for an arbitrary image.
-	 * It gives the same appearance for icon masks on MDN and similar sites,
-	 * avoiding the previous defect where only a background-colored rectangle remained.</p>
+	 * Returns a URL mask tinted with the background color.
 	 */
 	public static Image getImage(final CSSStyle style) {
 		return getImage(style, style);
@@ -83,7 +88,7 @@ public class MaskImage extends AbstractPrimitivePropertyInfo {
 	}
 
 	/**
-	 * The URL mask of {@code maskStyle} as an SVG image tinted with the background color of {@code colorStyle}
+	 * The URL mask of {@code maskStyle} tinted with the background color of {@code colorStyle}
 	 * (the same element, or a descendant of it).
 	 */
 	public static Image getImage(final CSSStyle maskStyle, final CSSStyle colorStyle) {
@@ -106,16 +111,37 @@ public class MaskImage extends AbstractPrimitivePropertyInfo {
 		final UserAgent ua = style.getUserAgent();
 		Image image = ua.getDocumentContext().getMaskImage(key);
 		if (image != null) {
-			return image;
+			// The cache holds the image as the file orients it; image-orientation belongs to the element (codex
+			// review, 2026-12-19)
+			return net.zamasoft.foliojet.css.impl.property.image.ImageOrientation.apply(maskStyle, image);
 		}
 		image = ImageLoadDiagnostics.load(ua, uri, (resolvedUri, source) -> {
 			final SVGImageLoader loader = new SVGImageLoader();
-			return loader.match(source) ? loader.loadImage(ua, source, color) : null;
+			if (loader.match(source)) {
+				return loader.loadImage(ua, source, color);
+			}
+			final Image raster = new RasterImageLoader().loadImage(ua, source);
+			return tintRaster(ua, raster, color);
 		});
 		if (image != null) {
 			ua.getDocumentContext().putMaskImage(key, image);
 		}
-		return image;
+		return net.zamasoft.foliojet.css.impl.property.image.ImageOrientation.apply(maskStyle, image);
+	}
+
+	private static Image tintRaster(final UserAgent ua, final Image raster, final Color color) {
+		// A zero-blur shadow is the colored alpha mask, with no padding. Keep the EXIF
+		// wrapper around the new pixels so paged SVG can recognize the orientation too.
+		final FilterOps.Shadow mask = FilterOps.shadowOf(RasterImageLoader.withoutOrientation(raster), color, 0);
+		if (mask == null) {
+			return null;
+		}
+		final Image image = raster instanceof RasterImageLoader.OrientedImage oriented
+				? oriented.rewrap(mask.image()) : mask.image();
+		// Match the CSS pixel conversion applied by AbstractUserAgent.getImage.
+		final double scale = LengthUtils.convert(ua, 1, Unit.PX, Unit.PT);
+		return scale == 0 || scale == 1 ? image
+				: new TransformedImage(image, AffineTransform.getScaleInstance(scale, scale));
 	}
 
 	private MaskImage() {

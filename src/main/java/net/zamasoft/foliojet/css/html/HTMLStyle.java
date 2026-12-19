@@ -7,6 +7,7 @@ import java.awt.geom.Rectangle2D;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.Map;
+import java.util.function.Predicate;
 
 import net.zamasoft.foliojet.css.CSSElement;
 import net.zamasoft.foliojet.css.CSSStyle;
@@ -830,6 +831,12 @@ public class HTMLStyle {
 
 	private ImageMap imageMap = null;
 
+	private Predicate<String> mediaMatcher;
+
+	public void setMediaMatcher(final Predicate<String> mediaMatcher) {
+		this.mediaMatcher = mediaMatcher;
+	}
+
 	public void applyStyle(CSSStyle style) {
 		UserAgent ua = style.getUserAgent();
 		CSSElement ce = style.getCSSElement();
@@ -1158,7 +1165,12 @@ public class HTMLStyle {
 			// (density descriptors assume different resolutions of the same image).
 			final SrcsetCandidate candidate;
 			final String sizes;
-			if (this.pictureSources != null && !this.pictureSources.isEmpty()) {
+			// Only the picture's own img child takes its sources: a picture without one left them to the next img
+			// after it (codex review, 2026-12-19)
+			final CSSStyle parent = style.getParentStyle();
+			final boolean inPicture = this.pictureSources != null && parent != null
+					&& HTMLCodes.code(parent.getCSSElement()) == HTMLCodes.PICTURE;
+			if (inPicture && !this.pictureSources.isEmpty()) {
 				candidate = this.pictureSources.get(0).candidate();
 				sizes = this.pictureSources.get(0).sizes();
 			} else {
@@ -1168,7 +1180,9 @@ public class HTMLStyle {
 			if (candidate != null) {
 				src = candidate.url();
 			}
-			this.pictureSources = null;
+			if (inPicture) {
+				this.pictureSources = null;
+			}
 			String alt = ce.atts.getValue("alt");
 			HTMLStyle.applyImage(style, src, null, alt, false, candidate, sizes);
 			HTMLStyleUtils.applyImageBorder("IMG", style);
@@ -1311,10 +1325,10 @@ public class HTMLStyle {
 			if (this.pictureSources != null) {
 				final String type = ce.atts.getValue("type");
 				final String media = ce.atts.getValue("media");
-				// Variants with media are for art direction. Conservatively skip them during
-				// static evaluation for print and fall back to an unconditional source or img.
-				// Accept only types the conversion system can read.
-				if (media == null && isSupportedImageType(type)) {
+				// Match media as on link and style, keeping the first supported match in document order.
+				// On g-star.com every source had media and the img had no src (2026-12-19).
+				if (isSupportedImageType(type)
+						&& (media == null || this.mediaMatcher != null && this.mediaMatcher.test(media))) {
 					final SrcsetCandidate picked = pickSrcset(ce.atts.getValue("srcset"));
 					if (picked != null) {
 						this.pictureSources.add(new PictureSource(picked, ce.atts.getValue("sizes")));

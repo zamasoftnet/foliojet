@@ -104,6 +104,9 @@ public interface LayoutContext extends LayoutStack {
 		/** Whether this box's top margin collapsed through its parent's open top when it was opened. */
 		public boolean throughParent;
 
+		/** Opened first in a chain of first children on a resumed page, including continued ancestors. */
+		public boolean firstOnResumedPage;
+
 		/**
 		 * How much the margins of its first children added as they collapsed through this box's open top: Chrome moves
 		 * the box down by it; here the box holds it inside, and a box of a set size ends that much later.
@@ -138,6 +141,7 @@ public interface LayoutContext extends LayoutStack {
 			shifted.openPositiveMargin = this.openPositiveMargin;
 			shifted.openNegativeMargin = this.openNegativeMargin;
 			shifted.throughParent = this.throughParent;
+			shifted.firstOnResumedPage = this.firstOnResumedPage;
 			shifted.collapsedThrough = this.collapsedThrough;
 			return shifted;
 		}

@@ -657,6 +657,18 @@ public class RootBuilder extends BreakableBuilder {
 	 */
 	private final java.util.ArrayDeque<net.zamasoft.foliojet.layout.fragment.ReplayLeaseSession> sessions = new java.util.ArrayDeque<>();
 
+	/** Only the first in-flow child at each level can carry the page-start margin limit farther down. */
+	final boolean atResumedPageStart(final Flow parent) {
+		if (parent != this.contextFlow && !parent.firstOnResumedPage) {
+			return false;
+		}
+		// Continued ancestors pass the limit through during replay. Only a block moved whole can still need
+		// it for its first child read from the stream after replay ends.
+		final boolean replaying = this.sessions.peek() instanceof ResumeSession;
+		final boolean movedWhole = parent.box instanceof FlowBlockBox block && !block.isContinuation();
+		return (replaying || movedWhole) && !parent.box.getContainer().hasFlows();
+	}
+
 	/**
 	 * Determines replay eligibility and ranges for all closed subtrees in the remainder at the break (decision at
 	 * recording time). The restyle traversal only consumes these records; it does not recompute the gates. The

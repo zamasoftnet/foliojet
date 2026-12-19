@@ -291,10 +291,29 @@ class MyHttpSourceResolver implements SourceResolver {
 	 */
 	private final ConcurrentHashMap<String, IOException> unreachableHosts = new ConcurrentHashMap<>();
 
-	private static String hostKey(final URI uri) {
+	/**
+	 * Hosts that refused HTTP/2 in this session: later requests to them go over HTTP/1.1. On 2026-12-19 (real-site
+	 * round 73) ruger.com (Apache 2.4.58) answered the JDK client's first HEADERS frame with GOAWAY
+	 * (COMPRESSION_ERROR), so all six style sheets of the page were lost; the same requests over HTTP/1.1, and curl and
+	 * Chrome over HTTP/2, got them. Discarded on {@link #close()}, like {@link #unreachableHosts}.
+	 */
+	private final Set<String> http1OnlyHosts = ConcurrentHashMap.newKeySet();
+
+	/**
+	 * Whether a request failed because the server sent GOAWAY before it processed the request. JDK 21.0.7 fails every
+	 * stream of the connection with "GOAWAY received"; later updates fail the streams the server did not process
+	 * with "request not processed by peer" (measured on 21.0.13). Either way the GET was not answered.
+	 */
+	static boolean refusedHttp2(final Throwable failure) {
+		final String message = failure instanceof IOException ? failure.getMessage() : null;
+		return message != null && (message.contains("GOAWAY received") || message.contains("not processed by peer"));
+	}
+
+	static String hostKey(final URI uri) {
 		final String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(java.util.Locale.ROOT);
 		final int port = uri.getPort() != -1 ? uri.getPort() : "https".equals(scheme) ? 443 : 80;
-		return scheme + "://" + uri.getHost() + ":" + port;
+		final String host = uri.getHost() == null ? null : uri.getHost().toLowerCase(java.util.Locale.ROOT);
+		return scheme + "://" + host + ":" + port;
 	}
 
 	/** Remembers the host of {@code uri} when {@code e} is a failure to connect to it (not an HTTP error). */
@@ -621,6 +640,7 @@ class MyHttpSourceResolver implements SourceResolver {
 		this.hostSlots.clear();
 		this.throttledHosts.clear();
 		this.unreachableHosts.clear();
+		this.http1OnlyHosts.clear();
 		this.prefetched.clear();
 		this.prefetchedBytes.set(0);
 
@@ -724,6 +744,9 @@ class MyHttpSourceResolver implements SourceResolver {
 
 	private HttpRequest createHttpRequest(URI uri, boolean sameOrigin) {
 		HttpRequest.Builder builder = HttpRequest.newBuilder(uri).GET();
+		if (this.http1OnlyHosts.contains(hostKey(uri))) {
+			builder.version(HttpClient.Version.HTTP_1_1);
+		}
 		// java.net.http.HttpClient does not automatically send Accept-Encoding or decompress
 		// response Content-Encoding (request compression explicitly to save bandwidth,
 		// and decompress in getInputStream()). Responses from static object stores
@@ -777,7 +800,7 @@ class MyHttpSourceResolver implements SourceResolver {
 
 	class MyHttpSource extends AbstractSource implements HttpStatusSource {
 		private final HttpClient httpClient;
-		private final HttpRequest request;
+		private volatile HttpRequest request;
 		private final String cacheKey;
 		/** Whether to retain the body in the session-local store (prevents refetching within one conversion). */
 		private final boolean remember;
@@ -790,6 +813,8 @@ class MyHttpSourceResolver implements SourceResolver {
 		/** Whether the response was reached through at least one redirect (never stored in the shared cache). */
 		private boolean redirected = false;
 		private CompletableFuture<HttpResponse<InputStream>> responseFuture;
+		/** The HTTP/1.1 retry of a request refused over HTTP/2, while it runs. */
+		private volatile CompletableFuture<HttpResponse<InputStream>> retryFuture;
 		private HttpResponse<InputStream> response;
 		/**
 		 * Whether the body of the current response was taken, so that another stream is another request. A response
@@ -1067,9 +1092,14 @@ class MyHttpSourceResolver implements SourceResolver {
 			if (this.responseFuture != null && !this.responseFuture.isDone()) {
 				this.responseFuture.cancel(true);
 			}
+			final CompletableFuture<HttpResponse<InputStream>> retry = this.retryFuture;
+			if (retry != null && !retry.isDone()) {
+				retry.cancel(true);
+			}
 			this.in = null;
 			this.response = null;
 			this.responseFuture = null;
+			this.retryFuture = null;
 			this.bodyTaken = false;
 		}
 
@@ -1158,10 +1188,8 @@ class MyHttpSourceResolver implements SourceResolver {
 				}
 				current = next;
 				this.redirected = true;
-				this.responseFuture = this.httpClient.sendAsync(
-						MyHttpSourceResolver.this.createHttpRequest(next,
-								sameOrigin(this.request.uri(), next)),
-						HttpResponse.BodyHandlers.ofInputStream());
+				this.responseFuture = this.sendAsync(MyHttpSourceResolver.this.createHttpRequest(next,
+						sameOrigin(this.request.uri(), next)));
 				try {
 					this.response = this.responseFuture.join();
 				} catch (CancellationException | CompletionException e) {
@@ -1184,7 +1212,46 @@ class MyHttpSourceResolver implements SourceResolver {
 								+ " (" + earlier + ")"));
 				return;
 			}
-			this.responseFuture = this.httpClient.sendAsync(this.request, HttpResponse.BodyHandlers.ofInputStream());
+			this.responseFuture = this.sendAsync(this.request);
+		}
+
+		private CompletableFuture<HttpResponse<InputStream>> sendAsync(final HttpRequest given) {
+			final HttpResponse.BodyHandler<InputStream> handler = HttpResponse.BodyHandlers.ofInputStream();
+			HttpRequest request = given;
+			if (request.version().orElse(HttpClient.Version.HTTP_2) != HttpClient.Version.HTTP_1_1
+					&& http1OnlyHosts.contains(hostKey(request.uri()))) {
+				// Built before another request found the host refusing HTTP/2, as queued prefetches are (codex review,
+				// 2026-12-19)
+				request = this.overHttp11(request);
+			}
+			final CompletableFuture<HttpResponse<InputStream>> future = this.httpClient.sendAsync(request, handler);
+			if (request.version().orElse(HttpClient.Version.HTTP_2) == HttpClient.Version.HTTP_1_1) {
+				return future;
+			}
+			final HttpRequest sent = request;
+			return future.exceptionallyCompose(error -> {
+				final Throwable cause = error instanceof CompletionException ? error.getCause() : error;
+				if (!refusedHttp2(cause)) {
+					return CompletableFuture.failedFuture(error);
+				}
+				http1OnlyHosts.add(hostKey(sent.uri()));
+				final CompletableFuture<HttpResponse<InputStream>> retry = this.httpClient
+						.sendAsync(this.overHttp11(sent), handler);
+				// Cancelling the composed future does not reach this one: close() cancels it itself
+				this.retryFuture = retry;
+				return retry;
+			});
+		}
+
+		/** The request over HTTP/1.1, which also becomes this source's request when it was. */
+		private HttpRequest overHttp11(final HttpRequest request) {
+			final HttpRequest http11 = HttpRequest.newBuilder(request, (name, value) -> true)
+					.version(HttpClient.Version.HTTP_1_1).build();
+			// Keep the original URI for redirect origin checks and subsequent reads of this source.
+			if (this.request == request) {
+				this.request = http11;
+			}
+			return http11;
 		}
 
 		private IOException toIOException(RuntimeException e) {

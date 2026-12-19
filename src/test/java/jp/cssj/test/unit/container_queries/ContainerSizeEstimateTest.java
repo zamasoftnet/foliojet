@@ -18,11 +18,10 @@ import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
  * The inline size of a query container is estimated from the styles before layout (2026-10-11): one pass gives the
  * same answer as several. A block of auto width fills its containing block less its margins, borders and padding,
  * percentages resolve, the root sits in the configured page area; a float of auto width is not known, and a query
- * against it does not hold. The page is 300pt wide; the query asks for 200pt exactly (199pt to 201pt).
+ * against it does not hold. The page is 300pt wide. The default query asks for 200pt (199pt to 201pt).
  */
 public class ContainerSizeEstimateTest extends TestCase {
-	private static final String QUERY = ".c { container-type: inline-size } .t::before { content: \"no\" } "
-			+ "@container (min-width: 199pt) and (max-width: 201pt) { .t::before { content: \"yes\" } }";
+	private static final String QUERY = "(min-width: 199pt) and (max-width: 201pt)";
 
 	/** 300pt less 20pt + 20pt of padding and a 10pt border is 250pt; 20% of it as a margin leaves 200pt. */
 	private static final String PADDED = "<div style=\"padding: 0 20pt; border-left: 10pt solid\"><div class=\"c\" "
@@ -52,6 +51,43 @@ public class ContainerSizeEstimateTest extends TestCase {
 		// float does not apply to a flex item: stretched across the column, it fills it
 		assertEquals("yes", text("<div style=\"display: flex; flex-direction: column; padding: 0 50pt\"><div class=\"c\" "
 				+ "style=\"float: left\"><div class=\"t\"></div></div></div>", "1", "0"));
+	}
+
+	/** The hero is a block inside the slide (2026-12-19, real-site round 72, sensicomfort.com). */
+	private static String slide(final String style, final String query) throws Exception {
+		return text("<div><div style=\"display: flex\"><div style=\"" + style + "\"><div class=\"c\">"
+				+ "<div class=\"t\"></div></div></div></div></div>", "1", "0", query);
+	}
+
+	public void testFixedRowSlide() throws Exception {
+		assertEquals("yes", slide("flex: 0 0 100%; min-width: 0", "(width >= 300pt)"));
+	}
+
+	public void testHalfWidthRowSlide() throws Exception {
+		assertEquals("yes", slide("flex: 0 0 50%; min-width: 0", "(width >= 149pt) and (width <= 151pt)"));
+	}
+
+	public void testAutoBasisInReverseRow() throws Exception {
+		// The auto basis takes width. The 220pt maximum includes 20pt of padding.
+		assertEquals("yes", text("<div style=\"display: flex; flex-direction: row-reverse\"><div class=\"c\" "
+				+ "style=\"flex: none; width: 80%; overflow-x: hidden; max-width: 220pt; padding: 0 10pt; "
+				+ "box-sizing: border-box\"><div class=\"t\"></div></div></div>", "1", "0"));
+	}
+
+	public void testGrowingRowSlideNotKnown() throws Exception {
+		assertEquals("no", slide("flex: 1; min-width: 0", "(width >= 0pt)"));
+	}
+
+	public void testAutoMinimumRowSlideNotKnown() throws Exception {
+		assertEquals("no", slide("flex: 0 0 100%; min-width: auto; overflow-x: visible", "(width >= 0pt)"));
+		assertEquals("no", slide("flex: 0 0 100%", "(width >= 0pt)"));
+		// overflow: clip is not a scroll container and keeps the automatic minimum (codex review, 2026-12-19)
+		assertEquals("no", slide("flex: 0 0 100%; overflow: clip", "(width >= 0pt)"));
+	}
+
+	public void testOtherAxisScrollContainerRowSlide() throws Exception {
+		// overflow-y: hidden makes the x axis auto too: a scroll container, with no automatic minimum
+		assertEquals("yes", slide("flex: 0 0 100%; overflow-y: hidden", "(width >= 300pt)"));
 	}
 
 	public void testFloatNotKnown() throws Exception {
@@ -87,10 +123,17 @@ public class ContainerSizeEstimateTest extends TestCase {
 
 	/** The text of the query's generated content. */
 	private static String text(final String body, final String passes, final String margins) throws Exception {
+		return text(body, passes, margins, QUERY);
+	}
+
+	private static String text(final String body, final String passes, final String margins, final String query)
+			throws Exception {
 		final File dir = Files.createTempDirectory("container-size-estimate").toFile();
 		final File input = new File(dir, "input.html");
 		Files.writeString(input.toPath(), "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>"
-				+ "body { margin: 0 } " + QUERY + "</style></head><body>" + body + "</body></html>",
+				+ "body { margin: 0 } .c { container-type: inline-size } .t::before { content: \"no\" } "
+				+ "@container " + query + " { .t::before { content: \"yes\" } }</style></head><body>" + body
+				+ "</body></html>",
 				StandardCharsets.UTF_8);
 		try (DirectSession session = (DirectSession) new DirectDriver().getSession(URI.create("copper:direct:"), null);
 				ByteArrayOutputStream out = new ByteArrayOutputStream();

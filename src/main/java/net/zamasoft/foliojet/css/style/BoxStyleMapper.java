@@ -1218,6 +1218,11 @@ final class BoxStyleMapper {
 		// Stack gradients as paint (PaintLayer) and url() as images over the background color
 		// from last to first; colors/images below show through translucent gradients.
 		final net.zamasoft.foliojet.css.value.Value[] values = BackgroundImage.getLayers(style);
+		// A failed URL mask is transparent black. A solid fill here turned the wordmarks
+		// on simplify.jobs into white bars (2026-12-19). Leave ancestor masks to the code below.
+		if (maskImage == null && values.length == 0 && style.get(MaskImage.INFO) instanceof URIValue) {
+			return Background.NULL_BACKGROUND;
+		}
 		final java.util.List<Background.Layer> layers = new java.util.ArrayList<Background.Layer>(values.length);
 		final java.util.List<Integer> sourceLayerIndexes = new java.util.ArrayList<Integer>(values.length);
 		for (int layerIndex = 0; layerIndex < values.length; ++layerIndex) {
@@ -1267,8 +1272,7 @@ final class BoxStyleMapper {
 			return Background.create(backgroundPaint, layers.toArray(new Background.Layer[layers.size()]),
 					BackgroundClip.get(style), origins, blendModes);
 		} else if (maskImage != null) {
-			// For a single-color SVG URL mask, bake the background color into SVG currentColor
-			// and draw directly. Do not retain a background-color rectangle.
+			// The SVG or raster mask already carries the background color. Draw it alone.
 			// Honor mask-size/position/repeat when specified
 			// (2026-08-29). Otherwise, continue filling the box without repetition,
 			// which fits icon cutout examples better than the specified defaults (intrinsic size,

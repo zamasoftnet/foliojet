@@ -16,7 +16,7 @@ package net.zamasoft.foliojet.css.parser;
  * same level. It is kept when a {@code {} comes first, as that is a nested rule, not a declaration. The statements of
  * the top level ({@code @import}, {@code @layer a;}) are not looked at (codex review).
  * Also removed: a declaration that runs on to a line starting with {@code name:}, having lost its {@code ;}
- * (see {@link #runOnEnd}).
+ * (see {@link #runOnEnd}), and one that starts with {@code *} and a space (see {@link #isSpacedStar}).
  * </p>
  */
 public final class JunkDeclarationRemover {
@@ -65,8 +65,9 @@ public final class JunkDeclarationRemover {
 				}
 				final int start = skipBlank(css, i + 1);
 				final int end = start >= n ? -1
-						: isJunkStart(css.charAt(start)) ? (c == ';' ? declarationEnd(css, start) : -1)
-								: runOnEnd(css, start);
+						: isSpacedStar(css, start) ? declarationEnd(css, start)
+								: isJunkStart(css.charAt(start)) ? (c == ';' ? declarationEnd(css, start) : -1)
+										: runOnEnd(css, start);
 				if (end == -1) {
 					++i;
 				} else {
@@ -151,6 +152,21 @@ public final class JunkDeclarationRemover {
 			}
 		}
 		return -1;
+	}
+
+	/**
+	 * An IE hack with a space after its {@code *}, here or at the start of a block (2026-12-19, real-site round 71,
+	 * providerportal.com: {@code #container {position:absolute; * position:relative; left:0px; top:0px; right:0px}}).
+	 * ph-css 8.2.1 also drops the declaration after it, and the page wrapper lost its {@code left:0}. {@code *zoom:1}
+	 * is left to ph-css, which drops just that one.
+	 */
+	private static boolean isSpacedStar(final String css, final int i) {
+		if (css.charAt(i) != '*' || i + 1 >= css.length()) {
+			return false;
+		}
+		final char next = css.charAt(i + 1);
+		return next == ' ' || next == '\t' || next == '\n' || next == '\r' || next == '\f'
+				|| next == '/' && i + 2 < css.length() && css.charAt(i + 2) == '*';
 	}
 
 	private static boolean isJunkStart(final char c) {

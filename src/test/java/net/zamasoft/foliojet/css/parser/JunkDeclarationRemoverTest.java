@@ -28,6 +28,17 @@ public class JunkDeclarationRemoverTest extends TestCase {
 		assertSame(kept, JunkDeclarationRemover.remove(kept));
 	}
 
+	/** An IE hack with a space after its *, which takes the next declaration with it in ph-css (providerportal.com). */
+	public void testSpacedStarDropped() {
+		assertEquals("#c{position:absolute; ; /* IE */ left:0px; top:0px}", JunkDeclarationRemover
+				.remove("#c{position:absolute; * position: relative; /* IE */ left:0px; top:0px}"));
+		assertEquals(".x{; position:absolute}", JunkDeclarationRemover.remove(".x{* position: relative; position:absolute}"));
+		assertEquals("@media x{.x{a:1; }}", JunkDeclarationRemover.remove("@media x{.x{a:1; *\tzoom: 1}}"));
+		// a nested rule, and the universal selector of a rule, are kept
+		final String kept = ".a{b:1; * {c:2}} .a{* + p {c:2}} @media print{* {margin:0}} * {box-sizing:border-box}";
+		assertSame(kept, JunkDeclarationRemover.remove(kept));
+	}
+
 	public void testKept() {
 		final String kept = "@import url(a.css); .a{b:1} @charset \"x\"; #i{c:2} a{b:1; *zoom:1; _h:1; --v:2; c:x}"
 				+ " a{b:1; &:hover{c:2}} a{b:1; @media print{c:2}} a{content:\"; !x\"} a{b:url(data:x;base64,!A)}"

@@ -175,6 +175,7 @@ public class CSSProcessor implements XMLHandler {
 		this.styleSheetBuilder.setCSSStyleSheet(styleContext.styleSheet);
 
 		this.applier = new StyleApplier(ua, styleContext);
+		this.applier.setMediaMatcher(this.styleSheetBuilder::mediaMatches);
 
 		// UA default stylesheet (html-ua.css, cascade origin=USER_AGENT).
 		// Always ranks below author stylesheets, regardless of specificity or source order.

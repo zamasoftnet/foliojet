@@ -1231,6 +1231,34 @@ public class FlowContainer implements Container {
 		return (Flow) this.flows.get(0);
 	}
 
+	/** Includes positioned descendants nested in lines, floats, table cells and columns. */
+	public final boolean hasAbsoluteDescendant() {
+		if (this.absolutes != null && this.absolutes.getCount() > 0) {
+			return true;
+		}
+		final Deque<IBox> pending = new ArrayDeque<>();
+		this.forEachAssignmentChild(pending::push);
+		while (!pending.isEmpty()) {
+			final IBox child = pending.pop();
+			if (child instanceof IAbsoluteBox) {
+				return true;
+			}
+			child.forEachAssignmentChild(pending::push);
+		}
+		return false;
+	}
+
+	/** Whether the first block pulls its content back across a line measured from this container's inner start. */
+	public final boolean firstBlockStartsBefore(final double line) {
+		final Flow first = this.getFirstFlow();
+		final WritingMode flow = this.box.getBlockParams().flow;
+		if (first == null || !(first.box instanceof FlowBlockBox block) || block.getBlockParams().flow != flow) {
+			return false;
+		}
+		final double start = block.getFrame().getFramePageStart(flow);
+		return start < 0 && LayoutUtils.compare(first.pageAxis + start, line) < 0;
+	}
+
 	protected Flow getLastFlow() {
 		if (this.flows == null || this.flows.isEmpty()) {
 			return null;
@@ -1650,8 +1678,17 @@ public class FlowContainer implements Container {
 				overflowEnd = Math.max(overflowEnd, bottom);
 			}
 		}
-		final FlowCutter.PreDecision pre = FlowCutter.preDecide(pageLimit, Math.max(pageSize, overflowEnd),
+		// The limit already runs from the inner start. A negative start frame must not shorten the box again:
+		// a Keep for the only child at the adjusted cut made tailDecide move its whole parent (2026-12-19, bunny.net).
+		final double reach = pageSize - Math.min(0, frameStart);
+		FlowCutter.PreDecision pre = FlowCutter.preDecide(pageLimit, Math.max(reach, overflowEnd),
 				Math.max(pageInnerSize, overflowEnd), frameStart, flags, hasFlows);
+		// A cut in the parent's start padding can still cross the first child. Probe it at the original line.
+		if (pre instanceof FlowCutter.PreDecision.MoveAll && hasFlows && !params.clipsOverflowPaint()
+				&& LayoutUtils.compare(pageLimit + frameStart, 0) > 0 && this.firstBlockStartsBefore(pageLimit)
+				&& LayoutUtils.compare(flowBottoms[0], pageLimit) > 0) {
+			pre = new FlowCutter.PreDecision.Proceed(pageLimit);
+		}
 		// **Cannot choose "keep on this page" when the last flow is still open**
 		// (2026-08-03). The last flow selected by plan is still being built
 		// and remains open (a member of the continuation chain). Choosing

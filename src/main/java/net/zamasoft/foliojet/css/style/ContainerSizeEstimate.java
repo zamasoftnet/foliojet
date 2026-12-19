@@ -11,13 +11,17 @@ import net.zamasoft.foliojet.css.impl.property.box.CSSPosition;
 import net.zamasoft.foliojet.css.impl.property.box.Display;
 import net.zamasoft.foliojet.css.impl.property.box.Margin;
 import net.zamasoft.foliojet.css.impl.property.box.MaxWidth;
+import net.zamasoft.foliojet.css.impl.property.box.MinInlineSize;
 import net.zamasoft.foliojet.css.impl.property.box.MinWidth;
+import net.zamasoft.foliojet.css.impl.property.box.Overflow;
 import net.zamasoft.foliojet.css.impl.property.box.Padding;
 import net.zamasoft.foliojet.css.impl.property.box.Side;
 import net.zamasoft.foliojet.css.impl.property.box.Width;
 import net.zamasoft.foliojet.css.impl.property.column.ColumnCount;
 import net.zamasoft.foliojet.css.impl.property.column.ColumnWidth;
+import net.zamasoft.foliojet.css.impl.property.flex.FlexBasisProperty;
 import net.zamasoft.foliojet.css.impl.property.flex.FlexDirectionProperty;
+import net.zamasoft.foliojet.css.impl.property.flex.FlexFactor;
 import net.zamasoft.foliojet.css.impl.property.flex.FlexWrapProperty;
 import net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty;
 import net.zamasoft.foliojet.css.impl.property.text.BlockFlow;
@@ -26,6 +30,7 @@ import net.zamasoft.foliojet.css.value.BoxAlignmentValue;
 import net.zamasoft.foliojet.css.value.CSSFloatValue;
 import net.zamasoft.foliojet.css.value.CalcLengthValue;
 import net.zamasoft.foliojet.css.value.DisplayValue;
+import net.zamasoft.foliojet.css.value.FlexBasisValue;
 import net.zamasoft.foliojet.css.value.FlexDirectionValue;
 import net.zamasoft.foliojet.css.value.FlexWrapValue;
 import net.zamasoft.foliojet.css.value.KeywordValue;
@@ -46,7 +51,8 @@ import net.zamasoft.foliojet.layout.util.LayoutUtils;
  * <p>
  * What it knows: a block-level box in normal flow (block, list-item, flow-root, flex or grid container, not a flex or
  * grid item) and a flex item stretched across a single-line column of auto width fill their containing block less
- * their margins, borders and padding; a length or percentage width, min-width or max-width applies to them. A float,
+ * their margins, borders and padding; a length or percentage width, min-width or max-width applies to them.
+ * A row item that neither grows nor shrinks has the width of its definite flex basis if its minimum is known. A float,
  * an inline-block or an absolutely positioned box is known only by an absolute width (an absolutely positioned one
  * with no percentage in its padding or min/max widths: their basis is a positioned ancestor). Other flex and grid
  * items, tables and their contents, non-replaced inlines (width does not apply), multi-column contents and vertical
@@ -117,16 +123,23 @@ final class ContainerSizeEstimate {
 		final byte parentDisplay = box == null ? DisplayValue.BLOCK : Display.get(box);
 		final byte position = CSSPosition.get(style);
 		final boolean absolute = position == PositionValue.ABSOLUTE || position == PositionValue.FIXED;
-		final boolean item = !absolute && (parentDisplay == DisplayValue.FLEX || parentDisplay == DisplayValue.GRID);
-		// float does not apply to a flex or grid item
-		final boolean floating = !absolute && !item && CSSFloat.get(style) != CSSFloatValue.NONE;
-		// A flex item stretched across a single-line column fills it as a block does
-		final boolean stretched = item && parentDisplay == DisplayValue.FLEX && stretched(style, box);
-		if (item && !stretched) {
-			// Sized by the flex or grid algorithm
+		if (!absolute && parentDisplay == DisplayValue.GRID) {
 			return Double.NaN;
 		}
-		final boolean blockLevel = stretched || display == DisplayValue.BLOCK || display == DisplayValue.LIST_ITEM
+		final boolean item = !absolute && parentDisplay == DisplayValue.FLEX;
+		// float does not apply to a flex item
+		final boolean floating = !absolute && !item && CSSFloat.get(style) != CSSFloatValue.NONE;
+		// A flex item stretched across a single-line column fills it as a block does
+		final Value width;
+		if (item && !stretched(style, box)) {
+			width = fixedRowWidth(style, box);
+			if (width == null || width == KeywordValue.AUTO) {
+				return Double.NaN;
+			}
+		} else {
+			width = Width.get(style);
+		}
+		final boolean blockLevel = item || display == DisplayValue.BLOCK || display == DisplayValue.LIST_ITEM
 				|| display == DisplayValue.FLEX || display == DisplayValue.GRID;
 		// The percentage basis of an absolutely positioned box is a positioned ancestor's: unknown here
 		final double base = absolute ? Double.NaN : cb;
@@ -134,7 +147,6 @@ final class ContainerSizeEstimate {
 		final double frame = length(Padding.get(style, Side.LEFT), base, 0)
 				+ length(Padding.get(style, Side.RIGHT), base, 0) + border.getLeft().width + border.getRight().width;
 		final double boxSizing = BoxSizing.get(style) == BoxSizingMode.BORDER_BOX ? frame : 0;
-		final Value width = Width.get(style);
 		double content;
 		if (width instanceof AbsoluteLengthValue length) {
 			content = length.getLength() - boxSizing;
@@ -156,6 +168,26 @@ final class ContainerSizeEstimate {
 			content = Math.max(content, length(min, base, Double.NaN) - boxSizing);
 		}
 		return Double.isNaN(content) ? Double.NaN : Math.max(0, content);
+	}
+
+	/** The basis of an inflexible row item, taking width for auto. */
+	private static Value fixedRowWidth(final CSSStyle item, final CSSStyle container) {
+		final FlexDirectionValue direction = FlexDirectionProperty.get(container);
+		if ((direction != FlexDirectionValue.ROW && direction != FlexDirectionValue.ROW_REVERSE)
+				|| BlockFlow.get(container).isVertical() || FlexFactor.get(item, FlexFactor.GROW) != 0
+				|| FlexFactor.get(item, FlexFactor.SHRINK) != 0) {
+			return null;
+		}
+		// An omitted min-width reads as zero too. Its automatic minimum can widen the item
+		// (2026-12-19, real-site round 72, sensicomfort.com).
+		final boolean declared = item.isDeclared(MinWidth.INFO) || item.isDeclared(MinInlineSize.INFO);
+		// As in layout (FlexBuilder): a scroll container has no automatic minimum, and overflow: clip keeps it
+		if ((!declared || MinWidth.get(item) == AbsoluteLengthValue.AUTO_MIN_SIZE)
+				&& !Overflow.get(item).isScrollContainer()) {
+			return null;
+		}
+		final FlexBasisValue basis = FlexBasisProperty.get(item);
+		return basis.isAuto() ? Width.get(item) : basis.getSize();
 	}
 
 	/** The style of the box an element's box is in: its parent's, past display: contents. */

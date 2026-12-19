@@ -2,10 +2,10 @@
 # docPath	page	rangeSha256
 # page は1起点・連続。頁数は文書ごとの行数。SHA-256 は D7-drawable-v1 の UTF-8/LF byte から計算。
 # レビュー後に manifest/digests/例外台帳を同時に反映。legacySha256 は履歴証拠として凍結済み。
-0010-link/absolute.html	1	f87e2a9b059a8e8694c8ba1e04093a42c36464c291666c695f5d46ca33ab2e8f
-0010-link/absolute.html	2	34f670d6900ee5265cb9638d3b8d0e0c1986f0754814c35f660964aabf19f443
-0010-link/relative.html	1	f87e2a9b059a8e8694c8ba1e04093a42c36464c291666c695f5d46ca33ab2e8f
-0010-link/relative.html	2	6a9b0428a221da23e5dfefe2e7fd7a42a01e931e05a03e5ad88200e73ecfda80
+0010-link/absolute.html	1	71a23c2f121f6616e600b7bd7a8124ddb0027c05288f88dd908de79cf25ab7e9
+0010-link/absolute.html	2	ba3f7cf5036f6bf4f1c484d82ca4676549f1eb9955c1faad72db9853078211d3
+0010-link/relative.html	1	71a23c2f121f6616e600b7bd7a8124ddb0027c05288f88dd908de79cf25ab7e9
+0010-link/relative.html	2	e54c734dde8d7e5526de8f09923bf8600948b85f33596eba4b6c3644d7ceae66
 0020-visibility/block.html	1	feb734ba033e0c0a0f4b358f750e91b973d4dbd10917a843d07750eedb12faf2
 0020-visibility/flex-grid.html	1	83a116399fecc7237a4253e3eec5980ab4b3d91d1bf57d1338841bae9a4b004b
 0025-selector/invalid-list.html	1	a7f2961e3c18eb508003ad6560577413b0a845d2eed5d984713b787d76614f4c
@@ -992,7 +992,7 @@
 0490-robustness/over-rowspan-sep.html	1	ab01958527a384ead682832c0f71f2fb9eeeb88a69931a045c8054543330e6bc
 0490-robustness/over-rowspan.html	1	3500f6394bdfa184865615a51bb2ef95e48b6b98aef27017b182546b90518124
 0490-robustness/ragged-collapse.html	1	97ace21fd86ab8d3300e4493a1abdddd5e1e44058891b1e8331456eada8d01ef
-0490-robustness/wpt-zero-column-width.html	1	f530f8bc23a32e74e80521840f39510216cac6ca191887a519bc5dc13b3c57e8
+0490-robustness/wpt-zero-column-width.html	1	c0b2a42e24df8e7b4c969c529cd3528db51b8b29bc65741c6c2d18153ea41805
 0490-robustness/wpt-zero-column-width.html	2	006c2404db0fd14bcf647c0944cffd475c1d74261baced40d6cd45cf674ebbc4
 0490-robustness/wpt-zero-column-width.html	3	a70ca0d1cd2acb765443555e1647504f488c634f7827cddae5558979069ec72e
 0490-robustness/wpt-zero-column-width.html	4	3bbf64d81b7709988d44722f6a30a66bb010605d96f8ee9018476617ba127529
@@ -1273,7 +1273,7 @@
 0510-text-spacing/trim-line-edges.html	1	ec67450a9a449d57546c26ca9b424e894f0ed85844081b188d55416a9bcb3f7d
 0510-text-spacing/trim-pairs.html	1	42e0abd2e38efa09028b19484dc82f08f20d19c9e1706e5f837fbe70205c3fc4
 0520-block-align/align-content.html	1	04863db9a6429c1c8df404f25785d3f98f01cfe2d74b07dd5e1689acc09deb22
-0520-block-align/css-diagnostics.html	1	35e127e27ffc7dddfcfddc77926f15813b58ddae5ec70b2023ea624377c35195
+0520-block-align/css-diagnostics.html	1	3a56ceca5d5fc34ef3fce8b1b2152a8d7899d4ff9347f8b8a1c53ae336d47ad3
 0520-facturx/invoice.html	1	4f9a80de6ef0926f4fc95181e04d090e9a6ec785d3e2fae84716ad9ed946d754
 0520-named-page/doc-head-transition.html	1	03c54ecec0f2ebb5466e93d63ba92455ec8b80096a58724526f131943a0cc0b7
 0520-named-page/doc-head-transition.html	2	cc0caa88cd3dded3f30112a45d883bd8d1eb6e935a81b02f00a446b24518890d

@@ -1,6 +1,7 @@
 package net.zamasoft.foliojet.css;
 
 import java.net.URI;
+import java.util.function.Predicate;
 
 import net.zamasoft.foliojet.css.html.HTMLStyle;
 import net.zamasoft.foliojet.css.property.ElementPropertySet;
@@ -47,6 +48,10 @@ public class StyleApplier {
 
 	public StyleContext getStyleContext() {
 		return this.styleContext;
+	}
+
+	public void setMediaMatcher(final Predicate<String> mediaMatcher) {
+		this.html.setMediaMatcher(mediaMatcher);
 	}
 
 	public void setBaseURI(URI uri) {
