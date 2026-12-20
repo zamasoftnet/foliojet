@@ -337,6 +337,11 @@ public final class LayoutUtils {
 		ainsets.left = left;
 	}
 
+	/**
+	 * The used paddings. A calc() that comes out negative is clamped to 0, as padding cannot be negative (CSS Values 4
+	 * 10.12; 2026-12-19, real-site round 76, nsta.org: {@code .wrapper{padding:0 calc(50% - 570px)}} is -221px at 698px,
+	 * and the cards ran 165pt past both edges of the paper; Chrome clamps it to 0).
+	 */
 	public static void computePaddings(AbsoluteInsets ainsets, Insets insets, double refSize) {
 		double top, right, bottom, left;
 		switch (insets.getTopType()) {
@@ -394,10 +399,10 @@ public final class LayoutUtils {
 		default:
 			throw new IllegalStateException();
 		}
-		ainsets.top = top;
-		ainsets.right = right;
-		ainsets.bottom = bottom;
-		ainsets.left = left;
+		ainsets.top = Math.max(0, top);
+		ainsets.right = Math.max(0, right);
+		ainsets.bottom = Math.max(0, bottom);
+		ainsets.left = Math.max(0, left);
 	}
 
 	/**
@@ -870,7 +875,20 @@ public final class LayoutUtils {
 		// size it counts as auto, the natural size or the ratio (2026-11-26). The nearest ancestor of a specified size
 		// stood in: an icon's svg of height: 100% in an auto-high block took the height of a box of height: 100vh far
 		// above it (BBC Sport's search box, 540pt high, its table pushed off the page).
-		if (!pageAxisDefinite(containerBox)) {
+		if (containerBox instanceof net.zamasoft.foliojet.layout.box.impl.GridItemBox
+				|| containerBox instanceof net.zamasoft.foliojet.layout.box.impl.FlexItemBox) {
+			// The item itself (or the area/container behind a neutral wrapper) is the containing block.
+			// Never skip it for a taller ancestor while its size is still auto
+			// (2026-12-20, real-site round 99, symbl.cc: the image covered the label).
+			final Dimension base = offsetBase(containerBox);
+			final double page = base.getPageType(params.flow) == LengthType.ABSOLUTE
+					? base.getPageLength(params.flow) : NONE;
+			if (params.flow.isVertical()) {
+				refMaxWidth = refWidth = page;
+			} else {
+				refMaxHeight = refHeight = page;
+			}
+		} else if (!pageAxisDefinite(containerBox)) {
 			if (params.flow.isVertical()) {
 				refMaxWidth = refWidth = LayoutUtils.NONE;
 			} else {

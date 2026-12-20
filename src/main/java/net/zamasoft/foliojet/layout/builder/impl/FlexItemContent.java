@@ -105,10 +105,8 @@ final class FlexItemContent {
 		// overflow:visible — the same rule as FlowBlockBox.calculateSize).
 		this.itemBox.applyAspectRatio(mainSize);
 		this.itemBox.applyItemPageLimits();
-		// A takeover item (root box inheriting authored params) applies its specified height
-		// itself. In normal flow, the parent startFlowBlock applies it, but
-		// a bind builder root has no such caller (absolute lengths only here;
-		// %, min/max, and border-box normalization are left to cross-axis measurement).
+		// A takeover item (root box inheriting authored params) applies its definite height
+		// itself. In normal flow, the parent startFlowBlock applies it, but a bind builder root has no such caller.
 		// Before the content, whose percentages resolve against it: height: 50% in an item of height: 100pt came out 0
 		// high and what followed ran over it (strict seed 56646882, 2026-11-02; Chrome 50).
 		final net.zamasoft.foliojet.layout.box.params.BlockParams params = this.itemBox.getBlockParams();
@@ -140,12 +138,20 @@ final class FlexItemContent {
 				this.itemBox.capPageAxisAtCurrentSize();
 			}
 		}
-		if (pageType == net.zamasoft.foliojet.layout.box.params.LengthType.AUTO && usedPageSize >= 0
-				&& this.itemBox.isContentPageDefinite()) {
+		final boolean percentItem = pageType.needsReference() && !this.itemBox.isNeutralLineFill();
+		if (usedPageSize >= 0 && this.itemBox.isContentPageDefinite()
+				&& (pageType == net.zamasoft.foliojet.layout.box.params.LengthType.AUTO || percentItem)) {
 			// The main size the flex algorithm gave an item of a column of definite main size is definite (CSS Flexbox
 			// §9.8 3), before its content as for a specified one (2026-12-11, a signature sheet: the columns of a text
 			// block of flex: 1 had no height to fill; StyleBoxEmitter.startColumns makes their box fill it)
+			// A percentage height needs the same basis before the children bind (2026-12-20, round 95, boligportal.dk).
+			// setColumnMainSize comes too late for them. The used size already includes any flexing.
 			this.itemBox.applySpecifiedPageAxis(usedPageSize);
+			if (percentItem) {
+				// Taller content overflows it without enlarging it, so the percentages of the children after a 160px one
+				// still resolve against 100px (codex review, 2026-12-20; Chrome 100). The overflow still breaks across pages.
+				this.itemBox.capPageAxisAtCurrentSize();
+			}
 		}
 		if (pageType == net.zamasoft.foliojet.layout.box.params.LengthType.AUTO && Double.isNaN(usedPageSize)
 				&& !this.itemBox.isNeutralLineFill() && this.itemBox.getStretchedPage() > 0) {
@@ -153,6 +159,11 @@ final class FlexItemContent {
 			// 2026-12-11: columns that fill in turn ran on in one column past the page; FlexBuilder.startElementItem)
 			this.itemBox.applySpecifiedPageAxis(
 					Math.max(0, this.itemBox.getStretchedPage() - frame.getBorderPageExtent(params.flow)));
+			// In a row of resolved percentage height, taller content overflows the stretched item without
+			// enlarging it (2026-12-20, round 95: a 160px child in a 100px carousel row).
+			if (host.getFlowBox().getBlockParams().size.getPageType(params.flow).needsReference()) {
+				this.itemBox.capPageAxisAtCurrentSize();
+			}
 		}
 		if (pageType == net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE && usedPageSize != NO_PAGE_SIZE) {
 			this.itemBox.setPageAxis(Math.max(0, !Double.isNaN(usedPageSize) ? usedPageSize

@@ -703,7 +703,9 @@ public abstract class BreakableBuilder extends BlockBuilder {
 				}
 				for (;;) {
 					this.checkAbort();
-					if (LayoutUtils.compare(this.pageAxis, this.getPageLimit()) <= 0) {
+					final double pageLimit = this.getPageLimit();
+					if (LayoutUtils.compare(this.pageAxis, pageLimit) <= 0
+							|| box.getParams().opacity == 0 && this.insideFittingBlock(pageLimit)) {
 						break;
 					}
 					// Automatic page break
@@ -897,8 +899,12 @@ public abstract class BreakableBuilder extends BlockBuilder {
 			}
 
 			// Automatic page break
-			if (LayoutUtils.compare(pageAxis, this.getPageLimit()) <= 0) {
+			final double pageLimit = this.getPageLimit();
+			if (LayoutUtils.compare(pageAxis, pageLimit) <= 0) {
 				// No overflow yet
+				continue;
+			}
+			if (this.insideFittingBlock(pageLimit) && !tbb.textBlockBox.lastLinePaintsVisibly()) {
 				continue;
 			}
 			++this.widows;
@@ -955,6 +961,35 @@ public abstract class BreakableBuilder extends BlockBuilder {
 		}
 	}
 
+	/**
+	 * Closing an unfragmented block of definite size restores the cursor to its own end. Until then, invisible
+	 * overflow can stay in place. Look through anonymous blocks, but leave column breaks and replay alone.
+	 */
+	private boolean insideFittingBlock(final double pageLimit) {
+		if (!(this instanceof RootBuilder) || this.isRestyling()) {
+			return false;
+		}
+		boolean fits = false;
+		for (int i = this.getFlowCount() - 1; i > 0; --i) {
+			final Flow flow = this.getFlow(i);
+			if (flow.box.getColumnCount() > 1) {
+				return false;
+			}
+			if (!fits && flow.box instanceof FlowBlockBox block) {
+				final WritingMode axis = block.getBlockParams().flow;
+				if (block.isSpecifiedPageSize() && !block.isContinuation()
+						&& LayoutUtils.compare(flow.pageAxis + flow.collapsedThrough + block.getInnerPageExtent(axis),
+								pageLimit) <= 0) {
+					fits = true;
+				} else if (block.getBlockParams().opacity != 0 && block.getFrame().isVisible()) {
+					// The growing block itself paints, even if its text does not.
+					return false;
+				}
+			}
+		}
+		return fits;
+	}
+
 	public final void endTextBlock() {
 		final double start = this.pageAxis;
 		super.endTextBlock();
@@ -967,6 +1002,11 @@ public abstract class BreakableBuilder extends BlockBuilder {
 		if (this.mode != MODE_NO_BREAK && this.breakDepth == -1) {
 			double pageLimit = this.getPageLimit();
 			if (!this.interflowBreak || LayoutUtils.compare(pageLimit, this.pageAxis) >= 0) {
+				return;
+			}
+			// An inline reopened after a tall block may be empty, or it may carry visible text of its own.
+			if (this.insideFittingBlock(pageLimit) && (this.lastClosedTextBlock() == null
+					|| !this.lastClosedTextBlock().hasVisibleLineAfter(pageLimit - start))) {
 				return;
 			}
 			// Automatic page break
@@ -1214,6 +1254,11 @@ public abstract class BreakableBuilder extends BlockBuilder {
 							&& !(flowBox instanceof net.zamasoft.foliojet.layout.box.PageAtomicBox atomic
 									&& atomic.isPageAtomicNow())
 							|| !this.paintsBeyondPage(flow, flowBox, pageLimit)) {
+						break;
+					}
+					if (flowBox.getBlockParams().flow == this.getRootBox().getBlockParams().flow
+							&& this.insideFittingBlock(pageLimit) && flowBox.getContainer() instanceof FlowContainer content
+							&& !content.hasVisibleOverflow(pageLimit - flow.pageAxis)) {
 						break;
 					}
 					if (LOG.isLoggable(Level.FINE)) {

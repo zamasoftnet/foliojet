@@ -57,6 +57,7 @@ import net.zamasoft.foliojet.ua.UserAgent;
 import net.zamasoft.foliojet.ua.props.UAProps;
 import net.zamasoft.foliojet.xml.Parser;
 import net.zamasoft.foliojet.xml.XMLHandler;
+import net.zamasoft.foliojet.xml.util.XMLUtils;
 import net.zamasoft.zstream.resolver.Source;
 
 /**
@@ -216,10 +217,9 @@ public class MarkdownParser implements Parser {
 	}
 
 	private static Reader openReader(Source source, String encoding) throws IOException {
-		if (source.isReader()) {
-			return source.getReader();
-		}
-		return new InputStreamReader(source.getInputStream(), encoding);
+		final Reader reader = source.isReader() ? source.getReader()
+				: new InputStreamReader(source.getInputStream(), encoding);
+		return XMLUtils.skipBOM(reader);
 	}
 
 	private static String readAll(Reader reader) throws IOException {

@@ -381,7 +381,12 @@ class MyHttpSourceResolver implements SourceResolver {
 		if (this.prefetched.containsKey(uri)) {
 			return;
 		}
-		final HttpRequest request = this.createHttpRequest(uri);
+		final HttpRequest request;
+		try {
+			request = this.createHttpRequest(uri);
+		} catch (final IOException e) {
+			return;
+		}
 		// Do not prefetch authenticated requests (parallelism must not change authentication
 		// or user-specific response semantics). Requests with only cookies are eligible:
 		// Set-Cookie on the main-document response (e.g., Wikipedia's GeoIP) commonly adds cookies
@@ -738,12 +743,20 @@ class MyHttpSourceResolver implements SourceResolver {
 				|| name.equalsIgnoreCase("Cookie") || name.equalsIgnoreCase("Cookie2");
 	}
 
-	private HttpRequest createHttpRequest(URI uri) {
+	private HttpRequest createHttpRequest(URI uri) throws IOException {
 		return this.createHttpRequest(uri, true);
 	}
 
-	private HttpRequest createHttpRequest(URI uri, boolean sameOrigin) {
-		HttpRequest.Builder builder = HttpRequest.newBuilder(uri).GET();
+	private HttpRequest createHttpRequest(URI uri, boolean sameOrigin) throws IOException {
+		HttpRequest.Builder builder;
+		try {
+			builder = HttpRequest.newBuilder(uri).GET();
+		} catch (final IllegalArgumentException e) {
+			// A URI java.net.URI takes and HttpClient does not is a missing resource, as Chrome has it, not the end of
+			// the conversion (2026-12-19, real-site round 78, thetiger247.com: @import url(https: //fonts.googleapis.com/...)
+			// came to "https:%20//fonts..." and the whole conversion stopped with "unsupported URI")
+			throw new IOException("unusable URI: " + uri, e);
+		}
 		if (this.http1OnlyHosts.contains(hostKey(uri))) {
 			builder.version(HttpClient.Version.HTTP_1_1);
 		}

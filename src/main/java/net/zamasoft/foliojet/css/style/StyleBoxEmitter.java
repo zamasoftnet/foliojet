@@ -289,11 +289,11 @@ public final class StyleBoxEmitter {
 				&& isLength(Inset.get(style, net.zamasoft.foliojet.css.impl.property.box.Side.LEFT))
 				&& isLength(Inset.get(style, net.zamasoft.foliojet.css.impl.property.box.Side.RIGHT));
 		final boolean content = !(fullHeight && fullWidth);
-		if (content && !isContentWrapperCandidate(style, this.ua)) {
-			return false;
-		}
 		// A transformed body still carries the document text across pages.
 		final boolean body = isElement(style, "body");
+		if (content && !isContentWrapperCandidate(style, this.ua, body)) {
+			return false;
+		}
 		// Visibility is not checked: descendants can override it. novonordisk.com prints only its main element with
 		// {@code body * {visibility:hidden}} and {@code .root {position:absolute; left:0; top:0}}, the main itself hidden
 		// and its content visible (2026-12-19, A/B of real-site rounds 66 to 75). Kept absolute, the text stopped at
@@ -327,9 +327,11 @@ public final class StyleBoxEmitter {
 	 * A box of its content's height, at least as wide as the page area. Whether {@code top:auto} is allowed
 	 * depends on where the ancestor walk ends ({@link #isFullViewportWrapper}).
 	 */
-	private static boolean isContentWrapperCandidate(final CSSStyle style, final UserAgent ua) {
+	private static boolean isContentWrapperCandidate(final CSSStyle style, final UserAgent ua, final boolean body) {
 		final Value auto = net.zamasoft.foliojet.css.value.KeywordValue.AUTO;
-		if (style.get(net.zamasoft.foliojet.css.impl.property.box.ZIndex.INFO) != auto || Height.get(style) != auto
+		// The body's z-index does not make it a layer over the page (2026-12-19, real-site round 85, carnegie.org:
+		// body {z-index:1} and, under 768px, html body {position:absolute}; only the first page came out, Chrome 7)
+		if (!body && style.get(net.zamasoft.foliojet.css.impl.property.box.ZIndex.INFO) != auto || Height.get(style) != auto
 				|| Inset.get(style, Side.TOP) != auto && !isWrapperOffset(Inset.get(style, Side.TOP), ua)
 				|| Inset.get(style, Side.BOTTOM) != auto
 				|| !isAutoOrZero(Inset.get(style, Side.LEFT)) || !isAutoOrZero(Inset.get(style, Side.RIGHT))) {

@@ -530,8 +530,8 @@ public final class SelectorConverter {
 		}
 	}
 
-	private static Condition convertAttribute(CSSSelectorAttribute attribute) {
-		String name = attribute.getAttrName();
+	public static AttributeCondition convertAttribute(CSSSelectorAttribute attribute) {
+		String name = unescapeCssIdent(attribute.getAttrName());
 		String value = attribute.getAttrValue();
 		if (value != null && value.length() >= 2) {
 			char first = value.charAt(0);
@@ -545,19 +545,19 @@ public final class SelectorConverter {
 		if (attribute.getOperator() == null || value == null) {
 			return new AttributeCondition(ConditionType.ATTRIBUTE_CONDITION, name, null);
 		}
-		switch (attribute.getOperator()) {
-		case INCLUDES:
-			return new AttributeCondition(ConditionType.ONE_OF_ATTRIBUTE_CONDITION, name, value);
-		case DASHMATCH:
-			return new AttributeCondition(ConditionType.BEGIN_HYPHEN_ATTRIBUTE_CONDITION, name, value);
-		case BEGINMATCH:
-			return new AttributeCondition(ConditionType.PREFIX_ATTRIBUTE_CONDITION, name, value);
-		case ENDMATCH:
-			return new AttributeCondition(ConditionType.SUFFIX_ATTRIBUTE_CONDITION, name, value);
-		case CONTAINSMATCH:
-			return new AttributeCondition(ConditionType.SUBSTRING_ATTRIBUTE_CONDITION, name, value);
-		default:
-			return new AttributeCondition(ConditionType.ATTRIBUTE_CONDITION, name, value);
-		}
+		final ConditionType type = switch (attribute.getOperator()) {
+		case INCLUDES -> ConditionType.ONE_OF_ATTRIBUTE_CONDITION;
+		case DASHMATCH -> ConditionType.BEGIN_HYPHEN_ATTRIBUTE_CONDITION;
+		case BEGINMATCH -> ConditionType.PREFIX_ATTRIBUTE_CONDITION;
+		case ENDMATCH -> ConditionType.SUFFIX_ATTRIBUTE_CONDITION;
+		case CONTAINSMATCH -> ConditionType.SUBSTRING_ATTRIBUTE_CONDITION;
+		default -> ConditionType.ATTRIBUTE_CONDITION;
+		};
+		final AttributeCondition.Case flag = switch (attribute.getCaseSensitivityFlag()) {
+		case null -> AttributeCondition.Case.DEFAULT;
+		case CASE_INSENSITIVE -> AttributeCondition.Case.INSENSITIVE;
+		case CASE_SENSITIVE -> AttributeCondition.Case.SENSITIVE;
+		};
+		return new AttributeCondition(type, name, value, flag);
 	}
 }

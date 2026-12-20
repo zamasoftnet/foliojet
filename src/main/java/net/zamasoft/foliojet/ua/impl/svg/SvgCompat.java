@@ -44,8 +44,8 @@ import org.w3c.dom.Node;
  * (2026-11-28, see {@link SvgDocumentFactory}).</li>
  * <li>A reference within the document to an element it does not have (or not of the kind the property takes), or a
  * reference outside the document (2026-12-15), is drawn as Chrome draws it, see {@link #danglingReference}: in an
- * attribute and a {@code style} attribute, not in a {@code <style>} element; a {@code <use>} of such an element goes
- * (2026-11-28).</li>
+ * attribute, a {@code style} attribute and a {@code <style>} element (2026-12-19); a {@code <use>} of such an element
+ * goes (2026-11-28).</li>
  * </ul>
  * Approximations: the opacity is inherited where the colour is, so a descendant that sets its own colour by attribute
  * or {@code style} gets the opacity it had before back (one set by a style sheet rule does not); {@code color} has no
@@ -734,7 +734,7 @@ public final class SvgCompat {
 		if ("style".equals(localName(e))) {
 			final String sheet = e.getTextContent();
 			if (sheet != null) {
-				final String rewritten = rewriteSheet(sheet);
+				final String rewritten = rewriteSheet(e.getOwnerDocument(), sheet);
 				if (!rewritten.equals(sheet)) {
 					while (e.getFirstChild() != null) {
 						e.removeChild(e.getFirstChild());
@@ -867,6 +867,23 @@ public final class SvgCompat {
 			Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
 	private static final Pattern HEX = Pattern.compile("#([0-9a-fA-F]{4}|[0-9a-fA-F]{8})");
 
+	/** The value without its CSS comments (an unclosed one runs to the end); the same instance when it has none. */
+	static String withoutComments(final String value) {
+		int start = value.indexOf("/*");
+		if (start < 0) {
+			return value;
+		}
+		final StringBuilder out = new StringBuilder(value.length());
+		int copied = 0;
+		while (start >= 0) {
+			out.append(value, copied, start).append(' ');
+			final int end = value.indexOf("*/", start + 2);
+			copied = end < 0 ? value.length() : end + 2;
+			start = value.indexOf("/*", copied);
+		}
+		return out.append(value, copied, value.length()).toString();
+	}
+
 	/** The first comma outside parentheses, or -1. */
 	private static int topLevelComma(final String args) {
 		int depth = 0;
@@ -890,7 +907,9 @@ public final class SvgCompat {
 	 * it is not a colour this knows).
 	 */
 	static Color convert(final String property, final String value) {
-		final String v = value.trim();
+		// Comments go first (2026-12-19): Framer writes fill="rgb(252 252 252) /* {"name":"Text & Icons"} */", which
+		// Batik refused, and the white logos were drawn black on the dark page
+		final String v = withoutComments(value).trim();
 		final Matcher wrapped = WRAPPED.matcher(v);
 		if (wrapped.matches()) {
 			final String name = wrapped.group(1).toLowerCase(Locale.ROOT);
@@ -1025,6 +1044,16 @@ public final class SvgCompat {
 	 * outside strings and comments.
 	 */
 	static String rewriteSheet(final String sheet) {
+		return rewriteSheet(null, sheet);
+	}
+
+	/**
+	 * As {@link #rewriteSheet(String)}, with the references to elements the document does not have drawn as Chrome
+	 * draws them ({@link #rewriteReferences}) when a document is given (2026-12-19, real-site round 77, alistapart.com:
+	 * the A Book Apart logo, exported from Illustrator, has {@code .style0{clip-path: url(#SVGID_2_)}} in its
+	 * {@code <style>} and no such clip path; Batik failed the whole logo, Chrome draws it unclipped).
+	 */
+	static String rewriteSheet(final Document doc, final String sheet) {
 		StringBuilder out = null;
 		int copied = 0;
 		final ArrayDeque<int[]> open = new ArrayDeque<int[]>(); // {start of the block's text, has a nested block}
@@ -1045,7 +1074,10 @@ public final class SvgCompat {
 				final int[] block = open.pop();
 				if (block[1] == 0) {
 					final String text = sheet.substring(block[0], i);
-					final String rewritten = rewriteDeclarations(text);
+					// references first, as for the style attribute: the color left after a missing paint server
+					// (fill: url(#none) rgba(...)) is then rewritten for Batik too
+					final String refs = doc == null ? text : rewriteReferences(doc, text);
+					final String rewritten = rewriteDeclarations(refs);
 					if (!rewritten.equals(text)) {
 						if (out == null) {
 							out = new StringBuilder(len + 32);

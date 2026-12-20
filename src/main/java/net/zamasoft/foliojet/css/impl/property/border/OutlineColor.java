@@ -58,7 +58,7 @@ public class OutlineColor extends AbstractPrimitivePropertyInfo {
 	public Value parseValue(TokenStream tokens, UserAgent ua, URI uri) throws PropertyException {
 		final CssToken lu = tokens.next();
 		final Value value = toOutlineColor(ua, lu);
-		if (value == null) {
+		if (value == null || tokens.hasNext()) {
 			throw new PropertyException();
 		}
 		return value;
@@ -75,6 +75,6 @@ public class OutlineColor extends AbstractPrimitivePropertyInfo {
 		if (ColorValueUtils.isTransparent(token)) {
 			return KeywordValue.TRANSPARENT;
 		}
-		return ColorValueUtils.toColor(ua, token);
+		return ColorValueUtils.toColorOrCurrent(ua, token);
 	}
 }

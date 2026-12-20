@@ -1,6 +1,7 @@
 package net.zamasoft.foliojet.css;
 
 import java.net.URI;
+import java.util.ArrayList;
 import java.util.List;
 
 import com.helger.css.decl.CSSDeclaration;
@@ -11,6 +12,13 @@ import com.helger.css.reader.CSSReaderSettings;
 import com.helger.css.reader.errorhandler.DoNothingCSSParseErrorHandler;
 
 import net.zamasoft.foliojet.css.parser.CSSException;
+import net.zamasoft.foliojet.css.parser.CustomPropertyNameRewriter;
+import net.zamasoft.foliojet.css.parser.DeclarationScanner;
+import net.zamasoft.foliojet.css.parser.DelimiterValueRewriter;
+import net.zamasoft.foliojet.css.parser.EmptyCustomPropertyRewriter;
+import net.zamasoft.foliojet.css.parser.MathFunctionArgumentRewriter;
+import net.zamasoft.foliojet.css.parser.NonAsciiDigitEscaper;
+import net.zamasoft.foliojet.css.parser.NoneUrlRewriter;
 import net.zamasoft.foliojet.css.property.Property;
 import net.zamasoft.foliojet.css.property.PropertySet;
 import net.zamasoft.foliojet.css.token.CssToken;
@@ -146,11 +154,11 @@ final class DeclarationParser {
 	private static final int INLINE_CACHE_LIMIT = 4096;
 	/** The longest style attribute that is cached, in characters (with the limit above: 2 M characters of keys). */
 	private static final int INLINE_CACHE_MAX_LENGTH = 512;
-	private static final java.util.Map<String, CSSDeclarationList> INLINE_CACHE = java.util.Collections
-			.synchronizedMap(new java.util.LinkedHashMap<String, CSSDeclarationList>(256, 0.75f, true) {
+	private static final java.util.Map<String, List<CSSDeclaration>> INLINE_CACHE = java.util.Collections
+			.synchronizedMap(new java.util.LinkedHashMap<String, List<CSSDeclaration>>(256, 0.75f, true) {
 				private static final long serialVersionUID = 1L;
 
-				protected boolean removeEldestEntry(java.util.Map.Entry<String, CSSDeclarationList> eldest) {
+				protected boolean removeEldestEntry(java.util.Map.Entry<String, List<CSSDeclaration>> eldest) {
 					return this.size() > INLINE_CACHE_LIMIT;
 				}
 			});
@@ -164,36 +172,64 @@ final class DeclarationParser {
 	static Declaration parseInline(String css, Declaration into, PropertySet propertySet, UserAgent ua, URI uri)
 			throws CSSException {
 		final boolean cacheable = css.length() <= INLINE_CACHE_MAX_LENGTH;
-		CSSDeclarationList declarations = cacheable ? INLINE_CACHE.get(css) : null;
+		List<CSSDeclaration> declarations = cacheable ? INLINE_CACHE.get(css) : null;
 		if (declarations == null) {
-			try {
-				// Custom properties named with a digit first, calculations as arguments of math functions and values
-				// holding * or another delimiter outside parentheses and url(none), as in stylesheets
-				// (CustomPropertyNameRewriter, MathFunctionArgumentRewriter, DelimiterValueRewriter, NoneUrlRewriter,
-				// NonAsciiDigitEscaper)
-				declarations = CSSReaderDeclarationList.readFromString(
-						net.zamasoft.foliojet.css.parser.DelimiterValueRewriter
-								.rewrite(net.zamasoft.foliojet.css.parser.MathFunctionArgumentRewriter
-										.rewrite(net.zamasoft.foliojet.css.parser.EmptyCustomPropertyRewriter
-												.rewrite(net.zamasoft.foliojet.css.parser.CustomPropertyNameRewriter
-														.rewrite(net.zamasoft.foliojet.css.parser.NoneUrlRewriter
-																.rewrite(net.zamasoft.foliojet.css.parser.NonAsciiDigitEscaper
-																		.escape(closeUnterminatedComment(css))))))),
-						settings());
-			} catch (TokenMgrException e) {
-				// The lexer's error for text it cannot split into tokens. It is unchecked, and the reader of
-				// declaration lists lets it pass (the reader of style sheets answers null for it), so it
-				// ended the conversion from here.
-				throw new CSSException("スタイル宣言を解析できません", e);
-			}
-			if (declarations == null) {
-				throw new CSSException("スタイル宣言を解析できません");
-			}
+			declarations = readInline(css);
 			if (cacheable) {
 				INLINE_CACHE.put(css, declarations);
 			}
 		}
-		return convert(declarations.getAllDeclarations(), into, propertySet, ua, uri);
+		return convert(declarations, into, propertySet, ua, uri);
+	}
+
+	/** Apply the same repairs to a whole style attribute and to each declaration retried in isolation. */
+	private static CSSDeclarationList readList(String css) {
+		css = NonAsciiDigitEscaper.escape(css);
+		css = NoneUrlRewriter.rewrite(css);
+		css = CustomPropertyNameRewriter.rewrite(css);
+		css = EmptyCustomPropertyRewriter.rewrite(css);
+		css = MathFunctionArgumentRewriter.rewrite(css);
+		css = DelimiterValueRewriter.rewrite(css);
+		return CSSReaderDeclarationList.readFromString(css, settings());
+	}
+
+	/**
+	 * The list reader can fail on a single value such as Framer's base64 font selector ending in '='
+	 * (drivecentric.com, real-site round 83). Only then retry the original text one declaration at a time.
+	 */
+	private static List<CSSDeclaration> readInline(final String attribute) {
+		final String css = closeUnterminatedComment(attribute);
+		TokenMgrException cause = null;
+		try {
+			final CSSDeclarationList list = readList(css);
+			if (list != null) {
+				return list.getAllDeclarations();
+			}
+		} catch (TokenMgrException e) {
+			// Unlike the stylesheet reader, the list reader can propagate lexer errors.
+			cause = e;
+		}
+
+		final List<CSSDeclaration> recovered = new ArrayList<>();
+		final DeclarationScanner scanner = new DeclarationScanner(css);
+		for (String piece = scanner.nextInline(); piece != null; piece = scanner.nextInline()) {
+			if (piece.isBlank() || piece.equals(css)) {
+				// Do not retry the exact input that just failed.
+				continue;
+			}
+			try {
+				final CSSDeclarationList list = readList(piece);
+				if (list != null) {
+					recovered.addAll(list.getAllDeclarations());
+				}
+			} catch (TokenMgrException e) {
+				// A lexical error invalidates only this declaration.
+			}
+		}
+		if (recovered.isEmpty()) {
+			throw new CSSException("スタイル宣言を解析できません", cause);
+		}
+		return recovered;
 	}
 
 	/**
@@ -204,16 +240,21 @@ final class DeclarationParser {
 	 */
 	static Declaration convert(List<CSSDeclaration> declarations, Declaration into, PropertySet propertySet,
 			UserAgent ua, URI uri) {
+		return convert(declarations, into, propertySet, ua, uri, Origin.AUTHOR);
+	}
+
+	static Declaration convert(List<CSSDeclaration> declarations, Declaration into, PropertySet propertySet,
+			UserAgent ua, URI uri, Origin origin) {
 		for (CSSDeclaration declaration : declarations) {
 			List<CssToken> tokens = Tokens.fromExpression(declaration.getExpression());
-			if (net.zamasoft.foliojet.css.parser.EmptyCustomPropertyRewriter.isEmpty(tokens)) {
+			if (EmptyCustomPropertyRewriter.isEmpty(tokens)) {
 				// A custom property's empty value, kept through ph-css (see EmptyCustomPropertyRewriter)
 				tokens = List.of();
 			} else if (tokens.isEmpty()) {
 				continue;
 			}
 			Property property = propertySet.parseDeclaration(declaration.getProperty(), tokens, ua, uri,
-					declaration.isImportant());
+					declaration.isImportant(), origin);
 			if (property == null) {
 				continue;
 			}

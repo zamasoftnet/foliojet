@@ -7,10 +7,8 @@ import net.zamasoft.foliojet.css.property.AbstractCompositePrimitivePropertyInfo
 import net.zamasoft.foliojet.css.property.CompositeProperty.Entry;
 import net.zamasoft.foliojet.css.property.PrimitivePropertyInfo;
 import net.zamasoft.foliojet.css.property.PropertyException;
+import net.zamasoft.foliojet.css.util.BoxValueUtils;
 import net.zamasoft.foliojet.css.util.ValueUtils;
-import net.zamasoft.foliojet.css.value.AbsoluteLengthValue;
-import net.zamasoft.foliojet.css.value.LengthValue;
-import net.zamasoft.foliojet.css.value.PercentageValue;
 import net.zamasoft.foliojet.css.value.Value;
 import net.zamasoft.foliojet.layout.box.params.LengthType;
 import net.zamasoft.foliojet.layout.box.params.Dimension;
@@ -21,9 +19,8 @@ import net.zamasoft.foliojet.css.token.TokenStream;
 import net.zamasoft.foliojet.css.value.KeywordValue;
 
 /**
- * <a href=
- * "http://www.w3.org/TR/2002/WD-css3-background-20020802/#background-size">
- * backgropund-size property </a>.
+ * Background and mask sizes. Preserve the percentage part of a calculation
+ * until the positioning area of the image or gradient is known.
  *
  * @author MIYABE Tatsuhiko
  */
@@ -108,17 +105,7 @@ public class BackgroundSize extends AbstractCompositePrimitivePropertyInfo {
 			return Dimension.AUTO_DIMENSION;
 		}
 		final Value heightValue = BackgroundLayers.at(style.get(INFO_HEIGHT), layer);
-		return Dimension.create(lengthOf(widthValue), lengthOf(heightValue), typeOf(widthValue), typeOf(heightValue));
-	}
-
-	private static LengthType typeOf(final Value value) {
-		return value instanceof AbsoluteLengthValue ? LengthType.ABSOLUTE
-				: value instanceof PercentageValue ? LengthType.RELATIVE : LengthType.AUTO;
-	}
-
-	private static double lengthOf(final Value value) {
-		return value instanceof AbsoluteLengthValue length ? length.getLength()
-				: value instanceof PercentageValue percentage ? percentage.getRatio() : 0;
+		return BoxValueUtils.toDimension(widthValue, heightValue);
 	}
 
 	protected static Dimension get(CSSStyle style, Image image, PrimitivePropertyInfo infoWidth,
@@ -134,57 +121,14 @@ public class BackgroundSize extends AbstractCompositePrimitivePropertyInfo {
 			return Dimension.AUTO_DIMENSION;
 		}
 		Value heightValue = BackgroundLayers.at(style.get(infoHeight), layer);
-		LengthType widthType;
-		double width;
-		if (widthValue instanceof AbsoluteLengthValue length) {
-			widthType = LengthType.ABSOLUTE;
-			width = length.getLength();
-		} else if (widthValue instanceof PercentageValue percentage) {
-			widthType = LengthType.RELATIVE;
-			width = percentage.getRatio();
-		} else if (widthValue == KeywordValue.AUTO) {
-			widthType = LengthType.AUTO;
-			width = 0;
-		} else {
-			throw new IllegalStateException(String.valueOf(widthValue));
+		if (widthValue != KeywordValue.AUTO || heightValue != KeywordValue.AUTO) {
+			return BoxValueUtils.toDimension(widthValue, heightValue);
 		}
-
-		LengthType heightType;
-		double height;
-		if (heightValue instanceof AbsoluteLengthValue length) {
-			heightType = LengthType.ABSOLUTE;
-			height = length.getLength();
-		} else if (heightValue instanceof PercentageValue percentage) {
-			heightType = LengthType.RELATIVE;
-			height = percentage.getRatio();
-		} else if (heightValue == KeywordValue.AUTO) {
-			heightType = LengthType.AUTO;
-			height = 0;
-		} else {
-			throw new IllegalStateException(String.valueOf(heightValue));
-		}
-
-		if (widthType == LengthType.AUTO && heightType == LengthType.AUTO) {
-			switch (image.getIntrinsic()) {
-			case RATIO:
-				// Aspect ratio only: contain constraints (getFit(style, image) returns CONTAIN;
-				// the renderer calculates the actual dimensions from the positioning area).
-				return Dimension.AUTO_DIMENSION;
-			case NONE:
-				// No dimension information: fill the positioning area under the default sizing rules.
-				widthType = heightType = LengthType.RELATIVE;
-				width = height = 1;
-				break;
-			default:
-				widthType = heightType = LengthType.ABSOLUTE;
-				width = image.getWidth();
-				height = image.getHeight();
-				break;
-			}
-		}
-
-		Dimension size = Dimension.create(width, height, widthType, heightType);
-		return size;
+		return switch (image.getIntrinsic()) {
+		case RATIO -> Dimension.AUTO_DIMENSION; // The renderer applies contain constraints.
+		case NONE -> Dimension.create(1, 1, LengthType.RELATIVE, LengthType.RELATIVE);
+		default -> Dimension.create(image.getWidth(), image.getHeight(), LengthType.ABSOLUTE, LengthType.ABSOLUTE);
+		};
 	}
 
 	protected BackgroundSize() {
@@ -214,10 +158,15 @@ public class BackgroundSize extends AbstractCompositePrimitivePropertyInfo {
 	}
 
 	/**
-	 * Computed values are AbsoluteLengthValue, PercentageValue, or AutoValue.
+	 * Resolve relative units in each layer, leaving percentage components for painting.
 	 */
 	public Value getComputedValue(Value value, CSSStyle style) {
-		return BackgroundLayers.map(value, v -> ValueUtils.emExToAbsoluteLength(v, style));
+		return BackgroundLayers.map(value, v -> {
+			// A missing attr() inside a list bypasses CSSStyle's top-level unset handling.
+			// Normalize it before getFit() and get() test for auto on both axes.
+			final Value resolved = ValueUtils.emExToAbsoluteLength(v, style);
+			return resolved == KeywordValue.NONE ? KeywordValue.AUTO : resolved;
+		});
 	}
 
 	protected Entry[] parseValues(TokenStream tokens, UserAgent ua, URI uri) throws PropertyException {
@@ -237,8 +186,6 @@ public class BackgroundSize extends AbstractCompositePrimitivePropertyInfo {
 	}
 
 	private Entry[] parseLayer(TokenStream tokens, UserAgent ua) throws PropertyException {
-		Value w, h;
-
 		final CssToken lu = tokens.next();
 		// **contain/cover keyword form** (2026-08-06). Only a standalone value is allowed;
 		// it cannot combine with the width/height pair (trailing tokens invalidate it, per the specification).
@@ -261,43 +208,16 @@ public class BackgroundSize extends AbstractCompositePrimitivePropertyInfo {
 			return new Entry[] { new Entry(this.getPrimitives()[0], KeywordValue.COVER),
 					new Entry(this.getPrimitives()[1], KeywordValue.COVER) };
 		}
-		if (ValueUtils.isAuto(lu)) {
-			w = KeywordValue.AUTO;
-		} else {
-			w = ValueUtils.toPercentage(lu);
-			if (w == null) {
-				w = ValueUtils.toLength(ua, lu);
-				if (w == null || ((LengthValue) w).isNegative()) {
-					throw new PropertyException();
-				}
-			} else if (((PercentageValue) w).isNegative()) {
-				throw new PropertyException();
-			}
-		}
-
-		if (!tokens.hasNext()) {
-			h = KeywordValue.AUTO;
-			return new Entry[] { new Entry(this.getPrimitives()[0], w), new Entry(this.getPrimitives()[1], h) };
-		}
-
-		final CssToken hToken = tokens.next();
-		if (ValueUtils.isAuto(hToken)) {
-			h = KeywordValue.AUTO;
-		} else {
-			h = ValueUtils.toPercentage(hToken);
-			if (h == null) {
-				h = ValueUtils.toLength(ua, hToken);
-				if (h != null && ((LengthValue) h).isNegative()) {
-					throw new PropertyException();
-				}
-			} else if (((PercentageValue) h).isNegative()) {
-				throw new PropertyException();
-			}
-		}
-		if (h == null) {
-			h = KeywordValue.AUTO;
+		final Value w = component(ua, lu);
+		final Value h = tokens.hasNext() ? component(ua, tokens.next()) : KeywordValue.AUTO;
+		if (w == null || h == null || tokens.hasNext()) {
+			throw new PropertyException();
 		}
 		return new Entry[] { new Entry(this.getPrimitives()[0], w), new Entry(this.getPrimitives()[1], h) };
 	}
 
+	/** One size component, also used after the slash in the background shorthand. */
+	public static Value component(UserAgent ua, CssToken token) {
+		return ValueUtils.isAuto(token) ? KeywordValue.AUTO : BoxValueUtils.toPositiveLength(ua, token);
+	}
 }

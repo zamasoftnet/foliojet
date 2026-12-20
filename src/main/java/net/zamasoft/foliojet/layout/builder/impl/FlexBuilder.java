@@ -530,7 +530,7 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 		if (!size.needsReference() && !max.needsReference()) {
 			return Double.NaN;
 		}
-		final double frame = insetsLine(image.frame.padding, 0) + borderLine(image.frame);
+		final double frame = paddingLine(image.frame, 0) + borderLine(image.frame);
 		final double extra = image.boxSizing == BoxSizingMode.BORDER_BOX ? 0 : frame;
 		double min = size == LengthType.AUTO ? measured : lineValue(image.size, 0) + extra;
 		if (max != LengthType.AUTO) {
@@ -802,7 +802,8 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 
 		/** The column gap with its percentage of the inner line size (2026-11-29, GapValueUtils.toGap). */
 		private double columnGap(final FlexParams params) {
-			return params.columnGap + params.columnGapRatio * Math.max(0, this.marginBase);
+			// a gap that comes out negative is 0 (CSS Values 4 10.12, 2026-12-19: the second item went off the line)
+			return Math.max(0, params.columnGap + params.columnGapRatio * Math.max(0, this.marginBase));
 		}
 
 		/** Main-axis dimension (auto = NaN; resolve % against {@code mainBase}). */
@@ -818,14 +819,14 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 
 		/** Sum of main-axis borders and padding. */
 		double mainFrame(final RectFrame frame) {
-			return this.mainIsLine ? insetsLine(frame.padding, this.marginBase) + borderLine(frame)
-					: insetsPage(frame.padding, this.marginBase) + borderPage(frame);
+			return this.mainIsLine ? paddingLine(frame, this.marginBase) + borderLine(frame)
+					: paddingPage(frame, this.marginBase) + borderPage(frame);
 		}
 
 		/** Sum of main-axis margins (auto counts as 0). */
 		double mainMargin(final RectFrame frame) {
-			return this.mainIsLine ? insetsLine(frame.margin, this.marginBase)
-					: insetsPage(frame.margin, this.marginBase);
+			return this.mainIsLine ? marginLine(frame, this.marginBase)
+					: marginPage(frame, this.marginBase);
 		}
 
 		double replacedSuggestion(final ReplacedParams image, final FlexItemBox box) {
@@ -938,7 +939,8 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 		}
 		final FlexParams params = this.flexBox.getFlexParams();
 		final WritingMode flow = params.flow;
-		if (params.size.getPageType(flow) != LengthType.AUTO || params.maxSize.getPageType(flow) != LengthType.AUTO) {
+		if (this.flexBox.hasDefinitePageSize() || params.size.getPageType(flow) != LengthType.AUTO
+				|| params.maxSize.getPageType(flow) != LengthType.AUTO) {
 			return false;
 		}
 		final LengthType minType = params.minSize.getPageType(flow);
@@ -1014,12 +1016,12 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 			final FlexItemContent item = this.items.get(oi);
 			final BlockParams p = item.itemBox.getBlockParams();
 			final RectFrame frame = p.frame;
-			final double lineExtras = insetsLine(frame.margin, innerLine) + insetsLine(frame.padding, innerLine)
+			final double lineExtras = marginLine(frame, innerLine) + paddingLine(frame, innerLine)
 					+ borderLine(frame);
 			final BoxAlignment align = this.resolveAlign(item, false);
 			// For border-box, subtract the frame to obtain inner size (excludes margins)
 			final double borderBoxAdjust = p.boxSizing == BoxSizingMode.BORDER_BOX
-					? lineExtras - insetsLine(frame.margin, innerLine)
+					? lineExtras - marginLine(frame, innerLine)
 					: 0;
 			final double available = Math.max(0, innerLine - lineExtras);
 			final net.zamasoft.foliojet.layout.box.params.IntrinsicSize keyword = this.ownLine(p, p.intrinsicLine);
@@ -1100,8 +1102,8 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 		// percentage padding, taken against the container, left the next column over the element
 		final BlockParams element = this.neutralBlocks.get(item.itemBox);
 		if (element != null) {
-			width = Math.max(width, insetsLine(element.frame.margin, innerLine)
-					+ insetsLine(element.frame.padding, innerLine) + borderLine(element.frame));
+			width = Math.max(width, marginLine(element.frame, innerLine)
+					+ paddingLine(element.frame, innerLine) + borderLine(element.frame));
 		}
 		return Math.max(0, width);
 	}
@@ -1120,7 +1122,7 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 			if (!LayoutUtils.isNone(argument)) {
 				bound = Math.max(0, argument + this.wrappedFrame(item, available)
 						- (p.boxSizing == BoxSizingMode.BORDER_BOX && this.neutralBlocks.get(item.itemBox) == null
-								? insetsLine(p.frame.padding, available) + borderLine(p.frame)
+								? paddingLine(p.frame, available) + borderLine(p.frame)
 								: 0));
 			}
 		}
@@ -1151,7 +1153,7 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 	/** The container's page-axis border+padding when box-sizing is border-box (min/max are border-box sizes then). */
 	private double pageFrameAdjust(final FlexParams params) {
 		return params.boxSizing == BoxSizingMode.BORDER_BOX
-				? insetsPage(params.frame.padding, this.flexBox.getLineSize()) + borderPage(params.frame)
+				? paddingPage(params.frame, this.flexBox.getLineSize()) + borderPage(params.frame)
 				: 0;
 	}
 
@@ -1290,11 +1292,11 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 	private double wrappedPercentFrame(final FlexItemContent item, final double base) {
 		final BlockParams element = this.neutralBlocks.get(item.itemBox);
 		if (element != null) {
-			return insetsLine(element.frame.margin, base) - insetsLine(element.frame.margin, 0)
-					+ insetsLine(element.frame.padding, base) - insetsLine(element.frame.padding, 0);
+			return marginLine(element.frame, base) - marginLine(element.frame, 0)
+					+ paddingLine(element.frame, base) - paddingLine(element.frame, 0);
 		}
 		final net.zamasoft.foliojet.layout.box.params.ReplacedParams image = this.neutralImages.get(item.itemBox);
-		return image == null ? 0 : insetsLine(image.frame.padding, base) - insetsLine(image.frame.padding, 0);
+		return image == null ? 0 : paddingLine(image.frame, base) - paddingLine(image.frame, 0);
 	}
 
 	/**
@@ -1308,7 +1310,7 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 		if (image == null || item.spec.basis().isAuto() || image.boxSizing == BoxSizingMode.BORDER_BOX) {
 			return 0;
 		}
-		return insetsLine(image.frame.padding, 0) + borderLine(image.frame);
+		return paddingLine(image.frame, 0) + borderLine(image.frame);
 	}
 
 	/** See {@link WrappedFrame}; null for an item that is not a neutral wrapper. */
@@ -1318,14 +1320,14 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 		if (element != null) {
 			// The wrapper took the element's sizes as they are (startNeutralElementItem)
 			return new WrappedFrame(p.size, p.minSize, p.maxSize, element.boxSizing == BoxSizingMode.BORDER_BOX,
-					insetsLine(element.frame.padding, base) + borderLine(element.frame),
-					insetsLine(element.frame.margin, base));
+					paddingLine(element.frame, base) + borderLine(element.frame),
+					marginLine(element.frame, base));
 		}
 		final net.zamasoft.foliojet.layout.box.params.ReplacedParams image = this.neutralImages.get(item.itemBox);
 		if (image != null) {
 			return new WrappedFrame(image.size, image.minSize, image.maxSize,
 					image.boxSizing == BoxSizingMode.BORDER_BOX,
-					insetsLine(image.frame.padding, base) + borderLine(image.frame), 0);
+					paddingLine(image.frame, base) + borderLine(image.frame), 0);
 		}
 		return null;
 	}
@@ -1647,7 +1649,7 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 							&& p.size.getLineType(params.flow) == LengthType.AUTO && this.ownLine(p, p.intrinsicLine) == null
 							&& !this.crossAutoMargin(item)) {
 						final double borderBoxAdjust = p.boxSizing == BoxSizingMode.BORDER_BOX
-								? itemCrossExtras[oi] - insetsLine(p.frame.margin, innerLine)
+								? itemCrossExtras[oi] - marginLine(p.frame, innerLine)
 								: 0;
 						crossWidthByOriginal[oi] = this.clampCross(item, Math.max(crossWidthByOriginal[oi],
 								colCross[ci] - itemCrossExtras[oi]), innerLine, borderBoxAdjust,
@@ -1659,9 +1661,10 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 		// Bind in source order (preserve source order for Tagged PDF reading order and structure).
 		for (int i = 0; i < count; ++i) {
 			final FlexItemContent item = this.items.get(i);
-			// A main size from the content is no basis for the percentages in it, measured without one
+			// In a definite column the post-flexing size is definite even with a content basis (Flexbox §9.8).
+			final boolean contentOnly = item.spec.basis().isContent() && !this.flexBox.hasDefinitePageSize();
 			item.bind(target, crossWidthByOriginal[i], axis.marginBase,
-					item.spec.basis().isContent() ? FlexItemContent.NO_PAGE_SIZE : mainSizeByOriginal[i]);
+					contentOnly ? FlexItemContent.NO_PAGE_SIZE : mainSizeByOriginal[i]);
 			FLEX_ITEM_BINDS.incrementAndGet();
 		}
 		// Place in visual order. Stack columns along the cross axis (wrap-reverse reverses column order).
@@ -1758,7 +1761,7 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 		final List<FlexItemBox> flexLineItems = new ArrayList<>(this.items.size());
 		for (final FlexItemContent item : this.items) {
 			final RectFrame frame = item.itemBox.getBlockParams().frame;
-			final double lineExtras = insetsLine(frame.margin, innerLine) + insetsLine(frame.padding, innerLine)
+			final double lineExtras = marginLine(frame, innerLine) + paddingLine(frame, innerLine)
 					+ borderLine(frame);
 			item.bind(target, Math.max(0, innerLine - lineExtras), innerLine);
 			FLEX_ITEM_BINDS.incrementAndGet();
@@ -1798,7 +1801,7 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 		final boolean wrap = this.flexBox.getFlexParams().flexWrap.isWrap();
 		for (final FlexItemContent item : this.items) {
 			final RectFrame frame = item.itemBox.getBlockParams().frame;
-			final double extra = insetsLine(frame.margin, 0) + insetsLine(frame.padding, 0) + borderLine(frame);
+			final double extra = marginLine(frame, 0) + paddingLine(frame, 0) + borderLine(frame);
 			final double[] contribution = this.lineContributions(item, true);
 			// With wrap, min is the "largest item" (each item can wrap to a new line), without the flex basis clamp
 			// (Chrome); with nowrap, use the sum.
@@ -1809,7 +1812,8 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 			columnInflated |= item.sizes.columnInflated() && this.narrows(item);
 		}
 		if (this.items.size() > 1) {
-			final double gaps = this.flexBox.getFlexParams().columnGap * (this.items.size() - 1);
+			// The percentage part contributes zero to intrinsic sizes.
+			final double gaps = Math.max(0, this.flexBox.getFlexParams().columnGap) * (this.items.size() - 1);
 			max += gaps;
 			if (!wrap) {
 				min += gaps;
@@ -1846,7 +1850,7 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 		boolean columnInflated = false;
 		for (final FlexItemContent item : this.items) {
 			final RectFrame frame = item.itemBox.getBlockParams().frame;
-			final double extra = insetsLine(frame.margin, 0) + insetsLine(frame.padding, 0) + borderLine(frame);
+			final double extra = marginLine(frame, 0) + paddingLine(frame, 0) + borderLine(frame);
 			final double[] contribution = this.lineContributions(item, false);
 			min = Math.max(min, contribution[0] + extra);
 			max = Math.max(max, contribution[1] + extra);
@@ -1882,7 +1886,7 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 	private double[] lineContributions(final FlexItemContent item, final boolean row) {
 		final BlockParams p = item.itemBox.getBlockParams();
 		final BlockParams element = this.neutralBlocks.get(item.itemBox);
-		final double frame = insetsLine(p.frame.padding, 0) + borderLine(p.frame);
+		final double frame = paddingLine(p.frame, 0) + borderLine(p.frame);
 		// What a length in the box-sizing box adds or takes off to compare with the content size
 		final double adjust = element == null ? (p.boxSizing == BoxSizingMode.BORDER_BOX ? -frame : 0)
 				: this.wrappedFrame(item, 0);
@@ -1993,8 +1997,8 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 		if (element == null) {
 			return 0;
 		}
-		return insetsLine(element.frame.margin, base) + (element.boxSizing == BoxSizingMode.BORDER_BOX ? 0
-				: insetsLine(element.frame.padding, base) + borderLine(element.frame));
+		return marginLine(element.frame, base) + (element.boxSizing == BoxSizingMode.BORDER_BOX ? 0
+				: paddingLine(element.frame, base) + borderLine(element.frame));
 	}
 
 	/**
@@ -2096,14 +2100,25 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 		return Double.isNaN(value) ? 0 : value;
 	}
 
-	/** Line-axis Insets sum (absolute part + ratio × basis; auto = 0; top/bottom in vertical writing). */
-	private double insetsLine(final Insets insets, final double base) {
-		return insetsAxis(insets, base, this.flow().isVertical());
+	/**
+	 * Line-axis margin sum (absolute part + ratio × basis; auto = 0; top/bottom in vertical writing). The padding
+	 * variants clamp each edge to 0 (2026-12-19).
+	 */
+	private double marginLine(final RectFrame frame, final double base) {
+		return insetsAxis(frame.margin, base, this.flow().isVertical(), false);
 	}
 
-	/** Page-axis Insets sum (absolute part + ratio × basis; auto = 0; left/right in vertical writing). */
-	private double insetsPage(final Insets insets, final double base) {
-		return insetsAxis(insets, base, !this.flow().isVertical());
+	private double paddingLine(final RectFrame frame, final double base) {
+		return insetsAxis(frame.padding, base, this.flow().isVertical(), true);
+	}
+
+	/** Page-axis margin sum (as {@link #marginLine}; left/right in vertical writing). */
+	private double marginPage(final RectFrame frame, final double base) {
+		return insetsAxis(frame.margin, base, !this.flow().isVertical(), false);
+	}
+
+	private double paddingPage(final RectFrame frame, final double base) {
+		return insetsAxis(frame.padding, base, !this.flow().isVertical(), true);
 	}
 
 	/**
@@ -2114,16 +2129,18 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 	 * stores the ratio in the value field. Flex items with {@code padding: 5%} were treated
 	 * as 0.05 pt (fixed along with the width issue on 2026-08-03).
 	 */
-	private static double insetsAxis(final Insets insets, final double base, final boolean horizontal) {
-		double sum = 0;
+	private static double insetsAxis(final Insets insets, final double base, final boolean horizontal,
+			final boolean padding) {
+		final double start, end;
 		if (horizontal) {
-			sum += insetValue(insets.getTopType(), insets.getTop(), insets.getTopRatio(), base);
-			sum += insetValue(insets.getBottomType(), insets.getBottom(), insets.getBottomRatio(), base);
+			start = insetValue(insets.getTopType(), insets.getTop(), insets.getTopRatio(), base);
+			end = insetValue(insets.getBottomType(), insets.getBottom(), insets.getBottomRatio(), base);
 		} else {
-			sum += insetValue(insets.getLeftType(), insets.getLeft(), insets.getLeftRatio(), base);
-			sum += insetValue(insets.getRightType(), insets.getRight(), insets.getRightRatio(), base);
+			start = insetValue(insets.getLeftType(), insets.getLeft(), insets.getLeftRatio(), base);
+			end = insetValue(insets.getRightType(), insets.getRight(), insets.getRightRatio(), base);
 		}
-		return sum;
+		// Clamp each resolved padding edge separately. Margins can be negative.
+		return padding ? Math.max(0, start) + Math.max(0, end) : start + end;
 	}
 
 	/** One edge of Insets (auto is 0 and contributes nothing to the sum). */

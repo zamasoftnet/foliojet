@@ -10,6 +10,7 @@ import net.zamasoft.foliojet.css.util.FontValueUtils;
 import net.zamasoft.foliojet.css.value.AbsoluteLengthValue;
 import net.zamasoft.foliojet.css.value.CalcFontRelativeValue;
 import net.zamasoft.foliojet.css.value.CalcLengthValue;
+import net.zamasoft.foliojet.css.value.ContainerRelativeLengthValue;
 import net.zamasoft.foliojet.css.value.PercentageValue;
 import net.zamasoft.foliojet.css.value.RelativeSizeValue;
 import net.zamasoft.foliojet.css.value.Value;
@@ -20,6 +21,9 @@ import net.zamasoft.foliojet.css.value.RelativeLengthValue;
 import net.zamasoft.foliojet.ua.AbsoluteFontSize;
 
 /**
+ * Computes font-size as an absolute length before inheritance. Font metrics and
+ * container dimensions use separate references in a mixed expression.
+ *
  * @author MIYABE Tatsuhiko
  */
 public class FontSize extends AbstractPrimitivePropertyInfo {
@@ -43,15 +47,27 @@ public class FontSize extends AbstractPrimitivePropertyInfo {
 	}
 
 	public Value getComputedValue(Value value, CSSStyle style) {
+		// A calc() that comes out negative is 0, as font-size cannot be negative (CSS Values 4 10.12, 2026-12-19:
+		// a negative size drew the text mirrored into the margin; Chrome draws nothing)
+		final Value computed = this.computeValue(value, style);
+		if (computed instanceof AbsoluteLengthValue length && length.getLength() < 0) {
+			return AbsoluteLengthValue.ZERO;
+		}
+		return computed;
+	}
+
+	private Value computeValue(Value value, CSSStyle style) {
 		CSSStyle parentStyle = style.getParentStyle();
 		if (parentStyle == null) {
 			parentStyle = style;
 		}
-		if (value instanceof CalcFontRelativeValue fontRelative) {
-			// Resolve em/ex/rem/ch in font-size itself against the parent font (the same convention
-			// as standalone RelativeLengthValue; on the root element, use the initial property value
-			// medium). After resolution, follow the branches below according to whether a % component remains.
-			value = fontRelative.resolve(parentStyle);
+		// Font units use the parent font (initial medium on the root). Container lookup
+		// starts at the element's parent even when both kinds of unit occur in one calc().
+		if (value instanceof ContainerRelativeLengthValue container) {
+			return container.toAbsoluteLength(style);
+		}
+		if (value instanceof CalcFontRelativeValue calc) {
+			value = calc.resolve(style, parentStyle);
 		}
 		if (value instanceof PercentageValue percentage) {
 			double fontSize = FontSize.get(parentStyle);

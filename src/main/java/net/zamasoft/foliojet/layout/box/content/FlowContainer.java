@@ -875,6 +875,45 @@ public class FlowContainer implements Container {
 	}
 
 	/**
+	 * Whether the laid-out block paints past a limit measured from its content start. Only used for automatic
+	 * breaks inside a fitting fixed-size block. Keep the conservative paint measurements for fragmentation.
+	 */
+	public boolean hasVisibleOverflow(final double limit) {
+		final WritingMode flow = this.box.getBlockParams().flow;
+		if (this.hasFloatings() || this.absolutes != null || this.box.getColumnCount() > 1) {
+			return true;
+		}
+		final AbsoluteRectFrame frame = this.box.getFrame();
+		if (this.box.getBlockParams().opacity != 0 && frame.isVisible()
+				&& LayoutUtils.compare(this.box.getInnerPageExtent(flow) + frame.getFramePageEnd(flow)
+						- frame.getMarginPageEnd(flow), limit) > 0) {
+			return true;
+		}
+		// Even a hidden block can have visible children. A visible sibling above the limit does not count.
+		for (int i = 0; i < this.getFlowCount(); ++i) {
+			final Flow child = this.flows.get(i);
+			final double remaining = limit - child.pageAxis;
+			if (child.box instanceof TextBlockBox text) {
+				if (text.hasVisibleLineAfter(remaining)) {
+					return true;
+				}
+			} else if (child.box instanceof FlowBlockBox block && block.getBlockParams().flow == flow
+					&& block.getContainer() instanceof FlowContainer inner) {
+				if (inner.hasVisibleOverflow(remaining - block.getFrame().getFramePageStart(flow))) {
+					return true;
+				}
+			} else if (child.box instanceof AbstractReplacedBox image) {
+				if (image.getParams().opacity != 0 && LayoutUtils.compare(image.getPageExtent(flow), remaining) > 0) {
+					return true;
+				}
+			} else {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * Whether this container inks anything (2026-12-15): {@link #paintsAnything} with the frames of its plain blocks and
 	 * absolutely positioned blocks left out, whose content is searched instead ({@code AbsoluteBlockBox.contentInks}).
 	 * Any other box that paints inks.

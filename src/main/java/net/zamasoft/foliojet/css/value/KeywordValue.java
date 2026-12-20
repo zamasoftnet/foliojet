@@ -14,6 +14,9 @@ public enum KeywordValue implements Value {
 
 	INHERIT("inherit"),
 
+	/** User agent table color in quirks mode. */
+	QUIRK_INHERIT("-internal-quirk-inherit"),
+
 	INITIAL("initial"),
 
 	UNSET("unset"),

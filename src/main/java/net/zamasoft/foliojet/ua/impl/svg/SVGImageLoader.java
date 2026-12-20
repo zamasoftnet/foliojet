@@ -27,6 +27,7 @@ import org.w3c.dom.svg.SVGRect;
 import net.zamasoft.foliojet.ua.ImageLoader;
 import net.zamasoft.foliojet.ua.ImageMap;
 import net.zamasoft.foliojet.ua.UserAgent;
+import net.zamasoft.foliojet.xml.util.XMLUtils;
 import net.zamasoft.zstream.resolver.Source;
 import net.zamasoft.pdfg2d.gc.image.Image;
 import net.zamasoft.pdfg2d.gc.paint.Color;
@@ -216,7 +217,7 @@ public class SVGImageLoader implements ImageLoader {
 
 		SVGOMDocument doc;
 		if (source.isReader()) {
-			try (Reader in = new BufferedReader(source.getReader())) {
+			try (Reader in = new BufferedReader(XMLUtils.skipBOM(source.getReader()))) {
 				doc = (SVGOMDocument) factory.createDocument(uriStr, in);
 			}
 		} else {

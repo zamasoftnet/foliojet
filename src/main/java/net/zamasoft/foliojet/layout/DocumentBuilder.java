@@ -703,13 +703,16 @@ public class DocumentBuilder implements TableBuilderHost {
 	 * when it is laid out in the other writing mode than the grid.
 	 */
 	private static double gridItemPageMinContribution(final IBox box, final GridBuilder grid) {
-		if (!(box instanceof net.zamasoft.foliojet.layout.box.AbstractContainerBox c)
-				|| !(box.getPos() instanceof FlowPos flowPos)) {
+		if (!(box.getPos() instanceof FlowPos flowPos)) {
 			return -1;
 		}
-		final net.zamasoft.foliojet.layout.box.params.BlockParams params = c.getBlockParams();
-		final net.zamasoft.foliojet.layout.box.params.WritingMode flow = params.flow;
-		if (flow.isVertical() != grid.getGridBox().getGridParams().flow.isVertical()) {
+		final var flow = grid.getGridBox().getGridParams().flow;
+		final GridBuilder.NeutralLine params;
+		if (box instanceof AbstractReplacedBox image) {
+			params = GridBuilder.NeutralLine.of(image.getReplacedParams());
+		} else if (box instanceof AbstractContainerBox c && c.getBlockParams().flow.isVertical() == flow.isVertical()) {
+			params = GridBuilder.NeutralLine.of(c.getBlockParams());
+		} else {
 			return -1;
 		}
 		final boolean vertical = flow.isVertical();
@@ -717,31 +720,34 @@ public class DocumentBuilder implements TableBuilderHost {
 		final double minimum;
 		boolean borderBox = false;
 		if (!(vertical ? flowPos.flexItem.minWidthAuto() : flowPos.flexItem.minHeightAuto())) {
-			if (params.minSize.getPageType(flow) != absolute) {
+			if (params.minSize().getPageType(flow) != absolute) {
 				return -1;
 			}
-			minimum = Math.max(0, params.minSize.getPageLength(flow));
-			borderBox = params.boxSizing == net.zamasoft.foliojet.layout.box.params.BoxSizingMode.BORDER_BOX;
-		} else if (params.overflow.clipsPaint()) {
+			minimum = Math.max(0, params.minSize().getPageLength(flow));
+			borderBox = params.boxSizing() == net.zamasoft.foliojet.layout.box.params.BoxSizingMode.BORDER_BOX;
+		} else if (box instanceof AbstractContainerBox c && c.getBlockParams().overflow.clipsPaint()) {
 			minimum = 0;
 		} else {
 			return -1;
 		}
-		final net.zamasoft.foliojet.layout.box.params.Insets margin = params.frame.margin;
-		double extras = vertical
+		final var frame = params.frame();
+		final net.zamasoft.foliojet.layout.box.params.Insets margin = frame.margin;
+		final double margins = vertical
 				? (margin.getLeftType() == absolute ? margin.getLeft() : 0)
 						+ (margin.getRightType() == absolute ? margin.getRight() : 0)
 				: (margin.getTopType() == absolute ? margin.getTop() : 0)
 						+ (margin.getBottomType() == absolute ? margin.getBottom() : 0);
-		if (!borderBox) {
-			final net.zamasoft.foliojet.layout.box.params.Insets padding = params.frame.padding;
-			extras += vertical
-					? params.frame.border.getFrameWidth() + (padding.getLeftType() == absolute ? padding.getLeft() : 0)
-							+ (padding.getRightType() == absolute ? padding.getRight() : 0)
-					: params.frame.border.getFrameHeight() + (padding.getTopType() == absolute ? padding.getTop() : 0)
-							+ (padding.getBottomType() == absolute ? padding.getBottom() : 0);
-		}
-		return minimum + Math.max(0, extras);
+		final net.zamasoft.foliojet.layout.box.params.Insets padding = frame.padding;
+		final double insets = vertical
+				? frame.border.getFrameWidth() + (padding.getLeftType() == absolute ? padding.getLeft() : 0)
+						+ (padding.getRightType() == absolute ? padding.getRight() : 0)
+				: frame.border.getFrameHeight() + (padding.getTopType() == absolute ? padding.getTop() : 0)
+						+ (padding.getBottomType() == absolute ? padding.getBottom() : 0);
+		// A border-box minimum never makes the box smaller than its border and padding (2026-12-20, codex review of the
+		// round 99 fix: min-height: 0 with padding-top: 60px gave a 1fr row no room, and the next row overlapped it).
+		// Negative margins reduce the margin box, which is not less than 0 (the second review; Chrome)
+		final double outer = (borderBox ? Math.max(minimum, insets) : minimum + insets) + margins;
+		return Math.max(0, outer);
 	}
 
 	/** Extracts explicit placement settings from a box (auto for positions without FlowPos). */
@@ -1734,6 +1740,7 @@ public class DocumentBuilder implements TableBuilderHost {
 					replacedBox.getSourceAnchor());
 			if (replacedItemHost != null) {
 				replacedItemHost.setOpenItemAuthored(GridBuilder.NeutralLine.of(replacedBox.getReplacedParams()));
+				replacedItemHost.setOpenItemPageMinimum(gridItemPageMinContribution(replacedBox, replacedItemHost));
 			}
 			oneShot = replacedItemHost;
 			if (oneShot == null) {

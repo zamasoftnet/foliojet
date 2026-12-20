@@ -1219,6 +1219,78 @@ public class BlockBuilder implements Builder, LayoutContext {
 		}
 	}
 
+	/**
+	 * What a percentage that was treated as auto all the way to html resolves to, each percentage of the one outside
+	 * it and html of the page area, within each box's min and max sizes and the room left on this page. In standards
+	 * mode an html of auto height makes the body's percentage auto; quirks mode lets the body take the page. The
+	 * closing flow has already been popped. Its start includes the leading frame, but its trailing frame and those of
+	 * the still open boxes must fit on this page too. Use the box parameters shared by live layout and replay.
+	 * (2026-12-20, codex review: {@code height: 50%} filled the rest of the page as 100% did, an ancestor's
+	 * max-height clipped the content away, and an html of 50% or auto height was not looked at.)
+	 */
+	private double remainingPercentPageSize(final Flow flow) {
+		if (!(this instanceof RootBuilder root)) {
+			return 0;
+		}
+		final AbstractContainerBox page = this.getRootBox();
+		final WritingMode axis = page.getBlockParams().flow;
+		if (page.getBlockParams().size.getPageType(axis) == LengthType.AUTO) {
+			return 0;
+		}
+		double remaining = Math.min(root.getPageLimit(), page.getInnerPageExtent(axis)) - flow.pageAxis;
+		final int depth = this.getFlowCount();
+		// The outermost flow of the percentage chain: html, or body in quirks mode
+		int rootLevel = 0;
+		boolean body = false;
+		for (int i = depth; i > 0; --i) {
+			final AbstractContainerBox box = i == depth ? flow.box : this.getFlow(i).box;
+			final BlockParams params = box.getBlockParams();
+			if (params.flow.isVertical() != axis.isVertical()) {
+				return 0;
+			}
+			if (rootLevel == 0) {
+				final String name = params.element == null ? null : params.element.lName();
+				final boolean html = "html".equalsIgnoreCase(name);
+				if (body && !html) {
+					// Nothing but html can hold body
+					return 0;
+				}
+				if (params.size.getPageType(axis) == LengthType.RELATIVE && params.size.getPageLength(axis) > 0
+						&& !box.isSpecifiedPageSize()) {
+					if (html) {
+						rootLevel = i;
+					} else {
+						body = "body".equalsIgnoreCase(name);
+					}
+				} else if (body && html && params.size.getPageType(axis) == LengthType.AUTO
+						&& root.getPageGenerator().getUserAgent().getDocumentContext().isQuirks()) {
+					rootLevel = i + 1;
+				} else {
+					return 0;
+				}
+			}
+			// A negative margin must not extend the containing block past the page.
+			final AbsoluteRectFrame frame = box.getFrame();
+			remaining -= frame.getFramePageEnd(axis) - Math.min(0, frame.getMarginPageEnd(axis));
+		}
+		if (rootLevel == 0) {
+			return 0;
+		}
+		double size = page.getInnerPageExtent(axis);
+		for (int i = rootLevel; i <= depth; ++i) {
+			final AbstractContainerBox box = i == depth ? flow.box : this.getFlow(i).box;
+			final BlockParams params = box.getBlockParams();
+			final double base = size;
+			size *= params.size.getPageLength(axis);
+			size = Math.min(size, LayoutUtils.pageLimit(params.maxSize, axis, base, Double.MAX_VALUE));
+			size = Math.max(size, LayoutUtils.pageLimit(params.minSize, axis, base, 0));
+			if (params.boxSizing == net.zamasoft.foliojet.layout.box.params.BoxSizingMode.BORDER_BOX) {
+				size -= box.getFrame().getBorderPageExtent(axis);
+			}
+		}
+		return Math.max(0, Math.min(remaining, size));
+	}
+
 	private void endFlowBlockContent() {
 		this.requireNoOpenTextBuilder("(no context)");
 		final Flow flow = (Flow) this.flowStack.remove(this.flowStack.size() - 1);
@@ -1256,6 +1328,17 @@ public class BlockBuilder implements Builder, LayoutContext {
 				this.noteFloatingsChanged();
 			} else if (isBoundItem(flowBox)) {
 				this.noteFloatingsChanged();
+			}
+		}
+
+		// Only now do we know that no in-flow content sized the containing block. Absolute insets will use
+		// its padding box at finishLayout, even through a static wrapper (rmlsweb.com's login form).
+		// A min-height smaller than that does not keep it (codex review, 2026-12-20).
+		if (flowBox.isContextBox() && params.size.getPageType(params.flow) == LengthType.RELATIVE
+				&& flowBox.getContentSize() == 0) {
+			final double fill = this.remainingPercentPageSize(flow);
+			if (fill > flowBox.getInnerPageExtent(params.flow)) {
+				flowBox.fillEmptyPageAxis(fill);
 			}
 		}
 

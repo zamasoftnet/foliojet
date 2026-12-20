@@ -36,6 +36,7 @@ class StandardsModeFilter extends DefaultFilter {
 	public void startDocument(final org.htmlunit.cyberneko.xerces.xni.XMLLocator locator, final String encoding,
 			final org.htmlunit.cyberneko.xerces.xni.NamespaceContext namespaceContext, final Augmentations augs)
 			throws XNIException {
+		this.ua.getDocumentContext().setHtmlDocument(true);
 		this.ua.getDocumentContext().setUnitlessLengthQuirk(true);
 		this.ua.getDocumentContext().setQuirks(true);
 		super.startDocument(locator, encoding, namespaceContext, augs);

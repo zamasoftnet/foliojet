@@ -1620,6 +1620,14 @@ public class TextBuilder {
 			double lastSpaceAdvance = 0;
 			for (int i = count - 1; i >= 0; --i) {
 				Element e = (Element) this.textBuffer.get(i);
+				if (last && this.isPreservedSpace(e)) {
+					// Preserved spaces and tabs at the end of a paragraph or before a forced break stay on the line
+					// (2026-12-19): Chrome counts them in the width of a shrink-to-fit box and in the alignment. They
+					// were dropped, so a button's "Get started" with a white-space: pre space for its own inline-block
+					// came out "Getstarted". In pre-wrap and break-spaces, spaces that do not fit have already gone to
+					// a line of their own (#flush counts them).
+					break;
+				}
 				if (e instanceof Control) {
 					Control c = (Control) e;
 					lastSpaceAdvance += c.getAdvance();
@@ -1660,6 +1668,13 @@ public class TextBuilder {
 		}
 		this.builder.checkFloatings();
 		return content;
+	}
+
+	/** A space of white-space: pre, pre-wrap or break-spaces, or a tab, which does not collapse at the line end. */
+	private boolean isPreservedSpace(final Element e) {
+		return e instanceof Tab || e instanceof WhiteSpace space
+				&& !(space instanceof net.zamasoft.foliojet.layout.text.CollapsedSpace)
+				&& !this.collapsibleSpaces.contains(space);
 	}
 
 	/**
@@ -1733,10 +1748,13 @@ public class TextBuilder {
 			// Splitting a line within text means it is full. Remaining width is ≈0, so keep minimum widths.
 			return;
 		}
-		// Do not count trailing spaces (collapsed before align) in line width.
+		// Exclude only the controls that line-end trimming will remove before alignment.
 		double trailing = 0;
 		for (int i = count - 1; i >= 0; --i) {
 			final Element e = (Element) this.textBuffer.get(i);
+			if (last && this.isPreservedSpace(e)) {
+				break;
+			}
 			if (e instanceof Control control) {
 				trailing += control.getAdvance();
 				continue;

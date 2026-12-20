@@ -7,6 +7,7 @@ import java.awt.Shape;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Rectangle2D;
 
+import net.zamasoft.foliojet.layout.box.content.BoxTextImage;
 import net.zamasoft.foliojet.layout.box.content.ReplacedBoxImage;
 import net.zamasoft.foliojet.layout.box.impl.PageBox;
 import net.zamasoft.foliojet.layout.box.params.AbstractStaticPos;
@@ -170,9 +171,43 @@ public abstract class AbstractReplacedBox extends AbstractBox {
 		// precedence; use the specified ratio for images without one (broken images or SVGs without dimensions).
 		double ratio = 0;
 		if (this.params.aspectRatio > 0) {
-			final boolean natural = this.params.image.getWidth() > 0 && this.params.image.getHeight() > 0;
-			ratio = this.params.aspectRatioAuto && natural ? 0 : this.params.aspectRatio;
+			ratio = this.params.aspectRatioAuto && this.hasNaturalSize() ? 0 : this.params.aspectRatio;
 		}
+
+		// SPEC CSS2.1 10.4
+		double maxWidth = LayoutUtils.computeDimensionWidth(this.params.maxSize, refMaxWidth);
+		double minWidth = LayoutUtils.computeDimensionWidth(this.params.minSize, refWidth);
+		double maxHeight = LayoutUtils.computeDimensionHeight(this.params.maxSize, refMaxHeight);
+		double minHeight = LayoutUtils.computeDimensionHeight(this.params.minSize, refHeight);
+		// The containing block can be indefinite (NONE) during intrinsic size measurement. In this case,
+		// a percentage min-size is a cyclic contribution, so treat it as 0. Passing the sentinel to Math.max
+		// as a numeric minimum size would inflate the replaced element to around 10^308 pt.
+		if (LayoutUtils.isNone(minWidth)) {
+			minWidth = 0;
+		}
+		if (LayoutUtils.isNone(minHeight)) {
+			minHeight = 0;
+		}
+		if (this.params.boxSizing == BoxSizingMode.BORDER_BOX) {
+			// The minimums are border-box lengths too (2026-12-20, review of the one-axis sizing: a border-box image
+			// of width 80px and min-height 100px with a 4px border came out 108px high, Chrome 100px)
+			minWidth = Math.max(0, minWidth - this.frame.getBorderWidth());
+			minHeight = Math.max(0, minHeight - this.frame.getBorderHeight());
+		}
+		if (LayoutUtils.isNone(maxWidth)) {
+			maxWidth = Double.MAX_VALUE;
+		} else if (this.params.boxSizing == BoxSizingMode.BORDER_BOX) {
+			maxWidth -= this.frame.getBorderWidth();
+		}
+
+		if (LayoutUtils.isNone(maxHeight)) {
+			maxHeight = Double.MAX_VALUE;
+		} else if (this.params.boxSizing == BoxSizingMode.BORDER_BOX) {
+			maxHeight -= this.frame.getBorderHeight();
+		}
+		maxWidth = Math.max(minWidth, maxWidth);
+		maxHeight = Math.max(minHeight, maxHeight);
+
 		// SPEC CSS2.1 10.3.2
 		if (LayoutUtils.isNone(width) && LayoutUtils.isNone(height)) {
 			// Both dimensions are indefinite
@@ -189,9 +224,7 @@ public abstract class AbstractReplacedBox extends AbstractBox {
 				// Only a ratio (an SVG with a viewBox but no width/height, 2026-10-08): fill the containing
 				// block's inline size and derive the other from the ratio, as CSS 2.1 §10.3.2 suggests and Chrome
 				// does, block-level or inline. The viewBox size used to stand in as the natural size (an SVG logo
-				// of viewBox 213x52 came out 160pt wide in a 366pt column). Where the containing block's size is
-				// not known yet (measuring a float, an inline-block or a table cell), the viewBox size stays, so
-				// that the box is not measured to nothing (Chrome gives 0 there).
+				// of viewBox 213x52 came out 160pt wide in a 366pt column).
 				final double fill = this.params.flow.isVertical()
 						? (LayoutUtils.isNone(refHeight) ? LayoutUtils.NONE : refHeight - this.frame.getFrameHeight())
 						: (LayoutUtils.isNone(refWidth) ? LayoutUtils.NONE : refWidth - this.frame.getFrameWidth());
@@ -204,38 +237,54 @@ public abstract class AbstractReplacedBox extends AbstractBox {
 						width = Math.max(0, fill);
 						height = width * naturalHeight / naturalWidth;
 					}
+				} else if (this instanceof IInlineBox && LayoutUtils.isNone(refWidth) && LayoutUtils.isNone(refHeight)
+						&& this.params.size.getWidthType() == LengthType.AUTO
+						&& this.params.size.getHeightType() == LengthType.AUTO) {
+					// In a line whose size is not known yet (measuring a button, a float, an inline-block or a table
+					// cell), it contributes nothing, as in Chrome, and then fills the line the rest of the content gives
+					// (2026-12-19, real-site round 84: coincodex.com unstyled, Font Awesome's icons were as wide as the
+					// page and 29 pages became 69). A flex or grid item keeps the viewBox size here: Chrome lets it take
+					// the free space (FlexRatioOnlyImageTest). Where the other axis is known (an SVG of the other writing
+					// mode in a block of a set width), the viewBox size stays: 0 would hide it.
+					width = height = 0;
 				}
 			}
 		} else if (LayoutUtils.isNone(width)) {
-			// Width is indefinite
+			// With one specified size (including a flex stretch), clamp it first, then derive and clamp the auto
+			// size. Its limits must not change the specified size (CSS 2.1 §§10.4, 10.7, real-site round 96).
 			if (this.params.boxSizing == BoxSizingMode.BORDER_BOX) {
 				height -= this.frame.getBorderHeight();
 			}
-			double intrinsicWidth = this.params.image.getWidth();
-			double intrinsicHeight = this.params.image.getHeight();
+			height = Math.min(maxHeight, Math.max(minHeight, height));
 			if (ratio > 0) {
 				width = this.ratioWidth(height, ratio);
-			} else if (intrinsicHeight != 0) {
-				width = intrinsicWidth * height / intrinsicHeight;
+			} else if (this.params.image instanceof BoxTextImage text) {
+				// The alt string of a failed image on one line, not the square of its 40pt box (BoxTextImage.textSize)
+				width = text.textSize(LayoutUtils.NONE, this.params.fontStyle.getSize())[0];
 			} else {
-				// The source image has zero height [policy: use the smallest layout]
-				width = 0;
+				final double intrinsicHeight = this.params.image.getHeight();
+				width = intrinsicHeight == 0 ? 0 : this.params.image.getWidth() * height / intrinsicHeight;
 			}
+			this.width = Math.min(maxWidth, Math.max(minWidth, width));
+			this.height = height;
+			return;
 		} else if (LayoutUtils.isNone(height)) {
-			// Height is indefinite
 			if (this.params.boxSizing == BoxSizingMode.BORDER_BOX) {
 				width -= this.frame.getBorderWidth();
 			}
-			double intrinsicHeight = this.params.image.getHeight();
-			double intrinsicWidth = this.params.image.getWidth();
+			width = Math.min(maxWidth, Math.max(minWidth, width));
 			if (ratio > 0) {
 				height = this.ratioHeight(width, ratio);
-			} else if (intrinsicWidth != 0) {
-				height = intrinsicHeight * width / intrinsicWidth;
+			} else if (this.params.image instanceof BoxTextImage text) {
+				// The alt string of a failed image set in that width (BoxTextImage.textSize)
+				height = text.textSize(width, this.params.fontStyle.getSize())[1];
 			} else {
-				// The source image has zero width [policy: use the smallest layout]
-				height = 0;
+				final double intrinsicWidth = this.params.image.getWidth();
+				height = intrinsicWidth == 0 ? 0 : this.params.image.getHeight() * width / intrinsicWidth;
 			}
+			this.width = width;
+			this.height = Math.min(maxHeight, Math.max(minHeight, height));
+			return;
 		} else if (this.params.boxSizing == BoxSizingMode.BORDER_BOX) {
 			width -= this.frame.getBorderWidth();
 			height -= this.frame.getBorderHeight();
@@ -244,34 +293,8 @@ public abstract class AbstractReplacedBox extends AbstractBox {
 		assert !LayoutUtils.isNone(width);
 		assert !LayoutUtils.isNone(height);
 
-		// SPEC CSS2.1 10.4
-		double maxWidth = LayoutUtils.computeDimensionWidth(this.params.maxSize, refMaxWidth);
-		double minWidth = LayoutUtils.computeDimensionWidth(this.params.minSize, refWidth);
-		double maxHeight = LayoutUtils.computeDimensionHeight(this.params.maxSize, refMaxHeight);
-		double minHeight = LayoutUtils.computeDimensionHeight(this.params.minSize, refHeight);
-		// The containing block can be indefinite (NONE) during intrinsic size measurement. In this case,
-		// a percentage min-size is a cyclic contribution, so treat it as 0. Passing the sentinel to Math.max
-		// as a numeric minimum size would inflate the replaced element to around 10^308 pt.
-		if (LayoutUtils.isNone(minWidth)) {
-			minWidth = 0;
-		}
-		if (LayoutUtils.isNone(minHeight)) {
-			minHeight = 0;
-		}
-		if (LayoutUtils.isNone(maxWidth)) {
-			maxWidth = Double.MAX_VALUE;
-		} else if (this.params.boxSizing == BoxSizingMode.BORDER_BOX) {
-			maxWidth -= this.frame.getBorderWidth();
-		}
-
-		if (LayoutUtils.isNone(maxHeight)) {
-			maxHeight = Double.MAX_VALUE;
-		} else if (this.params.boxSizing == BoxSizingMode.BORDER_BOX) {
-			maxHeight -= this.frame.getBorderHeight();
-		}
-		maxWidth = Math.max(minWidth, maxWidth);
-		maxHeight = Math.max(minHeight, maxHeight);
-
+		// CSS 2.1 §10.4 gives this table for two auto sizes. Deliberately keep it for two specified sizes too:
+		// preserve the ratio of width and height attributes under max-width: 100% on older pages.
 		if (width > maxWidth) {
 			if (height > maxHeight) {
 				if (maxWidth / width <= maxHeight / height) {
@@ -342,6 +365,15 @@ public abstract class AbstractReplacedBox extends AbstractBox {
 	}
 
 	/**
+	 * Whether the image has a natural width and height, which {@code aspect-ratio: auto <ratio>} prefers. The 40pt box
+	 * of a failed image is not one: Chrome uses the given ratio for it (codex review, 2026-12-20).
+	 */
+	private boolean hasNaturalSize() {
+		return !(this.params.image instanceof BoxTextImage) && this.params.image.getWidth() > 0
+				&& this.params.image.getHeight() > 0;
+	}
+
+	/**
 	 * Sets the content size along the line axis to one decided outside, after {@link #calculateSize}: a flex item's
 	 * main size, which the flex algorithm resolved from this element's size, limits and margins (2026-10-10,
 	 * {@code LayoutUtils.calculateReplacedSize}). The other axis follows: its specified size, else the ratio from the
@@ -356,8 +388,7 @@ public abstract class AbstractReplacedBox extends AbstractBox {
 		final boolean borderBox = this.params.boxSizing == BoxSizingMode.BORDER_BOX;
 		double ratio = 0;
 		if (this.params.aspectRatio > 0) {
-			final boolean natural = this.params.image.getWidth() > 0 && this.params.image.getHeight() > 0;
-			ratio = this.params.aspectRatioAuto && natural ? 0 : this.params.aspectRatio;
+			ratio = this.params.aspectRatioAuto && this.hasNaturalSize() ? 0 : this.params.aspectRatio;
 		}
 		final double imageWidth = this.params.image.getWidth(), imageHeight = this.params.image.getHeight();
 		if (vertical) {
@@ -368,6 +399,8 @@ public abstract class AbstractReplacedBox extends AbstractBox {
 				}
 			} else if (ratio > 0) {
 				width = this.ratioWidth(content, ratio);
+			} else if (this.params.image instanceof BoxTextImage text) {
+				width = text.textSize(LayoutUtils.NONE, this.params.fontStyle.getSize())[0];
 			} else if (imageWidth > 0 && imageHeight > 0) {
 				width = content * imageWidth / imageHeight;
 			} else {
@@ -384,6 +417,9 @@ public abstract class AbstractReplacedBox extends AbstractBox {
 				}
 			} else if (ratio > 0) {
 				height = this.ratioHeight(content, ratio);
+			} else if (this.params.image instanceof BoxTextImage text) {
+				// The alt string of a failed image set in the item's width (codex review, 2026-12-20; Chrome)
+				height = text.textSize(content, this.params.fontStyle.getSize())[1];
 			} else if (imageWidth > 0 && imageHeight > 0) {
 				height = content * imageHeight / imageWidth;
 			} else {

@@ -10,12 +10,17 @@ import net.zamasoft.foliojet.layout.box.params.PageBreakMode;
 
 import java.awt.Shape;
 import java.awt.geom.AffineTransform;
+import java.util.ArrayDeque;
 
 import net.zamasoft.foliojet.layout.box.AbstractContainerBox;
 import net.zamasoft.foliojet.layout.box.AbstractStaticBlockBox;
+import net.zamasoft.foliojet.layout.box.AbstractTextBox;
 import net.zamasoft.foliojet.layout.box.DrawStep;
+import net.zamasoft.foliojet.layout.box.IAbsoluteBox;
+import net.zamasoft.foliojet.layout.box.IBox;
 import net.zamasoft.foliojet.layout.box.IFlowBox;
 import net.zamasoft.foliojet.layout.box.content.Container;
+import net.zamasoft.foliojet.layout.box.params.Fiducial;
 import net.zamasoft.foliojet.layout.box.params.LengthType;
 import net.zamasoft.foliojet.layout.box.params.AbstractStaticPos;
 import net.zamasoft.foliojet.layout.box.params.BlockParams;
@@ -426,7 +431,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 	}
 
 	/** {@code d} with its page-axis component replaced (the line-axis component, including its ratio, is kept). */
-	private static Dimension withPage(final Dimension d, final boolean vertical, final double length,
+	static Dimension withPage(final Dimension d, final boolean vertical, final double length,
 			final LengthType type) {
 		return vertical
 				? Dimension.create(length, 0, d.getHeight(), d.getHeightRatio(), type, d.getHeightType())
@@ -566,6 +571,29 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 
 	public final boolean isOwnContextRoot() {
 		return this.ownContextRoot;
+	}
+
+	/** Give an empty percentage box the available space only if an absolute descendant uses it as its containing block. */
+	public final void fillEmptyPageAxis(final double available) {
+		if (available <= 0) {
+			return;
+		}
+		final ArrayDeque<IBox> pending = new ArrayDeque<>();
+		this.forEachAssignmentChild(pending::push);
+		while (!pending.isEmpty()) {
+			final IBox child = pending.pop();
+			if (child instanceof IAbsoluteBox absolute) {
+				if (absolute.getAbsolutePos().fiducial == Fiducial.CONTEXT) {
+					// Grow the used size within its limits, leaving contentSize at zero for the flow cursor
+					// and for a later restyle at a different page position.
+					super.setPageAxis(available);
+					return;
+				}
+			} else if (!(child instanceof AbstractContainerBox block && block.isContextBox())
+					&& !(child instanceof AbstractTextBox text && text.isContextBox())) {
+				child.forEachAssignmentChild(pending::push);
+			}
+		}
 	}
 
 	public final void setPageAxis(final double newSize) {

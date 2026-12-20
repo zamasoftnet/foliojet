@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Objects;
 import java.util.Set;
 import java.util.StringTokenizer;
 import java.util.logging.Level;
@@ -23,6 +24,7 @@ import org.xml.sax.Attributes;
 import org.xml.sax.Locator;
 import org.xml.sax.SAXException;
 import org.xml.sax.helpers.AttributesImpl;
+import org.xml.sax.helpers.LocatorImpl;
 
 import net.zamasoft.foliojet.css.html.HTMLStyleUtils;
 import net.zamasoft.foliojet.css.style.StyleBuilder;
@@ -89,8 +91,10 @@ public class CSSProcessor implements XMLHandler {
 	private CSSElement precedingElement = null;
 
 	/**
-	 * Elements started and non-blank text seen so far, in whatever part of the document (hidden or an inline object):
-	 * an element whose count did not move between its start and its end had no content ({@code :empty}, 2026-11-26).
+	 * Elements started and text seen so far, in whatever part of the document (hidden or an inline object): an element
+	 * whose count did not move between its start and its end had no content ({@code :empty}, 2026-11-26). White space is
+	 * text too: Chrome keeps it as a text node and does not match {@code <div> </div>} (2026-12-19; Selectors 4 would
+	 * ignore it, but no browser does).
 	 */
 	private long contentCount = 0;
 
@@ -150,6 +154,53 @@ public class CSSProcessor implements XMLHandler {
 	private SourceLocator sourceLocator;
 
 	private Locator saxLocator;
+
+	// SAX may reuse the attributes, character buffer and locator as soon as a callback returns.
+	private record Position(Locator locator, int offset) {
+	}
+
+	private record PendingStart(String uri, String lName, String qName, Attributes atts, Position position, long key) {
+	}
+
+	private PendingStart pending;
+	private int pendingEvents, pendingLength;
+	private Position replayPosition;
+
+	private int characterOffset() {
+		return this.sourceLocator == null ? -1 : this.sourceLocator.getCharacterOffset();
+	}
+
+	private Position position(int offset) {
+		return new Position(this.saxLocator == null ? null : new LocatorImpl(this.saxLocator), offset);
+	}
+
+	// An inline object keeps the locator passed at its root. Show the saved location during replay,
+	// then follow the parser again for its children and end tag.
+	private final class InlineLocator implements SourceLocator {
+		private Locator current() {
+			return replayPosition == null ? saxLocator : replayPosition.locator;
+		}
+
+		public String getPublicId() {
+			return this.current().getPublicId();
+		}
+
+		public String getSystemId() {
+			return this.current().getSystemId();
+		}
+
+		public int getLineNumber() {
+			return this.current().getLineNumber();
+		}
+
+		public int getColumnNumber() {
+			return this.current().getColumnNumber();
+		}
+
+		public int getCharacterOffset() {
+			return replayPosition == null ? characterOffset() : replayPosition.offset;
+		}
+	}
 
 	public CSSProcessor(UserAgent ua, Imposition imposition) {
 		this.ua = ua;
@@ -337,6 +388,7 @@ public class CSSProcessor implements XMLHandler {
 	}
 
 	public void endDocument() throws SAXException {
+		this.resolvePending(false);
 		this.requireBuilder();
 		this.builder.finish();
 	}
@@ -371,6 +423,7 @@ public class CSSProcessor implements XMLHandler {
 	}
 
 	public void startDTD(String name, String publicId, String systemId) throws SAXException {
+		this.resolvePending(false);
 		if (this.builder != null) {
 			return;
 		}
@@ -389,38 +442,48 @@ public class CSSProcessor implements XMLHandler {
 	}
 
 	public void endDTD() throws SAXException {
-		// ignore
+		this.resolvePending(false);
 	}
 
 	public void comment(char[] ch, int off, int len) throws SAXException {
-		// ignore
+		if (this.pending != null) {
+			this.reservePending(len);
+		}
 	}
 
 	public void startCDATA() throws SAXException {
-		// ignore
+		this.resolvePending(false);
 	}
 
 	public void endCDATA() throws SAXException {
-		// ignore
+		this.resolvePending(false);
 	}
 
 	public void startEntity(String name) throws SAXException {
-		// ignore
+		this.resolvePending(false);
 	}
 
 	public void skippedEntity(String name) throws SAXException {
-		// ignore
+		this.resolvePending(false);
 	}
 
 	public void endEntity(String name) throws SAXException {
-		// ignore
+		this.resolvePending(false);
 	}
 
 	public void ignorableWhitespace(char[] ch, int start, int length) throws SAXException {
-		// ignore
+		if (length == 0) {
+			return;
+		}
+		// still a text node in the DOM (see contentCount)
+		this.resolvePending(false);
+		if (this.contentCount != 0) {
+			++this.contentCount;
+		}
 	}
 
 	public void processingInstruction(String target, String data) throws SAXException {
+		this.resolvePending(false);
 		if (target.equals(Constants.LINK_PI)) {
 			// External stylesheet (SPEC ASSX1.0)
 			try {
@@ -510,7 +573,34 @@ public class CSSProcessor implements XMLHandler {
 		}
 	}
 
+	// Comments have no output to replay, but count towards both limits.
+	private boolean reservePending(int len) throws SAXException {
+		if (this.pendingEvents == 64 || len > 8192 - this.pendingLength) {
+			this.resolvePending(false);
+			return false;
+		}
+		++this.pendingEvents;
+		this.pendingLength += len;
+		return true;
+	}
+
+	private void resolvePending(boolean knownEmpty) throws SAXException {
+		final PendingStart start = this.pending;
+		if (start == null) {
+			return;
+		}
+		this.pending = null;
+		try {
+			this.replayPosition = start.position;
+			this.buildElement(start, knownEmpty);
+		} finally {
+			this.replayPosition = null;
+			this.pendingEvents = this.pendingLength = 0;
+		}
+	}
+
 	public void startElement(String uri, String lName, String qName, Attributes atts) throws SAXException {
+		this.resolvePending(false);
 		this.requireBuilder();
 		++this.contentCount;
 		if (this.contentCount == 1 && this.ua.getDocumentContext().isQuirks()) {
@@ -534,8 +624,6 @@ public class CSSProcessor implements XMLHandler {
 		} else if ("body".equalsIgnoreCase(lName)) {
 			this.elementCount = 0;
 		}
-
-		int charOffset = this.sourceLocator == null ? -1 : this.sourceLocator.getCharacterOffset();
 
 		// None
 		if (this.noneStack > 0) {
@@ -592,6 +680,16 @@ public class CSSProcessor implements XMLHandler {
 			++this.nextElementKey;
 			return;
 		}
+
+		// Only styled elements need lookahead. The next child must see the parent's style or skip state.
+		this.pending = new PendingStart(uri, lName, qName,
+				atts.getLength() == 0 ? EMPTY_ATTRS : new AttributesImpl(atts),
+				this.position(this.characterOffset()), this.nextElementKey++);
+	}
+
+	private void buildElement(PendingStart start, boolean knownEmpty) throws SAXException {
+		final String uri = start.uri, lName = start.lName, qName = start.qName;
+		Attributes atts = start.atts;
 
 		// Link
 		String href = Constants.XLINK_HREF_ATTR.getValue(atts);
@@ -652,13 +750,6 @@ public class CSSProcessor implements XMLHandler {
 		String lang = XHTML.getAttr(atts, XHTML.LANG_ATTR.lName);
 		if (lang != null) {
 			lang = lang.trim().toLowerCase(java.util.Locale.ROOT);
-		}
-
-		// Element
-		if (atts.getLength() == 0) {
-			atts = EMPTY_ATTRS;
-		} else {
-			atts = new AttributesImpl(atts);
 		}
 
 		// Link inheritance
@@ -740,11 +831,11 @@ public class CSSProcessor implements XMLHandler {
 			this.siblings = new Siblings();
 		}
 		final CSSElement ce = new CSSElement(uri, lName, id, styleClasses, pseudoClasses, loca, dir, atts,
-				this.precedingElement, charOffset, this.nextElementKey++, this.siblings);
+				this.precedingElement, start.position.offset, start.key, this.siblings);
 		// Class and id selectors ignore case in quirks mode only (the DOCTYPE has been read: see StandardsModeFilter)
 		ce.quirks = this.ua.getDocumentContext().isQuirks();
 		Siblings.keepBounded(ce);
-		ce.opened(this.contentCount);
+		ce.opened(this.contentCount, knownEmpty);
 		this.precedingElement = null;
 		this.siblings = null;
 
@@ -787,7 +878,7 @@ public class CSSProcessor implements XMLHandler {
 		if (factory != null) {
 			if (this.inlineObject == null) {
 				this.inlineObject = factory.createInlineObject();
-				this.inlineObject.setDocumentLocator(this.saxLocator);
+				this.inlineObject.setDocumentLocator(this.saxLocator == null ? null : new InlineLocator());
 			}
 			// **Always include the default namespace declaration** (2026-08-06).
 			// SVG written directly in HTML omits `xmlns`, because the HTML parser
@@ -1005,13 +1096,17 @@ public class CSSProcessor implements XMLHandler {
 		if (len == 0) {
 			return;
 		}
-		for (int i = off; i < off + len; ++i) {
-			if (!Character.isWhitespace(ch[i])) {
-				++this.contentCount;
-				break;
-			}
+		final int offset = this.characterOffset();
+		// any text, white space too, is content (see contentCount)
+		this.resolvePending(false);
+		this.emitCharacters(ch, off, len, offset);
+	}
+
+	private void emitCharacters(char[] ch, int off, int len, int charOffset) throws SAXException {
+		// Keep zero until the first start tag so it still triggers the quirks style sheet.
+		if (this.contentCount != 0) {
+			++this.contentCount;
 		}
-		int charOffset = this.sourceLocator == null ? -1 : this.sourceLocator.getCharacterOffset();
 		if (charOffset != -1) {
 			charOffset -= len;
 		}
@@ -1032,6 +1127,10 @@ public class CSSProcessor implements XMLHandler {
 	}
 
 	public void endElement(String uri, String lName, String qName) throws SAXException {
+		if (this.pending != null) {
+			this.resolvePending(Objects.equals(uri, this.pending.uri) && Objects.equals(lName, this.pending.lName)
+					&& Objects.equals(qName, this.pending.qName));
+		}
 		if (this.noscriptDepth > 0 && "noscript".equalsIgnoreCase(lName)) {
 			--this.noscriptDepth;
 		}
@@ -1144,13 +1243,14 @@ public class CSSProcessor implements XMLHandler {
 		this.builder.endStyle();
 		this.applier.endStyle();
 		this.precedingElement = currentStyle.getExplicitStyle().getCSSElement();
-		// after its ::after was styled: an element's own :empty is decided while it is open, as before
+		// Record the final content count for sibling selectors even if lookahead reached its limit.
 		this.precedingElement.closed(this.contentCount);
 		this.siblings = this.precedingElement.siblings;
 		this.firstChild = false;
 	}
 
 	public void startPrefixMapping(String prefix, String uri) throws SAXException {
+		this.resolvePending(false);
 		this.namespaces.put(prefix, uri);
 		if (this.inlineObjectDepth > 0) {
 			try {
@@ -1163,6 +1263,7 @@ public class CSSProcessor implements XMLHandler {
 	}
 
 	public void endPrefixMapping(String prefix) throws SAXException {
+		this.resolvePending(false);
 		this.namespaces.remove(prefix);
 		if (this.inlineObjectDepth > 0) {
 			try {

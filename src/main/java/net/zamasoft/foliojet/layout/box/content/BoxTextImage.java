@@ -18,4 +18,14 @@ public interface BoxTextImage {
 	 * @param fontSize the element's font size
 	 */
 	public Image inBox(double width, double height, Color color, double fontSize);
+
+	/**
+	 * The size of the text set in a content box {@code width} wide ({@code LayoutUtils.NONE}: on one line), inside
+	 * the margin {@link #inBox} leaves: {width, height}; zeros for an empty text, a 12pt icon's size without any. A
+	 * replaced box with only one axis set
+	 * takes the other from it, as browsers lay out the alt string of an image that failed to load (2026-12-20,
+	 * real-site round 90, shopfa.com: lazy logos of {@code src=""} and {@code width: 100%} took the square of the
+	 * 40pt box and filled 19 pages; Chrome gives each one line).
+	 */
+	public double[] textSize(double width, double fontSize);
 }

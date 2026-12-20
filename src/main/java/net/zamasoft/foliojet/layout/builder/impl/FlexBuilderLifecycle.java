@@ -32,7 +32,10 @@ public final class FlexBuilderLifecycle {
 			// Without either the container grows with its items (FlexBuilder.indefiniteColumnMain), one line as with
 			// nowrap, which needs no cross size in advance. Until 2026-11-24 such a column-reverse went to the
 			// streamed flow, which stacks the items in document order (fit sweep seed 163157820, triage §271).
-			if (!flexBox.hasDefinitePageSize() && !retainsIndefiniteColumn(params)) {
+			// Reserve the same layout path on recording and replay, even if the line size is known only on replay
+			// (2026-12-20, real-site round 99, symbl.cc: a ratio can make the main size definite).
+			final boolean definite = flexBox.hasDefinitePageSize() || params.aspectRatio > 0;
+			if (!definite && !retainsIndefiniteColumn(params)) {
 				return false;
 			}
 			// A size its container gives it (pageDefiniteByStyle) counts as definite here when recording too, which does
@@ -40,7 +43,7 @@ public final class FlexBuilderLifecycle {
 			// column of height: 100% or calc(100% - 10px) and auto width in a definite block was retained when recording
 			// and refused when replaying, and the conversion failed on an anonymous item without its coordinator)
 			if (params.flexWrap != FlexWrap.NOWRAP
-					&& (flexBox.hasDefinitePageSize() || params.pageDefiniteByStyle || params.maxSize
+					&& (definite || params.pageDefiniteByStyle || params.maxSize
 							.getPageType(params.flow) == net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE)
 					&& params.size.getLineType(params.flow) != net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE) {
 				return false;

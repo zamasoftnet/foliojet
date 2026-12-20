@@ -290,7 +290,8 @@ public class InlineBox extends AbstractTextBox implements IInlineBox, INonReplac
 
 		visitor.visitBox(transform, this, drawer, x, y);
 
-		if (this.params.opacity != 0) {
+		// AbstractTextBox skips our hidden text but still positions children that restore visibility.
+		if (!this.params.subtreeOpacityZero) {
 			if (this.params.zIndexType == Params.Z_INDEX_SPECIFIED) {
 				final Drawer newDrawer = new Drawer(this.params, transform);
 				drawer.visitDrawer(newDrawer);
@@ -299,7 +300,7 @@ public class InlineBox extends AbstractTextBox implements IInlineBox, INonReplac
 				drawer = drawer.createPositionedLayer(this.params, transform);
 			}
 
-			if (this.frame.isVisible()) {
+			if (this.params.opacity != 0 && this.frame.isVisible()) {
 				final TextClip textClip = this.frame.frame.background.getBackgroundClip() == Background.TEXT
 						? this.textClip(pageBox, x, y)
 						: null;

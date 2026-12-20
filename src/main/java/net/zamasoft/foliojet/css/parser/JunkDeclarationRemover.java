@@ -15,8 +15,10 @@ package net.zamasoft.foliojet.css.parser;
  * non-ASCII) and is not {@code *}, {@code @}, {@code ;} or {@code }}, up to the next {@code ;} or {@code }} at the
  * same level. It is kept when a {@code {} comes first, as that is a nested rule, not a declaration. The statements of
  * the top level ({@code @import}, {@code @layer a;}) are not looked at (codex review).
+ * A name without a colon at its own level (e.g. {@code color=#555;} or {@code fit-content;}) can cost the whole
+ * rule, even at the start of a block (real-site round 83). Drop it there too, leaving at-rules alone.
  * Also removed: a declaration that runs on to a line starting with {@code name:}, having lost its {@code ;}
- * (see {@link #runOnEnd}), and one that starts with {@code *} and a space (see {@link #isSpacedStar}).
+ * (see {@link #runsOn}), and one that starts with {@code *} and a space (see {@link #isSpacedStar}).
  * </p>
  */
 public final class JunkDeclarationRemover {
@@ -28,58 +30,63 @@ public final class JunkDeclarationRemover {
 	 * @return the text without the junk declarations, the same instance when there are none
 	 */
 	public static String remove(final String css) {
-		if (css.indexOf(';') == -1) {
+		if (css.indexOf('{') == -1) {
 			return css;
 		}
+		final DeclarationScanner scanner = new DeclarationScanner(css);
 		StringBuilder out = null;
 		final int n = css.length();
 		int copied = 0;
-		int parens = 0;
 		int depth = 0;
 		int i = 0;
 		while (i < n) {
-			final char c = css.charAt(i);
-			if (c == '/' && i + 1 < n && css.charAt(i + 1) == '*') {
-				final int end = css.indexOf("*/", i + 2);
-				i = end < 0 ? n : end + 2;
-			} else if (c == '"' || c == '\'') {
-				i = skipString(css, i);
-			} else if (c == '\\') {
-				i = Math.min(n, i + 2);
-			} else if (c == '(' && isUrl(css, i)) {
-				i = skipUrl(css, i);
-			} else if (c == '(') {
-				++parens;
-				++i;
-			} else if (c == ')') {
-				parens = Math.max(0, parens - 1);
-				++i;
-			} else if (c == '}') {
-				parens = 0;
-				depth = Math.max(0, depth - 1);
-				++i;
-			} else if ((c == ';' && parens == 0 && depth > 0) || c == '{') {
-				if (c == '{') {
-					parens = 0;
-					++depth;
+			if (depth == 0) {
+				i = scanner.find(i, n, "{");
+				if (i == n) {
+					break;
 				}
-				final int start = skipBlank(css, i + 1);
-				final int end = start >= n ? -1
-						: isSpacedStar(css, start) ? declarationEnd(css, start)
-								: isJunkStart(css.charAt(start)) ? (c == ';' ? declarationEnd(css, start) : -1)
-										: runOnEnd(css, start);
-				if (end == -1) {
-					++i;
-				} else {
-					if (out == null) {
-						out = new StringBuilder(n);
-					}
-					out.append(css, copied, start);
-					copied = end;
-					i = end;
+			}
+			final char boundary = css.charAt(i++);
+			if (boundary == '{') {
+				++depth;
+			} else if (boundary == '}') {
+				--depth;
+				if (depth == 0) {
+					continue;
 				}
-			} else {
-				++i;
+			}
+
+			final int start = skipBlank(css, i);
+			i = scanner.find(start, n, ";{}");
+			if (i == n || i == start) {
+				continue;
+			}
+			final char first = css.charAt(start);
+			if (first == '@') {
+				continue;
+			}
+			if (css.charAt(i) == '{' && !css.startsWith("--", start)) {
+				continue; // A nested rule, including selectors such as a:hover.
+			}
+			final int colon = scanner.find(start, i, ":");
+			if (css.charAt(i) == '{') {
+				if (colon == i) {
+					continue;
+				}
+				// Braced blocks inside a custom property are part of its value.
+				i = scanner.find(i, n, ";}");
+				if (i == n) {
+					break;
+				}
+			}
+			final boolean drop = isSpacedStar(css, start) || (isJunkStart(first) ? boundary == ';'
+					: colon == i || runsOn(css, scanner, colon, i));
+			if (drop) {
+				if (out == null) {
+					out = new StringBuilder(n);
+				}
+				out.append(css, copied, start);
+				copied = i;
 			}
 		}
 		if (out == null) {
@@ -93,19 +100,9 @@ public final class JunkDeclarationRemover {
 	 * 28, jra.go.jp: {@code --link-color-hover: #098825} with no {@code ;} in {@code :root}). A browser drops that one
 	 * declaration; ph-css 8.2.1 drops every declaration after it in the block, and the site's colors (its green header)
 	 * were gone. Only a line that starts with {@code name:} counts: a colon inside a line can be a value's own.
-	 *
-	 * @return the end of the declaration at {@code i} (as {@link #declarationEnd}) when it runs on, or -1
 	 */
-	private static int runOnEnd(final String css, final int i) {
-		final int end = declarationEnd(css, i);
-		if (end == -1) {
-			return -1;
-		}
-		final int colon = topLevel(css, i, end, ':');
-		if (colon == -1) {
-			return -1;
-		}
-		for (int j = topLevel(css, colon + 1, end, '\n'); j != -1; j = topLevel(css, j + 1, end, '\n')) {
+	private static boolean runsOn(final String css, final DeclarationScanner scanner, final int colon, final int end) {
+		for (int j = scanner.find(colon + 1, end, "\n"); j < end; j = scanner.find(j + 1, end, "\n")) {
 			int k = j + 1;
 			while (k < end && (css.charAt(k) == ' ' || css.charAt(k) == '\t')) {
 				++k;
@@ -119,39 +116,10 @@ public final class JunkDeclarationRemover {
 				++k;
 			}
 			if (k > nameStart && k < end && css.charAt(k) == ':' && !Character.isDigit(css.charAt(nameStart))) {
-				return end;
+				return true;
 			}
 		}
-		return -1;
-	}
-
-	/** The first {@code target} in {@code [i, end)} outside strings, comments, escapes and parentheses, or -1. */
-	private static int topLevel(final String css, int i, final int end, final char target) {
-		int parens = 0;
-		while (i < end) {
-			final char c = css.charAt(i);
-			if (c == '/' && i + 1 < end && css.charAt(i + 1) == '*') {
-				final int e = css.indexOf("*/", i + 2);
-				i = e < 0 ? end : e + 2;
-			} else if (c == '"' || c == '\'') {
-				i = skipString(css, i);
-			} else if (c == '\\') {
-				i += 2;
-			} else if (c == '(' && isUrl(css, i)) {
-				i = skipUrl(css, i);
-			} else if (c == '(') {
-				++parens;
-				++i;
-			} else if (c == ')') {
-				parens = Math.max(0, parens - 1);
-				++i;
-			} else if (c == target && parens == 0) {
-				return i;
-			} else {
-				++i;
-			}
-		}
-		return -1;
+		return false;
 	}
 
 	/**
@@ -172,74 +140,6 @@ public final class JunkDeclarationRemover {
 	private static boolean isJunkStart(final char c) {
 		return !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '-' || c == '_' || c == '\\' || c >= 0x80
 				|| c == '*' || c == '@' || c == ';' || c == '}');
-	}
-
-	/**
-	 * @return the position of the {@code ;} or {@code }} that ends the declaration starting at {@code i}, or -1 when a
-	 *         {@code {} comes first or the text ends
-	 */
-	private static int declarationEnd(final String css, int i) {
-		final int n = css.length();
-		int parens = 0;
-		while (i < n) {
-			final char c = css.charAt(i);
-			if (c == '/' && i + 1 < n && css.charAt(i + 1) == '*') {
-				final int end = css.indexOf("*/", i + 2);
-				i = end < 0 ? n : end + 2;
-			} else if (c == '"' || c == '\'') {
-				i = skipString(css, i);
-			} else if (c == '\\') {
-				i += 2;
-			} else if (c == '(' && isUrl(css, i)) {
-				i = skipUrl(css, i);
-			} else if (c == '(') {
-				++parens;
-				++i;
-			} else if (c == ')') {
-				parens = Math.max(0, parens - 1);
-				++i;
-			} else if (c == '{') {
-				return -1;
-			} else if (c == '}' || (c == ';' && parens == 0)) {
-				return i;
-			} else {
-				++i;
-			}
-		}
-		return -1;
-	}
-
-	/** Whether the {@code (} at {@code i} opens an unquoted {@code url(}. */
-	private static boolean isUrl(final String css, final int i) {
-		if (i < 3 || !css.regionMatches(true, i - 3, "url", 0, 3)
-				|| (i > 3 && (Character.isLetterOrDigit(css.charAt(i - 4)) || css.charAt(i - 4) == '-'))) {
-			return false;
-		}
-		int j = i + 1;
-		while (j < css.length() && Character.isWhitespace(css.charAt(j))) {
-			++j;
-		}
-		return j < css.length() && css.charAt(j) != '"' && css.charAt(j) != '\'';
-	}
-
-	/** The position after the {@code )} that ends the unquoted {@code url(} at {@code i}. */
-	private static int skipUrl(final String css, final int i) {
-		final int n = css.length();
-		int j = i + 1;
-		while (j < n && css.charAt(j) != ')') {
-			j += css.charAt(j) == '\\' ? 2 : 1;
-		}
-		return Math.min(n, j + 1);
-	}
-
-	private static int skipString(final String css, final int i) {
-		final int n = css.length();
-		final char q = css.charAt(i);
-		int j = i + 1;
-		while (j < n && css.charAt(j) != q && css.charAt(j) != '\n') {
-			j += css.charAt(j) == '\\' ? 2 : 1;
-		}
-		return Math.min(n, j + 1);
 	}
 
 	private static int skipBlank(final String css, int i) {

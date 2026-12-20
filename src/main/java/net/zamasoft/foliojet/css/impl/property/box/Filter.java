@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import net.zamasoft.foliojet.css.CSSStyle;
+import net.zamasoft.foliojet.css.impl.property.text.CSSColor;
 import net.zamasoft.foliojet.css.property.AbstractPrimitivePropertyInfo;
 import net.zamasoft.foliojet.css.property.PrimitivePropertyInfo;
 import net.zamasoft.foliojet.css.property.PropertyException;
@@ -14,6 +15,7 @@ import net.zamasoft.foliojet.css.util.ColorValueUtils;
 import net.zamasoft.foliojet.css.util.ValueUtils;
 import net.zamasoft.foliojet.css.value.AbsoluteLengthValue;
 import net.zamasoft.foliojet.css.value.ColorValue;
+import net.zamasoft.foliojet.css.value.KeywordValue;
 import net.zamasoft.foliojet.css.value.Value;
 import net.zamasoft.foliojet.css.value.css3.FilterValue;
 import net.zamasoft.foliojet.ua.UserAgent;
@@ -60,7 +62,16 @@ public class Filter extends AbstractPrimitivePropertyInfo {
 	}
 
 	public Value getComputedValue(final Value value, final CSSStyle style) {
-		final FilterValue own = ((FilterValue) value).forElement();
+		final FilterValue parsed = (FilterValue) value;
+		final FilterValue.DropShadow shadow = parsed.shadow;
+		final FilterValue own;
+		if (shadow != null && shadow.color() == null) {
+			// Resolve on the declaring element, before compose() keeps this value for grouped drawing.
+			final var resolved = new FilterValue.DropShadow(shadow.x(), shadow.y(), shadow.blur(), CSSColor.get(style));
+			own = new FilterValue(parsed.opacity, parsed.matrix, parsed.blur, resolved, parsed.declared);
+		} else {
+			own = parsed.forElement();
+		}
 		final CSSStyle parent = style.getParentStyle();
 		if (parent == null) {
 			return own;
@@ -218,19 +229,19 @@ public class Filter extends AbstractPrimitivePropertyInfo {
 		return Math.min(v, max);
 	}
 
-	/** {@code drop-shadow([<color>]? <length>{2,3} [<color>]?)}. */
+	/** {@code drop-shadow(<color>? && <length>{2,3})}. */
 	private static FilterValue.DropShadow parseDropShadow(final UserAgent ua, final TokenStream args)
 			throws PropertyException {
-		Color color = null;
+		Value color = null;
 		final List<Double> lengths = new ArrayList<Double>(3);
 		while (args.hasNext()) {
 			final CssToken t = args.next();
-			final ColorValue c = ColorValueUtils.toColor(ua, t);
+			final Value c = ColorValueUtils.toColorOrCurrent(ua, t);
 			if (c != null) {
 				if (color != null) {
 					throw new PropertyException();
 				}
-				color = c.getColor();
+				color = c;
 				continue;
 			}
 			final Value length = ValueUtils.toLength(ua, t);
@@ -243,7 +254,8 @@ public class Filter extends AbstractPrimitivePropertyInfo {
 			throw new PropertyException();
 		}
 		final double blur = lengths.size() >= 3 ? Math.max(0, lengths.get(2)) : 0;
-		return new FilterValue.DropShadow(lengths.get(0), lengths.get(1), blur,
-				color == null ? RGBColor.BLACK : color);
+		final Color paint = color == null ? RGBColor.BLACK
+				: color == KeywordValue.DEFAULT ? null : ((ColorValue) color).getColor();
+		return new FilterValue.DropShadow(lengths.get(0), lengths.get(1), blur, paint);
 	}
 }

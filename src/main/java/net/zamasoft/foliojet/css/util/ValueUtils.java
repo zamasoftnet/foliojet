@@ -7,6 +7,7 @@ import net.zamasoft.foliojet.css.CSSStyle;
 import net.zamasoft.foliojet.css.token.CssToken;
 import net.zamasoft.foliojet.css.token.TokenStream;
 import net.zamasoft.foliojet.css.value.AbsoluteLengthValue;
+import net.zamasoft.foliojet.css.value.ContainerRelativeLengthValue;
 import net.zamasoft.foliojet.css.value.LengthValue;
 import net.zamasoft.foliojet.css.value.PercentageValue;
 import net.zamasoft.foliojet.css.value.RealValue;
@@ -22,6 +23,8 @@ import net.zamasoft.foliojet.css.value.RelativeLengthValue;
 import net.zamasoft.foliojet.css.token.Unit;
 
 /**
+ * Converts CSS tokens to values and resolves style-dependent lengths at computed-value time.
+ *
  * @author MIYABE Tatsuhiko
  */
 public final class ValueUtils {
@@ -62,32 +65,23 @@ public final class ValueUtils {
 	 */
 	public static LengthValue toLength(UserAgent ua, CssToken token) {
 		if (token instanceof CssToken.Dim dim) {
-			switch (dim.unit()) {
-			case EM:
-				return RelativeLengthValue.em(dim.value());
-			case EX:
-				return RelativeLengthValue.ex(dim.value());
-			case REM:
-				return RelativeLengthValue.rem(dim.value());
-			case CH:
-				return RelativeLengthValue.ch(dim.value());
-			case LH:
-				return RelativeLengthValue.lh(dim.value());
-			case CAP:
-				return RelativeLengthValue.cap(dim.value());
-			case RLH:
-				return RelativeLengthValue.rlh(dim.value());
-			case CQW:
-			case CQI:
-				// Container query units (2026-08-15). Like RelativeLengthValue,
-				// do not resolve at parse time; resolve during used-value computation
-				// in emExToAbsoluteLength.
-				return net.zamasoft.foliojet.css.value.ContainerRelativeLengthValue.of(dim.unit(), dim.value());
-			default:
-				break;
+			final LengthValue relative = toRelativeLength(dim);
+			if (relative != null) {
+				return relative;
 			}
 		}
 		return toAbsoluteLength(ua, token);
+	}
+
+	/** Lengths that need the element's style, including in font-size. */
+	static LengthValue toRelativeLength(CssToken.Dim dim) {
+		if (dim.unit().isContainerRelative()) {
+			return ContainerRelativeLengthValue.of(dim.unit(), dim.value());
+		}
+		return switch (dim.unit()) {
+		case EM, EX, REM, CH, LH, CAP, RLH -> RelativeLengthValue.of(dim.unit(), dim.value());
+		default -> null;
+		};
 	}
 
 	/**
@@ -165,20 +159,11 @@ public final class ValueUtils {
 		}
 	}
 
-	/**
-	 * If value is EM_LENGTH or EX_LENGTH, converts it to an absolute length using style's font information.
-	 */
+	/** Resolves font and container units, preserving any percentage for layout. */
 	public static Value emExToAbsoluteLength(Value value, CSSStyle style) {
-		if (value instanceof RelativeLengthValue relative) {
-			return relative.toAbsoluteLength(style);
+		if (value instanceof LengthValue length) {
+			return length.toAbsoluteLength(style);
 		}
-		// Container query units (2026-08-15). Same path as RelativeLengthValue
-		if (value instanceof net.zamasoft.foliojet.css.value.ContainerRelativeLengthValue containerRelative) {
-			return containerRelative.toAbsoluteLength(style);
-		}
-		// **Resolve font-relative units inside calc() here too** (2026-08-03).
-		// The element's font-size is unavailable at parse time, so carry them here
-		// separately from absolute and ratio components ({@link CalcFontRelativeValue}).
 		if (value instanceof CalcFontRelativeValue calc) {
 			return calc.resolve(style);
 		}
@@ -206,7 +191,7 @@ public final class ValueUtils {
 	}
 
 	/**
-	 * Converts &lt;length&gt; other than font-relative lengths to a value.
+	 * Converts a length that can be resolved without an element style.
 	 */
 	public static AbsoluteLengthValue toAbsoluteLength(UserAgent ua, CssToken token) {
 		if (token instanceof CssToken.Dim dim) {

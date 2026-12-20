@@ -23,8 +23,10 @@ import org.w3c.dom.Node;
  * the svg they come from can be changed and released (a cloneNode keeps its owner document, and with it the whole
  * svg; codex review), and at most {@value #MAX_DEFINITIONS} are kept. Before an svg is drawn, a {@code use} or
  * {@code textPath} that refers to an id the svg does not have gets a copy of the kept element, in a {@code defs} added
- * as the svg's last child (as the first, it changed what :first-child selects). Only definitions of an earlier svg
- * are found (a sprite at the end of the body is not); the first svg with an id wins, as {@code getElementById} does.
+ * as the svg's last child (as the first, it changed what :first-child selects). In one pass only definitions of an
+ * earlier svg are found (a sprite at the end of the body is not, as with a style sheet in the body); with two passes
+ * the preceding pass has kept those of the whole document ({@code UAContext.getSvgDefinitions}, 2026-12-20). The
+ * first svg with an id wins, as {@code getElementById} does.
  * Paint servers referred to with {@code url(#id)} are not shared.
  */
 public final class SvgSharedDefinitions {

@@ -15,6 +15,7 @@ import net.zamasoft.foliojet.css.util.ColorValueUtils;
 import net.zamasoft.foliojet.css.util.ValueUtils;
 import net.zamasoft.foliojet.css.value.AbsoluteLengthValue;
 import net.zamasoft.foliojet.css.value.ColorValue;
+import net.zamasoft.foliojet.css.value.KeywordValue;
 import net.zamasoft.foliojet.css.value.LengthValue;
 import net.zamasoft.foliojet.css.value.Value;
 import net.zamasoft.foliojet.css.value.css3.BoxShadowValue;
@@ -107,6 +108,7 @@ public class BoxShadow extends AbstractPrimitivePropertyInfo {
 		int count = 0;
 		// Lengths must be consecutive (stop if interrupted by a color or inset).
 		boolean lengthsClosed = false;
+		boolean colorSeen = false;
 		Value color = null;
 		boolean inset = false;
 		while (tokens.hasNext()) {
@@ -133,25 +135,23 @@ public class BoxShadow extends AbstractPrimitivePropertyInfo {
 				lengths[count++] = length;
 				continue;
 			}
-			if (color == null) {
-				if (ColorValueUtils.isTransparent(lu)) {
-					color = net.zamasoft.foliojet.css.value.KeywordValue.TRANSPARENT;
-				} else {
-					color = ColorValueUtils.toColor(ua, lu);
-				}
-				if (color != null) {
-					if (count > 0) {
-						lengthsClosed = true;
-					}
-					continue;
-				}
+			if (colorSeen) {
+				throw new PropertyException();
 			}
-			throw new PropertyException();
+			final Value parsed = ColorValueUtils.isTransparent(lu) ? KeywordValue.TRANSPARENT
+					: ColorValueUtils.toColorOrCurrent(ua, lu);
+			if (parsed == null) {
+				throw new PropertyException();
+			}
+			colorSeen = true;
+			// Resolve currentColor in get(), just like an omitted color.
+			color = parsed == KeywordValue.DEFAULT ? null : parsed;
+			lengthsClosed = count > 0;
 		}
 		if (count < 2) {
 			throw new PropertyException();
 		}
-		if (color == net.zamasoft.foliojet.css.value.KeywordValue.TRANSPARENT) {
+		if (color == KeywordValue.TRANSPARENT) {
 			return null;
 		}
 		return new Shadow(lengths[0], lengths[1], lengths[2], lengths[3], (ColorValue) color, inset);

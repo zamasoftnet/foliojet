@@ -89,6 +89,18 @@ public class GradientBackgroundTest extends TestCase {
 		assertColor(image, 60, 40, 255, 128, 0);
 	}
 
+	/** A unitless 0 is 0deg (to top), in the legacy prefixed syntax east (2026-12-20, real-site round 87, blacklane.com). */
+	public void testUnitlessZeroAngle() throws Exception {
+		final BufferedImage image = render(".z{background-image:linear-gradient(0,red 50%,blue 50%)}"
+				+ ".w{background-image:-webkit-linear-gradient(0,red 50%,blue 50%)}", "<div class=\"z\"></div><div class=\"w\"></div>");
+		// the box at (20, 20), 80 x 40pt: red at the bottom, blue at the top
+		assertColor(image, 60, 25, 0, 0, 255);
+		assertColor(image, 60, 55, 255, 0, 0);
+		// the second box at (20, 60): red on the left, blue on the right
+		assertColor(image, 25, 80, 255, 0, 0);
+		assertColor(image, 95, 80, 0, 0, 255);
+	}
+
 	public void testRadialAlphaWithMargins() throws Exception {
 		final BufferedImage image = render(".r{background-image:radial-gradient(circle at top left,transparent 50%,red 50%)}",
 				"<div class=\"r\"></div>");

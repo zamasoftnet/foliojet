@@ -6,8 +6,11 @@ import java.io.File;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.Base64;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
+import javax.imageio.ImageIO;
 
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -28,8 +31,9 @@ import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
  * out 150pt by 0pt and not painted.
  *
  * <p>
- * Each document is BEFORE, a black inline SVG image and AFTER on a 300pt square page without margins, so that the
- * coordinates of the display list are those of the page.
+ * With just one specified size, the limits on the auto size leave the specified one alone (2026-12-20, real-site
+ * round 96). Each document is BEFORE, a black SVG or PNG image and AFTER on a 300pt square page without margins,
+ * so that the coordinates of the display list are those of the page.
  * </p>
  */
 public class ReplacedMinMaxTest extends TestCase {
@@ -53,6 +57,67 @@ public class ReplacedMinMaxTest extends TestCase {
 	/** The transpose, 20pt by 200pt with min-width 30pt and max-height 150pt: 30pt by 150pt, painted. */
 	public void testNarrowerThanMinAndTallerThanMax() throws Exception {
 		assertImage(image(20, 200, "min-width: 30pt; max-height: 150pt"), 30, 150);
+	}
+
+	/** The product card on rueducommerce.fr: 100% of 80px by the minimum height of 250px. */
+	public void testPercentWidthWithMinHeight() throws Exception {
+		assertSquare("max-width: 250px; min-height: 250px; width: 100%", 80, 250);
+	}
+
+	/** The minimum height raises only the height of the 60px square to 150px. */
+	public void testWidthWithMinHeight() throws Exception {
+		assertSquare("width: 60px; min-height: 150px", 60, 150);
+	}
+
+	/** The minimum width raises only the width of the 50px square to 70px. */
+	public void testHeightWithMinWidth() throws Exception {
+		assertSquare("height: 50px; min-width: 70px", 70, 50);
+	}
+
+	/** The maximum height cuts the 80px square to 80px by 40px. */
+	public void testPercentWidthWithMaxHeight() throws Exception {
+		assertSquare("width: 100%; max-height: 40px", 80, 40);
+	}
+
+	/** Both auto: the maximum width gives 60px and the minimum height raises the height to 150px. */
+	public void testAutoSizesWithMaxWidthAndMinHeight() throws Exception {
+		assertSquare("min-height: 150px; max-width: 60px", 60, 150);
+	}
+
+	/** The natural ratio takes the clamped height of 50px, giving 50px by 50px. */
+	public void testAutoWidthFollowsClampedHeight() throws Exception {
+		assertSquare("height: 100px; max-height: 50px", 50, 50);
+	}
+
+	/** The 4px borders leave 72px by 32px of content in the 80px by 40px border box. */
+	public void testBorderBoxWithMaxHeight() throws Exception {
+		assertSquare("box-sizing: border-box; border: 4px solid; width: 80px; max-height: 40px", 80, 40);
+	}
+
+	/** The minimum is a border-box length as well: 80px by 100px outside, as in Chrome, not 80px by 108px. */
+	public void testBorderBoxWithMinHeight() throws Exception {
+		assertSquare("box-sizing: border-box; border: 4px solid; width: 80px; min-height: 100px", 80, 100);
+	}
+
+	/** The ratio gives 40px from 80px, then the minimum raises the height alone to 50px: 80px by 50px. */
+	public void testSpecifiedRatioWithMinHeight() throws Exception {
+		assertSquare("aspect-ratio: 2; width: 80px; min-height: 50px", 80, 50);
+	}
+
+	/** Both specified: keep the 120px by 60px ratio under max-width, giving 80px by 40px. */
+	public void testSpecifiedSizesKeepRatioUnderMaxWidth() throws Exception {
+		assertSquare("width: 120px; height: 60px; max-width: 100%", 80, 40);
+	}
+
+	private static void assertSquare(final String style, final int widthPx, final int heightPx) throws Exception {
+		assertImage("<div style=\"width: 80px\">" + square(style) + "</div>", widthPx * 0.75, heightPx * 0.75);
+	}
+
+	private static String square(final String style) throws Exception {
+		final ByteArrayOutputStream out = new ByteArrayOutputStream();
+		assertTrue(ImageIO.write(new BufferedImage(250, 250, BufferedImage.TYPE_INT_RGB), "png", out));
+		return "<img style=\"display: block; " + style + "\" src=\"data:image/png;base64,"
+				+ Base64.getEncoder().encodeToString(out.toByteArray()) + "\">";
 	}
 
 	private static String image(final int width, final int height, final String limits) {

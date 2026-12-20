@@ -4,33 +4,21 @@ import net.zamasoft.foliojet.css.CSSElement;
 import net.zamasoft.foliojet.css.CSSStyle;
 import net.zamasoft.foliojet.css.impl.property.container.ContainerType;
 import net.zamasoft.foliojet.css.token.Unit;
+import net.zamasoft.foliojet.css.util.ViewportUnits;
 import net.zamasoft.foliojet.ua.UserAgent;
 
 /**
- * A length in container query units ({@code cqw} / {@code cqi}) (2026-08-15;
- * css-contain-3, development record §5). Like {@code RelativeLengthValue} (em/ex/rem/ch),
- * not resolved at parse time; converted to absolute length by {@link #toAbsoluteLength}
- * at used-value computation (computed value). {@code ValueUtils.emExToAbsoluteLength}
- * handles both; 45 property implementations already use it, so individual properties
- * were not changed.
+ * A container query length, resolved at computed-value time against the nearest
+ * eligible ancestor. The element itself is never its own query container.
  *
- * <p>
- * The specification defines {@code cqw} as the physical width axis and {@code cqi} as
- * the writing mode's inline axis (height in vertical writing); they can differ for
- * {@code container-type: size} containers. This implementation supports only
- * {@code container-type: inline-size} (design §4), and a query container holds
- * only one inline size ({@code CSSElement.QueryContainer}), so it simplifies by <b>resolving {@code cqw} and {@code cqi}
- * to the same value</b>. Supporting {@code container-type: size} containers
- * (distinguishing both axes) is future work.
- * </p>
+ * <p>Only inline-size containers are supported. We assume horizontal writing even
+ * for vertical text: cqw and cqi use the same inline size, and cqh and cqb have
+ * no eligible block-axis container. cqmin and cqmax compare the two axes.
  *
- * <p>
- * Searches the {@code CSSStyle.getParentStyle()} chain for the nearest ancestor query
- * container (no name specified; must have {@code container-type: inline-size}).
- * If absent, or its estimated size is not known ({@code NaN}, ContainerSizeEstimate),
- * resolves to 0 as specified (CSS Containment 3: without a container, cqw/cqi, etc.
- * compute to 0).
- * </p>
+ * <p>CSS Containment 3 uses the small viewport for an axis without a container.
+ * In paged media this is the configured page area. If the nearest container's
+ * inline size estimate is unknown, we approximate it with the page area width
+ * instead of searching past that container.
  *
  * @author MIYABE Tatsuhiko
  */
@@ -50,21 +38,38 @@ public final class ContainerRelativeLengthValue implements LengthValue {
 
 	public AbsoluteLengthValue toAbsoluteLength(CSSStyle style) {
 		final UserAgent ua = style.getUserAgent();
-		for (CSSStyle s = style.getParentStyle(); s != null; s = s.getParentStyle()) {
+		return AbsoluteLengthValue.create(ua, this.value * unitLength(ua, style, this.unit));
+	}
+
+	/** One unit in points for both plain lengths and math. A null style means a parse-time estimate. */
+	static double unitLength(UserAgent ua, CSSStyle style, Unit unit) {
+		return switch (unit) {
+		case CQW, CQI -> inlineUnit(ua, style);
+		case CQH, CQB -> ViewportUnits.resolve(ua, Unit.VH, 1).getLength();
+		case CQMIN -> Math.min(inlineUnit(ua, style), ViewportUnits.resolve(ua, Unit.VH, 1).getLength());
+		case CQMAX -> Math.max(inlineUnit(ua, style), ViewportUnits.resolve(ua, Unit.VH, 1).getLength());
+		default -> throw new IllegalArgumentException(unit.toString());
+		};
+	}
+
+	private static double inlineUnit(UserAgent ua, CSSStyle style) {
+		for (CSSStyle s = style == null ? null : style.getParentStyle(); s != null; s = s.getParentStyle()) {
 			final CSSElement ce = s.getCSSElement();
-			if (ce == null || ce.getQueryContainer() == null) {
+			if (ce == null || ce.getQueryContainer() == null || ContainerType.get(s) != ContainerTypeValue.INLINE_SIZE) {
 				continue;
 			}
-			if (ContainerType.get(s) != ContainerTypeValue.INLINE_SIZE) {
-				continue;
-			}
-			final double inlineSize = ce.getQueryContainer().inline();
-			if (Double.isNaN(inlineSize)) {
+			final double inline = ce.getQueryContainer().inline();
+			if (Double.isNaN(inline)) {
 				break;
 			}
-			return AbsoluteLengthValue.create(ua, inlineSize * this.value / 100);
+			return inline / 100;
 		}
-		return AbsoluteLengthValue.ZERO;
+		return ViewportUnits.resolve(ua, Unit.VW, 1).getLength();
+	}
+
+	/** Converts a right or bottom offset to an offset from the start edge. */
+	public Value subtractedFromFull() {
+		return CalcFontRelativeValue.fullMinus(this.unit, this.value);
 	}
 
 	public boolean isNegative() {

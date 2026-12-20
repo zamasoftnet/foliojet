@@ -192,17 +192,17 @@ public class GridBox extends FlowBlockBox implements PageAtomicBox, RowSplitBox 
 				? FlexItemBox.flexedBorderPage(container, this.params.frame.margin, flow)
 				: Double.NaN;
 		if (!Double.isNaN(flexedPage)) {
-			// The grid's border box: less the border and the absolute part of the padding for content-box, as
+			// The grid's border box: less the border and the padding (a percentage one too) for content-box, as
 			// FlexBox.takeContainerPage
 			page = flexedPage;
 			if (this.params.boxSizing != net.zamasoft.foliojet.layout.box.params.BoxSizingMode.BORDER_BOX) {
-				page -= this.framePage(flow);
+				page -= FlexItemBox.framePage(container, this.params.frame, flow);
 			}
 		} else if (type == net.zamasoft.foliojet.layout.box.params.LengthType.AUTO && item.getStretchedPage() > 0) {
 			// Stretched in a single-line row of definite size (FlexBuilder.startElementItem, 2026-12-14), its border box
 			page = item.getStretchedPage();
 			if (this.params.boxSizing != net.zamasoft.foliojet.layout.box.params.BoxSizingMode.BORDER_BOX) {
-				page -= this.framePage(flow);
+				page -= FlexItemBox.framePage(container, this.params.frame, flow);
 			}
 		} else if (!LayoutUtils.isNone(item.getPageBase()) && type.needsReference()) {
 			percentBase = item.getPageBase();
@@ -222,17 +222,6 @@ public class GridBox extends FlowBlockBox implements PageAtomicBox, RowSplitBox 
 						size.getHeightRatio(), absolute, size.getHeightType())
 				: net.zamasoft.foliojet.layout.box.params.Dimension.create(size.getWidth(), size.getWidthRatio(), page, 0,
 						size.getWidthType(), absolute);
-	}
-
-	/** The border and the absolute part of the padding along the page axis, from the params: the box is not laid out yet. */
-	private double framePage(final WritingMode flow) {
-		final net.zamasoft.foliojet.layout.box.params.Insets padding = this.params.frame.padding;
-		final net.zamasoft.foliojet.layout.box.params.LengthType abs = net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE;
-		return flow.isVertical()
-				? this.params.frame.border.getFrameWidth() + (padding.getLeftType() == abs ? padding.getLeft() : 0)
-						+ (padding.getRightType() == abs ? padding.getRight() : 0)
-				: this.params.frame.border.getFrameHeight() + (padding.getTopType() == abs ? padding.getTop() : 0)
-						+ (padding.getBottomType() == abs ? padding.getBottom() : 0);
 	}
 
 	/**

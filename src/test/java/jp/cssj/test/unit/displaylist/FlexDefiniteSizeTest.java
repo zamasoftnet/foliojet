@@ -140,6 +140,92 @@ public class FlexDefiniteSizeTest extends TestCase {
 		assertEquals(pages[0], height, Double.parseDouble(m.group(2)), 0.01);
 	}
 
+	private static final Pattern FRAME = Pattern.compile("AbsoluteRectFrame\\[w=[\\d.]+ h=([\\d.]+)\\]");
+	private static final String COLUMN = "display:flex;flex-direction:column;";
+	private static final String INSET = "position:absolute;inset:0;";
+	private static final String FULL = "height:100%";
+
+	/** Only the boxes under test paint backgrounds. The display list gives their heights in points. */
+	private static void assertChain(final String name, final String container, final String item, final boolean row,
+			final double... heights) throws Exception {
+		final String tall = "<div style='height:160px'></div>";
+		final String child = row
+				? "<div style='display:flex;height:100%;background:blue'><div style='flex:0 0 100%;background:green'>"
+						+ tall + "</div></div>"
+				: "<div style='height:100%;background:blue'>" + tall + "</div>";
+		final String[] pages = dump(HEAD + "</style></head><body><div style='position:relative;width:300px;height:100px'>"
+				+ "<div style='" + container + "'><div style='background:red;" + item + "'>" + child
+				+ "</div></div></div></body></html>");
+		assertEquals(name, 1, pages.length);
+		final Matcher frames = FRAME.matcher(pages[0]);
+		final String message = name + "\n" + pages[0];
+		for (final double px : heights) {
+			assertTrue(message, frames.find());
+			assertEquals(message, px * 0.75, Double.parseDouble(frames.group(1)), 0.01);
+		}
+		assertFalse(message, frames.find());
+	}
+
+	/** The item was 100px high, but its child took the 160px of its content (2026-12-20, round 95). */
+	public void testPercentHeightInPercentColumnItem() throws Exception {
+		assertChain("G2", COLUMN + "height:100px", FULL, false, 100, 100);
+		assertChain("J", INSET + COLUMN + FULL, FULL, false, 100, 100);
+		assertChain("C", INSET + COLUMN, FULL, false, 100, 100);
+		assertChain("D", INSET + COLUMN, FULL, true, 100, 100, 100);
+	}
+
+	public void testPercentHeightInBlockAndOtherFlexItems() throws Exception {
+		assertChain("H", INSET, FULL, false, 100, 100);
+		assertChain("I", INSET + COLUMN, "height:100px", false, 100, 100);
+		assertChain("K", INSET + COLUMN, "flex:1;min-height:0", false, 100, 100);
+		assertChain("E", "display:flex;height:100%", "", false, 100, 100);
+	}
+
+	/** Use the flexed size once, and leave percentages in an auto-height column unresolved. */
+	public void testPercentHeightUsesColumnAllocation() throws Exception {
+		assertChain("half", COLUMN + "height:100px", "height:50%", false, 50, 50);
+		assertChain("shrink", COLUMN + "height:100px", "height:calc(150% + 10px);min-height:0", false, 100, 100);
+		// An absolute maximum retains the column for flex layout without making its height definite.
+		assertChain("auto", COLUMN + "max-height:100px", "height:100%;min-height:0", false, 100, 160);
+	}
+
+	/**
+	 * A 160px child no longer moves the basis of the percentage of the child after it: the item keeps its 100px and the
+	 * content overflows it (codex review, 2026-12-20; Chrome 100).
+	 */
+	public void testPercentBasisStaysAfterATallerChild() throws Exception {
+		final String[] pages = dump(HEAD + "</style></head><body><div style='position:relative;width:300px;height:100px'>"
+				+ "<div style='" + COLUMN + "height:100px'><div style='height:100%;min-height:0'>"
+				+ "<div style='height:160px'></div><div style='height:100%;background:red'><div style='height:100px'></div>"
+				+ "</div></div></div></div></body></html>");
+		final Matcher frames = FRAME.matcher(pages[0]);
+		assertTrue(pages[0], frames.find());
+		assertEquals(pages[0], 100 * 0.75, Double.parseDouble(frames.group(1)), 0.01);
+		assertFalse(pages[0], frames.find());
+	}
+
+	/** The image in a boligportal.dk listing took its natural 332px and covered the title (2026-12-20, round 95). */
+	public void testListingCarouselImageHeight() throws Exception {
+		assertImageHeight("""
+				<!DOCTYPE html><html><head><meta charset="UTF-8"><style>
+				@page { size: 400pt 400pt; margin: 0 } html,body { margin: 0 }
+				a, .carousel { display: flex; flex-direction: column }
+				a { width: 498px; overflow: hidden }
+				.photo { position: relative; height: 260px }
+				.carousel { position: absolute; inset: 0 }
+				.overlay { position: relative; height: 100% }
+				.items { height: 100%; overflow: hidden }
+				.row { display: flex; flex-flow: row nowrap; height: 100% }
+				.slide { flex: 0 0 100% }
+				img { display: block; height: 100%; width: 100%; object-fit: cover }
+				</style></head><body><a><div style="position:relative;width:100%"><div class="photo">
+				<div class="carousel"><div class="overlay"><div class="items"><div class="row"><div class="slide">
+				<img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='498' height='332'%3E\
+				%3Crect width='498' height='332' fill='red'/%3E%3C/svg%3E"/>
+				</div></div></div></div></div></div></div><div>Title</div></a></body></html>
+				""", 195);
+	}
+
 	/**
 	 * The shapes around the signature sheet (2026-12-11, compared with Chrome): the columns of an item stretched in a
 	 * row of definite height, of an item in a 1fr row of a grid of definite height, and of an item of flex: 1 in a

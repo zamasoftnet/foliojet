@@ -1,7 +1,11 @@
 package net.zamasoft.foliojet.layout.box.impl;
 
 import net.zamasoft.foliojet.layout.box.params.BlockParams;
+import net.zamasoft.foliojet.layout.box.params.BoxSizingMode;
 import net.zamasoft.foliojet.layout.box.params.FlowPos;
+import net.zamasoft.foliojet.layout.box.params.LengthType;
+import net.zamasoft.foliojet.layout.part.AbsoluteInsets;
+import net.zamasoft.foliojet.layout.util.LayoutUtils;
 
 /**
  * A flex item box (2026-08-02).
@@ -247,28 +251,35 @@ public class FlexItemBox extends FlowBlockBox {
 
 	/**
 	 * The border-box page-axis size of the element in the flexed wrapper {@code container}: the wrapper's inner size,
-	 * which holds the element's margins too, less them; NaN for a percentage margin, as the stretched size
-	 * ({@code FlexBuilder.stretchedReplacedPage}). An auto margin is 0, as the item's own margins are bound
+	 * less the element's page-axis margins. Percentages use the flex container's inner line size, even on
+	 * the page axis. An auto margin is 0, as the item's own margins are bound
 	 * ({@code FlexItemContent.bind}) (2026-12-14, measured round 1 A/B: a button of height: 5rem and margin-bottom: 16px
 	 * in a column of definite size came out 16px higher).
 	 */
 	public static double flexedBorderPage(final net.zamasoft.foliojet.layout.box.AbstractContainerBox container,
 			final net.zamasoft.foliojet.layout.box.params.Insets margin,
 			final net.zamasoft.foliojet.layout.box.params.WritingMode flow) {
-		final boolean vertical = flow.isVertical();
-		double page = container.getInnerPageExtent(flow);
-		for (final int side : new int[] { 0, 1 }) {
-			final net.zamasoft.foliojet.layout.box.params.LengthType type = vertical
-					? (side == 0 ? margin.getLeftType() : margin.getRightType())
-					: (side == 0 ? margin.getTopType() : margin.getBottomType());
-			if (type == net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE) {
-				page -= vertical ? (side == 0 ? margin.getLeft() : margin.getRight())
-						: (side == 0 ? margin.getTop() : margin.getBottom());
-			} else if (type != net.zamasoft.foliojet.layout.box.params.LengthType.AUTO) {
-				return Double.NaN;
-			}
-		}
-		return page;
+		final double base = elementInsetBase(container, container.getInnerLineExtent(flow));
+		final AbsoluteInsets used = new AbsoluteInsets();
+		LayoutUtils.computeMarginsAutoToZero(used, margin, base);
+		final double page = container.getInnerPageExtent(flow);
+		return flow.isVertical() ? page - used.left - used.right : page - used.top - used.bottom;
+	}
+
+	/**
+	 * The border and padding along the page axis of an element in {@code container}, from its params (its box is not
+	 * laid out yet): a percentage padding of the basis of its margins, as {@link #flexedBorderPage} (2026-12-20, codex
+	 * review: {@code padding-top: 10%} of a flexed flex or grid container was not taken off its border box, and its
+	 * content went past its end).
+	 */
+	public static double framePage(final net.zamasoft.foliojet.layout.box.AbstractContainerBox container,
+			final net.zamasoft.foliojet.layout.box.params.RectFrame frame,
+			final net.zamasoft.foliojet.layout.box.params.WritingMode flow) {
+		final AbsoluteInsets padding = new AbsoluteInsets();
+		LayoutUtils.computePaddings(padding, frame.padding,
+				elementInsetBase(container, container.getInnerLineExtent(flow)));
+		return flow.isVertical() ? frame.border.getFrameWidth() + padding.left + padding.right
+				: frame.border.getFrameHeight() + padding.top + padding.bottom;
 	}
 
 	/** See {@link #pageBase}. */
@@ -344,6 +355,15 @@ public class FlexItemBox extends FlowBlockBox {
 	 * under the next item; in vertical writing it also kept every content-sized width.
 	 */
 	public void setColumnMainSize(final double mainSize) {
+		if (this.contentPageDefinite) {
+			// A whole item carried past the cut is sized again before its children replay. Keep its
+			// flexed size here too: a neutral wrapper would otherwise revert to auto, and its child
+			// to the authored height. FragmentState takes the remainder for an item cut in two.
+			final double page = mainSize + (this.params.boxSizing == BoxSizingMode.BORDER_BOX
+					? this.frame.getBorderPageExtent(this.params.flow) : 0);
+			this.size = withPage(this.size, this.params.flow.isVertical(), page, LengthType.ABSOLUTE);
+			this.specifiedPageAxis = true;
+		}
 		this.contentSize = Math.max(this.contentSize, mainSize);
 		if (this.getBlockParams().flow.isVertical()) {
 			this.width = mainSize;

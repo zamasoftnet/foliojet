@@ -61,6 +61,15 @@ public class LeaderZeroAdvanceTest extends TestCase {
 		assertTrue("the text after the leader: " + texts, texts.contains("END"));
 	}
 
+	public void testLeaderReservesPreservedSpaces() throws Exception {
+		final List<String> runs = texts("<style>p{width:200px;white-space:pre;overflow:hidden;"
+				+ "text-overflow:ellipsis;font:16px serif}p::after{content:leader(dotted) \"7  \"}</style>"
+				+ "<p>Chapter</p>");
+		final String line = String.join("", runs);
+		assertTrue(line, line.contains("7"));
+		assertFalse(line, line.contains("…"));
+	}
+
 	private static void assertKeepAndAfter(final String body) throws Exception {
 		final List<String> texts = texts(body);
 		assertTrue("KEEP is on the page: " + body + " -> " + texts, texts.contains("KEEP"));

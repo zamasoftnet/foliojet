@@ -225,7 +225,8 @@ public final class GridBuilder
 	 * sizes take {@link #columnGap} alone: a percentage gap contributes 0 to them.
 	 */
 	private double usedColumnGap() {
-		return this.columnGap + this.columnGapRatio * Math.max(0, this.gridBox.getLineSize());
+		// a gap that comes out negative is 0 (CSS Values 4 10.12, 2026-12-19)
+		return Math.max(0, this.columnGap + this.columnGapRatio * Math.max(0, this.gridBox.getLineSize()));
 	}
 
 	public boolean hasOpenElementItem() {
@@ -1502,7 +1503,7 @@ public final class GridBuilder
 	public IntrinsicSizes getIntrinsicSizes() {
 		final GridPlacementResolver.Plan plan = this.placementPlan();
 		final BasicGridTrackSizing.Intrinsics line = BasicGridTrackSizing.intrinsics(
-				this.sizingTracks(this.gridBox.getLineSize()), this.columnContributions(plan), this.columnGap);
+				this.sizingTracks(this.gridBox.getLineSize()), this.columnContributions(plan), Math.max(0, this.columnGap));
 		boolean columnInflated = false;
 		final double[] rowMinPage = new double[Math.max(1, plan.rowCount())];
 		final double[] rowMaxPage = new double[rowMinPage.length];
@@ -1768,6 +1769,13 @@ public final class GridBuilder
 	public void bind(final Builder hostBuilder) {
 		assert !this.bound : "Gridの二重bind";
 		this.bound = true;
+		// The items measured before their rows are shared with nested grids and columns (FlexMeasureMemo)
+		try (FlexMeasureMemo.Scope memo = FlexMeasureMemo.enter()) {
+			this.bindGrid(hostBuilder);
+		}
+	}
+
+	private void bindGrid(final Builder hostBuilder) {
 		// Enable the atomic contract: a single-column fallback grid that does not run track placement
 		// is not treated as atomic (see PageAtomicBox.isPageAtomicNow).
 		this.gridBox.markTrackLayout();
@@ -1899,6 +1907,8 @@ public final class GridBuilder
 		// Resolve width → bind body. The PageAtomicBox contract ensures all binds complete while
 		// the Grid flow is active (no page breaks run).
 		final double[] extents = new double[count];
+		final boolean definiteGrid = this.rowSubgridLink == null && this.gridBox.isSpecifiedPageSize();
+		final boolean[] deferred = new boolean[count];
 		final boolean[] rowSubgridItems = new boolean[count];
 		final List<GridRowSizing.Contribution> rowContributions = new ArrayList<>();
 		final List<PendingRowFinalizer> rowFinalizers = new ArrayList<>();
@@ -1910,8 +1920,25 @@ public final class GridBuilder
 			for (int i = 0; i < count; ++i) {
 				final int itemIndex = i;
 				final GridItemContent item = this.items.get(i);
-				// Pass column tracks and a temporary link that converts row contributions to parent coordinates once.
 				final GridPlacementResolver.GridArea area = plan.areas().get(i);
+				// CSS Grid §6.6, §11: size the row without resolving cyclic percentages. An explicit
+				// minimum replaces the content minimum of an fr track
+				// (2026-12-20, real-site round 99, symbl.cc: leave space for the platform name).
+				final Dimension size = item.authored == null ? item.itemBox.getBlockParams().size : item.authored.size();
+				final boolean useMinimum = definiteGrid && area.rowSpan() == 1 && item.pageMinContribution >= 0
+						&& this.rowTrack(area.row()) instanceof GridTrackListValue.Fr
+						&& size.getPageType(params.flow) != LengthType.ABSOLUTE;
+				if (definiteGrid && areaBases[i].getPageType(params.flow) == LengthType.AUTO
+						&& size.getPageType(params.flow).needsReference()
+						&& (item.takeover || item.authored != null && item.authored.vertical() == null)) {
+					deferred[i] = true;
+					// The area's width resolved the item's percentage frame (codex's second review: the memo returned
+					// a height measured with the padding of another width)
+					extents[i] = useMinimum ? item.pageMinContribution
+							: item.measurePage(target, itemWidths[i], areaBases[i].getLineLength(params.flow));
+					continue;
+				}
+				// Pass column tracks and a temporary link that converts row contributions to parent coordinates once.
 				final RowContributionSink sink = new RowContributionSink() {
 					@Override
 					public void contribute(final int row, final int span, final double extent) {
@@ -1957,7 +1984,7 @@ public final class GridBuilder
 				}
 				item.bind(target, itemWidths[i], base, aligns[i] == BoxAlignment.STRETCH);
 				GRID_ITEM_BINDS.incrementAndGet();
-				extents[i] = item.itemBox.getPageExtent(params.flow);
+				extents[i] = useMinimum ? item.pageMinContribution : item.itemBox.getPageExtent(params.flow);
 				// Do not leave closures on persistent boxes for items that were not row subgrids either.
 				item.itemBox.getSubgridTracks().consumeRowSubgridLink();
 			}
@@ -2072,7 +2099,17 @@ public final class GridBuilder
 		// After parent rows resolve, finalize child subgrids before placing direct items.
 		runRowFinalizers(rowFinalizers, rowHeights, rowStarts, this.rowGap, 0);
 		for (int i = 0; i < count; ++i) {
-			extents[i] = this.items.get(i).itemBox.getPageExtent(params.flow);
+			final GridItemContent item = this.items.get(i);
+			if (deferred[i]) {
+				final double page = rowAreaExtent(plan.areas().get(i), rowHeights, rowStarts);
+				final double line = areaBases[i].getLineLength(params.flow);
+				final Dimension base = params.flow.isVertical()
+						? Dimension.create(page, line, LengthType.ABSOLUTE, LengthType.ABSOLUTE)
+						: Dimension.create(line, page, LengthType.ABSOLUTE, LengthType.ABSOLUTE);
+				item.bind(target, itemWidths[i], base, aligns[i] == BoxAlignment.STRETCH);
+				GRID_ITEM_BINDS.incrementAndGet();
+			}
+			extents[i] = item.itemBox.getPageExtent(params.flow);
 		}
 		// Page-axis offset from the align used value (area = spanned rows + inner gaps).
 		// stretch uses a top-aligned approximation compatible with current behavior;

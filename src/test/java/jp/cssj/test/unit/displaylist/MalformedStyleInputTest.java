@@ -75,6 +75,45 @@ public class MalformedStyleInputTest extends TestCase {
 		assertFalse("the rule before the broken one applies: " + texts, texts.contains("HIDDEN"));
 	}
 
+	/** The display list gives the text. Its fill is in the PDF of the same conversion. */
+	public void testFramerParagraphColor() throws Exception {
+		final List<Short> codes = new ArrayList<>();
+		final ByteArrayOutputStream pdf = new ByteArrayOutputStream();
+		final List<String> texts = convert("""
+				<style>p { color: var(--framer-text-color) }</style>
+				<p style='--font-selector:R0Y7U291cmNlIENvZGUgUHJvLXJlZ3VsYXI=;\
+				--framer-font-family:"Source Code Pro", monospace;--framer-line-height:150%;\
+				--framer-text-color:var(--token-missing, rgb(252, 252, 252))'>KEEP</p>
+				""", codes, pdf);
+		assertTrue(texts.toString(), texts.contains("KEEP"));
+		assertFalse(codes.toString(), codes.contains(MessageCodes.WARN_BAD_INLINE_CSS));
+		final Matcher rgb = Pattern.compile("([0-9.]+) ([0-9.]+) ([0-9.]+) rg\\b")
+				.matcher(pdf.toString(StandardCharsets.ISO_8859_1));
+		assertTrue("no RGB fill for the paragraph", rgb.find());
+		for (int channel = 1; channel <= 3; ++channel) {
+			// The PDF writer rounds color components to two decimals
+			assertEquals(rgb.group(), 252 / 255.0, Double.parseDouble(rgb.group(channel)), 0.006);
+		}
+	}
+
+	public void testOnlyUnrecoverableAttributeWarns() throws Exception {
+		final List<Short> codes = new ArrayList<>();
+		convert("<p style='color:;width:20px'>KEEP</p><p style='box-shadow; color:; ;'>AFTER</p>", codes);
+		assertEquals(codes.toString(), 1, java.util.Collections.frequency(codes, MessageCodes.WARN_BAD_INLINE_CSS));
+	}
+
+	public void testMissingColonDoesNotDropRule() throws Exception {
+		final List<String> texts = convert("""
+				<style>
+				.a { color=#555; display:none }
+				.b { fit-content; display:none }
+				.c { menu_content_wrapper; display:none }
+				</style>
+				<p class="a">A</p><p class="b">B</p><p class="c">C</p><p>KEEP</p>
+				""", null);
+		assertEquals(List.of("KEEP"), texts);
+	}
+
 	private static void assertKeepAndAfter(final String body) throws Exception {
 		final List<String> texts = convert(body, null);
 		assertTrue("KEEP is on the page: " + body + " -> " + texts, texts.contains("KEEP"));
@@ -87,12 +126,20 @@ public class MalformedStyleInputTest extends TestCase {
 	 * @param codes receives the codes of the messages of the conversion, if not null
 	 */
 	private static List<String> convert(final String body, final List<Short> codes) throws Exception {
+		return convert(body, codes, null);
+	}
+
+	private static List<String> convert(final String body, final List<Short> codes, final ByteArrayOutputStream pdf)
+			throws Exception {
 		final File dir = Files.createTempDirectory("malformed-style").toFile();
 		final File input = new File(dir, "input.html");
 		Files.writeString(input.toPath(), "<!DOCTYPE html>" + body, StandardCharsets.UTF_8);
 		try (DirectSession session = (DirectSession) new DirectDriver().getSession(URI.create("copper:direct:"), null);
-				ByteArrayOutputStream out = new ByteArrayOutputStream();
+				ByteArrayOutputStream out = pdf == null ? new ByteArrayOutputStream() : pdf;
 				AutoCloseable dump = DisplayListDumper.scopedDir(dir.getPath())) {
+			if (pdf != null) {
+				session.property("output.pdf.compression", "none");
+			}
 			if (codes != null) {
 				session.setMessageHandler((code, args, mes) -> codes.add(Short.valueOf(code)));
 			}

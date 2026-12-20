@@ -44,6 +44,9 @@ public class AltTextImage implements Image, BoxTextImage {
 
 	protected static final double WIDTH = 40, HEIGHT = 40;
 
+	/** The size Chrome gives an image without an alt attribute that failed to load, in pt ({@link #textSize}). */
+	private static final double ICON = 12;
+
 	protected final UserAgent ua;
 
 	protected final String alt;
@@ -68,6 +71,25 @@ public class AltTextImage implements Image, BoxTextImage {
 	@Override
 	public Image inBox(final double width, final double height, final Color color, final double fontSize) {
 		return new InBox(this.ua, this.alt, width, height, color, fontSize);
+	}
+
+	@Override
+	public double[] textSize(final double width, final double fontSize) {
+		if (this.alt == null) {
+			// No alt attribute: the 16px of Chrome's broken-image icon (an empty alt is nothing)
+			return new double[] { ICON, ICON };
+		}
+		if (this.alt.isEmpty() || !(fontSize > 0)) {
+			return new double[] { 0, 0 };
+		}
+		try {
+			final double[] lines = LayoutUtils.measureText(this.ua.getFontManager(),
+					this.ua.getDefaultFontPolicy().asFontPolicyList(), fontSize, this.alt,
+					LayoutUtils.isNone(width) ? Double.MAX_VALUE : Math.max(fontSize, width - INSET * 2));
+			return new double[] { lines[0] + INSET * 2, lines[1] + INSET * 2 };
+		} catch (final GraphicsException e) {
+			return new double[] { WIDTH, HEIGHT };
+		}
 	}
 
 	/** The alt string in a box of its own size ({@link #inBox}). */

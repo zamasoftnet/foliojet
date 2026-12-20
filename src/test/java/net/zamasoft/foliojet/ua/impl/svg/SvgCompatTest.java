@@ -171,6 +171,38 @@ public class SvgCompatTest extends TestCase {
 	}
 
 	/**
+	 * The same references in a {@code <style>} element (2026-12-19, real-site round 77, alistapart.com: the A Book
+	 * Apart logo, exported from Illustrator, clips by {@code .style0{clip-path: url(#SVGID_2_)}} with no such clip
+	 * path; Batik failed the whole logo, Chrome draws it unclipped). A reference that is there stays.
+	 */
+	public void testDanglingReferencesInStyleElement() throws Exception {
+		final List<ShapeNode> s = build(HEAD + "<style>.a{clip-path:url(#SVGID_2_);fill:#222}"
+				+ " .b{fill:url(#none) green} .c{clip-path:url(#k)} @media all{.d{mask:url(#m);fill:blue}}</style>"
+				+ "<defs><clipPath id='k'><rect width='5' height='5'/></clipPath></defs>"
+				+ "<rect class='a' width='10' height='10'/><rect class='b' width='10' height='10'/>"
+				+ "<rect class='c' width='10' height='10'/><rect class='d' width='10' height='10'/></svg>");
+		assertEquals(4, s.size());
+		assertEquals(new Color(0x22, 0x22, 0x22), fill(s.get(0)));
+		assertNull(s.get(0).getClip());
+		assertEquals(new Color(0, 128, 0), fill(s.get(1)));
+		assertNotNull(s.get(2).getClip());
+		assertEquals(Color.BLUE, fill(s.get(3)));
+		assertNull(s.get(3).getMask());
+	}
+
+	/**
+	 * The color after a missing paint server in a {@code <style>} element, written in CSS3 (2026-12-19, the review of
+	 * round 77's fix): it was left as rgba() for Batik, which refused the whole sheet and drew everything black.
+	 */
+	public void testDanglingReferenceWithAlphaFallbackInStyleElement() throws Exception {
+		final List<ShapeNode> s = build(HEAD + "<style>.a{fill:url(#none) rgba(255,0,0,.5)} .b{fill:url(#none) #00ff0080}"
+				+ "</style><rect class='a' width='10' height='10'/><rect class='b' width='10' height='10'/></svg>");
+		assertEquals(2, s.size());
+		assertEquals(new Color(255, 0, 0, 128), fill(s.get(0)));
+		assertEquals(new Color(0, 255, 0, 128), fill(s.get(1)));
+	}
+
+	/**
 	 * Filter inputs naming results that are not there, and a textPath of a path that is not there, as Chrome draws them
 	 * (2026-11-28): the previous primitive's result (SourceGraphic for the first), and nothing. Batik failed the whole
 	 * SVG.
@@ -401,6 +433,16 @@ public class SvgCompatTest extends TestCase {
 				SvgCompat.rewriteSheet(".v{text-orientation:sideways;text-orientation:inherit}"));
 		assertEquals("auto", SvgCompat.glyphOrientation("initial"));
 		assertNull(SvgCompat.glyphOrientation("bogus"));
+	}
+
+	/** Framer's colours carry a comment naming the token; Batik refused them and drew black. */
+	public void testCommentInColour() throws Exception {
+		assertEquals("rgb(252,252,252)", SvgCompat.convert("fill", "rgb(252 252 252) /* {\"name\":\"Text & Icons\"} */").value());
+		assertEquals("rgb(0,0,255)", SvgCompat.convert("fill", "/* a */ rgb(0 0 255 /* b */)").value());
+		assertEquals("rgb(0,0,255)", SvgCompat.convert("fill", "rgb(0 0 255) /* open").value());
+		assertNull(SvgCompat.convert("fill", "#00f /* c */"));
+		final List<ShapeNode> s = build(HEAD + "<rect width='10' height='10' fill='rgb(252 252 252) /* {&quot;name&quot;:&quot;x&quot;} */'/></svg>");
+		assertEquals(new Color(252, 252, 252), fill(s.get(0)));
 	}
 
 	public void testRoundingAndRange() {

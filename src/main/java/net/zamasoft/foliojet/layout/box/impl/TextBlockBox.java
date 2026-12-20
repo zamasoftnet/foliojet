@@ -17,6 +17,7 @@ import net.zamasoft.foliojet.css.impl.lang.CSSJTextUnitizer;
 import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.AbstractBox;
 import net.zamasoft.foliojet.layout.box.AbstractLineBox;
+import net.zamasoft.foliojet.layout.box.AbstractTextBox;
 import net.zamasoft.foliojet.layout.box.DrawStep;
 import net.zamasoft.foliojet.layout.box.FinishLayoutStep;
 import net.zamasoft.foliojet.layout.box.GetTextStep;
@@ -27,6 +28,7 @@ import net.zamasoft.foliojet.layout.box.IFramedBox;
 import net.zamasoft.foliojet.layout.box.IPageBreakableBox;
 import net.zamasoft.foliojet.layout.box.content.BreakMode;
 import net.zamasoft.foliojet.layout.box.params.BlockParams;
+import net.zamasoft.foliojet.layout.box.params.FirstLineParams;
 import net.zamasoft.foliojet.layout.box.params.Params;
 import net.zamasoft.foliojet.layout.box.params.Pos;
 import net.zamasoft.foliojet.layout.box.params.TextBlockPos;
@@ -36,6 +38,7 @@ import net.zamasoft.foliojet.layout.draw.Drawer;
 import net.zamasoft.foliojet.layout.util.LayoutUtils;
 import net.zamasoft.foliojet.layout.visitor.Visitor;
 import net.zamasoft.pdfg2d.gc.text.FilterGlyphHandler;
+import net.zamasoft.pdfg2d.gc.text.layout.control.Control;
 
 /**
  * A box that can contain only text.
@@ -192,6 +195,58 @@ public class TextBlockBox extends AbstractBox implements IPageBreakableBox, IFlo
 			return 0;
 		}
 		return this.getPageExtent(flow);
+	}
+
+	/** Check just the line that triggered a flush, without rescanning a long hidden paragraph. */
+	public boolean lastLinePaintsVisibly() {
+		return !this.lines.isEmpty() && paintsVisibly(this.lines.get(this.lines.size() - 1).box);
+	}
+
+	/** Visible overflow of lines already placed, measured from the start of this text block. */
+	public boolean hasVisibleLineAfter(final double limit) {
+		for (final Line line : this.lines) {
+			if (LayoutUtils.compare(line.getPageEnd(), limit) > 0 && paintsVisibly(line.box)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static boolean paintsVisibly(final AbstractLineBox line) {
+		// An atomic inline moves as a whole with the line. Walk its placed children too:
+		// visibility can be restored inside a hidden box, even across a block boundary.
+		final Deque<IBox> pending = new java.util.ArrayDeque<>();
+		pending.push(line);
+		while (!pending.isEmpty()) {
+			final IBox current = pending.pop();
+			if (current instanceof InlineBox inline && inline.getInlineParams().subtreeOpacityZero
+					|| current.getParams() instanceof BlockParams block && block.subtreeOpacityZero) {
+				continue;
+			}
+			if (current instanceof AbstractTextBox box) {
+				final boolean visible = box.getTextParams().opacity != 0;
+				if (visible && (box instanceof AbstractLineBox row && row.getEllipsis() != null
+						|| box instanceof InlineBox inline && inline.getFrame().isVisible()
+						|| box.getTextParams() instanceof FirstLineParams first && first.background.isVisible())) {
+					return true;
+				}
+				for (final Object content : box.getLogicalContents()) {
+					if (content instanceof AbstractTextBox.Inline inline) {
+						pending.push(inline.box);
+					} else if (content instanceof IBox positioned) {
+						pending.push(positioned);
+					} else if (visible && (!(content instanceof Control control) || control.getAdvance() != 0)) {
+						return true;
+					}
+				}
+			} else if (!(current instanceof TextBlockBox) && current.getParams().opacity != 0) {
+				// Keep the conservative rule for visible atomic and positioned boxes.
+				return true;
+			} else {
+				current.forEachAssignmentChild(pending::push);
+			}
+		}
+		return false;
 	}
 
 	private boolean linesHoldNothing() {

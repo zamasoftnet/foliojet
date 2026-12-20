@@ -28,7 +28,8 @@ public class RowGap extends AbstractPrimitivePropertyInfo {
 		if (value == KeywordValue.NORMAL) {
 			return 0;
 		}
-		return net.zamasoft.foliojet.css.util.GapValueUtils.absolute(value);
+		// a calc() that comes out negative is 0 (CSS Values 4 10.12, 2026-12-19)
+		return Math.max(0, net.zamasoft.foliojet.css.util.GapValueUtils.absolute(value));
 	}
 
 	/** The percentage part, as a ratio of the container's block size (2026-11-29). */

@@ -120,7 +120,8 @@ public class HTMLParser implements Parser {
 				}
 				parser.setProperty("http://cyberneko.org/html/properties/default-encoding", encoding);
 				ua.getDocumentContext().setEncoding(encoding);
-				InputSource inputSource = new InputSource(in);
+				// NekoHTML would switch the encoding on an XML declaration anywhere in the body (2026-12-19)
+				InputSource inputSource = new InputSource(new XmlDeclarationDefuser(in));
 				parser.parse(inputSource);
 			} finally {
 				in.close();

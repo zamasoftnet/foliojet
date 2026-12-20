@@ -6,7 +6,6 @@ import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import java.util.StringTokenizer;
 import java.util.logging.Logger;
 
 import net.zamasoft.foliojet.css.selector.AttributeCondition;
@@ -1053,60 +1052,13 @@ public class StyleContext {
 			return ce.isId(id);
 		}
 
-		// Attribute condition
-		case ATTRIBUTE_CONDITION: {
+		case ATTRIBUTE_CONDITION, ONE_OF_ATTRIBUTE_CONDITION, BEGIN_HYPHEN_ATTRIBUTE_CONDITION,
+				PREFIX_ATTRIBUTE_CONDITION, SUFFIX_ATTRIBUTE_CONDITION, SUBSTRING_ATTRIBUTE_CONDITION: {
 			if (ce.atts == null) {
 				return false;
 			}
-			AttributeCondition attrCondition = (AttributeCondition) condition;
-			String name = attrCondition.getLocalName();
-			if (attrCondition.getValue() != null) {
-				String value = attrCondition.getValue();
-				return value.equalsIgnoreCase(ce.atts.getValue(name));
-			}
-			return ce.atts.getValue(name) != null;
-		}
-
-		// Space-separated attribute value condition
-		case ONE_OF_ATTRIBUTE_CONDITION: {
-			if (ce.atts == null) {
-				return false;
-			}
-			AttributeCondition attrCondition = (AttributeCondition) condition;
-			String name = attrCondition.getLocalName();
-			String value = attrCondition.getValue();
-			String values = ce.atts.getValue(name);
-			if (values == null) {
-				return false;
-			}
-			// Any ASCII whitespace separates the values (2026-12-01)
-			for (StringTokenizer i = new StringTokenizer(values, XHTML.ASCII_WHITESPACE); i.hasMoreTokens();) {
-				if (i.nextToken().equalsIgnoreCase(value)) {
-					return true;
-				}
-			}
-		}
-			return false;
-
-		// Hyphen-separated attribute value condition
-		case BEGIN_HYPHEN_ATTRIBUTE_CONDITION: {
-			if (ce.atts == null) {
-				return false;
-			}
-			AttributeCondition attrCondition = (AttributeCondition) condition;
-			String name = attrCondition.getLocalName();
-			String value = attrCondition.getValue();
-			String lang = ce.atts.getValue(name);
-			if (lang == null) {
-				return false;
-			}
-			lang = lang.toLowerCase(java.util.Locale.ROOT);
-			value = value.toLowerCase(java.util.Locale.ROOT);
-			if (lang.startsWith(value)) {
-				return (lang.length() <= value.length() || lang.charAt(value.length()) == '-');
-			}
-			return false;
-
+			final AttributeCondition attr = (AttributeCondition) condition;
+			return attr.matches(ce.atts.getValue(attr.getLocalName(ce.htmlElement)), ce.htmlElement);
 		}
 
 		// Language condition
@@ -1146,8 +1098,9 @@ public class StyleContext {
 			// already determined at its start) and :last-child (STRUCTURE_SCAN)
 			return ce.isPseudoClass(CSSElement.PC_FIRST_CHILD) && facts != null && facts.isLastChild(ce.elementKey);
 		case EMPTY_CONDITION:
-			// A closed element (a preceding sibling) is known with one pass as well (2026-11-26)
-			return facts != null && facts.isEmpty(ce.elementKey) || ce.isClosedEmpty();
+			// One pass knows closed siblings and, by lookahead, the element itself (2026-12-19, euronews.com:
+			// an empty fixed gallery covered every page until its :empty rule hid it).
+			return facts != null && facts.isEmpty(ce.elementKey) || ce.isClosedEmpty() || ce.isKnownEmpty();
 		case LAST_OF_TYPE_CONDITION:
 			return facts != null && facts.isLastOfType(ce.elementKey);
 		case ONLY_OF_TYPE_CONDITION:
@@ -1180,32 +1133,6 @@ public class StyleContext {
 				facts.offerHasSubject(ce);
 			}
 			return false;
-
-		// Prefix, suffix, and substring attribute value conditions
-		case PREFIX_ATTRIBUTE_CONDITION:
-		case SUFFIX_ATTRIBUTE_CONDITION:
-		case SUBSTRING_ATTRIBUTE_CONDITION: {
-			if (ce.atts == null) {
-				return false;
-			}
-			AttributeCondition attrCondition = (AttributeCondition) condition;
-			String attr = ce.atts.getValue(attrCondition.getLocalName());
-			// **Case-sensitive** (fixed on 2026-08-05). In CSS Selectors,
-			// attribute selector value comparison is case-sensitive by default, becoming
-			// case-insensitive only with the `i` flag. This code unconditionally lowercased both sides,
-			// so `li[type^="a"]` (lowercase Roman numerals/letters) and `li[type^="A"]`
-			// **both matched the same element, with the later rule winning**. `<li type="a">`
-			// rendered as uppercase `H.`, and `<li type="i">` as `X.`.
-			//
-			// **This difference occupied only 0.027% of the baseline image and was hidden
-			// by imageTest's 2% tolerance.** Found by visually comparing old and new images before rebuilding baselines.
-			//
-			// `=` and `~=` remain case-insensitive to follow HTML's historical list
-			// of attributes whose values compare without regard to case
-			// (type/align/valign, etc.). That list does not apply to prefix, suffix,
-			// or substring matches, so only this code is changed to follow the standard.
-			return attrCondition.matchesSubstring(attr);
-		}
 
 		// :not pseudo-class condition (supports descendant, child, adjacent sibling, and general sibling
 		// combinators in arguments). Passing path directly to matchesFromPath evaluates upward

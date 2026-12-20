@@ -65,6 +65,7 @@ public class StyleApplier {
 
 	public void startStyle(CSSStyle style) {
 		CSSElement ce = style.getCSSElement();
+		ce.htmlElement = this.ua.getDocumentContext().isHtmlDocument() && XHTML.URI.equals(ce.uri);
 		// Style declarations from stylesheets.
 		// **Receive the UA default stylesheet separately** so that defaults from HTML attributes
 		// (presentational hints) outrank UA defaults but rank below author styles,

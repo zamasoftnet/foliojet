@@ -148,7 +148,10 @@ public class FlexBox extends FlowBlockBox implements PageAtomicBox, net.zamasoft
 	 * its own {@code flex: 1} items shared the 100pt in Chrome but stacked at their content size here).
 	 */
 	public final boolean hasDefinitePageSize() {
-		return this.size.getPageType(this.getFlexParams().flow) == net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE;
+		// FlowBlockBox resolves an auto size from the definite line size before the items start
+		// (2026-12-20, real-site round 99, symbl.cc: the column must flex within the square).
+		return this.size.getPageType(this.params.flow) == net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE
+				|| this.params.aspectRatio > 0 && this.isSpecifiedPageSize();
 	}
 
 	public final FlexParams getFlexParams() {
@@ -160,7 +163,16 @@ public class FlexBox extends FlowBlockBox implements PageAtomicBox, net.zamasoft
 	 * otherwise. For a size taken from the container ({@link #takeContainerPage}), which the params do not have.
 	 */
 	public final double definitePageLength() {
-		return this.hasDefinitePageSize() ? this.size.getPageLength(this.getFlexParams().flow) : Double.NaN;
+		final WritingMode flow = this.params.flow;
+		if (this.size.getPageType(flow) == net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE) {
+			return this.size.getPageLength(flow);
+		}
+		if (!this.hasDefinitePageSize()) {
+			return Double.NaN;
+		}
+		return this.getInnerPageExtent(flow)
+				+ (this.params.boxSizing == net.zamasoft.foliojet.layout.box.params.BoxSizingMode.BORDER_BOX
+						? this.frame.getBorderPageExtent(flow) : 0);
 	}
 
 	/**
@@ -244,13 +256,8 @@ public class FlexBox extends FlowBlockBox implements PageAtomicBox, net.zamasoft
 		if (!(page >= 0)) {
 			return;
 		}
-		// The border and the absolute part of the padding, as FlexBuilder.definiteInnerPage takes them
-		final net.zamasoft.foliojet.layout.box.params.Insets padding = params.frame.padding;
-		final double frame = vertical
-				? params.frame.border.getFrameWidth() + (padding.getLeftType() == absolute ? padding.getLeft() : 0)
-						+ (padding.getRightType() == absolute ? padding.getRight() : 0)
-				: params.frame.border.getFrameHeight() + (padding.getTopType() == absolute ? padding.getTop() : 0)
-						+ (padding.getBottomType() == absolute ? padding.getBottom() : 0);
+		// The border and the padding, a percentage one too (FlexItemBox.framePage)
+		final double frame = FlexItemBox.framePage(container, params.frame, flow);
 		final boolean borderBoxSizing = params.boxSizing == net.zamasoft.foliojet.layout.box.params.BoxSizingMode.BORDER_BOX;
 		if (borderBox && !borderBoxSizing) {
 			page -= frame;
@@ -259,21 +266,22 @@ public class FlexBox extends FlowBlockBox implements PageAtomicBox, net.zamasoft
 		page = Math.min(page, LayoutUtils.pageLimit(params.maxSize, flow, percentBase, Double.MAX_VALUE));
 		page = Math.max(page, LayoutUtils.pageLimit(params.minSize, flow, percentBase, 0));
 		page = Math.max(0, page);
-		final net.zamasoft.foliojet.layout.box.params.Dimension size = this.size;
-		this.size = vertical
-				? net.zamasoft.foliojet.layout.box.params.Dimension.create(page, 0, size.getHeight(),
-						size.getHeightRatio(), absolute, size.getHeightType())
-				: net.zamasoft.foliojet.layout.box.params.Dimension.create(size.getWidth(), size.getWidthRatio(), page,
-						0, size.getWidthType(), absolute);
-		this.flexedPage = flexed && type == absolute;
+		this.size = withPage(this.size, vertical, page, absolute);
+		this.flexedPage = flexed;
 	}
 
 	/**
-	 * Whether {@link #takeContainerPage} replaced an absolute page-axis size of the params by the size its wrapper was
-	 * flexed to (2026-12-13): the box's size is then the one to lay the items out in ({@code FlexBuilder.definiteInnerPage}).
+	 * Whether this box took its wrapper's flexed page size, including when that replaced an absolute length
+	 * ({@code FlexBuilder.definiteInnerPage}).
 	 */
 	public final boolean hasFlexedPage() {
 		return this.flexedPage;
+	}
+
+	/** Whether the column can split at its lines without exposing clipped overflow. */
+	public final boolean canSplitFlexedColumn() {
+		return this.flexedPage && !this.getFlexParams().flexDirection.isRow() && this.hasRowSplitLines()
+				&& LayoutUtils.compare(this.container.paintedPageEnd(), this.getInnerPageExtent(this.params.flow)) <= 0;
 	}
 
 	protected FlexBox(final FlexParams params, final FlowPos pos,
@@ -403,8 +411,13 @@ public class FlexBox extends FlowBlockBox implements PageAtomicBox, net.zamasoft
 	public net.zamasoft.foliojet.layout.fragment.FragmentRecipe fragmentRecipe() {
 		final FlexParams params = this.getFlexParams();
 		final FlowPos pos = this.getFlowPos();
-		return (state, container) -> new FlexBox(params, pos, state.nextSize(), state.nextMinSize(),
-				state.nextFrame(), container);
+		final boolean flexed = this.flexedPage;
+		return (state, container) -> {
+			final FlexBox next = new FlexBox(params, pos, state.nextSize(), state.nextMinSize(), state.nextFrame(),
+					container);
+			next.flexedPage = flexed;
+			return next;
+		};
 	}
 
 	/**
@@ -475,7 +488,9 @@ public class FlexBox extends FlowBlockBox implements PageAtomicBox, net.zamasoft
 			return SplitResult.MOVE;
 		}
 
-		final double totalPageLimit = pageLimit;
+		final boolean cutColumn = !this.getFlexParams().flexDirection.isRow() && this.hasDefinitePageSize()
+				&& LayoutUtils.compare(pageLimit, this.getInnerPageExtent(flow)) < 0;
+		final boolean cutFlexedSize = cutColumn && this.flexedPage;
 		// The row crossing the cut line, or the first row starting at or beyond it (changed on 2026-08-19
 		// from cumulative sums to direct Line.start comparison, as in GridBox.split;
 		// see the Line Javadoc for the reason).
@@ -526,6 +541,12 @@ public class FlexBox extends FlowBlockBox implements PageAtomicBox, net.zamasoft
 			}
 		}
 		if (boundary < 0) {
+			// A flexed column can still cross the cut after its last line. KEEP makes its wrapper move
+			// the entire item into the space left by the cut. Carry just the unused part of its main size.
+			if (cutFlexedSize) {
+				return new SplitResult.Split(this.splitPage(
+						new net.zamasoft.foliojet.layout.box.content.RowSplitContainer(), pageLimit, false));
+			}
 			// All lines fit before the cut line (which lies in trailing space).
 			// Trim empty space here (KEEP) instead of carrying it to the next page: carrying space
 			// created by reapplying min-height, etc. in continuation fragments only added blank pages
@@ -547,7 +568,7 @@ public class FlexBox extends FlowBlockBox implements PageAtomicBox, net.zamasoft
 			if (boundary == 0) {
 				return (flags & IPageBreakableBox.FLAGS_FIRST) != 0 ? SplitResult.KEEP : SplitResult.MOVE;
 			}
-			return this.carryLines(boundary);
+			return this.carryLines(boundary, boundaryLine.start());
 		}
 		final double remaining = pageLimit - boundaryLine.start();
 		final FlexItemBox[] boundaryItems = new FlexItemBox[boundaryLine.itemCount()];
@@ -577,7 +598,10 @@ public class FlexBox extends FlowBlockBox implements PageAtomicBox, net.zamasoft
 					preExtents[k], flow);
 			contentExtent = Math.max(contentExtent, offsets[k] + contentExtents[k]);
 		}
-		final boolean followsContent = LayoutUtils.compare(boundaryLine.pageSize(), contentExtent) <= 0;
+		// The element fills its neutral wrapper with the size the column gave it. Measuring that
+		// element as content would shrink the kept side to the last painted line on every cut.
+		final boolean flexedItem = cutColumn && boundaryItems.length == 1 && FlexItemBox.flexedWrapper(boundaryItems[0]);
+		final boolean followsContent = !flexedItem && LayoutUtils.compare(boundaryLine.pageSize(), contentExtent) <= 0;
 		final double[] prePainted = new double[boundaryItems.length];
 		for (int k = 0; k < boundaryItems.length; ++k) {
 			prePainted[k] = boundaryItems[k].paintedPageExtent(flow);
@@ -632,9 +656,10 @@ public class FlexBox extends FlowBlockBox implements PageAtomicBox, net.zamasoft
 				// The first line on a fresh page neither fits nor splits: keep that line alone and carry the later lines on
 				// (2026-11-01, as GridBox.split). Keeping the whole box put every later line below the paper: an item of
 				// height: 300pt with one line of text on a page of 200pt, and all the items after it were gone.
-				return this.lines.size() > 1 ? this.carryLines(1) : SplitResult.KEEP;
+				return this.lines.size() > 1 ? this.carryLines(1, this.lines.get(1).start()) : SplitResult.KEEP;
 			}
-			return this.carryLines(boundary);
+			// Only trailing free space can pay for the unused part of a line that moves whole.
+			return this.carryLines(boundary, cutFlexedSize ? pageLimit : boundaryLine.start());
 		}
 
 		// Boundary row: forcibly split even items that were not split (Keep decision).
@@ -699,6 +724,24 @@ public class FlexBox extends FlowBlockBox implements PageAtomicBox, net.zamasoft
 		// (Chrome puts it the same with or without)
 		if (blankRemainders || !followsContent) {
 			consumed = remaining;
+		}
+		if (flexedItem && remaining < preExtents[0]) {
+			// The neutral wrapper was cut at the physical limit. If its column had to carry more,
+			// reserve the same space in the wrapper and in this column, which may clip it too.
+			final FlexItemBox wrapper = remainders[0];
+			final double rest = preExtents[0] - remaining;
+			wrapper.getContainer().eachFlowBox(child -> {
+				if (child instanceof FlexBox column && column.flexedPage && column.carriedLines
+						&& !column.getFlexParams().flexDirection.isRow()) {
+					final double needed = column.definitePageLength() + column.getFrame().getFramePageExtent(flow);
+					if (needed > rest) {
+						wrapper.setColumnMainSize(needed);
+					}
+				}
+			});
+			if (wrapper.getInnerPageExtent(flow) > rest) {
+				consumed = Math.max(0, preExtents[0] - wrapper.getInnerPageExtent(flow));
+			}
 		}
 		final double keptEnd = boundaryLine.start() + consumed;
 		final net.zamasoft.foliojet.layout.box.content.RowSplitContainer cont = new net.zamasoft.foliojet.layout.box.content.RowSplitContainer();
@@ -773,7 +816,8 @@ public class FlexBox extends FlowBlockBox implements PageAtomicBox, net.zamasoft
 			}
 		}
 		cont.anchorCurrent(remainders.length);
-		final AbstractContainerBox continuation = this.splitPage(cont, keptEnd, false);
+		final double ownerExtent = cutFlexedSize ? this.columnOwnerExtent(keptEnd, pageLimit, contLines) : keptEnd;
+		final AbstractContainerBox continuation = this.splitPage(cont, keptEnd, ownerExtent, false);
 		if (continuation instanceof FlexBox contFlex) {
 			contFlex.markFlexLayout();
 			contFlex.carriedLines = true;
@@ -788,18 +832,30 @@ public class FlexBox extends FlowBlockBox implements PageAtomicBox, net.zamasoft
 		return new SplitResult.Split(continuation);
 	}
 
+	/** Charge the physical cut only as far as the remaining size still holds the rebased lines and their gaps. */
+	private double columnOwnerExtent(final double kept, final double cut, final List<Line> carried) {
+		double end = 0;
+		for (final Line line : carried) {
+			end = Math.max(end, line.start() + line.pageSize());
+		}
+		return Math.max(kept, Math.min(cut, this.getInnerPageExtent(this.params.flow) - end));
+	}
+
 	/** Carries the lines from {@code boundary} on whole to the continuation. */
-	private SplitResult carryLines(final int boundary) {
+	private SplitResult carryLines(final int boundary, final double ownerExtent) {
 		final Line boundaryLine = this.lines.get(boundary);
 		final double keptExtent = boundaryLine.start();
 		final net.zamasoft.foliojet.layout.box.content.RowSplitContainer cont = new net.zamasoft.foliojet.layout.box.content.RowSplitContainer();
 		((Container) this.container).migrateFlowsFrom(boundaryLine.startFlow(), cont, keptExtent);
 		cont.anchorCurrent(0);
-		final AbstractContainerBox continuation = this.splitPage(cont, keptExtent, false);
+		final List<Line> carried = shiftLines(this.lines, boundary, keptExtent);
+		final double charged = ownerExtent > keptExtent ? this.columnOwnerExtent(keptExtent, ownerExtent, carried)
+				: keptExtent;
+		final AbstractContainerBox continuation = this.splitPage(cont, keptExtent, charged, false);
 		if (continuation instanceof FlexBox contFlex) {
 			contFlex.markFlexLayout();
 			contFlex.carriedLines = true;
-			contFlex.setFlexLines(shiftLines(this.lines, boundary, keptExtent),
+			contFlex.setFlexLines(carried,
 					new ArrayList<>(this.lineItems.subList(boundaryLine.startFlow(), this.lineItems.size())),
 					this.offsetsFrom(boundaryLine.startFlow()));
 		}

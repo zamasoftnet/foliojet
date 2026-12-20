@@ -5,6 +5,7 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.PushbackReader;
 import java.io.Reader;
 import java.text.ParseException;
 
@@ -23,6 +24,27 @@ public final class XMLUtils {
 		// unused
 	}
 
+	/**
+	 * Drops one leading U+FEFF that the decoder kept (2026-12-20, real-site round 97, newyorkfed.org). A byte order mark
+	 * is no part of the text (WHATWG Encoding, decode), but Java's UTF-8 decoder keeps it: an SVG served as
+	 * {@code image/svg+xml; charset=UTF-8} reached the XML parser with it and was lost, an XHTML document given an
+	 * encoding failed as a whole, and a Markdown heading on the first line was printed as text.
+	 */
+	public static Reader skipBOM(final Reader reader) throws IOException {
+		final PushbackReader in = new PushbackReader(reader);
+		try {
+			final int first = in.read();
+			if (first != -1 && first != '\uFEFF') {
+				in.unread(first);
+			}
+			return in;
+		} catch (final IOException e) {
+			// The caller never gets the reader to close
+			in.close();
+			throw e;
+		}
+	}
+
 	public static InputSource toCSSInputSource(Source source, String charset) throws IOException {
 		String encoding = source.getEncoding();
 		if (encoding == null) {
@@ -30,7 +52,7 @@ public final class XMLUtils {
 		}
 		Reader reader;
 		if (source.isReader()) {
-			reader = source.getReader();
+			reader = skipBOM(source.getReader());
 		} else {
 			// A byte order mark decides the encoding and is no part of the text, as in browsers (CSS Syntax 3 §3.2;
 			// 2026-12-09, real-site round 24, irfca.org: read in the page's encoding, the mark of a UTF-8 stylesheet
@@ -55,7 +77,7 @@ public final class XMLUtils {
 	public static org.xml.sax.InputSource toSAXInputSource(Source source) throws IOException {
 		org.xml.sax.InputSource inputSource;
 		if (source.isReader()) {
-			inputSource = new org.xml.sax.InputSource(source.getReader());
+			inputSource = new org.xml.sax.InputSource(skipBOM(source.getReader()));
 		} else {
 			inputSource = new org.xml.sax.InputSource(source.getInputStream());
 		}
@@ -101,55 +123,48 @@ public final class XMLUtils {
 	 *         declaration or it names no charset this JVM has (the caller's own detection then stands)
 	 */
 	public static String checkXMLDeclEncoding(InputStream in) throws IOException {
-		in.mark(100);
-		for (int i = 0; i < 10; ++i) {
-			if (in.read() != '<') {
-				continue;
-			}
-			if (in.read() != '?') {
-				continue;
-			}
-			if (in.read() != 'x') {
-				continue;
-			}
-			if (in.read() != 'm') {
-				continue;
-			}
-			if (in.read() != 'l') {
-				continue;
-			}
-			if (in.read() != ' ') {
-				continue;
-			}
-			StringBuilder buff = new StringBuilder();
-			for (; i < 80; ++i) {
-				int c = in.read();
-				if (c == -1) {
-					break;
-				}
-				if (c != '>') {
-					// A byte of the declaration, which is ASCII. Appended as the int it was read as, it went in
-					// as its decimal digits ("118101114..."): no pseudo-attribute was ever found, and a
-					// document with an XML declaration was read as UTF-8 whatever encoding it declared.
-					buff.append((char) c);
-					continue;
-				}
-				in.reset();
-				AttributesImpl attsi = new AttributesImpl();
-				try {
-					parsePseudoAttributes(buff.toString(), attsi);
-					String encoding = attsi.getValue("encoding");
-					if (encoding == null) {
-						return "UTF-8";
+		final int limit = 1024;
+		in.mark(limit + 16);
+		// Only at the start, after up to ten whitespace bytes (2026-12-20, review of rounds 76-100: a scan that skipped
+		// any ten bytes took a declaration inside a leading comment, <!--<?xml ... encoding="windows-1252"?>-->, and
+		// read a UTF-8 page as windows-1252; browsers look at the very start alone)
+		int c = in.read();
+		for (int i = 0; i < 10 && (c == ' ' || c == '\t' || c == '\r' || c == '\n'); ++i) {
+			c = in.read();
+		}
+		if (c == '<' && in.read() == '?' && in.read() == 'x' && in.read() == 'm' && in.read() == 'l') {
+			final int space = in.read();
+			if (space == ' ' || space == '\t' || space == '\r' || space == '\n') {
+				final StringBuilder buff = new StringBuilder();
+				for (int j = 0; j < limit; ++j) {
+					c = in.read();
+					if (c == -1) {
+						break;
 					}
+					if (c != '>') {
+						// A byte of the declaration, which is ASCII. Appended as the int it was read as, it went in
+						// as its decimal digits ("118101114..."): no pseudo-attribute was ever found, and a
+						// document with an XML declaration was read as UTF-8 whatever encoding it declared.
+						buff.append((char) c);
+						continue;
+					}
+					in.reset();
+					final AttributesImpl attsi = new AttributesImpl();
 					try {
-						return java.nio.charset.Charset.isSupported(encoding) ? encoding : null;
-					} catch (IllegalArgumentException e) {
-						// Not a legal charset name
+						parsePseudoAttributes(buff.toString(), attsi);
+						final String encoding = attsi.getValue("encoding");
+						if (encoding == null) {
+							return "UTF-8";
+						}
+						try {
+							return java.nio.charset.Charset.isSupported(encoding) ? encoding : null;
+						} catch (IllegalArgumentException e) {
+							// Not a legal charset name
+							return null;
+						}
+					} catch (ParseException e) {
 						return null;
 					}
-				} catch (ParseException e) {
-					return null;
 				}
 			}
 		}
@@ -160,7 +175,7 @@ public final class XMLUtils {
 	public static org.xml.sax.InputSource toInputSource(Source source) throws IOException {
 		org.xml.sax.InputSource inputSource;
 		if (source.isReader()) {
-			inputSource = new org.xml.sax.InputSource(new BufferedReader(source.getReader()));
+			inputSource = new org.xml.sax.InputSource(new BufferedReader(skipBOM(source.getReader())));
 		} else {
 			// Check BOM.
 			InputStream in = new BufferedInputStream(source.getInputStream());

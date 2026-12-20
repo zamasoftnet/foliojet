@@ -34,7 +34,7 @@ public final class DocumentFilters {
 		}
 		case "default-to-xhtml":
 			// Namespace replacement
-			return new XHTMLNSFilter();
+			return new XHTMLNSFilter(ua.getDocumentContext());
 		default:
 			return null;
 		}

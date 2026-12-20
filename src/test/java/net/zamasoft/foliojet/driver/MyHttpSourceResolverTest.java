@@ -57,6 +57,27 @@ public class MyHttpSourceResolverTest extends TestCase {
 	}
 
 	/**
+	 * A URI that java.net.URI takes and HttpClient does not is a missing resource, not the end of the conversion
+	 * (2026-12-19, real-site round 78, thetiger247.com: a link to "https: //fonts.googleapis.com/..." threw
+	 * IllegalArgumentException "unsupported URI" and stopped the whole conversion). Prefetching it is skipped quietly.
+	 */
+	public void testUnusableUriIsAnIOException() throws Exception {
+		final MyHttpSourceResolver resolver = new MyHttpSourceResolver();
+		try {
+			final URI uri = new URI("https:%20//fonts.example.invalid/x.css");
+			resolver.prefetch(uri, null);
+			try {
+				resolver.resolve(uri).getInputStream();
+				fail("the URI cannot be requested");
+			} catch (final IOException e) {
+				assertTrue(String.valueOf(e.getMessage()), String.valueOf(e.getMessage()).contains("unusable URI"));
+			}
+		} finally {
+			resolver.close();
+		}
+	}
+
+	/**
 	 * A host that refuses HTTP/2 with GOAWAY is asked again over HTTP/1.1, and over HTTP/1.1 for the rest of the
 	 * session (2026-12-19, real-site round 73): ruger.com answered the JDK client's first HEADERS frame with GOAWAY
 	 * (COMPRESSION_ERROR), so all six of the page's style sheets were lost; HTTP/1.1, curl and Chrome got them. The

@@ -307,10 +307,10 @@ public class PageBox extends AbstractBlockBox {
 			// Padding (`@page` padding, 2026-09-03). Resolve to absolute lengths by the same rules as margins
 			// (previously left unresolved at 0, so only borders were drawn).
 			final double[] padding = resolveInsets(frame.padding, lineWidth);
-			this.frame.padding.top = padding[0];
-			this.frame.padding.right = padding[1];
-			this.frame.padding.bottom = padding[2];
-			this.frame.padding.left = padding[3];
+			this.frame.padding.top = Math.max(0, padding[0]);
+			this.frame.padding.right = Math.max(0, padding[1]);
+			this.frame.padding.bottom = Math.max(0, padding[2]);
+			this.frame.padding.left = Math.max(0, padding[3]);
 			if (this.size.getWidthType() == LengthType.ABSOLUTE) {
 				this.visualWidth = this.width = this.size.getWidth() - this.frame.getFrameWidth();
 			}

@@ -17,9 +17,9 @@ import net.zamasoft.foliojet.layout.box.params.WritingMode;
  * and is effectively immutable (replaced with an immutable record later on 2026-07-22).
  * </p>
  */
-public record InlineParamsTemplate(TextParamsFields common, RectFrame frame) {
+public record InlineParamsTemplate(TextParamsFields common, RectFrame frame, boolean subtreeOpacityZero) {
 	public static InlineParamsTemplate freeze(final InlineParams source) {
-		return new InlineParamsTemplate(TextParamsFields.freeze(source), source.frame);
+		return new InlineParamsTemplate(TextParamsFields.freeze(source), source.frame, source.subtreeOpacityZero);
 	}
 
 	/**
@@ -35,6 +35,7 @@ public record InlineParamsTemplate(TextParamsFields common, RectFrame frame) {
 		final InlineParams p = new InlineParams();
 		this.common.materializeInto(p);
 		p.frame = this.frame;
+		p.subtreeOpacityZero = this.subtreeOpacityZero;
 		return p;
 	}
 }

@@ -20,11 +20,13 @@ import net.zamasoft.pdfg2d.gc.font.FontPolicyList.FontPolicy;
 import net.zamasoft.foliojet.css.token.CssToken;
 import net.zamasoft.foliojet.css.token.TokenStream;
 import net.zamasoft.foliojet.css.token.Tokens;
-import net.zamasoft.foliojet.css.value.RelativeLengthValue;
+import net.zamasoft.foliojet.css.value.LengthValue;
 import net.zamasoft.foliojet.css.token.Unit;
 import net.zamasoft.foliojet.ua.AbsoluteFontSize;
 
 /**
+ * Parses font properties, retaining style-dependent font sizes until computation.
+ *
  * @author MIYABE Tatsuhiko
  */
 public final class FontValueUtils {
@@ -323,10 +325,7 @@ public final class FontValueUtils {
 	}
 
 	/**
-	 * Converts to a font-size value.
-	 *
-	 * @param lu
-	 * @return
+	 * Converts a font-size token, including lengths relative to a query container.
 	 */
 	public static Value toFontSize(UserAgent ua, CssToken token) {
 		if (token instanceof CssToken.Ident ident) {
@@ -360,28 +359,16 @@ public final class FontValueUtils {
 			return per;
 		}
 		if (token instanceof CssToken.Dim dim) {
-			switch (dim.unit()) {
-			case EM:
-				return RelativeLengthValue.em(dim.value());
-			case EX:
-				return RelativeLengthValue.ex(dim.value());
-			case REM:
-				return RelativeLengthValue.rem(dim.value());
-			case CH:
-				return RelativeLengthValue.ch(dim.value());
-			case LH:
-				// SPEC css-values-4: lh in font-size uses the parent's line-height
-				// (FontSize.getComputedValue resolves it with parentStyle)
-				return RelativeLengthValue.lh(dim.value());
-			case CAP:
-				return RelativeLengthValue.cap(dim.value());
-			case RLH:
-				return RelativeLengthValue.rlh(dim.value());
-			default:
-				// Apply font magnification to absolute lengths
-				return ValueUtils.toAbsoluteLength(ua,
-						new CssToken.Dim(dim.value() * ua.getFontMagnification(), dim.unit(), dim.unitText()));
+			if (dim.value() < 0) {
+				return null;
 			}
+			final LengthValue relative = ValueUtils.toRelativeLength(dim);
+			if (relative != null) {
+				return relative;
+			}
+			// Apply font magnification only to absolute lengths.
+			return ValueUtils.toAbsoluteLength(ua,
+					new CssToken.Dim(dim.value() * ua.getFontMagnification(), dim.unit(), dim.unitText()));
 		}
 		if (token instanceof CssToken.Num num && num.value() == 0) {
 			return AbsoluteLengthValue.create(ua, 0, Unit.PX);
@@ -393,7 +380,7 @@ public final class FontValueUtils {
 			// (calc() +,-,* are linear in the absolute component, so this is mathematically
 			// equivalent to applying magnification to each input first and then
 			// combining them).
-			Value calc = CalcValueUtils.toCalc(ua, token);
+			Value calc = CalcValueUtils.toFontSizeCalc(ua, token);
 			if (calc instanceof AbsoluteLengthValue length) {
 				return AbsoluteLengthValue.create(ua, length.getLength() * ua.getFontMagnification());
 			}
@@ -401,14 +388,14 @@ public final class FontValueUtils {
 				return CalcLengthValue.create(ua, mixed.getAbsolute() * ua.getFontMagnification(), mixed.getRatio());
 			}
 			if (calc instanceof PercentageValue percentage) {
-				return percentage.isNegative() ? null : percentage;
+				return percentage;
 			}
 			if (calc instanceof CalcFontRelativeValue fontRelative) {
-				// Resolve font-relative components such as em/rem at the computed-value stage
-				// (FontSize.getComputedValue) against the parent's font. Modern CSS resets sometimes
+				// Resolve font and container units at the computed-value stage
+				// (FontSize.getComputedValue), using the parent for font metrics. Modern CSS resets sometimes
 				// specify font-size: calc(1em * 0.625) (=62.5%) on the root; dropping it here
 				// makes all rem dimensions 1.6 times larger (observed on e-gov).
-				return fontRelative.isNegative() ? null : fontRelative.scaleAbsolute(ua.getFontMagnification());
+				return fontRelative.scaleAbsolute(ua.getFontMagnification());
 			}
 			return null;
 		}

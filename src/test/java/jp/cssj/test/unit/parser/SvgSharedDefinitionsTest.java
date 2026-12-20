@@ -2,6 +2,7 @@ package jp.cssj.test.unit.parser;
 
 import java.awt.Color;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -34,11 +35,15 @@ public class SvgSharedDefinitionsTest extends TestCase {
 			+ "height='100'/></svg>";
 
 	private static BufferedImage convert(final String body) throws Exception {
+		return convert(body, 1);
+	}
+
+	private static BufferedImage convert(final String body, final int passes) throws Exception {
 		final Path input = Files.createTempFile("svg-shared-definitions-", ".html");
 		final ByteArrayOutputStream out = new ByteArrayOutputStream();
 		try {
 			Files.writeString(input, "<!doctype html><html><head><meta charset='utf-8'><style>"
-					+ "@page{size:120pt 120pt;margin:0}body{margin:0}svg{display:block}</style></head><body>" + body
+					+ "@page{size:120pt 120pt;margin:0}body{margin:0}svg:not([display]){display:block}</style></head><body>" + body
 					+ "</body></html>", StandardCharsets.UTF_8);
 			final DirectSession session = (DirectSession) new DirectDriver().getSession(URI.create("copper:direct:"),
 					null);
@@ -46,6 +51,7 @@ public class SvgSharedDefinitionsTest extends TestCase {
 				session.setResults(new SingleResult(new StreamFragmentedOutput(out)));
 				session.setSourceResolver(CompositeSourceResolver.createGenericCompositeSourceResolver());
 				session.property("input.include", "**");
+				session.property("processing.pass-count", String.valueOf(passes));
 				CTISessionHelper.transcodeFile(session, input.toFile(), "text/html", null);
 			} finally {
 				session.close();
@@ -94,9 +100,91 @@ public class SvgSharedDefinitionsTest extends TestCase {
 				+ "<use xlink:href='#mark' width='100' height='100'/></svg>"), 50, 50, new Color(0, 255, 0));
 	}
 
-	/** Known limit: a sprite after the svg that uses it is not found (Chrome finds it). */
+	/** Known limit: in one pass a sprite after the svg that uses it is not found (Chrome finds it). */
 	public void testLaterSpriteIsNotFound() throws Exception {
 		pixel(convert(USE + "<svg style='display:none'>" + SPRITE_DEFS + "</svg>"), 50, 50, Color.WHITE);
+	}
+
+	/**
+	 * With two passes the definitions of the preceding pass are found, a sprite further down the document included
+	 * (2026-12-20, real-site round 100, businessinsider.jp: the masthead logo).
+	 */
+	public void testLaterSpriteIsFoundWithTwoPasses() throws Exception {
+		pixel(convert(USE + "<svg style='display:none'>" + SPRITE_DEFS + "</svg>", 2), 50, 50, Color.BLUE);
+	}
+
+	/**
+	 * The display attribute of a sprite hides it, as in Chrome (2026-12-20, real-site round 100, businessinsider.jp):
+	 * it was laid out as a 300 x 150 svg in front of the content.
+	 */
+	public void testDisplayAttributeHidesTheSprite() throws Exception {
+		final BufferedImage image = convert("<svg display='none'>" + SPRITE_DEFS + "</svg>"
+				+ "<div style='height:40pt;background:lime'></div>" + USE.replace("100pt", "60pt"));
+		pixel(image, 60, 20, new Color(0, 255, 0));
+		pixel(image, 30, 70, Color.BLUE);
+	}
+
+	/**
+	 * The CSS box of an svg of neither a viewBox nor its own size is its viewport (2026-12-20, real-site round 100,
+	 * businessinsider.jp: the logo was squeezed to a line): the symbol keeps its ratio, centered as in Chrome.
+	 */
+	public void testCssSizeIsTheViewportOfAUse() throws Exception {
+		final BufferedImage image = convert("<svg style='display:none'>" + SPRITE_DEFS + "</svg>"
+				+ "<svg style='width:100pt;height:50pt'><use xlink:href='#mark'/></svg>");
+		pixel(image, 50, 25, Color.BLUE);
+		pixel(image, 10, 25, Color.WHITE);
+	}
+
+	/** Shapes drawn directly in such an svg keep their size (they were drawn at a sixth). */
+	public void testCssSizeIsTheViewportOfShapes() throws Exception {
+		final BufferedImage image = convert("<svg style='width:100pt;height:100pt'>"
+				+ "<rect x='20' y='20' width='60' height='60' fill='blue'/></svg>");
+		pixel(image, 40, 40, Color.BLUE);
+		pixel(image, 10, 10, Color.WHITE);
+	}
+
+	/** Under border-box the viewport is the content box (codex review: a padded icon was drawn smaller). */
+	public void testCssSizeLessBorderBoxPadding() throws Exception {
+		final BufferedImage image = convert("<svg style='box-sizing:border-box;width:100pt;height:100pt;padding:10pt'>"
+				+ "<rect width='80' height='80' fill='blue'/></svg>");
+		// 80px = 60pt from the content box's corner at 10pt
+		pixel(image, 65, 65, Color.BLUE);
+		pixel(image, 75, 75, Color.WHITE);
+	}
+
+	/**
+	 * A manual middle pass of a continuous session starts a new document: the definitions of the one before are not
+	 * found (2026-12-20, codex review of rounds 76-100; both documents had the same URI).
+	 */
+	public void testMiddlePassDoesNotFindThePreviousDocument() throws Exception {
+		final ByteArrayOutputStream out = new ByteArrayOutputStream();
+		final DirectSession session = (DirectSession) new DirectDriver().getSession(URI.create("copper:direct:"), null);
+		try {
+			session.setResults(new SingleResult(new StreamFragmentedOutput(out)));
+			session.setSourceResolver(CompositeSourceResolver.createGenericCompositeSourceResolver());
+			session.setContinuous(true);
+			session.property("processing.pass-count", "1");
+			transcodeHtml(session, "<svg style='display:none'>" + SPRITE_DEFS + "</svg><p>A</p>");
+			session.property("processing.middle-pass", "true");
+			transcodeHtml(session, USE);
+			session.property("processing.middle-pass", "false");
+			transcodeHtml(session, USE);
+			session.join();
+		} finally {
+			session.close();
+		}
+		try (PDDocument pdf = Loader.loadPDF(out.toByteArray())) {
+			assertEquals("page count", 2, pdf.getNumberOfPages());
+			pixel(new PDFRenderer(pdf).renderImageWithDPI(1, 72), 50, 50, Color.WHITE);
+		}
+	}
+
+	private static void transcodeHtml(final DirectSession session, final String body) throws Exception {
+		final String html = "<!doctype html><html><head><meta charset='utf-8'><style>"
+				+ "@page{size:120pt 120pt;margin:0}body{margin:0}svg{display:block}</style></head><body>" + body
+				+ "</body></html>";
+		CTISessionHelper.transcodeStream(session, new ByteArrayInputStream(html.getBytes(StandardCharsets.UTF_8)),
+				URI.create("urn:test:svg-shared-definitions"), "text/html", "UTF-8");
 	}
 
 	/** An image whose svg sets width and height to 0 takes no room, as in Chrome. */

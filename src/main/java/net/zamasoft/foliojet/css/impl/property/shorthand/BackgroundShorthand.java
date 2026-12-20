@@ -10,7 +10,6 @@ import net.zamasoft.foliojet.css.util.ColorValueUtils;
 import net.zamasoft.foliojet.css.util.ValueUtils;
 import net.zamasoft.foliojet.css.value.BackgroundAttachmentValue;
 import net.zamasoft.foliojet.css.value.BackgroundRepeatValue;
-import net.zamasoft.foliojet.css.value.LengthValue;
 import net.zamasoft.foliojet.css.value.PercentageValue;
 import net.zamasoft.foliojet.css.value.Value;
 import net.zamasoft.foliojet.css.value.css3.BackgroundClipValue;
@@ -31,6 +30,8 @@ import net.zamasoft.foliojet.css.token.TokenStream;
 import net.zamasoft.foliojet.css.value.KeywordValue;
 
 /**
+ * Parses background layers using the same position and size components as the longhands.
+ *
  * @author MIYABE Tatsuhiko
  */
 public class BackgroundShorthand extends AbstractShorthandPropertyInfo {
@@ -216,8 +217,6 @@ public class BackgroundShorthand extends AbstractShorthandPropertyInfo {
 				}
 				size = true;
 
-				Value w, h;
-
 				final CssToken wToken = tokens.next();
 				// contain/cover keywords (css-backgrounds-3 §3.9, standalone values only).
 				// Paired with the longhand parser (BackgroundSize.parseValues). Previously unsupported:
@@ -232,50 +231,18 @@ public class BackgroundShorthand extends AbstractShorthandPropertyInfo {
 					layer.height = kw;
 					continue;
 				}
-				if (ValueUtils.isAuto(wToken)) {
-					w = KeywordValue.AUTO;
-				} else {
-					w = ValueUtils.toPercentage(wToken);
-					if (w == null) {
-						w = ValueUtils.toLength(ua, wToken);
-						if (w == null || ((LengthValue) w).isNegative()) {
-							throw new PropertyException();
-						}
-					} else if (((PercentageValue) w).isNegative()) {
-						throw new PropertyException();
-					}
+				layer.width = BackgroundSize.component(ua, wToken);
+				if (layer.width == null) {
+					throw new PropertyException();
 				}
-
-				if (!tokens.hasNext()) {
-					h = KeywordValue.AUTO;
-					layer.width = w;
-					layer.height = h;
-					continue;
-				}
-
-				// A token that is not a height is left for what follows (2026-12-10, real-site round 39, hatena.ne.jp:
-				// background: 50%/32px no-repeat took no-repeat for the height and tiled the tab icons)
-				final CssToken hToken = tokens.peek();
-				if (ValueUtils.isAuto(hToken)) {
-					h = KeywordValue.AUTO;
-				} else {
-					h = ValueUtils.toPercentage(hToken);
-					if (h == null) {
-						h = ValueUtils.toLength(ua, hToken);
-						if (h != null && ((LengthValue) h).isNegative()) {
-							throw new PropertyException();
-						}
-					} else if (((PercentageValue) h).isNegative()) {
-						throw new PropertyException();
-					}
-				}
-				if (h == null) {
-					h = KeywordValue.AUTO;
-				} else {
+				// Leave a non-size token (e.g. no-repeat) for the rest of the shorthand.
+				final Value height = tokens.hasNext() ? BackgroundSize.component(ua, tokens.peek()) : null;
+				if (height != null) {
 					tokens.next();
+					layer.height = height;
+				} else {
+					layer.height = KeywordValue.AUTO;
 				}
-				layer.width = w;
-				layer.height = h;
 				continue;
 			}
 

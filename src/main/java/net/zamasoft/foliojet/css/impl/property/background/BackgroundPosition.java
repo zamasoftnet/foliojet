@@ -13,6 +13,7 @@ import net.zamasoft.foliojet.css.util.ValueUtils;
 import net.zamasoft.foliojet.css.value.AbsoluteLengthValue;
 import net.zamasoft.foliojet.css.value.CalcFontRelativeValue;
 import net.zamasoft.foliojet.css.value.CalcLengthValue;
+import net.zamasoft.foliojet.css.value.ContainerRelativeLengthValue;
 import net.zamasoft.foliojet.css.value.PercentageValue;
 import net.zamasoft.foliojet.css.value.RelativeLengthValue;
 import net.zamasoft.foliojet.css.value.Value;
@@ -24,7 +25,7 @@ import net.zamasoft.foliojet.css.value.KeywordValue;
 
 /**
  * <a href="http://www.w3.org/TR/CSS21/colors.html#propdef-background-position">
- * backgropund-position property </a>.
+ * background-position property </a>.
  * <p>
  * 2026-07-20: Removed the x/y axis swap in vertical writing when
  * {@code -cssj-direction-mode} was abolished (real-world CSS/browsers have no such behavior).
@@ -84,7 +85,7 @@ public class BackgroundPosition extends AbstractCompositePrimitivePropertyInfo {
 	}
 
 	/**
-	 * Computed values are PercentageValue or AbsoluteLength.
+	 * Resolve relative units, retaining any percentage of the space left after sizing the image.
 	 */
 	public Value getComputedValue(Value value, CSSStyle style) {
 		return BackgroundLayers.map(value, v -> ValueUtils.emExToAbsoluteLength(v, style));
@@ -395,6 +396,9 @@ public class BackgroundPosition extends AbstractCompositePrimitivePropertyInfo {
 				throw new PropertyException();
 			}
 			return flipped;
+		}
+		if (off instanceof ContainerRelativeLengthValue container) {
+			return container.subtractedFromFull();
 		}
 		if (off instanceof CalcFontRelativeValue f) {
 			return f.subtractedFromFull();

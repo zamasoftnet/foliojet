@@ -21,25 +21,12 @@ import net.zamasoft.foliojet.ua.UserAgent;
 /**
  * Evaluates calc(), min(), max(), clamp(), and CSS Values 4 math functions.
  * <p>
- * Supported operands are {@code <number>}, absolute-unit {@code <length>}
- * (px/pt/in/cm/mm/Q/pc), and {@code <percentage>}. Results mixing absolute lengths
- * and percentages (e.g. {@code calc(50% + 10px)}) are returned as {@link CalcLengthValue};
- * actual resolution occurs during layout
- * (via {@link net.zamasoft.foliojet.layout.box.params.LengthType#MIXED}).
- * </p>
- * <p>
- * Font-relative units (em/rem, etc.) are carried as coefficients and resolved at the
- * computed-value stage ({@link CalcFontRelativeValue}). min()/max()/clamp() comparing
- * absolute lengths and font-relative units (e.g. {@code min(10mm, 3em)}) also select
- * the smaller/larger value at that stage (2026-10-04).
- * </p>
- * <p>
- * <b>Currently unsupported (returns null as evaluation failure)</b>: var() (handled
- * separately because it requires a different architecture for cascade-time resolution);
- * min()/max()/clamp() comparing percentages and other lengths (e.g.
- * {@code min(10px, 50%)}, since ordering is unknown until used-value computation
- * establishes the reference value).
- * </p>
+ * Numbers, angles, lengths and percentages are combined according to their types.
+ * {@link CalcFontRelativeValue} carries font and container units to computed-value
+ * time, including comparisons in min(), max() and clamp(). {@link CalcLengthValue}
+ * preserves a remaining percentage alongside an absolute length for layout.
+ * Comparisons involving percentages may use the page width as an estimate
+ * (see {@link #pickAtPageWidth}).
  */
 public final class CalcValueUtils {
 	private CalcValueUtils() {
@@ -58,7 +45,7 @@ public final class CalcValueUtils {
 
 	/**
 	 * Evaluates a token if it is a calc()/min()/max()/clamp() call and returns the resulting
-	 * Value (RealValue/AngleValue/AbsoluteLengthValue/PercentageValue/CalcLengthValue).
+	 * Value (RealValue/AngleValue/AbsoluteLengthValue/PercentageValue/CalcLengthValue/CalcFontRelativeValue).
 	 * Returns null for other tokens or evaluation failures (the caller can continue normal
 	 * fallback processing for an uninterpretable token).
 	 *
@@ -74,8 +61,17 @@ public final class CalcValueUtils {
 		return result != null ? result.toValue(ua) : null;
 	}
 
-	/** Set while {@link #toCalcExact} evaluates: no pick at the page area's width. */
-	private static final ThreadLocal<Boolean> EXACT = new ThreadLocal<>();
+	private enum PercentageBasis {
+		LAYOUT, PARENT_FONT
+	}
+
+	/** A null basis allows the usual page-width estimate for comparisons. */
+	private static final ThreadLocal<PercentageBasis> BASIS = new ThreadLocal<>();
+
+	/** In font-size, 100% is exactly 1em, even inside a nested min(), max() or clamp(). */
+	static Value toFontSizeCalc(UserAgent ua, CssToken token) {
+		return toCalc(ua, token, PercentageBasis.PARENT_FONT);
+	}
 
 	/**
 	 * {@link #toCalc} without the pick at the page area's width ({@link #pickAtPageWidth}): min()/max() of lengths with
@@ -83,17 +79,26 @@ public final class CalcValueUtils {
 	 * ({@code GridTrackListValue.Extremum}, 2026-10-09; the pick made their columns the page area's choice, 2026-11-29).
 	 */
 	public static Value toCalcExact(UserAgent ua, CssToken token) {
-		EXACT.set(Boolean.TRUE);
+		return toCalc(ua, token, PercentageBasis.LAYOUT);
+	}
+
+	private static Value toCalc(UserAgent ua, CssToken token, PercentageBasis basis) {
+		final PercentageBasis previous = BASIS.get();
+		BASIS.set(basis);
 		try {
 			return toCalc(ua, token);
 		} finally {
-			EXACT.remove();
+			if (previous == null) {
+				BASIS.remove();
+			} else {
+				BASIS.set(previous);
+			}
 		}
 	}
 
 	/**
 	 * Whether a {@link #toCalc} result is a {@code <length-percentage>}: an absolute length, a percentage, a mix
-	 * of both, or one of these with font-relative parts. A number ({@code calc(1 + 2)}) and an angle
+	 * of both, or one of these with font or container units. A number ({@code calc(1 + 2)}) and an angle
 	 * ({@code calc(1deg)}) are not: a property that takes a length must reject them when it parses its value,
 	 * because the value is read as a length later, in the computed value and in layout.
 	 */
@@ -117,13 +122,8 @@ public final class CalcValueUtils {
 	}
 
 	/**
-	 * Internal evaluation representation: either {@code <number>} or {@code <length-percentage>}.
-	 *
-	 * <p>
-	 * <b>Font-relative units (em/ex/rem/ch) cannot be resolved at parse time</b>, so retain
-	 * separate coefficients per unit (2026-08-03). Addition/subtraction act per component;
-	 * multiplication/division by numbers act on all components. Both are linear in font
-	 * metrics, so multiplying by metrics later is equivalent.
+	 * An intermediate number, angle or length-percentage. Keep one coefficient per
+	 * deferred unit so addition, subtraction and scaling work before the style is known.
 	 */
 	private static final class Quantity {
 		private enum Kind {
@@ -134,9 +134,9 @@ public final class CalcValueUtils {
 		final double number;
 		final double absolute;
 		final double ratio;
-		/** Font-relative components, in the same order as {@link CalcFontRelativeValue#UNITS}. */
+		/** Font and container components, in the same order as {@link CalcFontRelativeValue#UNITS}. */
 		final double[] font;
-		/** Parts of min()/max() whose ordering depends on font metrics, or null if none. */
+		/** Parts of min()/max() whose ordering depends on the style, or null if none. */
 		final Term term;
 
 		static Quantity number(double v) {
@@ -171,8 +171,8 @@ public final class CalcValueUtils {
 			return new Quantity(Kind.LENGTH, 0, absolute, ratio, font, term);
 		}
 
-		/** One font-relative unit. */
-		static Quantity font(Unit unit, double v) {
+		/** One font or container unit. */
+		static Quantity relative(Unit unit, double v) {
 			final int i = CalcFontRelativeValue.indexOf(unit);
 			if (i < 0) {
 				return null;
@@ -191,7 +191,7 @@ public final class CalcValueUtils {
 			this.term = term;
 		}
 
-		/** Whether any part remains unresolved until font metrics are known. */
+		/** Whether any part needs the element style. */
 		boolean hasFont() {
 			if (this.term != null) {
 				return true;
@@ -230,7 +230,7 @@ public final class CalcValueUtils {
 				return AngleValue.create(this.number);
 			}
 			if (this.hasFont()) {
-				// Resolve at the computed-value stage, when font metrics are known
+				// Resolve when the font and query container are known.
 				return CalcFontRelativeValue.create(this.absolute, this.ratio, this.font, this.term);
 			}
 			return CalcLengthValue.create(ua, this.absolute, this.ratio);
@@ -528,7 +528,9 @@ public final class CalcValueUtils {
 			return Quantity.number(num.value());
 		}
 		if (token instanceof CssToken.Percent percent) {
-			return Quantity.length(0, percent.value() / 100.0);
+			final double ratio = percent.value() / 100.0;
+			return BASIS.get() == PercentageBasis.PARENT_FONT ? Quantity.relative(Unit.EM, ratio)
+					: Quantity.length(0, ratio);
 		}
 		if (token instanceof CssToken.Dim dim) {
 			Quantity angle = toAngle(dim);
@@ -542,9 +544,9 @@ public final class CalcValueUtils {
 			}
 			AbsoluteLengthValue length = ValueUtils.toAbsoluteLength(ua, token);
 			if (length == null) {
-				// **Carry font-relative units as coefficients** (2026-08-03).
+				// Carry font and container units as coefficients.
 				// Unknown units yield null (evaluation failure) here too.
-				return Quantity.font(dim.unit(), dim.value());
+				return Quantity.relative(dim.unit(), dim.value());
 			}
 			return Quantity.length(length.getLength(), 0);
 		}
@@ -620,7 +622,7 @@ public final class CalcValueUtils {
 	private static Quantity pick(UserAgent ua, Quantity a, Quantity b, boolean isMin) {
 		Integer cmp = compare(a, b);
 		if (cmp == null) {
-			final Quantity later = pickLater(a, b, isMin);
+			final Quantity later = pickLater(ua, a, b, isMin);
 			return later != null ? later : pickAtPageWidth(ua, a, b, isMin);
 		}
 		if (isMin) {
@@ -630,17 +632,36 @@ public final class CalcValueUtils {
 	}
 
 	/**
-	 * Converts min()/max() comparing absolute lengths and font-relative units to a value
-	 * selected at the computed-value stage, when font metrics are known (2026-10-04,
-	 * publishing report: {@code min(10mm, 3em)} was considered invalid). Cannot evaluate
-	 * arguments containing percentages (null), whose reference length is unknown until layout.
+	 * Converts min()/max() comparing absolute lengths and style-dependent units to a value
+	 * selected at the computed-value stage, when the style is known (2026-10-04,
+	 * publishing report: {@code min(10mm, 3em)} was considered invalid). With container units,
+	 * estimate only the percentage basis and retain the winning argument's percentage for layout.
 	 */
-	private static Quantity pickLater(Quantity a, Quantity b, boolean isMin) {
-		if (a.kind != Quantity.Kind.LENGTH || b.kind != Quantity.Kind.LENGTH || a.ratio != 0 || b.ratio != 0) {
+	private static Quantity pickLater(UserAgent ua, Quantity a, Quantity b, boolean isMin) {
+		if (a.kind != Quantity.Kind.LENGTH || b.kind != Quantity.Kind.LENGTH) {
 			return null;
 		}
-		return Quantity.length(0, 0, CalcFontRelativeValue.newComponents(), Term.extremum(isMin,
-				Term.linear(a.absolute, a.font, a.term), Term.linear(b.absolute, b.font, b.term)));
+		final boolean percentage = a.ratio != 0 || b.ratio != 0;
+		if (percentage && (ua == null || BASIS.get() == PercentageBasis.LAYOUT
+				|| !needsStyleComparison(a) && !needsStyleComparison(b))) {
+			return null;
+		}
+		// A nested comparison can itself select a percentage.
+		final double width = percentage || a.term != null || b.term != null ? ConfiguredPage.contentArea(ua)[0] : 0;
+		return Quantity.length(0, 0, CalcFontRelativeValue.newComponents(), Term.extremum(isMin, width,
+				Term.linear(a.absolute, a.ratio, a.font, a.term), Term.linear(b.absolute, b.ratio, b.font, b.term)));
+	}
+
+	private static boolean needsStyleComparison(Quantity q) {
+		if (q.term != null) {
+			return true;
+		}
+		for (int i = 0; i < q.font.length; ++i) {
+			if (q.font[i] != 0 && CalcFontRelativeValue.UNITS[i].isContainerRelative()) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -650,12 +671,12 @@ public final class CalcValueUtils {
 	 * between two terms, and the whole declaration was dropped: arXiv's {@code max-width: min(30rem, 100%)} left a
 	 * box as wide as its content. The pick is right for a box in a column of the page area's width, and for the
 	 * usual {@code min(fixed, 100%)} caps in any narrower container too, where the content cannot pass 100% anyway.
-	 * Font-relative parts count at the default font size. Null for numbers, angles and nested choices left to the
-	 * computed value.
+	 * Font units use the default font size. Container units are handled by pickLater.
+	 * Returns null for numbers, angles and nested choices left to the computed value.
 	 */
 	private static Quantity pickAtPageWidth(UserAgent ua, Quantity a, Quantity b, boolean isMin) {
-		if (ua == null || EXACT.get() != null || a.kind != Quantity.Kind.LENGTH || b.kind != Quantity.Kind.LENGTH || a.term != null
-				|| b.term != null) {
+		if (ua == null || BASIS.get() == PercentageBasis.LAYOUT || a.kind != Quantity.Kind.LENGTH
+				|| b.kind != Quantity.Kind.LENGTH || a.term != null || b.term != null) {
 			return null;
 		}
 		final double width = ConfiguredPage.contentArea(ua)[0];
@@ -685,8 +706,8 @@ public final class CalcValueUtils {
 		if (a.kind == Quantity.Kind.NUMBER || a.kind == Quantity.Kind.ANGLE) {
 			return Double.compare(a.number, b.number);
 		}
-		// Values with remaining font-relative components (em/ex/rem/ch/lh) cannot be ordered
-		// until font metrics are known (2026-08-27: previously these components were ignored
+		// Values with remaining font or container units cannot be ordered
+		// until the style is known (2026-08-27: previously these components were ignored
 		// and only absolute/ratio compared, making max(1em, 1px) yield 1px).
 		if (a.hasFont() || b.hasFont()) {
 			return null;

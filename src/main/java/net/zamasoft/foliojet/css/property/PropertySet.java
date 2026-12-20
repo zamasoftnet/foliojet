@@ -8,9 +8,12 @@ import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import net.zamasoft.foliojet.css.Origin;
+import net.zamasoft.foliojet.css.impl.property.text.CSSColor;
 import net.zamasoft.foliojet.css.token.CssToken;
 import net.zamasoft.foliojet.css.token.TokenStream;
 import net.zamasoft.foliojet.css.token.VarSubstitution;
+import net.zamasoft.foliojet.css.value.KeywordValue;
 import net.zamasoft.foliojet.message.MessageCodes;
 import net.zamasoft.foliojet.ua.UserAgent;
 
@@ -57,6 +60,11 @@ public abstract class PropertySet {
 
 	public final Property parseDeclaration(String name, List<CssToken> value, UserAgent ua, URI uri,
 			boolean important) {
+		return this.parseDeclaration(name, value, ua, uri, important, Origin.AUTHOR);
+	}
+
+	public final Property parseDeclaration(String name, List<CssToken> value, UserAgent ua, URI uri,
+			boolean important, Origin origin) {
 		if (isCustomPropertyName(name)) {
 			// Retain custom properties (--name) as raw token sequences without type validation
 			// (do not lowercase the name, since names are case-sensitive).
@@ -64,6 +72,12 @@ public abstract class PropertySet {
 		}
 		PropertyInfo ph = this.getPropertyParser(name.toLowerCase(java.util.Locale.ROOT));
 		if (ph != null) {
+			// Keep this out of the author grammar, including values substituted through var().
+			if (origin == Origin.USER_AGENT && ph == CSSColor.INFO && value.size() == 1
+					&& value.get(0) instanceof CssToken.Ident ident && ident.is(KeywordValue.QUIRK_INHERIT.toString())) {
+				return new CompositeProperty(ph.getName(), new CompositeProperty.Entry[] {
+						new CompositeProperty.Entry(CSSColor.INFO, KeywordValue.QUIRK_INHERIT) }, uri, important);
+			}
 			if (VarSubstitution.containsEnvReference(value)) {
 				// env() does not depend on the element, so substitute it at parse time (2026-08-29).
 				// An unknown name with no fallback invalidates the entire declaration (specification).

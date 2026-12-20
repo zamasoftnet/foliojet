@@ -8,16 +8,8 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.IBox;
 
 /**
- * Tests the {@code cqw}/{@code cqi} container query units
- * (development record §5).
- *
- * <p>
- * {@code #box}, a child of {@code #outer} (container-type: inline-size, 300 pt), has
- * {@code width: 50cqi}, which should resolve to 50% of outer's inline size (300 pt) = 150 pt, in one pass
- * (2026-10-11).
- * For {@code #free}, which has no query-container ancestor,
- * {@code cqw}/{@code cqi} should resolve to 0 as specified.
- * </p>
+ * The 50cqi box uses half its 300pt container. Outside any container the
+ * same width uses half the configured 450pt page area.
  */
 public class ContainerQueryUnitsTest extends AbstractTestCase {
 	public ContainerQueryUnitsTest(String name) {
@@ -25,6 +17,8 @@ public class ContainerQueryUnitsTest extends AbstractTestCase {
 	}
 
 	protected void transcode() throws Exception {
+		this.session.property("output.page-width", "450pt");
+		this.session.property("output.page-margins", "0pt");
 		File file = new File("files/unittest/container-queries/cq-units.html");
 		CTISessionHelper.transcodeFile(this.session, file, "text/html", null);
 	}
@@ -39,7 +33,7 @@ public class ContainerQueryUnitsTest extends AbstractTestCase {
 
 	public boolean check_free(IBox box, int pageNumber, double x, double y) {
 		if (box.getType() == BoxType.BLOCK) {
-			assertEquals(0.0, box.getWidth(), 0.5);
+			assertEquals(225.0, box.getWidth(), 0.5);
 			return true;
 		}
 		return false;

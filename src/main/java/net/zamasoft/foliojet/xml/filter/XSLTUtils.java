@@ -7,6 +7,7 @@ import javax.xml.transform.sax.SAXTransformerFactory;
 import javax.xml.transform.sax.TransformerHandler;
 import javax.xml.transform.stream.StreamSource;
 
+import net.zamasoft.foliojet.xml.util.XMLUtils;
 import net.zamasoft.zstream.resolver.Source;
 
 /**
@@ -22,7 +23,7 @@ public final class XSLTUtils {
 	public static javax.xml.transform.Source toTrAXSource(Source source) throws IOException {
 		StreamSource traxSource;
 		if (source.isReader()) {
-			traxSource = new StreamSource(source.getReader(), source.getURI().toString());
+			traxSource = new StreamSource(XMLUtils.skipBOM(source.getReader()), source.getURI().toString());
 		} else {
 			traxSource = new StreamSource(source.getInputStream(), source.getURI().toString());
 		}

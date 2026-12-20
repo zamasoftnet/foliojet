@@ -16,8 +16,8 @@ public enum Unit {
 	 * to {@link #EM}/{@link #REM}.
 	 */
 	CAP, RLH,
-	/** Container query units (2026-08-15; css-contain-3). */
-	CQW, CQI,
+	/** Container query length units (CSS Containment 3). */
+	CQW, CQI, CQH, CQB, CQMIN, CQMAX,
 	/**
 	 * Viewport units (2026-08-29). Print has no dynamic viewport, so fold
 	 * {@code svw}/{@code lvw}/{@code dvw} (css-values-4 small/large/dynamic) into
@@ -28,6 +28,13 @@ public enum Unit {
 	VW, VH, VMIN, VMAX,
 	/** Other units (text retained by {@link CssToken.Dim#unitText()}). */
 	OTHER;
+
+	public boolean isContainerRelative() {
+		return switch (this) {
+		case CQW, CQI, CQH, CQB, CQMIN, CQMAX -> true;
+		default -> false;
+		};
+	}
 
 	/**
 	 * Resolves unit text. Returns OTHER for unknown units.
@@ -84,6 +91,14 @@ public enum Unit {
 			return CQW;
 		case "cqi":
 			return CQI;
+		case "cqh":
+			return CQH;
+		case "cqb":
+			return CQB;
+		case "cqmin":
+			return CQMIN;
+		case "cqmax":
+			return CQMAX;
 		case "vw":
 		case "svw":
 		case "lvw":

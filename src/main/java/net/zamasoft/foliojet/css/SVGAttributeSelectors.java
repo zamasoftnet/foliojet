@@ -20,13 +20,12 @@ import com.helger.css.writer.CSSWriterSettings;
 
 import net.zamasoft.foliojet.css.parser.SelectorConverter;
 import net.zamasoft.foliojet.css.selector.AttributeCondition;
-import net.zamasoft.foliojet.css.selector.ElementSelector;
 import net.zamasoft.foliojet.css.token.Tokens;
 
 /**
  * Attribute selectors in the page's SVG paint rules (2026-12-07, round 19, WTO: an organization chart's grey
- * connector was filled as a black wedge). Batik still handles combinators and the cascade; only substring
- * conditions it cannot parse become presence tests with the same specificity. No style attribute is changed.
+ * connector was filled as a black wedge). Batik still handles combinators and the cascade; attribute
+ * conditions become presence tests of equal specificity, using the same comparison as the host cascade. No style attribute is changed.
  */
 final class SVGAttributeSelectors {
 	private static final Pattern SIMPLE = Pattern.compile("[-_a-zA-Z0-9.#*>\\s]+");
@@ -70,8 +69,7 @@ final class SVGAttributeSelectors {
 		for (final CSSSelector selector : rule.getAllSelectors()) {
 			for (final ICSSSelectorMember member : selector.getAllMembers()) {
 				if (member instanceof CSSSelectorAttribute attr) {
-					if (!NAME.matcher(attr.getAttrName()).matches() || attr.getNamespacePrefix() != null
-							|| attr.getCaseSensitivityFlag() != null) {
+					if (!NAME.matcher(attr.getAttrName()).matches() || attr.getNamespacePrefix() != null) {
 						return false;
 					}
 				} else if (!SIMPLE.matcher(member.getAsCSSString(WRITER, 0)).matches()) {
@@ -101,11 +99,7 @@ final class SVGAttributeSelectors {
 			final StringBuilder out = new StringBuilder();
 			for (final ICSSSelectorMember member : selector.getAllMembers()) {
 				final String part = member.getAsCSSString(WRITER, 0);
-				if (member instanceof CSSSelectorAttribute attr && attr.getOperator() != null
-						&& switch (attr.getOperator()) {
-						case BEGINMATCH, ENDMATCH, CONTAINSMATCH -> true;
-						default -> false;
-						}) {
+				if (member instanceof CSSSelectorAttribute attr) {
 					out.append('[').append(this.markers.computeIfAbsent(part, key -> marker(attr))).append(']');
 				} else {
 					out.append(part);
@@ -117,14 +111,11 @@ final class SVGAttributeSelectors {
 	}
 
 	private String marker(final CSSSelectorAttribute attr) {
-		final CSSSelector simple = new CSSSelector();
-		simple.addMember(attr);
-		final ElementSelector selector = (ElementSelector) SelectorConverter.convertList(List.of(simple)).get(0);
-		final AttributeCondition condition = (AttributeCondition) selector.getConditions().get(0);
+		final AttributeCondition condition = SelectorConverter.convertAttribute(attr);
 		final String name = this.prefix + this.markers.size();
 		for (final Element e : this.elements) {
 			if (e.hasAttributeNS(null, condition.getLocalName())
-					&& condition.matchesSubstring(e.getAttributeNS(null, condition.getLocalName()))) {
+					&& condition.matches(e.getAttributeNS(null, condition.getLocalName()), false)) {
 				e.setAttributeNS(null, name, "1");
 			}
 		}

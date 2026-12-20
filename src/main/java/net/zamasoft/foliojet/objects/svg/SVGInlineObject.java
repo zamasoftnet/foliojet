@@ -188,8 +188,54 @@ public class SVGInlineObject extends SvgDocumentFactory
 		this.locator = null;
 		this.hostStyle = null;
 		if (doc != null) {
-			ua.getDocumentContext().getSvgDefinitions().register(doc);
+			ua.getUAContext().getSvgDefinitions(ua.getDocumentContext().getDocumentURI()).register(doc);
 		}
+	}
+
+	/**
+	 * An svg of neither a viewBox nor its own size has its CSS box as its viewport, as in Chrome (2026-12-20, real-site
+	 * round 100, businessinsider.jp: the logo of the masthead, {@code <svg class="logo"><use href="#logo"/></svg>} with
+	 * {@code width: 135px; height: 12px}, was laid out in the loader's viewport of 400 x 400 and squeezed into the box
+	 * to a line). Only for absolute CSS lengths, the usual icon, less an absolute border and padding under border-box.
+	 * Known limit: a min or max size that changes the box later is not seen (the drawing is then scaled to the box).
+	 */
+	private static void viewportFromCss(final org.w3c.dom.Element root, final net.zamasoft.foliojet.css.CSSStyle host,
+			final double pxToPt) {
+		if (host == null || root.hasAttributeNS(null, "viewBox") || !relativeLength(root.getAttributeNS(null, "width"))
+				|| !relativeLength(root.getAttributeNS(null, "height"))) {
+			return;
+		}
+		if (!(net.zamasoft.foliojet.css.impl.property.box.Width.get(host) instanceof net.zamasoft.foliojet.css.value.AbsoluteLengthValue w)
+				|| !(net.zamasoft.foliojet.css.impl.property.box.Height.get(host) instanceof net.zamasoft.foliojet.css.value.AbsoluteLengthValue h)) {
+			return;
+		}
+		double width = w.getLength(), height = h.getLength();
+		if (net.zamasoft.foliojet.css.impl.property.box.BoxSizing.get(host) == net.zamasoft.foliojet.layout.box.params.BoxSizingMode.BORDER_BOX) {
+			// The viewport is the content box (codex review: a padded border-box icon was drawn at 50 of 60px)
+			for (final net.zamasoft.foliojet.css.impl.property.box.Side side : net.zamasoft.foliojet.css.impl.property.box.Side.values()) {
+				if (!(net.zamasoft.foliojet.css.impl.property.box.Padding.get(host, side) instanceof net.zamasoft.foliojet.css.value.AbsoluteLengthValue padding)) {
+					return;
+				}
+				final short style = net.zamasoft.foliojet.css.impl.property.border.BorderStyle.get(host, side);
+				final double frame = padding.getLength() + (style == net.zamasoft.foliojet.css.value.BorderStyleValue.NONE
+						|| style == net.zamasoft.foliojet.css.value.BorderStyleValue.HIDDEN ? 0
+								: net.zamasoft.foliojet.css.impl.property.border.BorderWidth.get(host, side));
+				if (side == net.zamasoft.foliojet.css.impl.property.box.Side.TOP
+						|| side == net.zamasoft.foliojet.css.impl.property.box.Side.BOTTOM) {
+					height -= frame;
+				} else {
+					width -= frame;
+				}
+			}
+		}
+		if (width > 0 && height > 0) {
+			root.setAttributeNS(null, "width", String.valueOf(width / pxToPt));
+			root.setAttributeNS(null, "height", String.valueOf(height / pxToPt));
+		}
+	}
+
+	private static boolean relativeLength(final String value) {
+		return value == null || value.isBlank() || value.trim().endsWith("%");
 	}
 
 	public Image getImage(UserAgent ua) throws IOException {
@@ -198,8 +244,8 @@ public class SVGInlineObject extends SvgDocumentFactory
 		this.currentNode = null;
 		this.locator = null;
 		// The definitions are shared with the other inline svg elements of the page (SvgSharedDefinitions)
-		ua.getDocumentContext().getSvgDefinitions().register(doc);
-		ua.getDocumentContext().getSvgDefinitions().importMissing(doc);
+		ua.getUAContext().getSvgDefinitions(ua.getDocumentContext().getDocumentURI()).register(doc);
+		ua.getUAContext().getSvgDefinitions(ua.getDocumentContext().getDocumentURI()).importMissing(doc);
 
 		URI uri = ua.getDocumentContext().getBaseURI();
 		// Pass relative/opaque bases to Batik as synthesized URIs (SVGImageLoader.toBatikInlineURI)
@@ -252,11 +298,12 @@ public class SVGInlineObject extends SvgDocumentFactory
 			}
 		}
 
+		double scale = LengthUtils.convert(ua, 1.0, Unit.PX, Unit.PT);
+		viewportFromCss(doc.getDocumentElement(), host, scale);
 		if (running) {
 			this.snapshotRunningSource(doc, uri.toString());
 		}
 		Image image = this.loader.getImage(batikURI, doc, ua);
-		double scale = LengthUtils.convert(ua, 1.0, Unit.PX, Unit.PT);
 		if (scale != 1) {
 			ImageMap map = ua.getUAContext().getImageMaps().remove(image);
 			AffineTransform at = AffineTransform.getScaleInstance(scale, scale);

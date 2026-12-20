@@ -1027,7 +1027,7 @@ public class CSSStyleSheetBuilder {
 		}
 		if (styleRule.hasDeclarations()) {
 			final Declaration declaration = DeclarationParser.convert(styleRule.getAllDeclarations(), null,
-					ElementPropertySet.getInstance(), this.ua, uri);
+					ElementPropertySet.getInstance(), this.ua, uri, this.origin);
 			this.cssStyleSheet.addRule(selectors, declaration, this.origin, layer, containerQuery);
 			this.collectSVGStyleRule(selfTexts, styleRule.getAllDeclarations());
 		}
@@ -1038,7 +1038,7 @@ public class CSSStyleSheetBuilder {
 				// Declarations after nested rules: append in order with the same selector.
 				if (nestedDecls.hasDeclarations()) {
 					final Declaration declaration = DeclarationParser.convert(nestedDecls.getAllDeclarations(),
-							null, ElementPropertySet.getInstance(), this.ua, uri);
+							null, ElementPropertySet.getInstance(), this.ua, uri, this.origin);
 					this.cssStyleSheet.addRule(selectors, declaration, this.origin, layer, containerQuery);
 					this.collectSVGStyleRule(selfTexts, nestedDecls.getAllDeclarations());
 				}
@@ -1057,7 +1057,7 @@ public class CSSStyleSheetBuilder {
 	 *
 	 * <p>
 	 * Pass simple selectors and unqualified attribute selectors. SVGAttributeSelectors resolves
-	 * substring conditions on the completed DOM before injection; Batik reads the remaining selectors.
+	 * attribute conditions on the completed DOM before injection. Batik reads the remaining selectors.
 	 * Pseudo-classes and escaped class names remain excluded. HTML ancestors do not exist inside the SVG document,
 	 * so selectors requiring that context cannot be evaluated correctly anyway.
 	 * For the same reason, descendant selectors including HTML ancestors fail to match

@@ -28,7 +28,7 @@ import net.zamasoft.pdfg2d.gc.paint.Color;
  * </p>
  */
 public final class FilterValue implements Value {
-	/** {@code drop-shadow(x y blur color)}. */
+	/** {@code drop-shadow(x y blur color)}. A null color denotes currentColor only until style computation. */
 	public record DropShadow(double x, double y, double blur, Color color) {
 	}
 

@@ -1,11 +1,17 @@
 package net.zamasoft.foliojet.layout.builder.impl;
 
+import net.zamasoft.foliojet.layout.RetainedTextLimit;
 import net.zamasoft.foliojet.layout.box.impl.GridItemBox;
+import net.zamasoft.foliojet.layout.box.params.BoxSizingMode;
 import net.zamasoft.foliojet.layout.box.params.Dimension;
+import net.zamasoft.foliojet.layout.box.params.FlowPos;
+import net.zamasoft.foliojet.layout.box.params.LengthType;
 import net.zamasoft.foliojet.layout.fragment.ContinuationStats;
 import net.zamasoft.foliojet.layout.fragment.RangeHandle;
 import net.zamasoft.foliojet.layout.fragment.ReplayIntent;
+import net.zamasoft.foliojet.layout.fragment.ScratchReplayScope;
 import net.zamasoft.foliojet.layout.sizing.IntrinsicSizes;
+import net.zamasoft.foliojet.layout.util.LayoutUtils;
 
 /**
  * Retained content for one Grid item (2026-07-31). Owns the body (TwoPass recording),
@@ -94,6 +100,46 @@ final class GridItemContent {
 		this.authored = takeover || anonymous ? null : authored;
 	}
 
+	/** Measure a cyclic percentage as auto, keeping the body for its one bind at the final area size. */
+	double measurePage(final BlockBuilder host, final double trackWidth, final double areaWidth) {
+		// A grid nested in the item measures and binds its own items on each replay of this one: without sharing the
+		// work doubled at every level (2026-12-20, codex review of the round 99 fix: 20 nested grids of height: 100%
+		// items took 10 seconds, 22 exceeded the retained text limit)
+		final FlexMeasureMemo memo = this.body == null ? null : FlexMeasureMemo.current();
+		final FlexMeasureMemo.Key key = memo == null ? null
+				: FlexMeasureMemo.Key.gridItem(this.body.source(), this.body.fromId(), this.body.toId(), trackWidth,
+						areaWidth);
+		if (key != null) {
+			final Double known = memo.get(key);
+			if (known != null) {
+				return known;
+			}
+		}
+		final var params = this.itemBox.getBlockParams();
+		final GridItemBox replica = new GridItemBox(params, new FlowPos(), trackWidth);
+		replica.setTakeover(this.takeover);
+		replica.getFrame().margin.set(this.itemBox.getFrame().margin);
+		replica.getFrame().padding.set(this.itemBox.getFrame().padding);
+		replica.applyAspectRatio(trackWidth);
+		replica.applyItemPageLimits();
+		// The disposable copy is counted apart from the live scope, as FlexItemContent.measureMainSize
+		final RetainedTextLimit limit = RetainedTextLimit.get(host);
+		final double measured;
+		try (var retained = limit == null ? null
+				: limit.measurement(RetainedTextLimit.elementName(replica.getParams(), "grid-item"));
+				ScratchReplayScope scope = new ScratchReplayScope()) {
+			final BlockBuilder target = new BlockBuilder(host, replica);
+			this.content.measureInto(target);
+			target.close();
+			replica.setPageAxis(Math.max(replica.getInnerPageExtent(params.flow), target.floatContainingPageExtent(true)));
+			measured = replica.getPageExtent(params.flow);
+		}
+		if (key != null) {
+			memo.put(key, measured);
+		}
+		return measured;
+	}
+
 	/**
 	 * Binds the body exactly once at the resolved track width (the TwoPass lifecycle of
 	 * record → measure → bind, like a float's
@@ -101,11 +147,14 @@ final class GridItemContent {
 	 */
 	void bind(final BlockBuilder host, final double trackWidth, final Dimension areaBase, final boolean stretch) {
 		// Capture before replay so a neutral wrapper passes the same area to its authored child.
-		net.zamasoft.foliojet.layout.util.LayoutUtils.recordRelativeOffsetBase(this.itemBox, areaBase);
+		LayoutUtils.recordRelativeOffsetBase(this.itemBox, areaBase);
 		// Actual frame sizes have already been resolved where GridBuilder determines the width
 		// (relative to the grid area's width; 2026-08-29).
 		this.itemBox.setTrackWidth(trackWidth);
-		if (this.takeover) {
+		final var params = this.itemBox.getBlockParams();
+		final LengthType pageType = params.size.getPageType(params.flow);
+		final boolean percent = pageType.needsReference() && areaBase.getPageType(params.flow) == LengthType.ABSOLUTE;
+		if (this.takeover && !percent) {
 			// aspect-ratio (2026-08-29: the same reason as in FlexItemContent.bind).
 			// The item box taken over does not go through calculateSize, so determine its page-axis size
 			// from the ratio here, once the track width is available. Without this,
@@ -119,16 +168,17 @@ final class GridItemContent {
 		// the bind builder's root. Without this, the takeover item's
 		// height declaration is lost entirely (observed: height:20mm became the content height of 2.7 mm).
 		// Before the content, whose percentages resolve against it (as FlexItemContent.bind).
-		final net.zamasoft.foliojet.layout.box.params.BlockParams params = this.itemBox.getBlockParams();
-		final boolean vertical = params.flow.isVertical();
-		final net.zamasoft.foliojet.layout.box.params.LengthType pageType = vertical
-				? params.size.getWidthType()
-				: params.size.getHeightType();
-		if (pageType == net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE) {
-			this.itemBox.applySpecifiedPageAxis(
-					Math.max(0, vertical ? params.size.getWidth() : params.size.getHeight()));
-		} else if (pageType == net.zamasoft.foliojet.layout.box.params.LengthType.AUTO && stretch
-				&& areaBase.getPageType(params.flow) == net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE) {
+		if (percent) {
+			final double page = areaBase.getPageLength(params.flow);
+			final double frame = params.boxSizing == BoxSizingMode.BORDER_BOX
+					? this.itemBox.getFrame().getBorderPageExtent(params.flow) : 0;
+			this.itemBox.applyResolvedPageLimits(LayoutUtils.pageLimit(params.minSize, params.flow, page, Double.NaN) - frame,
+					LayoutUtils.pageLimit(params.maxSize, params.flow, page, Double.NaN) - frame);
+			this.itemBox.applySpecifiedPageAxis(Math.max(0, LayoutUtils.pageLimit(params.size, params.flow, page, 0) - frame));
+			this.itemBox.capPageAxisAtCurrentSize();
+		} else if (pageType == LengthType.ABSOLUTE) {
+			this.itemBox.applySpecifiedPageAxis(Math.max(0, params.size.getPageLength(params.flow)));
+		} else if (pageType == LengthType.AUTO && stretch && areaBase.getPageType(params.flow) == LengthType.ABSOLUTE) {
 			// Stretched in an area whose rows are known before the items (fixed, or percentages of a definite grid), its
 			// size is definite before its content (CSS Grid §6.2; 2026-12-11, PageDefinite: columns that fill in turn,
 			// and a column flex whose image of flex: 1 shrinks into what is left, need it; GridBuilder stretches the
@@ -152,7 +202,7 @@ final class GridItemContent {
 		}
 		target.close();
 		if (ReplayIntent.current() == ReplayIntent.MEASURE && this.body != null) this.body.completeScratchHost();
-		if (pageType != net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE) {
+		if (pageType != LengthType.ABSOLUTE && !percent) {
 			// The item establishes an independent formatting context: its auto size holds its floats (2026-10-27, as
 			// FlexItemContent.bind; a grid item's float ran past it and the next row's text beside it)
 			final double contained = target.floatContainingPageExtent(true);

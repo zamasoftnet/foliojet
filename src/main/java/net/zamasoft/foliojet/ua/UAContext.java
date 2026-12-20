@@ -284,6 +284,25 @@ public class UAContext {
 	}
 
 	/**
+	 * The definitions the inline svg elements of a document share (2026-12-08, see SvgSharedDefinitions), one per
+	 * document like the carried style sheets and with their lifetime: a later pass finds those of every svg of the
+	 * preceding pass, so with two passes a {@code <use>} reaches a sprite further down the document (2026-12-20,
+	 * real-site round 100, businessinsider.jp: the masthead logo refers to a symbol of a sprite after it).
+	 */
+	private final Map<java.net.URI, net.zamasoft.foliojet.ua.impl.svg.SvgSharedDefinitions> carriedSvgDefinitions =
+			new HashMap<>();
+
+	public synchronized net.zamasoft.foliojet.ua.impl.svg.SvgSharedDefinitions getSvgDefinitions(
+			final java.net.URI document) {
+		return this.carriedSvgDefinitions.computeIfAbsent(document,
+				d -> new net.zamasoft.foliojet.ua.impl.svg.SvgSharedDefinitions());
+	}
+
+	public synchronized void clearCarriedSvgDefinitions() {
+		this.carriedSvgDefinitions.clear();
+	}
+
+	/**
 	 * The documents laid out into this one output (the included spine items of an EPUB, 2026-10-08), or {@code null}
 	 * for a single document. A link whose target resolves into one of them is an internal link, and element ids
 	 * are qualified by their document in the output (see {@code AbstractVisitor}).

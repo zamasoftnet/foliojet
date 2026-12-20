@@ -16,6 +16,21 @@ public final class XHTML {
 
 	public static final String URI = "http://www.w3.org/1999/xhtml";
 
+	/** Fold only ASCII A-Z for HTML attribute names and ASCII-insensitive selector values. */
+	public static String asciiLowerCase(final String text) {
+		char[] folded = null;
+		for (int i = 0; i < text.length(); i++) {
+			final char c = text.charAt(i);
+			if (c >= 'A' && c <= 'Z') {
+				if (folded == null) {
+					folded = text.toCharArray();
+				}
+				folded[i] = (char) (c + ('a' - 'A'));
+			}
+		}
+		return folded == null ? text : new String(folded);
+	}
+
 	/** Root. */
 	public static final ElementNode HTML_ELEM = new ElementNode(URI, PREFIX, "html");
 

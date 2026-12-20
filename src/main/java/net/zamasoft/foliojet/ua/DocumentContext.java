@@ -15,6 +15,17 @@ public class DocumentContext {
 
 	private CompatibleMode compatibleMode = CompatibleMode.NORMAL;
 
+	/** Set by the HTML parser independently of the DOCTYPE. XML can use the XHTML namespace too. */
+	private boolean htmlDocument;
+
+	public boolean isHtmlDocument() {
+		return this.htmlDocument;
+	}
+
+	public void setHtmlDocument(boolean htmlDocument) {
+		this.htmlDocument = htmlDocument;
+	}
+
 	/**
 	 * The root element's style (2026-10-06). Parentless page and margin box styles use it to look up
 	 * custom properties declared on the root element.
@@ -75,14 +86,6 @@ public class DocumentContext {
 
 	public net.zamasoft.foliojet.css.SVGAuthorCss getSVGAuthorCss() {
 		return this.svgAuthorCss;
-	}
-
-	/** The definitions the inline svg elements share (2026-12-08, see SvgSharedDefinitions). */
-	private final net.zamasoft.foliojet.ua.impl.svg.SvgSharedDefinitions svgDefinitions =
-			new net.zamasoft.foliojet.ua.impl.svg.SvgSharedDefinitions();
-
-	public net.zamasoft.foliojet.ua.impl.svg.SvgSharedDefinitions getSvgDefinitions() {
-		return this.svgDefinitions;
 	}
 
 	/**

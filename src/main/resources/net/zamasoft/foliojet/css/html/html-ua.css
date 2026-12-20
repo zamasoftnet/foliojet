@@ -34,6 +34,12 @@ svg:not(:root) {
 	overflow: hidden;
 }
 
+/* The display attribute of an svg is a presentation hint, below any author rule, as in Chrome (2026-12-20, real-site
+   round 100, businessinsider.jp: an icon sprite, <svg display="none">, was laid out as a 300 x 150 svg) */
+svg[display="none" i]:not(:root) {
+	display: none;
+}
+
 /*
  * 閉じたdetailsはsummary以外を表示しない(HTML仕様のUA既定と同じ)。
  * 従来は「常に開いた状態で組む」方針だったが、no-JSナビゲーションを
@@ -445,7 +451,7 @@ button, input, textarea {
  * 持つボタンでラベルが箱の外へはみ出していた**——Javaの中では誰も見ない。
  */
 button,
-input[type=button], input[type=reset], input[type=submit] {
+input[type=button i], input[type=reset i], input[type=submit i] {
 	display: inline-block;
 	text-align: center;
 	background-color: lightgray;
@@ -462,12 +468,12 @@ input[type=button], input[type=reset], input[type=submit] {
 
 /* A button's content wraps (white-space: normal, HTML Standard and Chrome); the value of an input button keeps its
    spaces and line breaks on lines that do not wrap, as Chrome's (white-space: pre; 2026-10-09) */
-input[type=button], input[type=reset], input[type=submit] {
+input[type=button i], input[type=reset i], input[type=submit i] {
 	white-space: pre;
 }
 
 button[disabled],
-input[type=button][disabled], input[type=reset][disabled], input[type=submit][disabled] {
+input[type=button i][disabled], input[type=reset i][disabled], input[type=submit i][disabled] {
 	color: dimgray;
 }
 
@@ -483,7 +489,7 @@ input[type=button][disabled], input[type=reset][disabled], input[type=submit][di
 /* Chrome's width of a text field (2026-10-10): 0.525em a character of size and 2.375em more (its widest glyph beyond
    the average), 132.75pt for size 20 at the 13.333px control font. A size takes its width in HTMLStyle, as attr() does
    not go into calc(); 20ex made it 104pt at 13.333px */
-input:not([type=button]):not([type=submit]):not([type=reset]):not([type=checkbox]):not([type=radio]):not([type=image]):not([type=hidden]):not([type=color]):not([type=date]):not([type=time]):not([type=datetime-local]):not([type=month]):not([type=week]):not([type=range]),
+input:not([type=button i]):not([type=submit i]):not([type=reset i]):not([type=checkbox i]):not([type=radio i]):not([type=image i]):not([type=hidden i]):not([type=color i]):not([type=date i]):not([type=time i]):not([type=datetime-local i]):not([type=month i]):not([type=week i]):not([type=range i]),
 isindex {
 	-cssj-auto-width: 12.875em;
 	/* The text (its value or placeholder) is cut at the field, as in Chrome's UA sheet (2026-12-09, real-site round 28,
@@ -493,16 +499,16 @@ isindex {
 /* The inputs that are no text fields keep to Chrome's widths, whatever size says (2026-10-10, at 13.333px: color 37.5,
    date 87.25, time 55.5, datetime-local 123.25, month 108.25, week 102.25, range 96.75pt; number is 132.75pt as a
    text field without size) */
-input[type=color] { -cssj-auto-width: 3.35em; }
-input[type=date] { -cssj-auto-width: 8.325em; }
-input[type=time] { -cssj-auto-width: 5.15em; }
-input[type=datetime-local] { -cssj-auto-width: 11.925em; }
-input[type=month] { -cssj-auto-width: 10.425em; }
-input[type=week] { -cssj-auto-width: 9.825em; }
-input[type=range] { -cssj-auto-width: 9.275em; }
+input[type=color i] { -cssj-auto-width: 3.35em; }
+input[type=date i] { -cssj-auto-width: 8.325em; }
+input[type=time i] { -cssj-auto-width: 5.15em; }
+input[type=datetime-local i] { -cssj-auto-width: 11.925em; }
+input[type=month i] { -cssj-auto-width: 10.425em; }
+input[type=week i] { -cssj-auto-width: 9.825em; }
+input[type=range i] { -cssj-auto-width: 9.275em; }
 /* field-sizing does not apply to them: Chrome keeps their widths under field-sizing: content (2026-10-11; they shrank
    to their borders) */
-input:is([type=color], [type=date], [type=time], [type=datetime-local], [type=month], [type=week], [type=range]) {
+input:is([type=color i], [type=date i], [type=time i], [type=datetime-local i], [type=month i], [type=week i], [type=range i]) {
 	field-sizing: fixed !important;
 }
 
@@ -573,29 +579,29 @@ hr[size]:not([noshade]):not([color])  { block-size: attr(size px); }
 hr[width] { inline-size: attr(width px); }
 
 hr { margin-left: auto; margin-right: auto; }
-hr[align=right] { margin-left: auto; margin-right: 0; }
-hr[align=left]  { margin-left: 0; margin-right: auto; }
+hr[align=right i] { margin-left: auto; margin-right: 0; }
+hr[align=left i]  { margin-left: 0; margin-right: auto; }
 
 /*
  * 第7弾(2026-08-03): 列挙値の属性を属性セレクタへ一括移送。
  * Javaの分岐(equalsIgnoreCase の連鎖)と1対1で対応する。
  */
 
-br[clear=all], br[clear=both] { clear: both; }
-br[clear=left]  { clear: left; }
-br[clear=right] { clear: right; }
+br[clear=all i], br[clear=both i] { clear: both; }
+br[clear=left i]  { clear: left; }
+br[clear=right i] { clear: right; }
 
 /* HTML の描画節(15.3.x): dir は isolate、dir=auto と bdi は plaintext、bdo は isolate-override
    (2026-09-04、段落 UBA の既定 ON に合わせて embed/bidi-override から改めた) */
 [dir] { unicode-bidi: isolate; }
-[dir=auto], bdi { unicode-bidi: plaintext; }
+[dir=auto i], bdi { unicode-bidi: plaintext; }
 bdo, bdo[dir] { unicode-bidi: isolate-override; }
-bdo[dir=ltr] { direction: ltr; }
-bdo[dir=rtl] { direction: rtl; }
+bdo[dir=ltr i] { direction: ltr; }
+bdo[dir=rtl i] { direction: rtl; }
 
 /* CAPTION: 既定は下側への改ページ回避。align/valign=bottom で表の下へ */
 caption { page-break-after: avoid; }
-caption[align=bottom], caption[valign=bottom] {
+caption[align=bottom i], caption[valign=bottom i] {
 	caption-side: bottom;
 	page-break-before: avoid;
 	page-break-after: auto;
@@ -607,14 +613,14 @@ caption[align=bottom], caption[valign=bottom] {
  * そのまま解釈される(disc/circle/square など)。
  */
 ol[type^="1"], ul[type^="1"], li[type^="1"], dir[type^="1"] { list-style-type: decimal; }
-ol[type^="a"], ul[type^="a"], li[type^="a"], dir[type^="a"] { list-style-type: lower-latin; }
-ol[type^="A"], ul[type^="A"], li[type^="A"], dir[type^="A"] { list-style-type: upper-latin; }
-ol[type^="i"], ul[type^="i"], li[type^="i"], dir[type^="i"] { list-style-type: lower-roman; }
-ol[type^="I"], ul[type^="I"], li[type^="I"], dir[type^="I"] { list-style-type: upper-roman; }
-ol[type=disc],   ul[type=disc],   li[type=disc],   dir[type=disc]   { list-style-type: disc; }
-ol[type=circle], ul[type=circle], li[type=circle], dir[type=circle] { list-style-type: circle; }
-ol[type=square], ul[type=square], li[type=square], dir[type=square] { list-style-type: square; }
-ol[type=none],   ul[type=none],   li[type=none],   dir[type=none]   { list-style-type: none; }
+ol[type^="a" s], ul[type^="a" s], li[type^="a" s], dir[type^="a" s] { list-style-type: lower-latin; }
+ol[type^="A" s], ul[type^="A" s], li[type^="A" s], dir[type^="A" s] { list-style-type: upper-latin; }
+ol[type^="i" s], ul[type^="i" s], li[type^="i" s], dir[type^="i" s] { list-style-type: lower-roman; }
+ol[type^="I" s], ul[type^="I" s], li[type^="I" s], dir[type^="I" s] { list-style-type: upper-roman; }
+ol[type=disc i],   ul[type=disc i],   li[type=disc i],   dir[type=disc i]   { list-style-type: disc; }
+ol[type=circle i], ul[type=circle i], li[type=circle i], dir[type=circle i] { list-style-type: circle; }
+ol[type=square i], ul[type=square i], li[type=square i], dir[type=square i] { list-style-type: square; }
+ol[type=none i],   ul[type=none i],   li[type=none i],   dir[type=none i]   { list-style-type: none; }
 
 /*
  * 第8弾(2026-08-03): 論理境界プロパティと型付きattr()が入ったので、
@@ -634,30 +640,30 @@ pre[wrap]  { white-space: pre-wrap; }
 /* TEXTAREA */
 textarea[disabled] { color: gray; }
 textarea { padding: 1pt; }
-textarea[wrap=off] { white-space: pre; overflow-wrap: normal; }
+textarea[wrap=off i] { white-space: pre; overflow-wrap: normal; }
 
 /* IFRAME */
 iframe { border: medium inset; }
-iframe[frameborder="0"], iframe[frameborder=no] { border-style: none; }
+iframe[frameborder="0"], iframe[frameborder=no i] { border-style: none; }
 iframe[width]  { width: attr(width px); }
 iframe[height] { height: attr(height px); }
 iframe[hspace] { margin-left: attr(hspace px); margin-right: attr(hspace px); }
 iframe[vspace] { margin-top: attr(vspace px); margin-bottom: attr(vspace px); }
 iframe[marginwidth]  { margin-left: attr(marginwidth px); margin-right: attr(marginwidth px); }
 iframe[marginheight] { margin-top: attr(marginheight px); margin-bottom: attr(marginheight px); }
-iframe[align=left]  { float: left; }
-iframe[align=right] { float: right; }
-iframe[align=top]    { vertical-align: top; }
-iframe[align=middle] { vertical-align: middle; }
-iframe[align=bottom] { vertical-align: baseline; }
+iframe[align=left i]  { float: left; }
+iframe[align=right i] { float: right; }
+iframe[align=top i]    { vertical-align: top; }
+iframe[align=middle i] { vertical-align: middle; }
+iframe[align=bottom i] { vertical-align: baseline; }
 
 /* 第9弾(2026-08-03): INPUT。type の既定(無い/未知は text)は :not() 連鎖で書く */
 input { font-size: 13.333333px; }
 /* Important, as in Chrome (2026-12-12): with an author's display on inputs, the four hidden search parameters of
    the header form of jspp.org came out as empty fields that pushed the header over the logo. */
-input[type=hidden] { display: none !important; }
+input[type=hidden i] { display: none !important; }
 
-input:not([type=button]):not([type=submit]):not([type=reset]):not([type=checkbox]):not([type=radio]):not([type=image]):not([type=hidden]):not([type=file]) {
+input:not([type=button i]):not([type=submit i]):not([type=reset i]):not([type=checkbox i]):not([type=radio i]):not([type=image i]):not([type=hidden i]):not([type=file i]) {
 	display: inline-block;
 	height: auto;
 	background-color: white;
@@ -668,17 +674,17 @@ input:not([type=button]):not([type=submit]):not([type=reset]):not([type=checkbox
 	white-space: pre;
 }
 
-input:not([type=button]):not([type=submit]):not([type=reset]):not([type=checkbox]):not([type=radio]):not([type=image]):not([type=hidden]):not([type=file])[disabled] {
+input:not([type=button i]):not([type=submit i]):not([type=reset i]):not([type=checkbox i]):not([type=radio i]):not([type=image i]):not([type=hidden i]):not([type=file i])[disabled] {
 	color: dimgray;
 	background-color: lightgray;
 }
 
 /* align 属性(画像と同じ規則) */
-input[align=left]   { float: left; }
-input[align=right]  { float: right; }
-input[align=top]    { vertical-align: top; }
-input[align=middle] { vertical-align: middle; }
-input[align=bottom] { vertical-align: baseline; }
+input[align=left i]   { float: left; }
+input[align=right i]  { float: right; }
+input[align=top i]    { vertical-align: top; }
+input[align=middle i] { vertical-align: middle; }
+input[align=bottom i] { vertical-align: baseline; }
 
 /*
  * 第10弾(2026-08-03): 表の属性のうち、値が素直に写るものを移送。
@@ -689,7 +695,7 @@ input[align=bottom] { vertical-align: baseline; }
 table[cellspacing] { border-spacing: attr(cellspacing px, 2px); }
 
 /* rules が指定されていれば罫線は重ね合わせで描く */
-table:is([rules=all],[rules=groups],[rules=rows],[rules=cols],[rules=none]) {
+table:is([rules=all i],[rules=groups i],[rules=rows i],[rules=cols i],[rules=none i]) {
 	border-collapse: collapse;
 }
 
@@ -750,15 +756,15 @@ table[border][bordercolor] {
  * collapsing border model hidden beats the rules' borders of the cells, row groups and column groups on the edge,
  * so frame=hsides rules=groups has no left and right lines (2026-10-09; pmc.ncbi.nlm.nih.gov tables, Chrome 151).
  */
-table[frame=void]   { border-style: hidden; }
-table[frame=above]  { border-style: outset hidden hidden hidden; }
-table[frame=below]  { border-style: hidden hidden outset hidden; }
+table[frame=void i]   { border-style: hidden; }
+table[frame=above i]  { border-style: outset hidden hidden hidden; }
+table[frame=below i]  { border-style: hidden hidden outset hidden; }
 /* hsides は水平な辺(上下)、vsides は垂直な辺(左右)。border-style は上右下左 */
-table[frame=hsides] { border-style: outset hidden outset hidden; }
-table[frame=vsides] { border-style: hidden outset hidden outset; }
-table[frame=lhs]    { border-style: hidden hidden hidden outset; }
-table[frame=rhs]    { border-style: hidden outset hidden hidden; }
-table[frame=box], table[frame=border] { border-style: outset; }
+table[frame=hsides i] { border-style: outset hidden outset hidden; }
+table[frame=vsides i] { border-style: hidden outset hidden outset; }
+table[frame=lhs i]    { border-style: hidden hidden hidden outset; }
+table[frame=rhs i]    { border-style: hidden outset hidden hidden; }
+table[frame=box i], table[frame=border i] { border-style: outset; }
 
 /*
  * 第12弾(2026-08-04): 表の align / valign / 行の高さ、SELECT の size。
@@ -776,30 +782,30 @@ table[frame=box], table[frame=border] { border-style: outset; }
  */
 tr, td, th, thead, tbody, tfoot, col, colgroup { -cssj-html-align: start; }
 
-tr[align=center], td[align=center], th[align=center],
-thead[align=center], tbody[align=center], tfoot[align=center],
-col[align=center], colgroup[align=center],
-tr[align=middle], td[align=middle], th[align=middle],
-thead[align=middle], tbody[align=middle], tfoot[align=middle],
-col[align=middle], colgroup[align=middle] {
+tr[align=center i], td[align=center i], th[align=center i],
+thead[align=center i], tbody[align=center i], tfoot[align=center i],
+col[align=center i], colgroup[align=center i],
+tr[align=middle i], td[align=middle i], th[align=middle i],
+thead[align=middle i], tbody[align=middle i], tfoot[align=middle i],
+col[align=middle i], colgroup[align=middle i] {
 	text-align: center;
 	-cssj-html-align: center;
 }
-tr[align=left], td[align=left], th[align=left],
-thead[align=left], tbody[align=left], tfoot[align=left],
-col[align=left], colgroup[align=left] {
+tr[align=left i], td[align=left i], th[align=left i],
+thead[align=left i], tbody[align=left i], tfoot[align=left i],
+col[align=left i], colgroup[align=left i] {
 	text-align: left;
 	-cssj-html-align: left;
 }
-tr[align=right], td[align=right], th[align=right],
-thead[align=right], tbody[align=right], tfoot[align=right],
-col[align=right], colgroup[align=right] {
+tr[align=right i], td[align=right i], th[align=right i],
+thead[align=right i], tbody[align=right i], tfoot[align=right i],
+col[align=right i], colgroup[align=right i] {
 	text-align: right;
 	-cssj-html-align: right;
 }
-tr[align=justify], td[align=justify], th[align=justify],
-thead[align=justify], tbody[align=justify], tfoot[align=justify],
-col[align=justify], colgroup[align=justify] {
+tr[align=justify i], td[align=justify i], th[align=justify i],
+thead[align=justify i], tbody[align=justify i], tfoot[align=justify i],
+col[align=justify i], colgroup[align=justify i] {
 	text-align: justify;
 	-cssj-html-align: start;
 }
@@ -816,11 +822,11 @@ td, th {
 	display: table-cell;
 	vertical-align: middle;
 }
-td[valign=top], th[valign=top], col[valign=top], colgroup[valign=top] { vertical-align: top; }
-td[valign=bottom], th[valign=bottom], col[valign=bottom], colgroup[valign=bottom] { vertical-align: bottom; }
-td[valign=baseline], th[valign=baseline], col[valign=baseline], colgroup[valign=baseline] { vertical-align: baseline; }
-td[valign=center], th[valign=center], col[valign=center], colgroup[valign=center],
-td[valign=middle], th[valign=middle], col[valign=middle], colgroup[valign=middle] { vertical-align: middle; }
+td[valign=top i], th[valign=top i], col[valign=top i], colgroup[valign=top i] { vertical-align: top; }
+td[valign=bottom i], th[valign=bottom i], col[valign=bottom i], colgroup[valign=bottom i] { vertical-align: bottom; }
+td[valign=baseline i], th[valign=baseline i], col[valign=baseline i], colgroup[valign=baseline i] { vertical-align: baseline; }
+td[valign=center i], th[valign=center i], col[valign=center i], colgroup[valign=center i],
+td[valign=middle i], th[valign=middle i], col[valign=middle i], colgroup[valign=middle i] { vertical-align: middle; }
 
 tr[height] { height: attr(height px); }
 
@@ -828,13 +834,13 @@ tr[height] { height: attr(height px); }
  * rules=rows は行に、rules=groups は行グループに罫線。groups は border 属性が
  * 実際に罫線を出すときだけ効く(Java 版の「表の罫線幅が0でないこと」に対応)。
  */
-table[rules=rows] tr {
+table[rules=rows i] tr {
 	border-top: thin solid;
 	border-bottom: thin solid;
 }
-table[border]:not([border="0"])[rules=groups] thead,
-table[border]:not([border="0"])[rules=groups] tbody,
-table[border]:not([border="0"])[rules=groups] tfoot {
+table[border]:not([border="0"])[rules=groups i] thead,
+table[border]:not([border="0"])[rules=groups i] tbody,
+table[border]:not([border="0"])[rules=groups i] tfoot {
 	border-top: thin solid;
 	border-bottom: thin solid;
 }

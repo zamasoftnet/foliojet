@@ -15,7 +15,7 @@ import net.zamasoft.foliojet.css.value.AbsoluteLengthValue;
 import net.zamasoft.foliojet.css.value.AngleValue;
 import net.zamasoft.foliojet.css.value.CalcFontRelativeValue;
 import net.zamasoft.foliojet.css.value.CalcLengthValue;
-import net.zamasoft.foliojet.css.value.RelativeLengthValue;
+import net.zamasoft.foliojet.css.value.PercentageValue;
 import net.zamasoft.foliojet.css.value.RealValue;
 import net.zamasoft.foliojet.css.value.Value;
 import net.zamasoft.foliojet.css.value.css3.TransformValue;
@@ -26,6 +26,9 @@ import net.zamasoft.foliojet.css.value.KeywordValue;
 import net.zamasoft.foliojet.css.token.Unit;
 
 /**
+ * Composes transforms while deferring relative translations until the font,
+ * query container and border box are known.
+ *
  * @author MIYABE Tatsuhiko
  */
 public class Transform extends AbstractPrimitivePropertyInfo {
@@ -84,33 +87,42 @@ public class Transform extends AbstractPrimitivePropertyInfo {
 	}
 
 	// 2026-12-07, round 18, buttondown-pricing: the 100 counter showed fragments of
-	// 766 and 877. Keep font-relative translations until the element's font is known.
+	// 766 and 877. Defer font and container units until the element style is known.
 	// Like percentages, each length contributes through the preceding matrix's linear
 	// part; later translations/rotations/scales do not change that contribution.
-	private record Translation(Value length, double x, double y) {
+	private record Translation(Value length, int axis, double x, double y) {
 	}
 
 	private record FontRelativeTransform(TransformValue base, List<Translation> translations) implements Value {
 		TransformValue resolve(CSSStyle style) {
 			double tx = 0, ty = 0;
+			double txW = this.base.getTxRatio(), tyH = this.base.getTyRatio();
+			double txH = this.base.getTxRatioH(), tyW = this.base.getTyRatioW();
 			for (final Translation translation : this.translations) {
 				final Value value = ValueUtils.emExToAbsoluteLength(translation.length(), style);
-				final double length;
+				double length = 0, ratio = 0;
 				if (value instanceof AbsoluteLengthValue absolute) {
 					length = absolute.getLength();
 				} else if (value instanceof CalcLengthValue mixed) {
 					length = mixed.getAbsolute();
+					ratio = mixed.getRatio();
+				} else if (value instanceof PercentageValue percent) {
+					ratio = percent.getRatio();
+				}
+				// The percentage may only be known after min()/max() picks an argument.
+				if (translation.axis() == 0) {
+					txW += ratio * translation.x();
+					tyW += ratio * translation.y();
 				} else {
-					// A calc() whose absolute part is zero resolves to a percentage.
-					length = 0;
+					txH += ratio * translation.x();
+					tyH += ratio * translation.y();
 				}
 				tx += length * translation.x();
 				ty += length * translation.y();
 			}
 			final AffineTransform at = new AffineTransform(this.base.getTransform());
 			at.preConcatenate(AffineTransform.getTranslateInstance(tx, ty));
-			return TransformValue.create(at, this.base.getTxRatio(), this.base.getTyRatio(),
-					this.base.getTxRatioH(), this.base.getTyRatioW());
+			return TransformValue.create(at, txW, tyH, txH, tyW);
 		}
 	}
 
@@ -125,7 +137,7 @@ public class Transform extends AbstractPrimitivePropertyInfo {
 					: (axis == 0 ? prefix.getScaleX() : prefix.getShearX());
 			final double y = prefix == null ? (axis == 0 ? 0 : 1)
 					: (axis == 0 ? prefix.getShearY() : prefix.getScaleY());
-			this.translations.add(new Translation(value, x, y));
+			this.translations.add(new Translation(value, axis, x, y));
 			return 0;
 		}
 
@@ -393,7 +405,7 @@ public class Transform extends AbstractPrimitivePropertyInfo {
 
 	/**
 	 * Splits one {@code <length-percentage>} token into an absolute length (the return value),
-	 * a deferred font-relative length, and a percentage (added to {@code ratio[axis]}). Shared with the individual
+	 * a deferred font or container length, and a percentage (added to {@code ratio[axis]}). Shared with the individual
 	 * {@code translate} property (2026-08-29).
 	 */
 	static double lengthOrRatio(UserAgent ua, CssToken token, double[] ratio, int axis,
@@ -420,7 +432,6 @@ public class Transform extends AbstractPrimitivePropertyInfo {
 				return mixed.getAbsolute();
 			}
 			if (calc instanceof CalcFontRelativeValue fontRel) {
-				ratio[axis] += fontRel.getRatio();
 				return lengths.length(fontRel, prefix, axis);
 			}
 		}
@@ -429,7 +440,7 @@ public class Transform extends AbstractPrimitivePropertyInfo {
 
 	static Value toLength(UserAgent ua, CssToken token) throws PropertyException {
 		final Value length = ValueUtils.toLength(ua, token);
-		if (length instanceof AbsoluteLengthValue || length instanceof RelativeLengthValue) {
+		if (length != null) {
 			return length;
 		}
 		if (token instanceof CssToken.Num num) {

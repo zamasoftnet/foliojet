@@ -24,6 +24,7 @@ import org.xml.sax.ext.Locator2;
 public class JAXPParser implements Parser {
 	public void parse(final UserAgent ua, final Source source, final XMLHandler xmlHandler)
 			throws SAXException, IOException {
+		ua.getDocumentContext().setHtmlDocument(false);
 		String encoding = source.getEncoding();
 		if (encoding != null) {
 			ua.getDocumentContext().setEncoding(encoding);

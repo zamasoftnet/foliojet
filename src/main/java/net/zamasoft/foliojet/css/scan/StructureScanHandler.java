@@ -138,14 +138,13 @@ public final class StructureScanHandler extends DefaultHandler2 implements XMLHa
 	}
 
 	public void characters(char[] ch, int start, int length) {
-		if (this.current == null || this.current.sawContent) {
-			return;
+		// white space is content too, as in Chrome: <div> </div> is not :empty (2026-12-19)
+		if (this.current != null && length > 0) {
+			this.current.sawContent = true;
 		}
-		for (int i = 0; i < length; ++i) {
-			if (!Character.isWhitespace(ch[start + i])) {
-				this.current.sawContent = true;
-				return;
-			}
-		}
+	}
+
+	public void ignorableWhitespace(char[] ch, int start, int length) {
+		this.characters(ch, start, length);
 	}
 }

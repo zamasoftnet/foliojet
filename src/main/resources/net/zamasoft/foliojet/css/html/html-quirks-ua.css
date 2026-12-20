@@ -19,4 +19,8 @@
    properties: those are not done here). */
 table {
 	text-align: start;
+	/* Nor color from its parent: it takes the body's (Blink's -internal-quirk-inherit, an internal value only this sheet
+	   may use, CSSColor). 2026-12-20, real-site round 87, e-fpg.com.tw: tables nested in <font color="#FFFFFF"> were
+	   drawn white on white; Chrome draws them in the body's black. */
+	color: -internal-quirk-inherit;
 }

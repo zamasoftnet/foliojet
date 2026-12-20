@@ -87,6 +87,10 @@ public class FullAreaAbsoluteWrapperTest extends TestCase {
 				"body { position: absolute; width: 100%; height: auto; transform: translateX(1px) }",
 				"<div style='position: absolute; top: 0; width: 100%'>LINES</div>");
 		assertTrue(String.join("\n", transformedBody), transformedBody.size() >= 3);
+		// carnegie.org: the body's own z-index (2026-12-19)
+		final List<String> zBody = pages("content-z-body", "body { z-index: 1 } html { position: relative } "
+				+ "html body { position: absolute; width: 100%; height: auto }", "LINES");
+		assertTrue(String.join("\n", zBody), zBody.size() >= 3);
 		// erli.pl: the main element four static boxes down (2026-12-15)
 		final List<String> deepMain = pages("content-deep-main", "",
 				"<div><div><div><section><main style='position: absolute; top: 0; left: 0; width: 100%'>LINES</main>"

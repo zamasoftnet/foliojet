@@ -4,38 +4,26 @@ import java.util.function.IntToDoubleFunction;
 
 import net.zamasoft.foliojet.css.CSSStyle;
 import net.zamasoft.foliojet.css.token.Unit;
+import net.zamasoft.foliojet.ua.AbsoluteFontSize;
+import net.zamasoft.foliojet.ua.UserAgent;
 
 /**
- * <b>Intermediate calc() result containing font-relative units</b> (added 2026-08-03).
- *
- * <p>
- * Expressions such as {@code calc(3.5rem - 26px)} cannot be resolved at parse time:
- * {@code em} requires the element's finalized {@code font-size}; {@code rem} requires
- * the root's. This value carries absolute, ratio, and font-relative components separately
- * to the computed-value stage, where
- * {@link net.zamasoft.foliojet.css.util.ValueUtils#emExToAbsoluteLength}
- * (the single entry point used by 35 properties at computed-value time) resolves it.
- *
- * <p>
- * <b>Until 2026-08-03, calc() containing font-relative units was entirely invalidated.</b>
- * As a result, {@code left: calc(-1 * (3.5rem - 26px))}, used to put W3C specification
- * self-link symbols (¶) in the left margin, did not work, and symbols overlapped body text.
- * calc() with {@code rem} is extremely common in modern CSS; discovered in the first
- * wave of full-scale document imports (PLAN §3).
- *
- * <p>
- * Components were named fields per unit, but adding {@code cap}/{@code rlh} brought the
- * positional argument count to nine, so they became an array indexed by {@link #UNITS}
- * (2026-08-30). Addition/subtraction act per component; multiplication/division by numbers
- * act on all components. Both are linear in font metrics, so multiplying by metrics later
- * is equivalent.
- *
- * <p>
- * Nonlinear min()/max()/clamp() parts are held separately as {@link Term} (2026-10-04).
+ * A math expression with font or container units that need an element style.
+ * Absolute lengths, percentages and coefficients indexed by {@link #UNITS} stay
+ * separate through addition, subtraction and scaling. Nonlinear comparisons
+ * in min(), max() and clamp() are held as a {@link Term} until the same units
+ * can be resolved at computed-value time.
  */
 public final class CalcFontRelativeValue implements QuantityValue {
+	/** Keep both parts of the winning argument. The comparison basis is only an estimate for layout. */
+	public record Parts(double absolute, double ratio) {
+		double at(double width) {
+			return this.absolute + this.ratio * width;
+		}
+	}
+
 	/**
-	 * Parts of min()/max() whose ordering depends on font metrics (2026-10-04, publishing
+	 * Parts of min()/max() whose ordering depends on the element style (2026-10-04, publishing
 	 * report: {@code min(10mm, 3em)} was considered invalid).
 	 *
 	 * <p>
@@ -48,28 +36,29 @@ public final class CalcFontRelativeValue implements QuantityValue {
 	 */
 	@FunctionalInterface
 	public interface Term {
-		double length(IntToDoubleFunction unit);
+		Parts resolve(IntToDoubleFunction unit);
 
-		/** {@code absolute + Σ font[i]·unit(i) + term}. */
-		static Term linear(double absolute, double[] font, Term term) {
+		/** Resolve the linear components and add any nested choice, keeping percentages separate. */
+		static Term linear(double absolute, double ratio, double[] font, Term term) {
 			final double[] components = font.clone();
 			return unit -> {
-				double length = absolute + (term == null ? 0 : term.length(unit));
+				final Parts nested = term == null ? null : term.resolve(unit);
+				double length = absolute + (nested == null ? 0 : nested.absolute);
 				for (int i = 0; i < components.length; ++i) {
 					if (components[i] != 0) {
 						length += components[i] * unit.applyAsDouble(i);
 					}
 				}
-				return length;
+				return new Parts(length, ratio + (nested == null ? 0 : nested.ratio));
 			};
 		}
 
 		/** The smaller (min) or larger of a and b. */
-		static Term extremum(boolean min, Term a, Term b) {
+		static Term extremum(boolean min, double width, Term a, Term b) {
 			return unit -> {
-				final double x = a.length(unit);
-				final double y = b.length(unit);
-				return min ? Math.min(x, y) : Math.max(x, y);
+				final Parts x = a.resolve(unit);
+				final Parts y = b.resolve(unit);
+				return (min ? x.at(width) <= y.at(width) : x.at(width) >= y.at(width)) ? x : y;
 			};
 		}
 
@@ -81,17 +70,24 @@ public final class CalcFontRelativeValue implements QuantityValue {
 			if (a == null) {
 				return scaled(b, sign);
 			}
-			return unit -> a.length(unit) + sign * b.length(unit);
+			return unit -> {
+				final Parts x = a.resolve(unit);
+				final Parts y = b.resolve(unit);
+				return new Parts(x.absolute + sign * y.absolute, x.ratio + sign * y.ratio);
+			};
 		}
 
 		static Term scaled(Term term, double factor) {
-			return term == null ? null : unit -> factor * term.length(unit);
+			return term == null ? null : unit -> {
+				final Parts parts = term.resolve(unit);
+				return new Parts(factor * parts.absolute, factor * parts.ratio);
+			};
 		}
 
 		/** Whether unit index i is used. */
 		static boolean uses(Term term, int i) {
 			final boolean[] used = { false };
-			term.length(j -> {
+			term.resolve(j -> {
 				used[0] |= j == i;
 				return 1;
 			});
@@ -99,14 +95,14 @@ public final class CalcFontRelativeValue implements QuantityValue {
 		}
 	}
 
-
 	/** Component array order. Look up indexes with {@link #indexOf}. */
-	public static final Unit[] UNITS = { Unit.EM, Unit.EX, Unit.REM, Unit.CH, Unit.LH, Unit.CAP, Unit.RLH };
+	public static final Unit[] UNITS = { Unit.EM, Unit.EX, Unit.REM, Unit.CH, Unit.LH, Unit.CAP, Unit.RLH,
+			Unit.CQW, Unit.CQI, Unit.CQH, Unit.CQB, Unit.CQMIN, Unit.CQMAX };
 
 	/** Index of {@link Unit#LH} (special handling avoids self-reference in line-height itself). */
 	private static final int LH = 4;
 
-	/** Returns this unit's component index, or -1 if not font-relative. */
+	/** Returns this unit's component index, or -1 if the unit is not deferred. */
 	public static int indexOf(Unit unit) {
 		for (int i = 0; i < UNITS.length; ++i) {
 			if (UNITS[i] == unit) {
@@ -142,21 +138,34 @@ public final class CalcFontRelativeValue implements QuantityValue {
 		this.term = term;
 	}
 
-	/**
-	 * Resolves font-relative components using style and folds them into a value with
-	 * only absolute and ratio components.
-	 */
+	/** Resolves relative lengths, retaining percentages for layout. */
 	public Value resolve(CSSStyle style) {
+		return resolve(style, style);
+	}
+
+	/** In font-size, font metrics come from the parent, but container lookup still starts above the element. */
+	public Value resolve(CSSStyle style, CSSStyle fontStyle) {
+		final UserAgent ua = style.getUserAgent();
+		final Parts parts = evaluate(i -> {
+			final Unit unit = UNITS[i];
+			return unit.isContainerRelative() ? ContainerRelativeLengthValue.unitLength(ua, style, unit)
+					: RelativeLengthValue.of(unit, 1).toAbsoluteLength(fontStyle).getLength();
+		});
+		return CalcLengthValue.create(ua, parts.absolute, parts.ratio);
+	}
+
+	private Parts evaluate(IntToDoubleFunction unit) {
 		double abs = this.absolute;
 		for (int i = 0; i < UNITS.length; ++i) {
 			if (this.font[i] != 0) {
-				abs += RelativeLengthValue.of(UNITS[i], this.font[i]).toAbsoluteLength(style).getLength();
+				abs += this.font[i] * unit.applyAsDouble(i);
 			}
 		}
 		if (this.term != null) {
-			abs += this.term.length(i -> RelativeLengthValue.of(UNITS[i], 1).toAbsoluteLength(style).getLength());
+			final Parts nested = this.term.resolve(unit);
+			return new Parts(abs + nested.absolute, this.ratio + nested.ratio);
 		}
-		return CalcLengthValue.create(style.getUserAgent(), abs, this.ratio);
+		return new Parts(abs, this.ratio);
 	}
 
 	/** Whether lh is used (to avoid self-reference in line-height itself). */
@@ -182,7 +191,7 @@ public final class CalcFontRelativeValue implements QuantityValue {
 	}
 
 	/** Returns a value with the lh component folded into the absolute component using the given reference line-height. */
-	public Value resolveLh(net.zamasoft.foliojet.ua.UserAgent ua, double lineHeight) {
+	public Value resolveLh(UserAgent ua, double lineHeight) {
 		if (!this.usesLh()) {
 			return this;
 		}
@@ -192,7 +201,7 @@ public final class CalcFontRelativeValue implements QuantityValue {
 		if (this.term != null) {
 			final Term term = this.term;
 			return new CalcFontRelativeValue(abs, this.ratio, font,
-					unit -> term.length(i -> i == LH ? lineHeight : unit.applyAsDouble(i)));
+					unit -> term.resolve(i -> i == LH ? lineHeight : unit.applyAsDouble(i)));
 		}
 		if (!hasFont(font)) {
 			return CalcLengthValue.create(ua, abs, this.ratio);
@@ -200,32 +209,20 @@ public final class CalcFontRelativeValue implements QuantityValue {
 		return new CalcFontRelativeValue(abs, this.ratio, font, null);
 	}
 
-	/** Ratio component (2026-08-19, for decomposing transform translate%). */
+	/** Linear ratio only. A comparison may contribute another percentage when resolved. */
 	public double getRatio() {
 		return this.ratio;
 	}
 
-	/**
-	 * Returns the absolute component after <b>approximately resolving font-relative
-	 * components with UA default font metrics (medium)</b> (2026-08-19).
-	 * An approximation for parse-time contexts without element font-size (e.g. transform
-	 * translate), matching em/rem in media queries
-	 * ({@code CSSStyleSheetBuilder.mediaFontRelativeLength}). Treats ex/ch as half em
-	 * by convention, cap as 0.7em, and lh/rlh as UA normal.
-	 */
-	public double approximateAbsolute(net.zamasoft.foliojet.ua.UserAgent ua) {
-		final double medium = ua.getFontSize(net.zamasoft.foliojet.ua.AbsoluteFontSize.MEDIUM);
-		double abs = this.absolute;
-		for (int i = 0; i < UNITS.length; ++i) {
-			abs += this.font[i] * medium * approximateRatio(UNITS[i], ua);
-		}
-		if (this.term != null) {
-			abs += this.term.length(i -> medium * approximateRatio(UNITS[i], ua));
-		}
-		return abs;
+	/** Parse-time estimate without an element: use default font metrics and the page area. */
+	public double approximateAbsolute(UserAgent ua) {
+		final double medium = ua.getFontSize(AbsoluteFontSize.MEDIUM);
+		return evaluate(i -> UNITS[i].isContainerRelative()
+				? ContainerRelativeLengthValue.unitLength(ua, null, UNITS[i])
+				: medium * approximateRatio(UNITS[i], ua)).absolute;
 	}
 
-	private static double approximateRatio(Unit unit, net.zamasoft.foliojet.ua.UserAgent ua) {
+	private static double approximateRatio(Unit unit, UserAgent ua) {
 		switch (unit) {
 		case EM:
 		case REM:
@@ -246,8 +243,8 @@ public final class CalcFontRelativeValue implements QuantityValue {
 	/**
 	 * Returns a value with only the absolute component scaled. The font-size property
 	 * applies zoom ({@link net.zamasoft.foliojet.ua.UserAgent#getFontMagnification}) only
-	 * to absolute lengths by convention; font-relative components already use scaled
-	 * reference font metrics, so are not multiplied.
+	 * to absolute lengths by convention. Font metrics already include the scale,
+	 * and container units use the same geometry as standalone lengths.
 	 * <p>
 	 * Also scales absolute lengths inside min()/max() terms. Multiplying both absolute
 	 * lengths and unit lengths in a term by the same positive factor scales the result by
@@ -262,11 +259,14 @@ public final class CalcFontRelativeValue implements QuantityValue {
 		}
 		final Term term = this.term;
 		return new CalcFontRelativeValue(this.absolute * factor, this.ratio, this.font, term == null ? null
-				: unit -> factor * term.length(i -> unit.applyAsDouble(i) / factor));
+				: unit -> {
+					final Parts parts = term.resolve(i -> unit.applyAsDouble(i) / factor);
+					return new Parts(factor * parts.absolute, parts.ratio);
+				});
 	}
 
 	/**
-	 * <b>Whether the value is zero is unknown until font metrics are known</b>, so reports
+	 * <b>Whether the value is zero is unknown until relative units are resolved</b>, so reports
 	 * zero only if every component is 0 (this type is only created for nonzero components
 	 * in the first place).
 	 */
@@ -275,8 +275,8 @@ public final class CalcFontRelativeValue implements QuantityValue {
 	}
 
 	/**
-	 * Returns true <b>only when the value is certainly negative</b>. Font metrics are always
-	 * positive, so if all components are negative (or zero), the result is negative too.
+	 * Checks for negative coefficients with no positive contribution. A relative
+	 * unit can have a zero basis, in which case the length can collapse to zero.
 	 * For mixed signs, the result is unknown until resolution, so returns false
 	 * (same contract as CalcLengthValue).
 	 */
@@ -322,6 +322,10 @@ public final class CalcFontRelativeValue implements QuantityValue {
 		final StringBuilder buff = new StringBuilder("calc(").append(z(this.absolute)).append("pt + ")
 				.append(z(this.ratio * 100)).append('%');
 		for (int i = 0; i < UNITS.length; ++i) {
+			// Keep the existing diagnostic format for expressions without container units.
+			if (UNITS[i].isContainerRelative() && this.font[i] == 0) {
+				continue;
+			}
 			buff.append(" + ").append(z(this.font[i])).append(UNITS[i].name().toLowerCase(java.util.Locale.ROOT));
 		}
 		if (this.term != null) {

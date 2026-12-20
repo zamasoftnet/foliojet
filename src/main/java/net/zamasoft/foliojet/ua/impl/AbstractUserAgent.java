@@ -769,6 +769,10 @@ public abstract class AbstractUserAgent implements UserAgent {
 		// (especially STRUCTURE_SCAN, which emits no pages) makes the first abort point in the next pass
 		// falsely detect an exceeded deadline (2026-07-30)
 		this.noteProgress();
+		// A middle pass after a finished conversion starts the next conversion (processing.middle-pass of a continuous
+		// session)
+		final boolean afterConversion = this.currentMode == PrepareMode.DOCUMENT
+				|| this.currentMode == PrepareMode.LAST_PASS;
 		this.currentMode = mode;
 		this.fontMagnification = -1;
 		this.pixelsPerInch = -1;
@@ -791,11 +795,18 @@ public abstract class AbstractUserAgent implements UserAgent {
 			// is sufficient.
 			this.getUAContext().getSelectorFacts().reset();
 		}
+		if (mode == PrepareMode.MIDDLE_PASS && afterConversion) {
+			// Nor do the rules and the svg definitions of the conversion before carry into it (2026-12-20, codex
+			// review of rounds 76-100: a symbol of the previous document was drawn for a use of the same id)
+			this.getUAContext().clearCarriedStyleSheets();
+			this.getUAContext().clearCarriedSvgDefinitions();
+		}
 		if (mode == PrepareMode.STRUCTURE_SCAN || mode == PrepareMode.DOCUMENT) {
 			// Clear the carried stylesheet at conversion (document) start
 			// (see UAContext.getCarriedStyleSheet Javadoc). Intermediate and final
 			// passes inherit the preceding pass's collection
 			this.getUAContext().clearCarriedStyleSheets();
+			this.getUAContext().clearCarriedSvgDefinitions();
 			this.getUAContext().clearReportedStyleWarnings();
 			// Reset the footnote area per document as well. CSS parsing in each pass sets the rules again.
 			this.getUAContext().setFootnoteArea(null);

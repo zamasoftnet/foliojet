@@ -173,7 +173,11 @@ public final class PaginationContract {
 				&& !isRowSplitEligible(box)) {
 			return false;
 		}
-		if (suppressesPageOverflow(box.getBlockParams())) {
+		// Only the closed box has its flexed size and line boundaries. A clipped column grown from
+		// height: 1px can split there even though its authored height makes it atomic during construction.
+		if (suppressesPageOverflow(box.getBlockParams())
+				&& !(box instanceof net.zamasoft.foliojet.layout.box.impl.FlexBox flex
+						&& !box.getBlockParams().subtreeOpacityZero && flex.canSplitFlexedColumn())) {
 			return false;
 		}
 		return splitsInPageAxis(outer, box.getBlockParams().flow, fragmentStart);

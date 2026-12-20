@@ -1228,7 +1228,10 @@ public final class ColorValueUtils {
 				}
 				// Direction (<angle> | to <side> [<side>]); order relative to interpolation is arbitrary.
 				final CssToken first = args.peek();
-				final Double radians = direction ? null : toAngleRadians(first);
+				// A unitless 0 is an angle here (CSS Images 3 keeps it for compatibility; 2026-12-20, real-site round 87,
+				// blacklane.com: linear-gradient(0, #a99a94 60%, transparent 75%) ran top down and hid the hero photo)
+				final Double radians = direction ? null
+						: first instanceof CssToken.Num zero && zero.value() == 0 ? Double.valueOf(0) : toAngleRadians(first);
 				if (radians != null) {
 					args.next();
 					angle = legacy ? Math.PI / 2 - radians : radians;

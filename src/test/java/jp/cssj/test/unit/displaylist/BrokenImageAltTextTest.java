@@ -72,6 +72,105 @@ public class BrokenImageAltTextTest extends TestCase {
 		assertTrue("the alt string runs out of the 40pt square: " + right[0], right[0] <= 40.5);
 	}
 
+	/**
+	 * With only one axis set, the other comes from the alt string, not from the square of the 40pt box (2026-12-20,
+	 * real-site round 90, shopfa.com: lazy logos of {@code src=""} and {@code width: 100%} filled 19 pages; Chrome gives
+	 * each one line, none for an empty alt, the 16px of its icon without an alt, and keeps a set aspect-ratio).
+	 * BoxTextImage.textSize.
+	 */
+	public void testOneSetAxisTakesTheAltSize() throws Exception {
+		final String logo = "<img src='' alt='brand-logo' style='display: block; width: 100%'>";
+		final byte[] pdf = renderPdf("broken-alt-axis", "@page { size: 300pt 300pt; margin: 0 }"
+				+ " body { margin: 0; font: 10pt/12pt serif }",
+				logo + logo + logo + "<img src='missing.png' alt='' style='display: block; width: 100%'>"
+						+ "<img src='missing.png' style='display: block; width: 100%'>"
+						+ "<img src='missing.png' alt='tall' style='display: block; height: 40pt'>"
+						+ "<p style='margin: 0'>AFTER</p>"
+						+ "<img src='missing.png' alt='ratio' style='display: block; width: 100%; aspect-ratio: 2'>"
+						+ "<p style='margin: 0'>LAST</p>");
+		try (PDDocument doc = Loader.loadPDF(pdf)) {
+			final double[] after = { -1 }, last = { -1 };
+			final PDFTextStripper stripper = new PDFTextStripper() {
+				@Override
+				protected void writeString(final String string, final List<TextPosition> positions) {
+					if (string.contains("AFTER")) {
+						after[0] = positions.get(0).getYDirAdj() + 300 * (this.getCurrentPageNo() - 1);
+					} else if (string.contains("LAST")) {
+						last[0] = positions.get(0).getYDirAdj() + 300 * (this.getCurrentPageNo() - 1);
+					}
+				}
+			};
+			stripper.getText(doc);
+			// Three lines of about 12pt and 6pt of margin each, nothing for the empty alt, 12pt for the missing alt (the
+			// icon Chrome draws), 40pt for the set height
+			assertTrue("AFTER: " + after[0], after[0] > 75 && after[0] < 130);
+			// The 150pt of the ratio of 2 across the 300pt page
+			assertTrue("LAST: " + last[0] + " " + after[0], last[0] - after[0] > 155 && last[0] - after[0] < 175);
+		}
+	}
+
+	/**
+	 * The alt box has no ratio: each axis keeps to its own limits, the height comes from the alt string set in the
+	 * limited width, a flex item's too, and {@code aspect-ratio: auto 2} uses the 2 (codex review, 2026-12-20; Chrome).
+	 */
+	public void testAltBoxLimits() throws Exception {
+		final String css = "@page { size: 300pt 300pt; margin: 0 } body { margin: 0; font: 10pt/12pt serif }"
+				+ " p { margin: 0 } img { display: block }";
+		final String body = "<p>MA</p><img src='' alt='' style='width: 200pt; min-height: 20pt; background: black'>"
+				+ "<p>MB</p><img src='' alt='one two three four' style='width: 280pt; max-width: 40pt'>"
+				+ "<p>MC</p><div style='display: flex; width: 200pt; align-items: flex-start'>"
+				+ "<img src='' alt='logo' style='width: 100%'></div>"
+				+ "<p>MD</p><img src='' alt='logo' style='width: 100pt; aspect-ratio: auto 2'><p>ME</p>";
+		final byte[] pdf = renderPdf("broken-alt-limits", css, body);
+		final java.util.Map<String, Double> y = new java.util.HashMap<>();
+		try (PDDocument doc = Loader.loadPDF(pdf)) {
+			assertEquals(1, doc.getNumberOfPages());
+			new PDFTextStripper() {
+				@Override
+				protected void writeString(final String string, final List<TextPosition> positions) {
+					y.putIfAbsent(string.trim(), (double) positions.get(0).getYDirAdj());
+				}
+			}.getText(doc);
+			final BufferedImage img = new PDFRenderer(doc).renderImageWithDPI(0, 72);
+			// The empty alt keeps its 200pt width under the min-height (it went to 0 wide)
+			assertTrue("the min-height box is not 200pt wide", darkIn(img, 180, (int) (y.get("MA") + 6), 195,
+					(int) (y.get("MA") + 20)));
+		}
+		final double ab = y.get("MB") - y.get("MA"), bc = y.get("MC") - y.get("MB"), cd = y.get("MD") - y.get("MC"),
+				de = y.get("ME") - y.get("MD");
+		assertEquals(y.toString(), 12 + 20, ab, 1.5);
+		// Three or four lines in the 40pt of max-width, not the one line scaled down to 3pt
+		assertTrue(y.toString(), bc > 12 + 30 && bc < 12 + 60);
+		// One line in the 200pt of the flex item, not its square
+		assertTrue(y.toString(), cd > 12 + 12 && cd < 12 + 30);
+		assertEquals(y.toString(), 12 + 50, de, 2);
+	}
+
+	/**
+	 * The set width does not move when the height that aspect-ratio gives a failed image is raised to its min-height
+	 * (codex review, 2026-12-20; Chrome: 100pt by 100pt).
+	 */
+	public void testRatioAndMinHeight() throws Exception {
+		final byte[] pdf = renderPdf("broken-alt-ratio-min", "@page { size: 300pt 300pt; margin: 0 }"
+				+ " body { margin: 0; font: 10pt/12pt serif } p { margin: 0 } img { display: block }",
+				"<p>MA</p><img src='' alt='logo' style='width: 100pt; aspect-ratio: auto 2; min-height: 100pt;"
+						+ " background: black'><p>MB</p>");
+		final java.util.Map<String, Double> y = new java.util.HashMap<>();
+		try (PDDocument doc = Loader.loadPDF(pdf)) {
+			new PDFTextStripper() {
+				@Override
+				protected void writeString(final String string, final List<TextPosition> positions) {
+					y.putIfAbsent(string.trim(), (double) positions.get(0).getYDirAdj());
+				}
+			}.getText(doc);
+			final BufferedImage img = new PDFRenderer(doc).renderImageWithDPI(0, 72);
+			final int top = (int) (y.get("MA") + 10);
+			assertTrue("the image is not drawn", darkIn(img, 80, top, 95, top + 80));
+			assertFalse("the image is wider than its 100pt", darkIn(img, 110, top, 200, top + 80));
+		}
+		assertEquals(y.toString(), 12 + 100, y.get("MB") - y.get("MA"), 1.5);
+	}
+
 	private static BufferedImage render(final String name, final String body) throws Exception {
 		try (PDDocument doc = Loader.loadPDF(renderPdf(name, CSS, body))) {
 			return new PDFRenderer(doc).renderImageWithDPI(0, 72);

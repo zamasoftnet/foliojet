@@ -12,6 +12,7 @@ import net.zamasoft.foliojet.css.value.ColorValue;
 import net.zamasoft.foliojet.css.value.KeywordValue;
 import net.zamasoft.foliojet.css.value.Value;
 import net.zamasoft.foliojet.ua.UserAgent;
+import net.zamasoft.foliojet.xml.vocab.XHTML;
 import net.zamasoft.pdfg2d.gc.paint.Color;
 import net.zamasoft.foliojet.css.token.CssToken;
 import net.zamasoft.foliojet.css.token.TokenStream;
@@ -40,6 +41,15 @@ public class CSSColor extends AbstractPrimitivePropertyInfo {
 	}
 
 	public Value getComputedValue(Value value, CSSStyle style) {
+		if (value == KeywordValue.QUIRK_INHERIT) {
+			// Cache the actual color so descendants and replayed styles see the same currentcolor.
+			for (CSSStyle s = style.getParentStyle(); s != null; s = s.getParentStyle()) {
+				if (s.getParentStyle() == null || XHTML.BODY_ELEM.equalsElement(s.getCSSElement())) {
+					return s.get(INFO);
+				}
+			}
+			return this.getDefault(style);
+		}
 		// Typed attr() (2026-08-03). Colors can also come from attributes (needed to move
 		// bgcolor/text/link, etc.). Uses the same resolution entry point as lengths.
 		if (value instanceof net.zamasoft.foliojet.css.value.CurrentColorMixValue mix) {

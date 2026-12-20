@@ -31,8 +31,8 @@ public class ColumnGap extends AbstractPrimitivePropertyInfo {
 		if (value == net.zamasoft.foliojet.css.value.KeywordValue.NORMAL) {
 			return net.zamasoft.foliojet.css.impl.property.font.FontSize.get(style);
 		}
-		// A percentage counts as 0 in multi-column layout (GapValueUtils.toGap)
-		return net.zamasoft.foliojet.css.util.GapValueUtils.absolute(value);
+		// A percentage counts as 0 in multi-column layout (GapValueUtils.toGap); a negative calc() is 0 (2026-12-19)
+		return Math.max(0, net.zamasoft.foliojet.css.util.GapValueUtils.absolute(value));
 	}
 
 	/** Used value for Grid ({@code normal}=0). */

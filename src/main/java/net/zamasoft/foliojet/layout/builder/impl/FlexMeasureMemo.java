@@ -7,7 +7,8 @@ import net.zamasoft.foliojet.layout.fragment.LayoutSource;
 
 /**
  * Content-based main sizes of column flex items, shared by every container that one outermost
- * {@code FlexBuilder.bind} replays (2026-10-08).
+ * {@code FlexBuilder.bind} replays (2026-10-08), and the auto heights of grid items measured before their rows
+ * ({@code GridItemContent.measurePage}, 2026-12-20).
  *
  * <p>
  * A retained column measures an item by replaying its body into a copy, then binds it by replaying it again, and a
@@ -20,11 +21,24 @@ import net.zamasoft.foliojet.layout.fragment.LayoutSource;
 final class FlexMeasureMemo {
 	private static final ThreadLocal<FlexMeasureMemo> CURRENT = new ThreadLocal<>();
 
-	/** A sealed range (by identity of its source) measured at a cross size and a percentage base. */
-	record Key(LayoutSource source, long fromId, long toId, long lineSize, long insetBase) {
+	/**
+	 * A sealed range (by identity of its source) measured at a cross size and a percentage base; a grid item's has no
+	 * percentage base ({@link #gridItem}).
+	 */
+	record Key(LayoutSource source, long fromId, long toId, long lineSize, long insetBase, boolean grid) {
 		Key(final LayoutSource source, final long fromId, final long toId, final double lineSize,
 				final double insetBase) {
-			this(source, fromId, toId, Double.doubleToLongBits(lineSize), Double.doubleToLongBits(insetBase));
+			this(source, fromId, toId, Double.doubleToLongBits(lineSize), Double.doubleToLongBits(insetBase), false);
+		}
+
+		/**
+		 * A grid item's body measured at a track width in an area of a width, the base of its percentage margins and
+		 * paddings (its outer page extent).
+		 */
+		static Key gridItem(final LayoutSource source, final long fromId, final long toId, final double trackWidth,
+				final double areaWidth) {
+			return new Key(source, fromId, toId, Double.doubleToLongBits(trackWidth), Double.doubleToLongBits(areaWidth),
+					true);
 		}
 	}
 

@@ -32,7 +32,7 @@ public final class GapValueUtils {
 	}
 
 	/**
-	 * Reads a gap value ({@code <length-percentage>} or {@code calc()}). Negative values and
+	 * Reads a gap value ({@code <length-percentage>} or {@code calc()}). Negative literals and
 	 * unitless numbers are invalid (as specified). Returns {@code null} if unreadable.
 	 *
 	 * <p>
@@ -49,9 +49,7 @@ public final class GapValueUtils {
 			if (!CalcValueUtils.isLengthPercentage(calc)) {
 				return null;
 			}
-			if (calc instanceof net.zamasoft.foliojet.css.value.QuantityValue quantity && quantity.isNegative()) {
-				return null;
-			}
+			// Clamp after resolving the percentage against the container.
 			return calc;
 		}
 		if (token instanceof net.zamasoft.foliojet.css.token.CssToken.Percent percent) {

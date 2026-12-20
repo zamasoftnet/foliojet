@@ -18,7 +18,7 @@ import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
  * The inline size of a query container is estimated from the styles before layout (2026-10-11): one pass gives the
  * same answer as several. A block of auto width fills its containing block less its margins, borders and padding,
  * percentages resolve, the root sits in the configured page area; a float of auto width is not known, and a query
- * against it does not hold. The page is 300pt wide. The default query asks for 200pt (199pt to 201pt).
+ * against it does not hold. The default page is 300pt wide. The default query asks for 200pt (199pt to 201pt).
  */
 public class ContainerSizeEstimateTest extends TestCase {
 	private static final String QUERY = "(min-width: 199pt) and (max-width: 201pt)";
@@ -90,6 +90,99 @@ public class ContainerSizeEstimateTest extends TestCase {
 		assertEquals("yes", slide("flex: 0 0 100%; overflow-y: hidden", "(width >= 300pt)"));
 	}
 
+	/** A card in a 400pt grid (2026-12-20, driffle.com). */
+	private static String grid(final String columns, final String item, final String query) throws Exception {
+		return text("<div style=\"display: grid; grid-template-columns: " + columns + "\"><div class=\"c\" style=\""
+				+ item + "\"><div class=\"t\"></div></div></div>", "1", "0", query, "400pt");
+	}
+
+	public void testGridCard() throws Exception {
+		final String columns = "repeat(2, minmax(0, 1fr)); gap: 12pt";
+		assertEquals("yes", grid(columns, "", "(width: 194pt)"));
+		assertEquals("yes", grid(columns, "padding: 0 4pt; box-sizing: border-box", "(width: 186pt)"));
+	}
+
+	public void testGridAutoRepeat() throws Exception {
+		assertEquals("yes", grid("repeat(auto-fill, minmax(150pt, 1fr)); gap: 20pt", "", "(width: 190pt)"));
+		// Count both tracks even though auto-fit can collapse the empty one in layout.
+		assertEquals("yes", grid("repeat(auto-fit, minmax(150pt, 1fr)); gap: 5%", "", "(width: 190pt)"));
+		assertEquals("yes", grid("repeat(auto-fill, 150pt); gap: 20pt", "", "(width: 150pt)"));
+	}
+
+	public void testGridColumnSpan() throws Exception {
+		// Two shares of 380pt and the gap between them.
+		assertEquals("yes", grid("1fr 1fr 1fr; gap: 10pt", "grid-column: span 2",
+				"(width >= 263.33pt) and (width <= 263.34pt)"));
+		assertEquals("yes", grid("repeat(3, 25%); gap: 10pt", "grid-column: 2 / -1", "(width: 210pt)"));
+	}
+
+	public void testGridJustification() throws Exception {
+		final String columns = "repeat(2, minmax(60%, 1fr)); justify-items: center";
+		assertEquals("no", grid(columns, "", "(width >= 0pt)"));
+		assertEquals("yes", grid(columns, "justify-self: stretch", "(width: 240pt)"));
+		assertEquals("yes", grid(columns, "width: 50%", "(width: 120pt)"));
+	}
+
+	public void testGridColumnWeights() throws Exception {
+		assertEquals("yes", grid("2fr 2fr", "", "(width: 200pt)"));
+		assertEquals("no", grid("2fr 1fr", "", "(width >= 0pt)"));
+	}
+
+	/** Cases from the codex review (2026-12-20), measured in Chrome 160 with the widths scaled to the 400pt grid. */
+	public void testGridReviewCases() throws Exception {
+		// One column of minmax(480pt, 1fr) keeps its minimum
+		assertEquals("yes", grid("repeat(auto-fill, minmax(480pt, 1fr))", "", "(width: 480pt)"));
+		// Flex factors summing to less than 1 take that part of the free space
+		assertEquals("yes", grid(".25fr .25fr", "", "(width: 100pt)"));
+		// Auto margins do not stretch
+		assertEquals("no", grid("200pt 200pt", "margin: 0 auto; min-width: 60pt", "(width >= 0pt)"));
+		// Named lines, implicit columns, column-first placement and distributed space are not known
+		assertEquals("no", grid("[a] 200pt 200pt [b]", "grid-column: a / b", "(width >= 0pt)"));
+		assertEquals("no", grid("200pt 200pt; grid-auto-columns: 80pt", "grid-column: 3 / 4", "(width >= 0pt)"));
+		assertEquals("no", grid("200pt 200pt; grid-auto-columns: 80pt", "grid-column: span 3", "(width >= 0pt)"));
+		assertEquals("no", grid("200pt 200pt; grid-auto-columns: 80pt", "grid-column: -4 / -3", "(width >= 0pt)"));
+		assertEquals("no", grid("200pt 200pt; grid-auto-flow: column", "", "(width >= 0pt)"));
+		assertEquals("no", grid("100pt 100pt; justify-content: space-between", "grid-column: 1 / -1",
+				"(width >= 0pt)"));
+		// Within the explicit grid
+		assertEquals("yes", grid("100pt 100pt; justify-content: space-between", "grid-column: 2", "(width: 100pt)"));
+		assertEquals("yes", grid("1fr 1fr 1fr", "grid-column: 2 / span 2",
+				"(width >= 266.66pt) and (width <= 266.67pt)"));
+		assertEquals("no", grid("1fr 1fr 1fr", "grid-column: 3 / span 2", "(width >= 0pt)"));
+	}
+
+	public void testAbsolutePlacedInGrid() throws Exception {
+		// The containing block is the grid area: 200pt in Chrome, not the 400pt padding box
+		assertEquals("no", text("<div style=\"display: grid; grid-template-columns: 200pt 200pt; position: relative; "
+				+ "height: 60pt\"><div class=\"c\" style=\"position: absolute; grid-column: 2 / 3; left: 0; right: 0; "
+				+ "top: 0\"><div class=\"t\"></div></div></div>", "1", "0", "(width >= 0pt)", "400pt"));
+		assertEquals("yes", text("<div style=\"display: grid; grid-template-columns: 200pt 200pt; position: relative; "
+				+ "height: 60pt\"><div class=\"c\" style=\"position: absolute; left: 0; right: 0; top: 0\">"
+				+ "<div class=\"t\"></div></div></div>", "1", "0", "(width: 400pt)", "400pt"));
+	}
+
+	private static String absolute(final String style, final String query) throws Exception {
+		return text("<div style=\"position: relative; width: 300pt; padding: 10pt; height: 60pt\">"
+				+ "<div class=\"c\" style=\"position: absolute; top: 0; " + style + "\"><div class=\"t\"></div>"
+				+ "</div></div>", "1", "0", query, "400pt");
+	}
+
+	public void testAbsoluteInPaddingBox() throws Exception {
+		assertEquals("yes", absolute("left: 0; right: 0", "(width: 320pt)"));
+		assertEquals("yes", absolute("width: 50%", "(width: 160pt)"));
+		assertEquals("yes", absolute("width: 200pt; max-width: 50%; padding: 0 5%; box-sizing: border-box",
+				"(width: 128pt)"));
+		assertEquals("no", absolute("left: 0", "(width >= 0pt)"));
+	}
+
+	public void testAbsoluteInGridItem() throws Exception {
+		// The maximum leaves 140pt of content and 10% of the 200pt track on each side.
+		assertEquals("yes", text("<div style=\"display: grid; grid-template-columns: 1fr 1fr\">"
+				+ "<div style=\"position: relative; max-width: 140pt; padding: 10%; height: 60pt\">"
+				+ "<div class=\"c\" style=\"position: absolute; top: 0; left: 10%; right: 10pt\">"
+				+ "<div class=\"t\"></div></div></div></div>", "1", "0", "(width: 152pt)", "400pt"));
+	}
+
 	public void testFloatNotKnown() throws Exception {
 		// Sized by its content in layout: not estimated, the query does not hold (Chrome: it would if 200pt wide)
 		assertEquals("no", text("<div class=\"c\" style=\"float: left\"><div class=\"t\"></div><div style=\"width: "
@@ -128,6 +221,11 @@ public class ContainerSizeEstimateTest extends TestCase {
 
 	private static String text(final String body, final String passes, final String margins, final String query)
 			throws Exception {
+		return text(body, passes, margins, query, "300pt");
+	}
+
+	private static String text(final String body, final String passes, final String margins, final String query,
+			final String pageWidth) throws Exception {
 		final File dir = Files.createTempDirectory("container-size-estimate").toFile();
 		final File input = new File(dir, "input.html");
 		Files.writeString(input.toPath(), "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>"
@@ -138,7 +236,7 @@ public class ContainerSizeEstimateTest extends TestCase {
 		try (DirectSession session = (DirectSession) new DirectDriver().getSession(URI.create("copper:direct:"), null);
 				ByteArrayOutputStream out = new ByteArrayOutputStream();
 				AutoCloseable dump = DisplayListDumper.scopedDir(dir.getPath())) {
-			session.property("output.page-width", "300pt");
+			session.property("output.page-width", pageWidth);
 			session.property("output.page-height", "300pt");
 			session.property("output.page-margins", margins);
 			session.property("processing.pass-count", passes);

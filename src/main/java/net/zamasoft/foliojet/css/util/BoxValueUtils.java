@@ -255,7 +255,8 @@ public final class BoxValueUtils {
 			value = ValueUtils.toLength(ua, token);
 		}
 		if (value != null && value.isNegative()) {
-			return null;
+			// A definitely negative calculation is valid and clamps to zero. Mixed signs need a basis.
+			return calc != null ? AbsoluteLengthValue.ZERO : null;
 		}
 		return value;
 	}

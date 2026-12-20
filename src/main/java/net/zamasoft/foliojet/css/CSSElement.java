@@ -155,6 +155,9 @@ public class CSSElement implements StructureElement {
 	/** XML/HTML attributes. */
 	public final Attributes atts;
 
+	/** Whether HTML attribute selector rules apply to this element, including when visited as a sibling. */
+	boolean htmlElement;
+
 	/**
 	 * Whether class and id selectors ignore case: in quirks mode only, as in browsers (2026-12-09, real-site round 28,
 	 * ptable.com: {@code .Series > *} matched {@code class="series"} around the table and made it a flex box, the
@@ -222,19 +225,26 @@ public class CSSElement implements StructureElement {
 	/**
 	 * Whether the element had content, known once it closed (2026-11-26): while it is open, the content count of the
 	 * document when it opened; {@link #CLOSED_EMPTY} or {@link #CLOSED_WITH_CONTENT} once it closed (see
-	 * {@link #opened(long)}). With one pass, {@code :empty} of a closed element (a preceding sibling) is then known:
+	 * {@link #opened(long, boolean)}). With one pass, {@code :empty} of a closed element (a preceding sibling) is then known:
 	 * {@code #overlay:not(:empty) + main{display:none}} hid the National Diet Library's whole page.
 	 */
 	private long content;
+	private boolean knownEmpty;
 
 	private static final long CLOSED_EMPTY = -1, CLOSED_WITH_CONTENT = -2;
 
 	/**
-	 * Notes the document's content count (elements started and non-blank text seen, this element's own start
+	 * Notes the document's content count (elements started and text seen, white space too, this element's own start
 	 * included) when this element opened.
 	 */
-	void opened(final long count) {
+	void opened(final long count, final boolean knownEmpty) {
 		this.content = count;
+		this.knownEmpty = knownEmpty;
+	}
+
+	/** Whether lookahead found the end tag before any content, even while the element is still open. */
+	public boolean isKnownEmpty() {
+		return this.knownEmpty;
 	}
 
 	/** Notes the document's content count when this element closed: the same count means it had no content. */
@@ -245,8 +255,8 @@ public class CSSElement implements StructureElement {
 	}
 
 	/**
-	 * Whether the element closed with no element and no text but white space in it ({@code :empty} as the structure
-	 * scan of two passes decides it). False while it is open.
+	 * Whether the element closed with no element and no text in it, white space counting as text as in Chrome
+	 * ({@code :empty} as the structure scan of two passes decides it). False while it is open.
 	 */
 	public boolean isClosedEmpty() {
 		return this.content == CLOSED_EMPTY;

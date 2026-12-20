@@ -23,11 +23,13 @@
     <div id="a">ブロック<br />ブロック<br />ブロック</div>
     <div id="b" style="page-break-after: avoid;">直後の改ページ禁止</div>
     <div style="background-color: blue;">
-    <p>
+    <!-- A div rather than a p: a center start tag closes an open p, as in browsers (html-balancer, 2026-12-20), and
+         the center would no longer be a block in an inline -->
+    <div style="margin: 1em 0; background-color: transparent;">
     <span id="c">
     <center><span id="d"><img src="../blue.png" /></span></center>
     </span>
-    </p>
+    </div>
     </div>
   </body>
 

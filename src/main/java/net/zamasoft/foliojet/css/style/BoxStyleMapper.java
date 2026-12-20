@@ -1043,6 +1043,7 @@ final class BoxStyleMapper {
 	 */
 	void setupInlineParams(InlineParams params, CSSStyle style, boolean inBody, PageSequence pageSequence) {
 		this.setupTextParams(params, style);
+		params.subtreeOpacityZero = Opacity.get(style) == 0f;
 		params.frame = this.createRectFrame(style, inBody, pageSequence);
 	}
 

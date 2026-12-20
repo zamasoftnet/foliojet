@@ -7,6 +7,7 @@ import java.awt.geom.Rectangle2D;
 
 import net.zamasoft.foliojet.css.value.PaintValue;
 import net.zamasoft.foliojet.layout.util.BorderRenderer;
+import net.zamasoft.foliojet.layout.util.LayoutUtils;
 import net.zamasoft.pdfg2d.gc.GC;
 import net.zamasoft.pdfg2d.gc.text.TextClip;
 import net.zamasoft.pdfg2d.gc.GraphicsException;
@@ -15,7 +16,7 @@ import net.zamasoft.pdfg2d.gc.paint.BlendMode;
 import net.zamasoft.pdfg2d.gc.paint.Pattern;
 
 /**
- * Background.
+ * Background layers with image sizes resolved against their positioning area.
  *
  * <p>
  * Stacks {@code background-image} layers over the background color (multiple layers added 2026-08-29).
@@ -380,8 +381,10 @@ public class Background {
 			throw new IllegalStateException(Byte.toString(backgroundOrigin));
 		}
 		final Dimension size = paint.size();
-		final double imageWidth = areaOr(size.getWidthType(), size.getWidth(), originWidth);
-		final double imageHeight = areaOr(size.getHeightType(), size.getHeight(), originHeight);
+		final double imageWidth = size.getWidthType() == LengthType.AUTO ? originWidth
+				: LayoutUtils.computeDimensionWidth(size, originWidth);
+		final double imageHeight = size.getHeightType() == LengthType.AUTO ? originHeight
+				: LayoutUtils.computeDimensionHeight(size, originHeight);
 		if (!(imageWidth > 0 && imageHeight > 0)) {
 			return;
 		}
@@ -392,18 +395,6 @@ public class Background {
 						BackgroundFit.NONE),
 				shape, x, y, width, height, pbLeft, pbTop, pbRight, pbBottom, ppLeft, ppTop, ppRight, ppBottom,
 				backgroundOrigin, null);
-	}
-
-	/** A background-size component: an absolute length, a ratio of the positioning area, or (auto) the area's. */
-	private static double areaOr(final LengthType type, final double value, final double area) {
-		switch (type) {
-		case ABSOLUTE:
-			return value;
-		case RELATIVE:
-			return value * area;
-		default:
-			return area;
-		}
 	}
 
 	private static void drawImageLayer(GC gc, BackgroundImage backgroundImage, Shape shape, double x, double y,
@@ -563,30 +554,8 @@ public class Background {
 			}
 		} else {
 			Dimension size = backgroundImage.size;
-			switch (size.getWidthType()) {
-			case ABSOLUTE:
-				imageWidth = size.getWidth();
-				break;
-			case RELATIVE:
-				imageWidth = size.getWidth() * originWidth;
-				break;
-			case AUTO:
-				break;
-			default:
-				throw new IllegalStateException();
-			}
-			switch (size.getHeightType()) {
-			case ABSOLUTE:
-				imageHeight = size.getHeight();
-				break;
-			case RELATIVE:
-				imageHeight = size.getHeight() * originHeight;
-				break;
-			case AUTO:
-				break;
-			default:
-				throw new IllegalStateException();
-			}
+			imageWidth = LayoutUtils.computeDimensionWidth(size, originWidth);
+			imageHeight = LayoutUtils.computeDimensionHeight(size, originHeight);
 			if (size.getWidthType() == LengthType.AUTO) {
 				if (size.getHeightType() == LengthType.AUTO) {
 					throw new IllegalStateException();

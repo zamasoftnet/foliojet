@@ -1,5 +1,6 @@
 package net.zamasoft.foliojet.xml.filter;
 
+import net.zamasoft.foliojet.ua.DocumentContext;
 import net.zamasoft.foliojet.xml.DefaultXMLHandlerFilter;
 
 import org.xml.sax.Attributes;
@@ -11,7 +12,7 @@ import net.zamasoft.foliojet.xml.vocab.XHTML;
 /**
  * Moves elements in the default namespace and their default-namespace attributes into the XHTML namespace.
  * <p>
- * Then lowercases element and attribute names in the XHTML namespace.
+ * Lowercases XHTML element names. Attribute names are ASCII-lowercased only in HTML documents.
  * </p>
  *
  * @author MIYABE Tatsuhiko
@@ -20,6 +21,15 @@ import net.zamasoft.foliojet.xml.vocab.XHTML;
 public class XHTMLNSFilter extends DefaultXMLHandlerFilter {
 	private final AttributesImpl ATTSI = new AttributesImpl();
 	private int stack = 0;
+	private final DocumentContext document;
+
+	public XHTMLNSFilter() {
+		this(null);
+	}
+
+	XHTMLNSFilter(DocumentContext document) {
+		this.document = document;
+	}
 
 	public void startDocument() throws SAXException {
 		super.startDocument();
@@ -72,6 +82,7 @@ public class XHTMLNSFilter extends DefaultXMLHandlerFilter {
 			isHTML = false;
 		}
 		if (isHTML) {
+			final boolean foldNames = this.document == null || this.document.isHtmlDocument();
 			this.ATTSI.clear();
 			for (int i = 0; i < atts.getLength(); ++i) {
 				String attUri = atts.getURI(i);
@@ -84,12 +95,12 @@ public class XHTMLNSFilter extends DefaultXMLHandlerFilter {
 					final String name = (attUri == null || attUri.length() == 0) && attQName != null
 							&& attQName.length() > 0 ? attQName : attLName;
 					attUri = XHTML.URI;
-					attLName = attQName = name.toLowerCase(java.util.Locale.ROOT);
-				} else if (attUri.equals(XHTML.URI)) {
-					attLName = attLName.toLowerCase(java.util.Locale.ROOT);
+					attLName = attQName = foldNames ? XHTML.asciiLowerCase(name) : name;
+				} else if (foldNames && attUri.equals(XHTML.URI)) {
+					attLName = XHTML.asciiLowerCase(attLName);
 					int colon = attQName.indexOf(':');
 					if (colon == -1) {
-						attQName = attQName.toLowerCase(java.util.Locale.ROOT);
+						attQName = XHTML.asciiLowerCase(attQName);
 					} else {
 						attQName = attQName.substring(0, colon + 1) + attLName;
 					}
