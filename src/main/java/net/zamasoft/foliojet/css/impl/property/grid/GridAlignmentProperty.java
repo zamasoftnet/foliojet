@@ -5,6 +5,7 @@ import java.util.List;
 
 import net.zamasoft.foliojet.css.CSSStyle;
 import net.zamasoft.foliojet.css.property.AbstractPrimitivePropertyInfo;
+import net.zamasoft.foliojet.css.property.CompositeProperty.Entry;
 import net.zamasoft.foliojet.css.property.PrimitivePropertyInfo;
 import net.zamasoft.foliojet.css.property.PropertyException;
 import net.zamasoft.foliojet.css.token.TokenStream;
@@ -22,9 +23,8 @@ import net.zamasoft.foliojet.ua.UserAgent;
  * 2026-08-29 (about 300 occurrences on 22 of 50 real sites were rejected): maps baseline variants
  * ({@code baseline}/{@code first baseline}/{@code last baseline}) to {@code flex-start},
  * {@code self-start}/{@code self-end} to {@code start}/{@code end},
- * and {@code left}/{@code right} for justify-* to {@code start}/{@code end}.
- * Reads and discards leading {@code safe}/{@code unsafe}
- * (paper has no scrolling, so overflow behavior does not differ).
+ * and keeps physical sides for justify-content until the writing direction is known.
+ * Preserve safe item alignment for the overflowing inline flex row in rv3/c4a (2026-12-20).
  *
  * @author MIYABE Tatsuhiko
  */
@@ -89,10 +89,40 @@ public class GridAlignmentProperty extends AbstractPrimitivePropertyInfo {
 		return value;
 	}
 
+	@Override
+	protected Entry parseEntry(TokenStream tokens, UserAgent ua, URI uri) throws PropertyException {
+		final BoxAlignmentValue alignment = this.parseAlignment(tokens);
+		final BoxAlignmentValue keyword = keyword(alignment);
+		if (keyword == alignment) {
+			return new Entry(this, keyword);
+		}
+		return new Entry(this, keyword) {
+			@Override
+			protected Value appliedValue() {
+				return alignment;
+			}
+		};
+	}
+
+	private static BoxAlignmentValue keyword(BoxAlignmentValue alignment) {
+		return switch (alignment) {
+		case SAFE_START, LEFT, SAFE_LEFT -> BoxAlignmentValue.START;
+		case RIGHT, SAFE_RIGHT -> BoxAlignmentValue.END;
+		case SAFE_CENTER -> BoxAlignmentValue.CENTER;
+		case SAFE_END -> BoxAlignmentValue.END;
+		case SAFE_FLEX_START -> BoxAlignmentValue.FLEX_START;
+		case SAFE_FLEX_END -> BoxAlignmentValue.FLEX_END;
+		default -> alignment;
+		};
+	}
+
 	public Value parseValue(TokenStream tokens, UserAgent ua, URI uri) throws PropertyException {
+		return keyword(this.parseAlignment(tokens));
+	}
+
+	private BoxAlignmentValue parseAlignment(TokenStream tokens) throws PropertyException {
 		final BoxAlignmentValue value = this.eatValue(tokens);
 		if (value == null || tokens.hasNext()) {
-			// Unknown keywords or combinations such as safe/unsafe are outside the subset (invalid declaration).
 			throw new PropertyException();
 		}
 		return value;
@@ -104,10 +134,21 @@ public class GridAlignmentProperty extends AbstractPrimitivePropertyInfo {
 	 */
 	public BoxAlignmentValue eatValue(final TokenStream tokens) {
 		final int mark = tokens.position();
-		// Read and discard <overflow-position> (safe|unsafe) (2026-08-29).
-		final boolean overflow = tokens.eat("safe") || tokens.eat("unsafe");
+		final boolean safe = tokens.eat("safe");
+		final boolean overflow = safe || tokens.eat("unsafe");
+		final boolean content = this == ALIGN_CONTENT || this == JUSTIFY_CONTENT;
 		for (final BoxAlignmentValue value : this.accepted) {
 			if (tokens.eat(value.toString())) {
+				if (safe && (this == ALIGN_ITEMS || this == ALIGN_SELF || content)) {
+					return switch (value) {
+					case CENTER -> BoxAlignmentValue.SAFE_CENTER;
+					case END -> BoxAlignmentValue.SAFE_END;
+					// Reversing a flex axis can turn flex-start into end.
+					case FLEX_START -> content ? BoxAlignmentValue.SAFE_FLEX_START : value;
+					case FLEX_END -> BoxAlignmentValue.SAFE_FLEX_END;
+					default -> value;
+					};
+				}
 				return value;
 			}
 		}
@@ -123,17 +164,19 @@ public class GridAlignmentProperty extends AbstractPrimitivePropertyInfo {
 			}
 		}
 		if (tokens.eat("self-start")) {
-			return BoxAlignmentValue.START;
+			return safe ? BoxAlignmentValue.SAFE_START : BoxAlignmentValue.START;
 		}
 		if (tokens.eat("self-end")) {
-			return BoxAlignmentValue.END;
+			return safe ? BoxAlignmentValue.SAFE_END : BoxAlignmentValue.END;
 		}
 		if (this.getName().startsWith("justify-")) {
 			if (tokens.eat("left")) {
-				return BoxAlignmentValue.START;
+				return this != JUSTIFY_CONTENT ? BoxAlignmentValue.START
+						: safe ? BoxAlignmentValue.SAFE_LEFT : BoxAlignmentValue.LEFT;
 			}
 			if (tokens.eat("right")) {
-				return BoxAlignmentValue.END;
+				return this != JUSTIFY_CONTENT ? BoxAlignmentValue.END
+						: safe ? BoxAlignmentValue.SAFE_RIGHT : BoxAlignmentValue.RIGHT;
 			}
 		}
 		tokens.rewind(mark);

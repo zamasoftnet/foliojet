@@ -47,12 +47,10 @@ public enum DisplayValue implements Value {
 	 */
 	FLOW_ROOT_VALUE(DisplayValue.BLOCK),
 
-	/**
-	 * {@code display: inline-flex} (2026-12-07). Laid out as a block-level flex container (the approximation in
-	 * {@code Display}): it shares the FLEX type code, and its auto inline size in the flow is fit-content
-	 * ({@code CSSJAutoWidth.fitContent}), as an inline-level box's is, not the line's.
-	 */
-	INLINE_FLEX_VALUE(DisplayValue.FLEX);
+	// Children see the inner formatting context. The enum name preserves the outer display in style snapshots.
+	INLINE_FLEX_VALUE(DisplayValue.FLEX),
+
+	INLINE_GRID_VALUE(DisplayValue.GRID);
 	public static final byte NONE = 0;
 
 	public static final byte BLOCK = 1;
@@ -125,6 +123,12 @@ public enum DisplayValue implements Value {
 	}
 
 	public String toString() {
+		if (this == INLINE_FLEX_VALUE) {
+			return "inline-flex";
+		}
+		if (this == INLINE_GRID_VALUE) {
+			return "inline-grid";
+		}
 		switch (this.display) {
 		case NONE:
 			return "none";

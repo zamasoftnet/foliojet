@@ -7,7 +7,6 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
-import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,6 +22,7 @@ import net.zamasoft.pdfg2d.gc.GraphicsException;
 import net.zamasoft.pdfg2d.gc.GroupEffects;
 import net.zamasoft.pdfg2d.gc.image.GroupImageGC;
 import net.zamasoft.pdfg2d.gc.image.Image;
+import net.zamasoft.pdfg2d.gc.paint.BlendMode;
 import net.zamasoft.pdfg2d.pdf.PDFPageOutput;
 import net.zamasoft.pdfg2d.pdf.StructureRef;
 import net.zamasoft.pdfg2d.pdf.gc.PDFGC;
@@ -285,8 +285,9 @@ public class Drawer {
 	private StructureRef currentStructRef = null;
 	/** This element's own structure reference, to which the filter layer's Figure belongs. */
 	private StructureRef structRef = null;
-	/** This element's own filter, applied to the entire stacking context. */
-	private FilterValue filter = null;
+	/** Null for ordinary contexts and NONE for blend groups with no filter (2026-12-20). */
+	private final FilterValue filter;
+	private final BlendMode blendMode;
 	/** Element that created this stacking context. Also used for identity checks during adopt. */
 	private final Params params;
 	/** Composite ancestor transform known at creation time (defensive copy). */
@@ -309,6 +310,8 @@ public class Drawer {
 
 	public Drawer(int z) {
 		this.z = z;
+		this.filter = null;
+		this.blendMode = BlendMode.NORMAL;
 		this.positionedAuto = false;
 		this.params = null;
 		this.fallbackTransform = null;
@@ -328,9 +331,8 @@ public class Drawer {
 		this.params = params;
 		this.fallbackTransform = fallbackTransform == null ? null : new AffineTransform(fallbackTransform);
 		final FilterValue own = params.filter.own();
-		if (own.needsGroup()) {
-			this.filter = own;
-		}
+		this.blendMode = params.inheritedBlendMode ? BlendMode.NORMAL : params.blendMode;
+		this.filter = own.needsGroup() || this.blendMode != BlendMode.NORMAL ? own : null;
 	}
 
 	/**
@@ -492,11 +494,10 @@ public class Drawer {
 	}
 
 	/**
-	 * Traverses in preorder; for a stacking context with a filter, groups the subtree into one layer before applying
-	 * effects (2026-09-03).
+	 * A stacking context's filter and blend mode share a single layer (2026-12-20).
 	 */
 	public void draw(final GC gc, final double pageWidth, final double pageHeight) throws GraphicsException {
-		record GroupFrame(GC outer, FilterScope outerScope, FilterScope scope, FilterValue filter,
+		record GroupFrame(GC outer, FilterScope scope, Drawer owner, float opacity,
 				FilterPlacement placement, StructureRef structRef, boolean artifact) {
 		}
 		record Step(Drawer drawer, GroupFrame end, boolean paint, int from, int to) {
@@ -505,7 +506,6 @@ public class Drawer {
 		final Deque<Step> work = new ArrayDeque<>();
 		work.push(new Step(this, null, false, 0, 0));
 		GC current = gc;
-		FilterScope currentScope = null;
 		try {
 			while (!work.isEmpty()) {
 				final Step step = work.pop();
@@ -513,8 +513,10 @@ public class Drawer {
 					final GroupFrame frame = step.end;
 					final Image image = frame.scope.finish();
 					current = frame.outer;
-					currentScope = frame.outerScope;
 					try (final GC.State state = current.begin()) {
+						if (frame.owner.blendMode != BlendMode.NORMAL) {
+							current.setBlendMode(frame.owner.blendMode);
+						}
 						if (!frame.placement.outerTransform.isIdentity()) {
 							current.transform(frame.placement.outerTransform);
 						}
@@ -527,10 +529,10 @@ public class Drawer {
 						try {
 							if (frame.artifact) {
 								try (final GC.State scope = current.beginArtifactScope()) {
-									drawGroupEffects(current, image, frame.filter);
+									drawGroupEffects(current, image, frame.owner.filter, frame.opacity);
 								}
 							} else {
-								drawGroupEffects(current, image, frame.filter);
+								drawGroupEffects(current, image, frame.owner.filter, frame.opacity);
 							}
 						} finally {
 							if (structOut != null) {
@@ -551,9 +553,8 @@ public class Drawer {
 					}
 					continue;
 				}
-				if (drawer.filter != null && Double.isFinite(pageWidth) && Double.isFinite(pageHeight) && pageWidth > 0
-						&& pageHeight > 0 && !FilterScope.effective(current, drawer.filter).isNone()
-						&& groupsFilters(current, drawer.filter)) {
+				final FilterScope.Grouped enclosing = FilterScope.grouped(current);
+				if (drawer.groupsEffects(current, pageWidth, pageHeight, enclosing)) {
 					final FilterPlacement placement = FilterPlacement.create(drawer.elementTransform(), pageWidth,
 							pageHeight);
 					final GC outer = current;
@@ -567,13 +568,14 @@ public class Drawer {
 					if (!placement.groupTransform.isIdentity()) {
 						group.transform(placement.groupTransform);
 					}
-					final FilterScope scope = new FilterScope(group, currentScope, drawer.filter);
+					final FilterScope.Grouped grouped = drawer.enterGroup(enclosing);
+					final FilterScope scope = new FilterScope(group, grouped);
 					final StructureRef structRef = drawer.structRef == null ? drawer.currentStructRef : drawer.structRef;
-					final GroupFrame frame = new GroupFrame(outer, currentScope, scope, drawer.filter, placement,
+					final float opacity = enclosing.remainingOpacity(grouped.opacity());
+					final GroupFrame frame = new GroupFrame(outer, scope, drawer, opacity, placement,
 							structRef, drawer.artifact);
 					work.push(new Step(null, frame, false, 0, 0));
 					current = scope;
-					currentScope = scope;
 				}
 				if (drawer.stackingContexts != null) {
 					final List<StackingContextEntry> sorted = drawer.sortedContexts();
@@ -605,33 +607,24 @@ public class Drawer {
 	 */
 	private Map<Long, LineTextScope> prepareLineTextScopes(final GC gc, final double pageWidth,
 			final double pageHeight) {
-		record PlanStep(Drawer drawer, Object stream, boolean rasterized, Set<FilterValue> grouped, boolean paint, int from,
+		record PlanStep(Drawer drawer, Object stream, boolean rasterized, FilterScope.Grouped grouped, boolean paint, int from,
 				int to) {
 		}
 		final Map<Long, LinePlan> plans = new LinkedHashMap<>();
 		final Deque<PlanStep> work = new ArrayDeque<>();
-		work.push(new PlanStep(this, DelegatingGC.unwrap(gc), false,
-				Collections.newSetFromMap(new IdentityHashMap<FilterValue, Boolean>()), false, 0, 0));
+		work.push(new PlanStep(this, DelegatingGC.unwrap(gc), false, FilterScope.grouped(gc), false, 0, 0));
 		int textPosition = 0;
 		while (!work.isEmpty()) {
 			final PlanStep step = work.pop();
 			final Drawer drawer = step.drawer;
 			Object stream = step.stream;
 			boolean rasterized = step.rasterized;
-			Set<FilterValue> grouped = step.grouped;
-			final boolean group = !step.paint && drawer.filter != null && Double.isFinite(pageWidth)
-					&& Double.isFinite(pageHeight) && pageWidth > 0 && pageHeight > 0 && !drawer.filter.isNone()
-					&& groupsFilters(gc, drawer.filter);
-			if (group) {
+			FilterScope.Grouped grouped = step.grouped;
+			if (!step.paint && drawer.groupsEffects(gc, pageWidth, pageHeight, grouped)) {
 				stream = drawer;
-				// PDF keeps an opacity-only capture as a vector Form, but rasterizes
-				// blur, drop-shadow and color matrices. Preserve semantics for the
-				// vector replay and suppress them only for the bitmap path.
-				rasterized |= gc.rasterizesGroupEffects()
-						&& (drawer.filter.matrix != null || drawer.filter.blur > 0 || drawer.filter.shadow != null);
-				grouped = Collections.newSetFromMap(new IdentityHashMap<FilterValue, Boolean>());
-				grouped.addAll(step.grouped);
-				grouped.add(drawer.filter);
+				// PDF keeps blend and opacity alone as a vector Form with searchable text (2026-12-20).
+				rasterized |= gc.rasterizesGroupEffects() && drawer.filter.needsGroup();
+				grouped = drawer.enterGroup(grouped);
 			}
 			if (step.paint && drawer.paintCommands != null) {
 				for (int i = step.from; i < Math.min(step.to, drawer.paintCommands.size()); ++i) {
@@ -673,21 +666,28 @@ public class Drawer {
 		return scopes;
 	}
 
-	/** Whether the output can handle this Drawer's actual effects together. */
-	private static boolean groupsFilters(final GC gc, final FilterValue filter) {
-		return gc.supports(GC.Capability.GROUP_FILTER)
-				&& (filter.blur <= 0 || gc.supports(GC.Capability.GAUSSIAN_BLUR))
-				&& (filter.shadow == null || gc.supports(GC.Capability.DROP_SHADOW));
+	/** Use the same layer boundaries for text planning and painting (2026-12-20). */
+	private boolean groupsEffects(final GC gc, final double width, final double height, final FilterScope.Grouped enclosing) {
+		return this.filter != null && Double.isFinite(width) && Double.isFinite(height) && width > 0 && height > 0
+				// A table and its positioning wrapper share one owner, unlike two nested multiply elements (2026-12-20).
+				&& this.params != enclosing.blendOwner() && !enclosing.filters().contains(this.filter)
+				&& gc.supports(GC.Capability.GROUP_FILTER)
+				&& (this.filter.blur <= 0 || gc.supports(GC.Capability.GAUSSIAN_BLUR))
+				&& (this.filter.shadow == null || gc.supports(GC.Capability.DROP_SHADOW));
+	}
+
+	private FilterScope.Grouped enterGroup(final FilterScope.Grouped enclosing) {
+		return enclosing.enter(this.filter, this.blendMode == BlendMode.NORMAL ? null : this.params);
 	}
 
 	/** Applies the filter to the captured layer and reports the actual output path. */
-	private static void drawGroupEffects(final GC outer, final Image image, final FilterValue filter)
+	private static void drawGroupEffects(final GC outer, final Image image, final FilterValue filter, final float opacity)
 			throws GraphicsException {
 		final GroupEffects.DropShadow shadow = filter.shadow == null ? null
 				: new GroupEffects.DropShadow(filter.shadow.x(), filter.shadow.y(), filter.shadow.blur() / 2,
 						filter.shadow.color());
 		final GC.GroupEffectsResult result = outer.drawGroupEffects(image,
-				new GroupEffects(filter.matrix, filter.blur, shadow, filter.opacity));
+				new GroupEffects(filter.matrix, filter.blur, shadow, filter.opacity * opacity));
 		switch (result) {
 		case RASTERIZED:
 			ApproximationGC.report(outer, "filter", "2822.filter-rasterized");
@@ -721,7 +721,7 @@ public class Drawer {
 			final Drawer drawer = step.drawer;
 			if (!step.paint) {
 				sb.append(step.indent).append("drawer z=").append(drawer.z);
-				if (drawer.filter != null) {
+				if (drawer.filter != null && !drawer.filter.isNone()) {
 					sb.append(" filter=[").append(drawer.filter.declared).append(']');
 				}
 				if (drawer.artifact) {

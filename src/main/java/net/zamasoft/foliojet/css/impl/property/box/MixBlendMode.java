@@ -16,26 +16,25 @@ import net.zamasoft.pdfg2d.gc.paint.BlendMode;
  * {@code mix-blend-mode} (compositing-1 §4, added 2026-08-29).
  *
  * <p>
- * Not inherited; defaults to {@code normal}. Accepts 16 blend modes and passes them to
+ * Defaults to {@code normal} and is not inherited. Accepts 16 blend modes and passes them to
  * pdfg2d's {@code GC.setBlendMode} during rendering ({@code /BM} in PDF ExtGState).
  * </p>
  *
  * <p>
- * <b>Approximation</b>: the specification composites the entire element with the backdrop as one group,
- * but this implementation, like opacity, applies the mode to each drawing element
- * (background, border, text, image) of the element and its descendants. To pass it to descendants,
- * the computed value is "the parent's value if this element is normal"
- * (analogous to opacity multiplying by the parent's value).
- * Unlike the specification, overlapping drawings within the element are also composited
- * using the same mode as the backdrop (there is no difference in the typical case of an opaque
- * solid background plus text). {@code isolation} is accepted but has no effect.
+ * A non-normal mode creates a stacking context. Drawer blends its contents with the backdrop
+ * as one group (2026-12-20). Only outputs without group support use the nearest ancestor's
+ * mode as a fallback for individual drawing operations.
  * </p>
  */
 public class MixBlendMode extends AbstractPrimitivePropertyInfo {
 	public static final PrimitivePropertyInfo INFO = new MixBlendMode();
 
-	/** Blend mode value. */
-	public record BlendModeValue(BlendMode mode) implements Value {
+	/** The element's own mode and the per-operation fallback (2026-12-20). */
+	public record BlendModeValue(BlendMode mode, BlendMode fallback) implements Value {
+		public BlendModeValue(final BlendMode mode) {
+			this(mode, mode);
+		}
+
 		@Override
 		public String toString() {
 			return this.mode.cssName;
@@ -56,7 +55,11 @@ public class MixBlendMode extends AbstractPrimitivePropertyInfo {
 	}
 
 	public static BlendMode get(final CSSStyle style) {
-		return ((BlendModeValue) style.get(INFO)).mode();
+		return getValue(style).mode();
+	}
+
+	public static BlendModeValue getValue(final CSSStyle style) {
+		return (BlendModeValue) style.get(INFO);
 	}
 
 	protected MixBlendMode() {
@@ -76,8 +79,8 @@ public class MixBlendMode extends AbstractPrimitivePropertyInfo {
 		if (parent == null || ((BlendModeValue) value).mode() != BlendMode.NORMAL) {
 			return value;
 		}
-		// Pass the parent mode to descendant drawing elements (see the approximation at the start of this class).
-		return parent.get(INFO);
+		final BlendModeValue inherited = getValue(parent);
+		return inherited.mode() == BlendMode.NORMAL ? inherited : new BlendModeValue(BlendMode.NORMAL, inherited.mode());
 	}
 
 	public Value parseValue(final TokenStream tokens, final UserAgent ua, final URI uri) throws PropertyException {

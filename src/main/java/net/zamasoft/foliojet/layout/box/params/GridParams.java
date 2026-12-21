@@ -82,10 +82,8 @@ public class GridParams extends BlockParams {
 	public BoxAlignment alignContent = BoxAlignment.NORMAL;
 
 	/**
-	 * Whether the page-axis size, auto here, is definite all the same: set only on the anonymous grid inside an
-	 * absolutely positioned grid container of definite height ({@code StyleBoxEmitter},
-	 * {@code AbsoluteBlockBox.isPageAxisDefiniteByStyle}), which takes the size of that box once it is known
-	 * ({@code GridBox.takeWrapperPage}, 2026-12-14).
+	 * Whether the anonymous grid takes a definite page-axis size from its absolutely positioned
+	 * wrapper once that size is known ({@code GridBox.takeWrapperPage}, 2026-12-20).
 	 */
 	public boolean pageDefiniteByStyle;
 }

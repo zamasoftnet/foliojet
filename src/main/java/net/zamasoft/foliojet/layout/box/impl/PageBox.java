@@ -2,13 +2,19 @@ package net.zamasoft.foliojet.layout.box.impl;
 
 import net.zamasoft.foliojet.layout.box.params.WritingMode;
 
+import java.awt.Shape;
 import java.awt.geom.AffineTransform;
+import java.awt.geom.Rectangle2D;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 
 import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.AbstractBlockBox;
+import net.zamasoft.foliojet.layout.box.AbstractBox;
+import net.zamasoft.foliojet.layout.box.DrawStep;
 import net.zamasoft.foliojet.layout.box.IAbsoluteBox;
+import net.zamasoft.foliojet.layout.box.IBox;
 import net.zamasoft.foliojet.layout.box.IFloatBox;
 import net.zamasoft.foliojet.layout.fragment.SplitResult;
 import net.zamasoft.foliojet.layout.box.content.BreakMode;
@@ -26,6 +32,7 @@ import net.zamasoft.foliojet.layout.builder.impl.BlockBuilder;
 import net.zamasoft.foliojet.layout.draw.BackgroundBorderDrawable;
 import net.zamasoft.foliojet.layout.draw.Drawer;
 import net.zamasoft.foliojet.layout.part.AbsoluteRectFrame;
+import net.zamasoft.foliojet.layout.util.ClipShapes;
 import net.zamasoft.foliojet.layout.util.LayoutUtils;
 import net.zamasoft.foliojet.layout.visitor.Visitor;
 import net.zamasoft.foliojet.ua.UserAgent;
@@ -85,6 +92,165 @@ public class PageBox extends AbstractBlockBox {
 	protected List<Fixed> fixeds = null;
 
 	protected List<Fixed> toAddFixeds = null;
+
+	// Keep blocksite.co's physical static position across restyles, including vertical-rl conversion (2026-12-20).
+	private java.util.IdentityHashMap<IAbsoluteBox, Fixed> repeatedFixeds;
+
+	// Carry the resolved box once, without rebinding its contents or repeating it like a fixed box (elimparcial.com, 2026-12-20).
+	private record PendingAbsolute(IAbsoluteBox box, double x, double y, double start, double remaining,
+			int z, AxisClip lineClip) {
+		PendingAbsolute advance(double extent) {
+			return remaining < extent ? this
+					: new PendingAbsolute(box, x, y, start, remaining - extent, z, lineClip);
+		}
+	}
+	private List<PendingAbsolute> pendingAbsolutes;
+	private AffineTransform flowTransform;
+
+	public final void takePendingAbsolutes(PageBox previous) {
+		this.pendingAbsolutes = previous.pendingAbsolutes;
+		previous.pendingAbsolutes = null;
+	}
+
+	public final boolean hasPendingAbsolutes() {
+		return this.pendingAbsolutes != null;
+	}
+
+	// Skip empty areas in one step after the last flow, even for a distant static position.
+	public final void prepareAbsolutePage(PageBox previous) {
+		this.fixeds = previous.fixeds;
+		final double extent = this.getInnerPageExtent(this.params.flow);
+		final double first = this.pendingAbsolutes.stream().mapToDouble(PendingAbsolute::remaining).min().orElseThrow();
+		if (extent > 0 && first >= extent) {
+			final double offset = first % extent;
+			this.pendingAbsolutes.replaceAll(item -> new PendingAbsolute(item.box, item.x, item.y, item.start,
+					(item.remaining - first) + offset, item.z, item.lineClip));
+		}
+	}
+
+	// Empty fragments on elimparcial.com consume space even when their sheets are suppressed.
+	public final void skipEmptyFragment() {
+		if (this.pendingAbsolutes != null) {
+			final double extent = this.getInnerPageExtent(this.params.flow);
+			this.pendingAbsolutes.replaceAll(item -> item.advance(extent));
+		}
+	}
+
+	private double blockStart() {
+		return switch (this.params.flow) {
+		case TB -> this.frame.getFrameTop() - this.frame.margin.top;
+		case LR -> this.frame.getFrameLeft() - this.frame.margin.left;
+		case RL -> this.frame.getFrameLeft() - this.frame.margin.left + this.getInnerWidth();
+		};
+	}
+
+	public final boolean deferAbsolute(IAbsoluteBox box, AbsoluteRectFrame frame, Drawer drawer, Shape clip,
+			AffineTransform transform, double x, double y) {
+		final WritingMode flow = this.params.flow;
+		final AbsolutePos pos = box.getAbsolutePos();
+		final var params = box.getParams();
+		if (pos.isFixed() || !pos.usesStaticPageAxis(flow) || params.opacity == 0) {
+			return false;
+		}
+		// AbstractBox.transform passes the page's matrix through unchanged until the first transform.
+		// Compare references so even two ancestor transforms that cancel prevent deferral.
+		if (this.flowTransform == null || transform != this.flowTransform || this.replayPage) {
+			return false;
+		}
+		final byte lineAxis = flow.isVertical() ? BlockParams.OVERFLOW_Y : BlockParams.OVERFLOW_X;
+		if (clip != null && (!(clip instanceof AxisClip axis) || axis.axis != lineAxis)) {
+			return false;
+		}
+		// The pre-transform border edge does not locate the painted box.
+		if (!params.transform.isIdentity() || params.transformTxRatio != 0 || params.transformTyRatio != 0
+				|| params.transformTxRatioH != 0 || params.transformTyRatioW != 0) {
+			return false;
+		}
+		final double extent = this.getInnerPageExtent(flow);
+		final double marginEdge = switch (flow) {
+		case TB -> y;
+		case LR -> x;
+		case RL -> x + box.getWidth();
+		};
+		// Keep the box here if either start edge is still on this sheet. Replay from the border edge.
+		final double sign = LayoutUtils.pageAxisSign(flow);
+		final double pageStart = this.blockStart();
+		final double start = marginEdge + sign * frame.getMarginPageStart(flow);
+		final double position = (start - pageStart) * sign;
+		if (!Double.isFinite(position) || position < extent || (marginEdge - pageStart) * sign < extent
+				|| extent <= 0 || this.size.getPageType(flow) == LengthType.AUTO) {
+			return false;
+		}
+		// Fixed descendants paint in their original stacking context. Footnotes have already been collected.
+		if (box instanceof AbsoluteBlockBox block && hasPageBoundDescendant(block)) {
+			return false;
+		}
+		final FlowContainer parent = ((AbstractBox) box).getContentParent();
+		final double remaining = position - extent + (parent == null ? 0 : parent.absolutePageGap(flow));
+		if (this.pendingAbsolutes == null) {
+			this.pendingAbsolutes = new ArrayList<>();
+		}
+		final AxisClip lineClip = clip == this.viewportOverflowClip ? null : (AxisClip) clip;
+		this.pendingAbsolutes.add(new PendingAbsolute(box, x, y, start, remaining,
+				drawer.getContextZ(), lineClip));
+		return true;
+	}
+
+	private static boolean hasPageBoundDescendant(AbsoluteBlockBox box) {
+		final Deque<IBox> children = new java.util.ArrayDeque<>();
+		box.forEachAssignmentChild(children::push);
+		while (!children.isEmpty()) {
+			final IBox child = children.pop();
+			if ((child instanceof IAbsoluteBox absolute && absolute.getAbsolutePos().isFixed())
+					|| (child.getParams() != null && child.getParams().footnoteId >= 0)) {
+				return true;
+			}
+			child.forEachAssignmentChild(children::push);
+		}
+		return false;
+	}
+
+	// The contents of an absolute or fixed box on elimparcial.com stay on the sheet chosen for their parent (2026-12-20).
+	void enterAbsolute(Deque<DrawStep> worklist) {
+		if (this.flowTransform != null) {
+			final AffineTransform flow = this.flowTransform;
+			this.flowTransform = null;
+			worklist.push(w -> this.flowTransform = flow);
+		}
+	}
+
+	private void drawPendingAbsolutes(Drawer drawer, Visitor visitor) {
+		final List<PendingAbsolute> pending = this.pendingAbsolutes;
+		this.pendingAbsolutes = null;
+		final WritingMode flow = this.params.flow;
+		final double extent = this.getInnerPageExtent(flow);
+		for (PendingAbsolute item : pending) {
+			if (item.remaining >= extent && extent > 0) {
+				if (this.pendingAbsolutes == null) {
+					this.pendingAbsolutes = new ArrayList<>();
+				}
+				this.pendingAbsolutes.add(item.advance(extent));
+				continue;
+			}
+			Drawer target = drawer;
+			if (item.z != 0) {
+				target = new Drawer(item.z);
+				drawer.visitDrawer(target);
+			}
+			final double shift = this.blockStart() + LayoutUtils.pageAxisSign(flow) * item.remaining - item.start;
+			final double dx = flow.isVertical() ? shift : 0;
+			final double dy = flow.isVertical() ? 0 : shift;
+			Shape clip = this.viewportOverflowClip;
+			if (item.lineClip != null) {
+				// Keep the ancestor's line-axis bounds, spanning the destination sheet on the page axis.
+				final AxisClip c = item.lineClip;
+				clip = ClipShapes.intersect(clip, flow.isVertical()
+						? new Rectangle2D.Double(-this.frame.margin.left - this.bleed, c.y, this.getWidth() + 2 * this.bleed, c.height)
+						: new Rectangle2D.Double(c.x, -this.frame.margin.top - this.bleed, c.width, this.getHeight() + 2 * this.bleed));
+			}
+			item.box.draw(this, target, visitor, clip, new AffineTransform(), 0, 0, item.x + dx, item.y + dy);
+		}
+	}
 
 	/**
 	 * The visual size.
@@ -712,6 +878,11 @@ public class PageBox extends AbstractBlockBox {
 
 	public final void addFixed(Drawer drawer, Visitor visitor, IAbsoluteBox box, double x, double y) {
 		AbsolutePos pos = box.getAbsolutePos();
+		final Fixed previous = this.repeatedFixeds == null ? null : this.repeatedFixeds.remove(box);
+		if (previous != null) {
+			x = previous.x;
+			y = previous.y;
+		}
 		if (pos.location.getLeftType() != LengthType.AUTO || pos.location.getRightType() != LengthType.AUTO) {
 			x = this.replayX;
 		}
@@ -846,6 +1017,8 @@ public class PageBox extends AbstractBlockBox {
 							this.getHeadInset() + this.getInnerHeight() + this.getFootInset())
 					: new java.awt.geom.Rectangle2D.Double(this.frame.getFrameLeft() - this.frame.margin.left,
 							y - b, this.getInnerWidth(), this.getHeight() + b * 2);
+			this.viewportOverflowClip = new AxisClip(this.viewportOverflowClip.getBounds2D(),
+					this.params.flow.isVertical() ? BlockParams.OVERFLOW_Y : BlockParams.OVERFLOW_X);
 		}
 		try {
 			final java.util.Deque<net.zamasoft.foliojet.layout.box.FramesStep> frames = new java.util.ArrayDeque<>();
@@ -860,8 +1033,13 @@ public class PageBox extends AbstractBlockBox {
 			while (!frames.isEmpty()) {
 				frames.pop().run(frames);
 			}
-			this.draw(this, drawer, visitor, this.viewportOverflowClip, new AffineTransform(), x, y, x, y);
+			if (this.pendingAbsolutes != null) {
+				this.drawPendingAbsolutes(drawer, visitor);
+			}
+			this.flowTransform = new AffineTransform();
+			this.draw(this, drawer, visitor, this.viewportOverflowClip, this.flowTransform, x, y, x, y);
 		} finally {
+			this.flowTransform = null;
 			// Margin boxes and independent replays must not inherit the document viewport clip.
 			this.viewportOverflowClip = null;
 		}
@@ -1037,6 +1215,12 @@ public class PageBox extends AbstractBlockBox {
 		}
 		for (int i = 0; i < this.fixeds.size(); ++i) {
 			Fixed fixed = (Fixed) this.fixeds.get(i);
+			if (builder.getRootBox() instanceof PageBox page) {
+				if (page.repeatedFixeds == null) {
+					page.repeatedFixeds = new java.util.IdentityHashMap<>();
+				}
+				page.repeatedFixeds.put(fixed.box, fixed);
+			}
 			builder.addBound(fixed.box);
 		}
 	}

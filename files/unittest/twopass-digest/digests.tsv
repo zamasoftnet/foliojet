@@ -849,7 +849,7 @@
 0390-writing-mode/vert-cell-specified-pagebreak.html	2	7d4c2a63e9fcfdb1edc8a0969b67868f47dfc8cdb6b5d9e6fccc7c4d6249e00c
 0390-writing-mode/vert-fixed-colgroup-spacing.html	1	a1c4c4948d55f062a29769d4d2036c8ef4f46739686f3e195cfec8bd46e419b3
 0390-writing-mode/vertical-lr-blocks.html	1	ac34ecf0eb748a3641b2268626862856daede8800f640863e5c9ce98d906a2cf
-0390-writing-mode/writing-mode-separation.html	1	7aa9ef84ef6f9667126d6084ee200e2bc9ed2c642a8a6eaf12738820a5455d1a
+0390-writing-mode/writing-mode-separation.html	1	30ce3fd8ddc1bb697e18c3e178db5490a5fe25f19a33b481d349181937a17ea7
 0400-column-count/auto-table-break.html	1	4b6ded3d67d9d23f250ef277cdc0480f84eeb7e5845309bcfab3fc8742f0bc87
 0400-column-count/auto-table-break.html	2	33be3eebe470d1aaa9abb374acb7669e4f48acd5987401b855c7edcd10970e3b
 0400-column-count/break-avoid.html	1	72a39328792b7848c631ad8bd3bbd17f4ecb9cf500462f16be7f754a51aca850
@@ -1144,7 +1144,7 @@
 0500-twopass-range/t4b-anon-grid-fit-content-text.html	1	dc18bbdd3ad513c0d452cae45f06ecd90e3034b080100214b208cc938526c0d1
 0500-twopass-range/t4b-anon-grid-max-content-mixed.html	1	30a623ee20201771459968ea0d6d1b9a24095c6be610c74b877a9f6744cc814d
 0500-twopass-range/t4b-anon-grid-max-content-text.html	1	dc18bbdd3ad513c0d452cae45f06ecd90e3034b080100214b208cc938526c0d1
-0500-twopass-range/t4b-cell-parent.html	1	63d229c3fb942e9a327784df2bfe8c1945194c496faf5b55084e7d378c2e9b66
+0500-twopass-range/t4b-cell-parent.html	1	6207c7f4f9121c4863874bfbf34ef40f202fa5f8612cc7946fac404ffd17a0d5
 0500-twopass-range/t4b-flex-anonymous.html	1	e91554866db288cafcfab5240796ea93b3fe5e5fb67c340e6e37413cbcbbc472
 0500-twopass-range/t4b-flex-column-nowrap.html	1	eea33889764c90ad18f6d0480bd28c147782cfa3d670ca82c643a2951e1449da
 0500-twopass-range/t4b-flex-column-wrap.html	1	bde6c72410f0e2f189ba98833cbdfc56da0039979fea4039ed35c3b7ceb3dfc5
@@ -1160,7 +1160,7 @@
 0500-twopass-range/t4b-flex-sealed-float.html	1	af49ddc3855bb5f6056fd45ebb96bda5b9855dd2a5d34225ea034020b2cf340f
 0500-twopass-range/t4b-flex-sealed-inline-block.html	1	9d0f919695f4558ca5d4148ff72774b3bb6fb7e4ab6e0fe3f68905e563735337
 0500-twopass-range/t4b-flex-takeover-content.html	1	bb347e0abe43055cf4da61510b4f79a78f86a1c4f681bd4d0231118cf35a9836
-0500-twopass-range/t4b-float-parent.html	1	a512180b725a7b6bef6d23634d8f5aa4f24c03b8fbf4cae8b003d73670a8574e
+0500-twopass-range/t4b-float-parent.html	1	296eed19c3ae9ab58c32a8b62ac252daba123753491a67c7c25e94de8d40cb70
 0500-twopass-range/t4b-grid-anonymous.html	1	d482435a566c659f4ada1e2854c20c5799057c6b9e07ad64f60d61561f3941a7
 0500-twopass-range/t4b-grid-neutral-roots.html	1	e74e0703ba480b2e297772d473e6a9e4da907a240d3325fae9409c35ee02e5b6
 0500-twopass-range/t4b-grid-neutral-sealed-float.html	1	4484698570cb9420e21d7411d4c52459600a629d62215a58781db7b29a7f3321
@@ -1169,11 +1169,11 @@
 0500-twopass-range/t4b-grid-sealed-inline-block.html	1	9d0f919695f4558ca5d4148ff72774b3bb6fb7e4ab6e0fe3f68905e563735337
 0500-twopass-range/t4b-grid-span-areas.html	1	8cfff19de90bf77d8d60695a7ebb29c9fcce521cf1ac5abf4219576c613929ec
 0500-twopass-range/t4b-grid-takeover-content.html	1	22ab88cf86e35a210b2991b0bea08588dd53a649596805477e2f5b244a1c17ac
-0500-twopass-range/t4b-grid-tracks-column.html	1	3fe586f455ea373c0ffbff61c7829ad54347a5a4359be924e9abeeba392136c1
-0500-twopass-range/t4b-grid-tracks-fixed.html	1	0664b7aea0fd3a1d4bfc441246789a209f64ed03b857fab7fb9574418bac009e
-0500-twopass-range/t4b-grid-tracks-fr.html	1	93ded51b14e512875166ec6f5ccc740d3e13fef27b72121b307cf5bc88cff836
-0500-twopass-range/t4b-item-lifecycle.html	1	995d9c27a6eb070a20577e1448e8f85fd3c59210c659073d40266645174c0b94
-0500-twopass-range/t4b-item-lifecycle.html	2	c6c8a03d371e06bfa9e8dfc209c090871afe079244085e4b7a7648c6fa5b92a3
+0500-twopass-range/t4b-grid-tracks-column.html	1	e606567894fbcddad39c8c5ac6a0668d9ef3c4c11afd4a42250d80dcb7d7ba76
+0500-twopass-range/t4b-grid-tracks-fixed.html	1	b16751abb2dd9decf7c9b57e95a01314bfdb824cc89955a8f0459bce6c8c9d28
+0500-twopass-range/t4b-grid-tracks-fr.html	1	ef3c1939ef0de0be39c2433de001c06ab8234333cbd59a14a0fc8dda3e021d5d
+0500-twopass-range/t4b-item-lifecycle.html	1	f57b3797c5eee13249f2feb6c5e26e4474a0ac45271e4e4c088db3def31dd3c1
+0500-twopass-range/t4b-item-lifecycle.html	2	798e250fd10dc32555e067b36cc1c2cc993c5f77b53a13db5b89dcf9c62a02bd
 0500-twopass-range/t4b-ledger-owners.html	1	a91ffa9c3a40faff1f6dd9dfb34a72ad7dd97ff07fd18ac2e55c818ed5011fce
 0500-twopass-range/t4b-table-absolute-in-table.html	1	a057b326bba3065905bb2ec55817da80958a1c5da70d5ba74b389d013f9db3d1
 0500-twopass-range/t4b-table-absolute-table.html	1	b41fb65486a6da76c441c24ccd06f853c13508d05ee7e556b02879f1aae7e9ad
@@ -1196,7 +1196,7 @@
 0510-flex/basis-calc.html	1	4649481986b577f1469afa3f7f8f62f4f59d19fbdd9df2c54fc3aba0df19cb53
 0510-flex/column-content-basis.html	1	9ec4d2d098f659627d47d3c1940229bfdd9044818bb3be70f7a6aba3a03e824d
 0510-flex/column-fixed-basis.html	1	0c1290b2d3311063c22dc400d53e1ddbdc6526bf436038c89aafa1e19db0ab6c
-0510-flex/column-wrap.html	1	9de0fc6d4c7cd84d6ce61326315a9584222bfcc6af8bb549eb4f7864d7dcccd0
+0510-flex/column-wrap.html	1	8aadf5f874d02e6aafcb153c263de0848ab89593ee58b70bf49d19f4e39a706c
 0510-flex/container-avoids-float.html	1	e33bd0bd78ecf29dc21d2cd02f5ff5ee12313bdd217a863417c72cbedaa5959b
 0510-flex/f0-parse.html	1	11da4c1d5154824ef0475d66904a986b84a42299c054beb4869b3615848637bf
 0510-flex/fixed-height-item-split.html	1	0512fc7e8bf7a45381014a87cb43ef99efbc3dd9c05f2e6b80d571b2f19c28bf
@@ -1462,7 +1462,7 @@
 3080-MODERN-CSS/logical-properties.html	1	e1f68191f0c59c788acbacb2daa4b798e36e0134ff66cd6f78ad670ab9b2eb84
 3080-MODERN-CSS/mask-image-clip.html	1	841eec49f584fbf454f67a35b96abab842d43728fac4f9b2c9194bd4fa1b1a49
 3080-MODERN-CSS/mask-image-url.html	1	1bc3a9d577ce8f8bfbadf71c8c5c45bf9ab535c7a0c1874bc49a154d2005f656
-3080-MODERN-CSS/mix-blend-mode.html	1	8f17ae88efe412941cb5dcc13e3c94fb37dfa40b41f9dd40b1aa4c871610a434
+3080-MODERN-CSS/mix-blend-mode.html	1	a6a13de3757e6ba65f66f14b913d2c25c494c3c12295415466fea4aa8f93bb23
 3080-MODERN-CSS/nesting.html	1	05e0330e3d139578b1bf6125f519cf9320a46f1abf98117583f8aa9b579ca738
 3080-MODERN-CSS/picture-swallow.html	1	edf1423ffd2e253d7d7a34594739cd25d14bc8eac34cb50a03ab72c268702327
 3080-MODERN-CSS/real-site-gaps.html	1	3e1a76d9e7718534b9622d042bd54be9e44c2c0198e01803261b458385230586
@@ -2137,10 +2137,10 @@ imageTest/legacy/0214-pagebreak-absolute/000-ABSOLUTE.html	3	e18ab940e5cd27c49ef
 imageTest/legacy/0214-pagebreak-absolute/000-ABSOLUTE.html	4	7e019e4fb27641be7b9d1942c83ed4b8e3946cbd98000c26f93e3a1f95f76ac6
 imageTest/legacy/0214-pagebreak-absolute/000-ABSOLUTE.html	5	deaed6cb678eafb53806f269153582735d1eee7c8bd7bbe59b9ec04b5e398712
 imageTest/legacy/0214-pagebreak-absolute/010-FIXED.html	1	543bab9d337df1e62a81795f53b5ba4193ef5c9e783d1521911749b4aa70cae8
-imageTest/legacy/0214-pagebreak-absolute/010-FIXED.html	2	55a27f64924525098e4da3b592034c321f280b0c610017fb1d38daea3676ad1e
-imageTest/legacy/0214-pagebreak-absolute/010-FIXED.html	3	0fecd1cf65b885548749f63363c03606d1311f90866f3104aed82d477af2720a
-imageTest/legacy/0214-pagebreak-absolute/010-FIXED.html	4	7512405bb127b9cfb527d5440ed8db2cc92d4af3525165d1ed1bb99a85375abe
-imageTest/legacy/0214-pagebreak-absolute/010-FIXED.html	5	0f5adb3002db266f91be73e30c1ac202d157c346787d8e75b193cfb83af0eae1
+imageTest/legacy/0214-pagebreak-absolute/010-FIXED.html	2	e04fdcf80dd03da3c6a4c04ca59fbe8c6b07fe88e4de5bfa5fcd45dff6f297f7
+imageTest/legacy/0214-pagebreak-absolute/010-FIXED.html	3	97da493e3a1af5c01358e8e0f413119fde2c6be2f03fa289f65b34c6839f0b05
+imageTest/legacy/0214-pagebreak-absolute/010-FIXED.html	4	00d8ee944fbef79c727e1bcf6b3e30b47540d64b2e00ef29d6551046821bdceb
+imageTest/legacy/0214-pagebreak-absolute/010-FIXED.html	5	3bf98a03c99fc416d7f9a983ec5ffe76eba8c11408270ba00f3b93e1167773d1
 imageTest/legacy/0300-svg/020-INLINE_SVG.html	1	c043563e3f186b76aab81b04d60d5d33ad08b6381ad23bc654a422346559aa74
 imageTest/legacy/0300-svg/030-BACKGROUND.html	1	34bd13e92b74b284760f2062418deecfcc5fc7a94409ae9a096e08cc3ff53f4c
 imageTest/legacy/0300-svg/040-PAINT.html	1	282bd6a700a9508a166f69a2880cb55e8479385bf5a9c03ca09d43d5c376529c
@@ -2187,8 +2187,8 @@ imageTest/legacy/0600-misc/msn.htm	1	03c35dcf36feb632260ee7520541958ade68b6be14c
 imageTest/legacy/0600-misc/msn.htm	2	f8bc6a9b521629206e286330697bf9c26b7242406426ed67416203f61f53dcf9
 imageTest/legacy/0600-misc/temp1.html	1	586a266d81c114026dc660b84121372b6d713f64a0cbc10ecdc1a2db758fb5a0
 imageTest/legacy/0600-misc/temp2.html	1	d5b548dff1c57d7c16a43e4893050f215ebd5b895bc2a1622611d3cf1a9d960c
-imageTest/legacy/0600-misc/yahoo.html	1	8f341d3952285509b91b4d5b7c3c1012546b789eb1e265ef96b8a4158a0558a8
-imageTest/legacy/0600-misc/yahoo.html	2	ee36e04c61790da97c290258a0b5970ec077d23b7ce9b2cf097f6471245847c2
+imageTest/legacy/0600-misc/yahoo.html	1	845d73cd897a63925f61c19afd71d5c990ace8aebdeb81af8e1e86a258a07eaf
+imageTest/legacy/0600-misc/yahoo.html	2	bbb9b1d78e13b5686409305e714704ad2237069459582a77c1d9f4dd6cb242dd
 imageTest/legacy/0700-barcode/isbn.html	1	1b7fd2db5d075d24adc94d39b299d1b042cdb842ed053b6dd7350ae2abee01bb
 imageTest/legacy/index.html	1	cb48e6b390d0b705d4101b97da75ab0eb85618fc8877b28c76c3a4031540d923
 imageTest/legacy/pagebreak-rowspan/span-1-1.html	1	9a490b0bf2732b0021e3257f010a49520fed212de44f95d79f15372984640eea

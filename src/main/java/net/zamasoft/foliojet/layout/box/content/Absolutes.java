@@ -147,6 +147,9 @@ public class Absolutes {
 		return (Absolute) this.absolutes.get(i);
 	}
 
+	// Space left on this page by a flow that moved whole. Applied only after the draw-time checks.
+	double pageGap;
+
 	/**
 	 * Translates static positions along the page axis and rebuilds the ledger in the original order.
 	 * For static positions stored as physical coordinates, use {@code y + dy} in horizontal writing,

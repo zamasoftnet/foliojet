@@ -23,10 +23,9 @@ import net.zamasoft.foliojet.css.value.Value;
 import net.zamasoft.foliojet.css.value.VerticalAlignValue;
 import net.zamasoft.foliojet.css.util.BoxValueUtils;
 import net.zamasoft.foliojet.css.impl.property.box.BoxSizing;
-import net.zamasoft.foliojet.css.impl.property.box.Height;
+import net.zamasoft.foliojet.css.impl.property.box.LogicalSide;
 import net.zamasoft.foliojet.css.impl.property.box.Margin;
 import net.zamasoft.foliojet.css.impl.property.box.Padding;
-import net.zamasoft.foliojet.css.impl.property.box.Width;
 import net.zamasoft.foliojet.css.value.AbsoluteLengthValue;
 import net.zamasoft.foliojet.css.value.KeywordValue;
 import net.zamasoft.foliojet.css.impl.property.box.Side;
@@ -479,7 +478,7 @@ final class MarginBoxes {
 			// that axis is a percentage (it resolves against the box itself here) or whose outer size is not positive.
 			final RectFrame frame = params.frame;
 			final boolean contentBox = BoxSizing.get(style) != BoxSizingMode.BORDER_BOX;
-			if (Width.get(style) instanceof AbsoluteLengthValue width
+			if (LogicalSide.sizeWithoutMax(style, false) instanceof AbsoluteLengthValue width
 					&& !frame.margin.getLeftType().needsReference() && !frame.margin.getRightType().needsReference()
 					&& !frame.padding.getLeftType().needsReference() && !frame.padding.getRightType().needsReference()) {
 				final double outer = width.getLength() + frame.margin.getLeft() + frame.margin.getRight()
@@ -489,7 +488,7 @@ final class MarginBoxes {
 					box.outerWidth = outer;
 				}
 			}
-			if (Height.get(style) instanceof AbsoluteLengthValue height
+			if (LogicalSide.sizeWithoutMax(style, true) instanceof AbsoluteLengthValue height
 					&& !frame.margin.getTopType().needsReference() && !frame.margin.getBottomType().needsReference()
 					&& !frame.padding.getTopType().needsReference() && !frame.padding.getBottomType().needsReference()) {
 				final double outer = height.getLength() + frame.margin.getTop() + frame.margin.getBottom()

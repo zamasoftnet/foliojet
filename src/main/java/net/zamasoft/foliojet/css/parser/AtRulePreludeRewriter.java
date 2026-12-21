@@ -20,8 +20,10 @@ import java.util.function.Predicate;
  * {@code @media screen} block with {@code @supports not selector(:focus-visible)}, so the rule that hides the menus was
  * lost and every dropdown printed open.</li>
  * <li>{@code @supports} declaration conditions whose value is {@code true} or {@code false} (2026-12-14,
- * {@link #booleanDeclaration}): ph-css drops every rule after them to the end of the stylesheet. They become
+ * {@link #containsBoolean}): ph-css drops every rule after them to the end of the stylesheet. They become
  * {@code (-foliojet-supports:0)}, or {@code 1} for a custom property.</li>
+ * <li>Other unreadable {@code @supports} declarations get the same markers (2026-12-20) so that Sass values such as
+ * {@code $green} on unmc.edu no longer cause ph-css to drop the footer's flex rule and the rest of the sheet.</li>
  * <li>{@code @layer} names: ph-css has no grammar for the dotted names of nested layers ({@code @layer a.b {...}},
  * {@code @layer a.b, c.d;}). The dots become {@code \.}, which ph-css reads as part of one identifier;
  * {@link #layerNamePath} splits the name there again. daisyui's utilities ({@code @layer daisyui.l1.l2}) and
@@ -57,7 +59,7 @@ import java.util.function.Predicate;
  * </p>
  */
 public final class AtRulePreludeRewriter {
-	/** The property name of the replacement condition for {@code @supports} functions. */
+	/** The property name of the replacement condition for {@code @supports} functions and declarations. */
 	public static final String MARKER = "-foliojet-supports";
 
 	/** The prefix of a strict "greater than" media feature written as a range ({@code width > 400px}). */
@@ -76,15 +78,22 @@ public final class AtRulePreludeRewriter {
 		// utility
 	}
 
+	/** Rewrites preludes without probing ph-css for unreadable declarations. */
+	public static String rewrite(final String css, final Predicate<String> selectorSupported) {
+		return rewrite(css, selectorSupported, condition -> true);
+	}
+
 	/**
 	 * Rewrites every {@code @supports}, {@code @layer} and {@code @media} prelude.
 	 *
-	 * @param css               a stylesheet
-	 * @param selectorSupported tells whether one complex selector (the argument of {@code selector()}, trimmed) is
-	 *                          supported
+	 * @param css                 a stylesheet
+	 * @param selectorSupported   tells whether one complex selector (the argument of {@code selector()}, trimmed) is
+	 *                            supported
+	 * @param declarationReadable tells whether ph-css can read a declaration condition (without its parentheses)
 	 * @return the stylesheet, the same instance when nothing changes
 	 */
-	public static String rewrite(final String css, final Predicate<String> selectorSupported) {
+	public static String rewrite(final String css, final Predicate<String> selectorSupported,
+			final Predicate<String> declarationReadable) {
 		if (css.indexOf('@') == -1) {
 			return css;
 		}
@@ -116,7 +125,7 @@ public final class AtRulePreludeRewriter {
 				i += 9;
 				final int end = preludeEnd(css, i);
 				final String prelude = css.substring(i, end);
-				final String rewritten = rewriteSupports(prelude, selectorSupported);
+				final String rewritten = rewriteSupports(prelude, selectorSupported, declarationReadable);
 				changed |= !rewritten.equals(prelude);
 				out.append(rewritten);
 				i = end;
@@ -233,8 +242,9 @@ public final class AtRulePreludeRewriter {
 				&& (end >= css.length() || !isNameChar(css.charAt(end)));
 	}
 
-	/** Rewrites the function conditions of one {@code @supports} prelude. */
-	private static String rewriteSupports(final String prelude, final Predicate<String> selectorSupported) {
+	/** Rewrites the function and declaration conditions of one {@code @supports} prelude. */
+	private static String rewriteSupports(final String prelude, final Predicate<String> selectorSupported,
+			final Predicate<String> declarationReadable) {
 		final StringBuilder out = new StringBuilder(prelude.length());
 		final int n = prelude.length();
 		int i = 0;
@@ -253,10 +263,22 @@ public final class AtRulePreludeRewriter {
 				continue;
 			}
 			if (c == '(') {
-				final int close = closingParen(prelude, i);
-				final Boolean value = booleanDeclaration(prelude.substring(i + 1, Math.max(i + 1, close - 1)));
-				if (value != null) {
-					out.append('(').append(MARKER).append(':').append(value ? '1' : '0').append(')');
+				final int nameStart = skipSpaces(prelude, i + 1);
+				final int colon = declarationColon(prelude, nameStart);
+				if (colon != -1) {
+					final int close = groupEnd(prelude, i);
+					if (close == -1) {
+						out.append(prelude, i, n);
+						break;
+					}
+					if (containsBoolean(prelude, colon + 1, close - 1)
+							|| !declarationReadable.test(prelude.substring(i + 1, close - 1))) {
+						final boolean custom = prelude.startsWith("--", nameStart);
+						out.append('(').append(MARKER).append(':').append(custom ? '1' : '0').append(')');
+					} else {
+						// Parentheses inside the value are not further conditions.
+						out.append(prelude, i, close);
+					}
 					i = close;
 					continue;
 				}
@@ -287,30 +309,27 @@ public final class AtRulePreludeRewriter {
 		return out.toString();
 	}
 
+	/** The colon after a property name, or -1 for a group of conditions. */
+	private static int declarationColon(final String s, final int nameStart) {
+		if (nameStart >= s.length() || !isNameStart(s.charAt(nameStart))) {
+			return -1;
+		}
+		int i = nameStart + 1;
+		while (i < s.length() && isNameChar(s.charAt(i))) {
+			++i;
+		}
+		i = skipSpaces(s, i);
+		return i < s.length() && s.charAt(i) == ':' ? i : -1;
+	}
+
 	/**
-	 * The value of a {@code @supports} declaration condition (the text inside its parentheses) whose value holds the
-	 * identifier {@code true} or {@code false}, or null for any other text. ph-css lexes those words as keywords and
+	 * Whether the value holds the identifier {@code true} or {@code false}. ph-css lexes those words as keywords and
 	 * cannot read the condition, and its error recovery dropped every rule after it to the end of the stylesheet
 	 * (2026-12-14, taylorswift.com: SweetAlert2's Edge test {@code @supports (-ms-accelerator:true)} came before the
 	 * {@code .sr-only} rules, so the text for screen readers printed over the page). No property takes these values, so
 	 * the condition is false; a custom property takes any value, so it is true.
 	 */
-	private static Boolean booleanDeclaration(final String condition) {
-		final int n = condition.length();
-		int i = skipSpaces(condition, 0);
-		final int nameStart = i;
-		while (i < n && isNameChar(condition.charAt(i))) {
-			++i;
-		}
-		if (i == nameStart || !isNameStart(condition.charAt(nameStart))) {
-			return null;
-		}
-		final boolean custom = condition.startsWith("--", nameStart);
-		i = skipSpaces(condition, i);
-		if (i >= n || condition.charAt(i) != ':') {
-			return null;
-		}
-		++i;
+	private static boolean containsBoolean(final String condition, int i, final int n) {
 		while (i < n) {
 			final char c = condition.charAt(i);
 			if (c == '/' && i + 1 < n && condition.charAt(i + 1) == '*') {
@@ -326,13 +345,13 @@ public final class AtRulePreludeRewriter {
 				}
 				final String word = condition.substring(start, i);
 				if (word.equalsIgnoreCase("true") || word.equalsIgnoreCase("false")) {
-					return custom;
+					return true;
 				}
 			} else {
 				++i;
 			}
 		}
-		return null;
+		return false;
 	}
 
 	/**
@@ -782,6 +801,10 @@ public final class AtRulePreludeRewriter {
 		int i = open;
 		while (i < s.length()) {
 			final char c = s.charAt(i);
+			if (s.startsWith("/*", i)) {
+				i = commentEnd(s, i);
+				continue;
+			}
 			if (c == '"' || c == '\'') {
 				i = stringEnd(s, i);
 				continue;
@@ -1176,6 +1199,11 @@ public final class AtRulePreludeRewriter {
 		int i = open;
 		while (i < n) {
 			final char c = s.charAt(i);
+			// A comma or parenthesis in a comment is not one (2026-12-20: selector(p/*,*/) was read as a list)
+			if (s.startsWith("/*", i)) {
+				i = commentEnd(s, i);
+				continue;
+			}
 			if (c == '"' || c == '\'') {
 				i = stringEnd(s, i);
 				continue;
@@ -1198,7 +1226,9 @@ public final class AtRulePreludeRewriter {
 		int depth = 0;
 		for (int i = 0; i < s.length(); ++i) {
 			final char c = s.charAt(i);
-			if (c == '"' || c == '\'') {
+			if (s.startsWith("/*", i)) {
+				i = commentEnd(s, i) - 1;
+			} else if (c == '"' || c == '\'') {
 				i = stringEnd(s, i) - 1;
 			} else if (c == '\\') {
 				++i;

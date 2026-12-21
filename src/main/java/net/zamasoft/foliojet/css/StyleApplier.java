@@ -8,13 +8,11 @@ import net.zamasoft.foliojet.css.property.ElementPropertySet;
 import net.zamasoft.foliojet.css.value.DisplayValue;
 import net.zamasoft.foliojet.css.value.WhiteSpaceValue;
 import net.zamasoft.foliojet.css.impl.property.box.Display;
-import net.zamasoft.foliojet.css.impl.property.box.Height;
+import net.zamasoft.foliojet.css.impl.property.box.LogicalSide;
 import net.zamasoft.foliojet.css.impl.property.text.WhiteSpace;
-import net.zamasoft.foliojet.css.impl.property.box.Width;
+import net.zamasoft.foliojet.css.value.AbsoluteLengthValue;
 import net.zamasoft.foliojet.css.impl.property.text.BlockFlow;
 import net.zamasoft.foliojet.message.MessageCodes;
-import net.zamasoft.foliojet.layout.box.params.LengthType;
-import net.zamasoft.foliojet.layout.box.params.Length;
 import net.zamasoft.foliojet.ua.UserAgent;
 import net.zamasoft.foliojet.ua.props.UAProps;
 import net.zamasoft.foliojet.xml.vocab.XHTML;
@@ -196,16 +194,11 @@ public class StyleApplier {
 		}
 
 		short display = Display.get(style);
-		if (display == DisplayValue.TABLE_CELL && Width.getLength(style).getType() == LengthType.ABSOLUTE) {
+		if (display == DisplayValue.TABLE_CELL && LogicalSide.sizeWithoutMax(style, false) instanceof AbsoluteLengthValue) {
 			// Apply white-space: normal; when a width is specified.
-			Length length;
 			final CSSStyle pStyle = style.getParentStyle();
-			if (pStyle != null && BlockFlow.get(pStyle).isVertical()) {
-				length = Height.getLength(style);
-			} else {
-				length = Width.getLength(style);
-			}
-			if (length.getType() == LengthType.ABSOLUTE) {
+			if (pStyle == null || !BlockFlow.get(pStyle).isVertical()
+					|| LogicalSide.sizeWithoutMax(style, true) instanceof AbsoluteLengthValue) {
 				style.set(WhiteSpace.INFO, WhiteSpaceValue.NORMAL_VALUE);
 			}
 		}

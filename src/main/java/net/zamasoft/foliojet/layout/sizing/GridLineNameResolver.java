@@ -49,7 +49,7 @@ public final class GridLineNameResolver {
 		}
 		final GridLineValue[] cols = resolveAxis(spec.columnStart(), spec.columnEnd(), columnLines);
 		final GridLineValue[] rows = resolveAxis(spec.rowStart(), spec.rowEnd(), rowLines);
-		return GridItemSpec.of(cols[0], cols[1], rows[0], rows[1], spec.justifySelf(), spec.alignSelf());
+		return GridItemSpec.of(cols[0], cols[1], rows[0], rows[1], spec.justifySelf(), spec.alignSelf(), spec.order());
 	}
 
 	/** Converts [start, end] on one axis to numbers. */

@@ -1043,10 +1043,16 @@ public class DocumentBuilder implements TableBuilderHost {
 								? FlexBuilder.NeutralTransfer.of(acb.getBlockParams())
 								: null, box.getSourceAnchor());
 				break;
-			case TABLE:
-				// Do not take over table sizing; the table's own mechanism resolves it.
-				this.startFlexNeutralElementItem(flexItemSpecOf(box), null, box.getSourceAnchor());
+			case TABLE: {
+				// Resolve semtech.com's percentage table width before the flex row decides where to wrap (2026-12-20).
+				final TableParams table = ((TableBox) box).getTableParams();
+				final var flex = flexHost.getFlexBox().getFlexParams();
+				final boolean transfer = flex.flexDirection.isRow() && table.flow.isVertical() == flex.flow.isVertical()
+						&& table.size.getLineType(flex.flow).needsReference();
+				this.startFlexNeutralElementItem(flexItemSpecOf(box),
+						transfer ? FlexBuilder.NeutralTransfer.of(table) : null, box.getSourceAnchor());
 				break;
+			}
 			default:
 				break;
 			}
@@ -1157,7 +1163,11 @@ public class DocumentBuilder implements TableBuilderHost {
 			this.endContainer();
 			final Builder builder = this.containerBuilder().builder;
 			alignInStreamedColumn(builder, blockBox);
-			if (blockBox instanceof net.zamasoft.foliojet.layout.box.impl.FlexBox flex) {
+			if (params.inlineContainer) {
+				if (!builder.isTwoPass() && builder.getFlowBox() instanceof InlineBlockBox wrapper) {
+					blockBox.takeInlineSize(wrapper);
+				}
+			} else if (blockBox instanceof net.zamasoft.foliojet.layout.box.impl.FlexBox flex) {
 				// Before eligibility and its items, which read the main size (2026-12-11)
 				flex.takeContainerPage(builder.getFlowBox());
 			} else if (blockBox instanceof net.zamasoft.foliojet.layout.box.impl.GridBox grid) {

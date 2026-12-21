@@ -37,6 +37,11 @@ public class CompositeProperty implements Property {
 			return this.value;
 		}
 
+		// Preserve overflow modifiers at cascade time without changing the alignment keyword in rv3/c4a (2026-12-20).
+		protected Value appliedValue() {
+			return this.value;
+		}
+
 		public String toString() {
 			return this.info + "=" + this.value;
 		}
@@ -83,7 +88,7 @@ public class CompositeProperty implements Property {
 		for (int i = 0; i < this.entries.length; ++i) {
 			Entry entry = this.entries[i];
 			PrimitivePropertyInfo info = entry.getPrimitivePropertyInfo();
-			style.set(info.getEffectiveInfo(style), entry.getValue(),
+			style.set(info.getEffectiveInfo(style), entry.appliedValue(),
 					this.important ? CSSStyle.MODE_IMPORTANT : CSSStyle.MODE_NORMAL);
 		}
 	}

@@ -51,6 +51,8 @@ import net.zamasoft.foliojet.css.impl.property.box.Display;
 import net.zamasoft.foliojet.css.impl.property.font.FontSize;
 import net.zamasoft.foliojet.css.impl.property.font.FontWeight;
 import net.zamasoft.foliojet.css.impl.property.box.Height;
+import net.zamasoft.foliojet.css.impl.property.box.LogicalSide;
+import net.zamasoft.foliojet.css.util.BoxValueUtils;
 import net.zamasoft.foliojet.css.impl.property.text.TextAlign;
 import net.zamasoft.foliojet.css.impl.property.text.TextDecoration;
 import net.zamasoft.foliojet.css.impl.property.text.UnicodeBidi;
@@ -279,7 +281,8 @@ public class HTMLStyle {
 			// **Construct arrow dimensions in pt (the type area unit)** (2026-08-02). Previously,
 			// values converted to PX were passed, so arrows placed in pt coordinates were
 			// enlarged by 1/0.75 (a 10 pt size rendered at 13.33 pt).
-			final net.zamasoft.foliojet.layout.box.params.Length height = Height.getLength(parent);
+			final net.zamasoft.foliojet.layout.box.params.Length height = BoxValueUtils
+					.toLength(LogicalSide.sizeWithoutMax(parent, true));
 			style.set(CSSPosition.INFO, PositionValue.ABSOLUTE_VALUE);
 			double border = BorderWidth.get(parent, Side.TOP);
 			double size;

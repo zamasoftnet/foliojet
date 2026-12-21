@@ -8,12 +8,15 @@ import java.util.Deque;
 
 import net.zamasoft.foliojet.layout.box.content.Container;
 import net.zamasoft.foliojet.layout.box.content.FlowContainer;
+import net.zamasoft.foliojet.layout.box.impl.FlowBlockBox;
 import net.zamasoft.foliojet.layout.box.impl.PageBox;
 import net.zamasoft.foliojet.layout.box.params.ParamsType;
 import net.zamasoft.foliojet.layout.box.params.Background;
 import net.zamasoft.foliojet.layout.box.params.BlockParams;
 import net.zamasoft.foliojet.layout.box.params.Dimension;
 import net.zamasoft.foliojet.layout.box.params.IntrinsicSize;
+import net.zamasoft.foliojet.layout.box.params.LengthType;
+import net.zamasoft.foliojet.layout.box.params.OverflowMode;
 import net.zamasoft.foliojet.layout.box.params.BoxSizingMode;
 import net.zamasoft.foliojet.layout.box.params.Params;
 import net.zamasoft.foliojet.layout.box.params.RectFrame;
@@ -663,20 +666,20 @@ public abstract class AbstractBlockBox extends AbstractContainerBox {
 		// A page-axis min-size with a percentage (or a calc() with one) splits as the length it resolved to (2026-10-10):
 		// FragmentState reads the length of the Dimension, which holds the ratio for a percentage, so the rest of a
 		// float's min-height: 60% came out 0 on the next page.
-		net.zamasoft.foliojet.layout.box.params.Dimension minSize = this.minSize;
-		final net.zamasoft.foliojet.layout.box.params.LengthType minType = minSize.getPageType(this.params.flow);
-		if (minType == net.zamasoft.foliojet.layout.box.params.LengthType.RELATIVE
-				|| minType == net.zamasoft.foliojet.layout.box.params.LengthType.MIXED) {
+		Dimension minSize = this.minSize;
+		final LengthType minType = minSize.getPageType(this.params.flow);
+		// On vikingcloud.com only the remaining ratio minimum carries over to the next page (2026-12-20).
+		final boolean ratioMinimum = this instanceof FlowBlockBox && this.params.aspectRatio > 0
+				&& this.size.getPageType(this.params.flow) == LengthType.AUTO && this.params.overflow == OverflowMode.VISIBLE;
+		if (ratioMinimum || minType.needsReference()) {
 			final double resolved = this.minPageAxis + (this.params.boxSizing == BoxSizingMode.BORDER_BOX
 					? this.frame.getBorderPageExtent(this.params.flow)
 					: 0);
 			minSize = vertical
-					? net.zamasoft.foliojet.layout.box.params.Dimension.create(resolved, 0, minSize.getHeight(),
-							minSize.getHeightRatio(), net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE,
-							minSize.getHeightType())
-					: net.zamasoft.foliojet.layout.box.params.Dimension.create(minSize.getWidth(),
-							minSize.getWidthRatio(), resolved, 0, minSize.getWidthType(),
-							net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE);
+					? Dimension.create(resolved, 0, minSize.getHeight(), minSize.getHeightRatio(),
+							LengthType.ABSOLUTE, minSize.getHeightType())
+					: Dimension.create(minSize.getWidth(), minSize.getWidthRatio(), resolved, 0,
+							minSize.getWidthType(), LengthType.ABSOLUTE);
 		}
 		// The rest of a definite size that a float's continuation keeps is a floor its content may outgrow
 		// (continuePageAxis): the next split goes on with what is left of that floor, not of the content (2026-10-10,
@@ -686,7 +689,7 @@ public abstract class AbstractBlockBox extends AbstractContainerBox {
 		// take: what it holds past floats is the place of the table, and carried on as a definite size that left an
 		// empty box on each page (2026-11-02, triage §158: display: table in columns after floats wider than the page,
 		// 768 pages, Chrome 4). An aspect-ratio is the wrapper's own.
-		final boolean specified = this.isSpecifiedPageSize()
+		final boolean specified = this.isSpecifiedPageSize() && !ratioMinimum
 				&& (this.params.getType() != ParamsType.TABLE || this.params.aspectRatio > 0);
 		final double extent = vertical ? this.width : this.height;
 		final double specifiedExtent = Double.isNaN(this.continuedPageAxis) ? extent

@@ -583,7 +583,10 @@ public class AbsoluteBlockBox extends AbstractBlockBox implements IAbsoluteBox {
 			// right by translateX(100%) showed in the right margin of every page - kanken.or.jp's menu, the Japan
 			// Post's side panel - once the clip of its scrolling box moved with its transform).
 			clip = pageBox.clipToFixedViewport(clip);
+		} else if (pageBox.deferAbsolute(this, this.frame, drawer, clip, transform, x, y)) {
+			return;
 		}
+		pageBox.enterAbsolute(worklist);
 		if (this.params.zIndexType == Params.Z_INDEX_SPECIFIED) {
 			final Drawer newDrawer = new Drawer(this.params, transform);
 			drawer.visitDrawer(newDrawer);

@@ -28,6 +28,7 @@ import net.zamasoft.foliojet.layout.builder.InlineQuad.InlineReplacedQuad;
 import net.zamasoft.foliojet.layout.builder.InlineQuad.InlineStartQuad;
 import net.zamasoft.foliojet.layout.builder.TwoPass;
 import net.zamasoft.foliojet.layout.sizing.IntrinsicSizes;
+import net.zamasoft.foliojet.layout.sizing.MeasuredIntrinsics;
 import net.zamasoft.foliojet.layout.text.GlyphMeasureStep;
 import net.zamasoft.foliojet.layout.util.LayoutUtils;
 import net.zamasoft.pdfg2d.gc.text.TextControl;
@@ -234,11 +235,14 @@ final class IntrinsicMeasurer {
 		// lineFrame grew 33 → 132 → 532 → 4256, and
 		// maxLineSize used those intermediate values. The resulting shrink-to-fit measurement was
 		// 31 times the sheet size, placing columns outside the sheet (REVIEW-STATISTICS §12).
-		double frameAdd = flowBox.getFrame().getFrameLineExtent(params.flow);
+		final double frame = flowBox.getFrame().getFrameLineExtent(params.flow);
+		final double extent = wrapped(containerBox) ? flowBox.getLineExtent(params.flow)
+				: MeasuredIntrinsics.intrinsicInnerLineExtent(flowBox, params.flow) + frame;
+		final double lineSize = this.lineFrame + extent * this.columnCount;
+		double frameAdd = frame;
 		if (flowBox.getColumnCount() > 0) {
 			frameAdd += flowBox.getBlockParams().columns.gap * (flowBox.getColumnCount() - 1);
 		}
-		final double lineSize = this.lineFrame + flowBox.getLineExtent(params.flow) * this.columnCount;
 		// The floats before a multicol lie beside it, once, not beside the lines of each column (see floatFrame)
 		final double floatAdd = flowBox.getColumnCount() > 1
 				? (this.maxStartFloatAdvance + this.maxEndFloatAdvance) * this.columnCount
@@ -1060,6 +1064,16 @@ final class IntrinsicMeasurer {
 						minAdvance = lineFrame;
 						maxAdvance = params.naturalLineSize + lineFrame;
 					}
+				} else if (cParams.flow.isVertical() == params.flow.isVertical() && lineType == LengthType.ABSOLUTE
+						&& params.containerWrapper && params.intrinsicMinLine == null) {
+					// An inline-flex or inline-grid of a set width contributes that width, or its content's minimum if
+					// wider: content that wraps inside it does not count at its unwrapped width. As a block flex or grid
+					// before it was wrapped (2026-12-20) it did not, and plain inline-blocks keep the old rule, which
+					// review rv23 found safer for them, as do boxes of an intrinsic min-width (min-width: max-content
+					// widens the box past this measure, rv24) (2026-12-21, A/B, sycle.net: print URLs after social icons
+					// of 22pt made each icon as wide as its URL, so the icons stacked onto one column and the URLs
+					// overlapped)
+					minAdvance = maxAdvance = Math.max(minAdvance, box.getLineExtent(params.flow));
 				} else {
 					minAdvance = Math.max(minAdvance, box.getLineExtent(params.flow));
 					maxAdvance = Math.max(maxAdvance, box.getLineExtent(params.flow));
@@ -1251,4 +1265,5 @@ final class IntrinsicMeasurer {
 		InlineBox box = (InlineBox) this.inlineStack.get(this.inlineStack.size() - 1);
 		return box.getInlinePos().lineHeight;
 	}
+
 }

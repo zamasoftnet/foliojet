@@ -11,6 +11,7 @@ import net.zamasoft.foliojet.layout.sizing.SizingMode;
 import net.zamasoft.foliojet.layout.box.params.BoxSizingMode;
 
 import net.zamasoft.foliojet.layout.box.content.Container;
+import net.zamasoft.foliojet.layout.box.impl.InlineBlockBox;
 import net.zamasoft.foliojet.layout.box.params.LengthType;
 import net.zamasoft.foliojet.layout.box.params.PosType;
 import net.zamasoft.foliojet.layout.box.params.AbstractStaticPos;
@@ -497,6 +498,10 @@ public abstract class AbstractStaticBlockBox extends AbstractBlockBox {
 		}
 		// A max below the min rises to it: the min wins (CSS 2.1 §10.7, as Chrome; see FlowBlockBox.calculateSize)
 		maxPage = Math.max(maxPage, minPage);
+		if (this instanceof InlineBlockBox wrapper) {
+			// 2026-12-20: Save both axes in content-box units before a definite size fixes the page limits.
+			wrapper.setContentLimits(minLine, maxLine, minPage, maxPage);
+		}
 		double pageExtent = flow.isVertical() ? this.width : this.height;
 		switch (this.size.getPageType(flow)) {
 		case RELATIVE:

@@ -169,7 +169,7 @@ public class DisplayListGoldenTest extends TestCase {
 			// along the line axis; they happened to work vertically through a separate path,
 			// so checking only one direction cannot catch this.
 			"0510-flex/item-padding-margin.html", //
-			// Block-level approximation of inline-flex (2026-08-11).
+			// The navigation items inside inline-flex form a single row.
 			"0510-flex/inline-flex.html", //
 			// Tate-chu-yoko: all fits within 1em; horizontal and manually set horizontal writing retain
 			// their natural width (2026-08-11).

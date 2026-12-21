@@ -582,6 +582,9 @@ final class PageSequence {
 		}
 		this.ua.message(MessageCodes.INFO_PAGE_NUMBER, String.valueOf(this.pageNumber));
 		final PageBox pageBox = new PageBox(params, this.ua, pageBackground);
+		if (this.currentPage != null) {
+			pageBox.takePendingAbsolutes(this.currentPage);
+		}
 		// Extend the @page background to the bleed. Use the greater of CSS bleed and
 		// the bleed allowance determined by imposition (output.cutting-margin, etc.).
 		pageBox.setBleed(Math.max(bleed, this.imposition.getCuttingMargin()));
@@ -603,7 +606,7 @@ final class PageSequence {
 			// (destination content always follows a transition break, so the PDF cannot have zero pages).
 			return true;
 		}
-		if (this.emittedPages == 0 && lastPage) {
+		if (lastPage && (this.emittedPages == 0 || pageBox.hasPendingAbsolutes())) {
 			// **Do not create a zero-page PDF**. However, having output no pages yet is not
 			// by itself a reason to retain one (2026-07-29): if subsequent pages have content,
 			// the initial blank page can be discarded.
@@ -683,6 +686,7 @@ final class PageSequence {
 		// imposition.nextPage() (the point at which the PDF page is created):
 		// avoid creating the page instead of creating and then canceling it.
 		if (this.paintsNothing(pageBox, lastPage, closedByForcedBreak)) {
+			pageBox.skipEmptyFragment();
 			// Discarding a sheet does not lose the assignment source's document order. Finalize empty-element
 			// clear/string-set once and inherit it on the next page. Do not draw or register PDF objects.
 			final Visitor assignmentVisitor = new net.zamasoft.foliojet.ua.impl.NopVisitor(this.ua);
@@ -818,6 +822,12 @@ final class PageSequence {
 	 * (called from {@code StyleBuilder.finish()}).
 	 */
 	void finish() throws GraphicsException {
+		while (this.currentPage != null && this.currentPage.hasPendingAbsolutes()) {
+			final PageBox previous = this.currentPage;
+			final PageBox page = this.nextPage();
+			page.prepareAbsolutePage(previous);
+			this.drawPage(page, true, false);
+		}
 		net.zamasoft.foliojet.ua.impl.Impositions.finishDocument(this.ua, this.imposition);
 		this.ua.getPassContext().setPageNumber(this.pageNumber);
 	}

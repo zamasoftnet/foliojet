@@ -20,14 +20,13 @@ import net.zamasoft.foliojet.css.value.ext.CSSJRubyValue;
 import net.zamasoft.foliojet.css.impl.property.box.CSSFloat;
 import net.zamasoft.foliojet.css.impl.property.box.CSSPosition;
 import net.zamasoft.foliojet.css.impl.property.box.Display;
-import net.zamasoft.foliojet.css.impl.property.box.Height;
+import net.zamasoft.foliojet.css.impl.property.box.LogicalSide;
 import net.zamasoft.foliojet.css.impl.property.box.Margin;
 import net.zamasoft.foliojet.css.impl.property.box.Opacity;
 import net.zamasoft.foliojet.css.impl.property.box.Rotate;
 import net.zamasoft.foliojet.css.impl.property.box.Scale;
 import net.zamasoft.foliojet.css.impl.property.box.Transform;
 import net.zamasoft.foliojet.css.impl.property.box.Translate;
-import net.zamasoft.foliojet.css.impl.property.box.Width;
 import net.zamasoft.foliojet.css.impl.property.text.BlockFlow;
 import net.zamasoft.foliojet.css.impl.property.ext.CSSJRuby;
 import net.zamasoft.foliojet.css.impl.property.internal.CSSJHtmlAlign;
@@ -39,10 +38,12 @@ import net.zamasoft.foliojet.layout.box.AbstractReplacedBox;
 import net.zamasoft.foliojet.layout.box.content.FlowContainer;
 import net.zamasoft.foliojet.layout.box.impl.AbsoluteBlockBox;
 import net.zamasoft.foliojet.layout.box.impl.AbsoluteReplacedBox;
+import net.zamasoft.foliojet.layout.box.impl.FlexBox;
 import net.zamasoft.foliojet.layout.box.impl.FloatBlockBox;
 import net.zamasoft.foliojet.layout.box.impl.FloatReplacedBox;
 import net.zamasoft.foliojet.layout.box.impl.FlowBlockBox;
 import net.zamasoft.foliojet.layout.box.impl.FlowReplacedBox;
+import net.zamasoft.foliojet.layout.box.impl.GridBox;
 import net.zamasoft.foliojet.layout.box.impl.InlineBlockBox;
 import net.zamasoft.foliojet.layout.box.impl.InlineBox;
 import net.zamasoft.foliojet.layout.box.impl.InlineReplacedBox;
@@ -59,11 +60,13 @@ import net.zamasoft.foliojet.layout.box.params.AbsolutePos;
 import net.zamasoft.foliojet.layout.box.params.AbstractTextParams;
 import net.zamasoft.foliojet.layout.box.params.BlockParams;
 import net.zamasoft.foliojet.layout.box.params.Dimension;
+import net.zamasoft.foliojet.layout.box.params.FlexParams;
 import net.zamasoft.foliojet.layout.box.params.FloatPos;
 import net.zamasoft.foliojet.layout.box.params.FootnotePos;
 import net.zamasoft.foliojet.layout.box.params.PageFloatPos;
 import net.zamasoft.foliojet.layout.box.params.PageMarginNotePos;
 import net.zamasoft.foliojet.layout.box.params.FlowPos;
+import net.zamasoft.foliojet.layout.box.params.GridParams;
 import net.zamasoft.foliojet.layout.box.params.InlineParams;
 import net.zamasoft.foliojet.layout.box.params.InlinePos;
 import net.zamasoft.foliojet.layout.box.params.InnerTableParams;
@@ -281,10 +284,10 @@ public final class StyleBoxEmitter {
 			// body's blue was turned to normal flow and 0 high; the whole page printed blue, the blue headings unseen)
 			return false;
 		}
-		final boolean fullHeight = isFullRatio(Height.get(style))
+		final boolean fullHeight = isFullRatio(LogicalSide.sizeWithoutMax(style, true))
 				|| isZeroLength(Inset.get(style, net.zamasoft.foliojet.css.impl.property.box.Side.TOP))
 						&& isZeroLength(Inset.get(style, net.zamasoft.foliojet.css.impl.property.box.Side.BOTTOM));
-		final Value width = Width.get(style);
+		final Value width = LogicalSide.sizeWithoutMax(style, false);
 		final boolean fullWidth = isFullRatio(width) || width == net.zamasoft.foliojet.css.value.KeywordValue.AUTO
 				&& isLength(Inset.get(style, net.zamasoft.foliojet.css.impl.property.box.Side.LEFT))
 				&& isLength(Inset.get(style, net.zamasoft.foliojet.css.impl.property.box.Side.RIGHT));
@@ -331,13 +334,14 @@ public final class StyleBoxEmitter {
 		final Value auto = net.zamasoft.foliojet.css.value.KeywordValue.AUTO;
 		// The body's z-index does not make it a layer over the page (2026-12-19, real-site round 85, carnegie.org:
 		// body {z-index:1} and, under 768px, html body {position:absolute}; only the first page came out, Chrome 7)
-		if (!body && style.get(net.zamasoft.foliojet.css.impl.property.box.ZIndex.INFO) != auto || Height.get(style) != auto
+		if (!body && style.get(net.zamasoft.foliojet.css.impl.property.box.ZIndex.INFO) != auto
+				|| LogicalSide.sizeWithoutMax(style, true) != auto
 				|| Inset.get(style, Side.TOP) != auto && !isWrapperOffset(Inset.get(style, Side.TOP), ua)
 				|| Inset.get(style, Side.BOTTOM) != auto
 				|| !isAutoOrZero(Inset.get(style, Side.LEFT)) || !isAutoOrZero(Inset.get(style, Side.RIGHT))) {
 			return false;
 		}
-		final Value width = Width.get(style);
+		final Value width = LogicalSide.sizeWithoutMax(style, false);
 		// width:auto between left:0 and right:0 fills the width (2026-12-19, round 71, providerportal.com:
 		// #container {position:absolute; left:0; top:0; right:0; min-height:100%} printed one page cut at its end)
 		return isFullRatio(width) || width instanceof AbsoluteLengthValue length
@@ -375,7 +379,7 @@ public final class StyleBoxEmitter {
 		if (position != PositionValue.STATIC && position != PositionValue.RELATIVE) {
 			return false;
 		}
-		return isFullRatio(Height.get(style)) && isUntransformed(style);
+		return isFullRatio(LogicalSide.sizeWithoutMax(style, true)) && isUntransformed(style);
 	}
 
 	private static boolean isFullRatio(final Value value) {
@@ -564,7 +568,7 @@ public final class StyleBoxEmitter {
 			}
 
 			// SPEC CSS 2.1 9.7 computation is already implemented in Display
-			final byte display = Display.get(style);
+			final byte display = Display.getOuter(style);
 			byte position = CSSPosition.get(style);
 			if (position == PositionValue.ABSOLUTE && display != DisplayValue.CONTENTS
 					&& this.isFullViewportWrapper(style)) {
@@ -611,7 +615,6 @@ public final class StyleBoxEmitter {
 					// importing Python's official documentation collapsed 23 pages of body text
 					// onto one page. Many technical documents use Sphinx, so the impact is broad.
 					// Regression: files/unittest/0510-flex/float-item.html.
-					// (inline-flex/inline-grid are not implemented and do not reach here.)
 					if (parentDisplay == DisplayValue.FLEX || parentDisplay == DisplayValue.GRID) {
 						style.set(CSSFloat.INFO, CSSFloatValue.NONE_VALUE, CSSStyle.MODE_IMPORTANT);
 					}
@@ -720,9 +723,8 @@ public final class StyleBoxEmitter {
 	}
 
 	/**
-	 * Style of an absolutely positioned Grid/Flex element that opens two boxes:
-	 * an outer absolutely positioned box and an inner anonymous container
-	 * (2026-09-02). Close both when the element ends.
+	 * Inline and absolutely positioned flex/grid containers open an outer box and an anonymous
+	 * formatting context. Close both when the element ends.
 	 */
 	private final java.util.Set<CSSStyle> wrappedContainers = java.util.Collections
 			.newSetFromMap(new java.util.IdentityHashMap<>());
@@ -749,6 +751,33 @@ public final class StyleBoxEmitter {
 		inner.transformTyRatioW = 0;
 		inner.zoom = 1;
 		inner.clipPath = null;
+	}
+
+	/** Intrinsic keywords and overflow also belong to the shrink-to-fit inline-block. */
+	private static void anonymizeInlineParams(final BlockParams inner) {
+		anonymizeWrappedParams(inner);
+		inner.inlineContainer = true;
+		inner.intrinsicLine = inner.intrinsicMinLine = inner.intrinsicMaxLine = null;
+		inner.aspectRatio = 0;
+		inner.overflow = net.zamasoft.foliojet.layout.box.params.OverflowMode.VISIBLE;
+		inner.paintClip = false;
+	}
+
+	private void startInlineContainer(final CSSStyle style, final byte display) {
+		this.wrappedContainers.add(style);
+		if (display == DisplayValue.FLEX) {
+			final FlexParams inner = new FlexParams();
+			this.mapper.setupFlexParams(inner, style, this.context.getCurrentStyle(), this.context.isInBody(),
+					this.pageSequence);
+			anonymizeInlineParams(inner);
+			this.sink.start(new FlexBox(inner, new FlowPos()));
+		} else {
+			final GridParams inner = new GridParams();
+			this.mapper.setupGridParams(inner, style, this.context.getCurrentStyle(), this.context.isInBody(),
+					this.pageSequence);
+			anonymizeInlineParams(inner);
+			this.sink.start(new GridBox(inner, new FlowPos()));
+		}
 	}
 
 	/** Captured data for one opening level (display/position/htmlRoot at correction time). */
@@ -818,6 +847,10 @@ public final class StyleBoxEmitter {
 				// Block box
 				final BlockParams params = new BlockParams();
 				this.mapper.setupBlockParams(params, style, this.context.getCurrentStyle(), this.context.isInBody(), this.pageSequence);
+				if (display == DisplayValue.INLINE_BLOCK
+						&& (Display.get(style) == DisplayValue.FLEX || Display.get(style) == DisplayValue.GRID)) {
+					params.containerWrapper = true;
+				}
 				final AbstractBlockBox blockBox = this.createBlockBox(style, params, position, display, floating);
 				// Defer output of the HTML root
 				if (blockBox.getPos().getType() == PosType.FLOW && htmlRoot) {
@@ -830,8 +863,12 @@ public final class StyleBoxEmitter {
 				}
 				this.sink.start(blockBox);
 
-				// Start multi-column layout
-				style = this.startColumns(style, blockBox);
+				final byte inner = display == DisplayValue.INLINE_BLOCK ? Display.get(style) : display;
+				if (inner == DisplayValue.FLEX || inner == DisplayValue.GRID) {
+					this.startInlineContainer(style, inner);
+				} else {
+					style = this.startColumns(style, blockBox);
+				}
 			}
 			this.context.setInTextBlock(false);
 		}
@@ -871,10 +908,7 @@ public final class StyleBoxEmitter {
 			break;
 
 		case DisplayValue.FLEX: {
-			// Flex: FlexBox only in normal flow
-			// contexts (PageAtomicBox=always unbreakable). Floated/absolute/fixed Flex containers
-			// are outside the initial subset and fall back to ordinary blocks
-			// (no content loss).
+			// Block-level flex, including blockified inline-flex.
 			final net.zamasoft.foliojet.layout.box.params.FlexParams params = new net.zamasoft.foliojet.layout.box.params.FlexParams();
 			this.mapper.setupFlexParams(params, style, this.context.getCurrentStyle(), this.context.isInBody(),
 					this.pageSequence);
@@ -925,10 +959,7 @@ public final class StyleBoxEmitter {
 			break;
 
 		case DisplayValue.GRID: {
-			// Grid: GridBox only in normal flow
-			// contexts (PageAtomicBox=always unbreakable). Floated/absolute/fixed Grid containers
-			// are outside the initial subset and fall back to ordinary blocks
-			// (no content loss).
+			// Block-level grid, including blockified inline-grid.
 			final net.zamasoft.foliojet.layout.box.params.GridParams params = new net.zamasoft.foliojet.layout.box.params.GridParams();
 			this.mapper.setupGridParams(params, style, this.context.getCurrentStyle(), this.context.isInBody(),
 					this.pageSequence);
@@ -1142,13 +1173,12 @@ public final class StyleBoxEmitter {
 			this.context.setInBody(true);
 			this._startStyle(style);
 		}
-		final byte endDisplay = Display.get(style);
+		final byte endDisplay = Display.getOuter(style);
 		// contents created no box when opened (CONTENTS branch in openBox),
 		// so there is no box to close.
 		if (CSSJInternalImage.getImage(style) == null && endDisplay != DisplayValue.CONTENTS) {
 			this.sink.end();
 			if (this.wrappedContainers.remove(style)) {
-				// Absolutely positioned Grid/Flex: close the inner anonymous box, then the outer absolutely positioned box
 				this.sink.end();
 			}
 		}

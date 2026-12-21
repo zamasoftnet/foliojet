@@ -38,8 +38,8 @@ public class FlexParams extends BlockParams {
 	/**
 	 * Whether the page-axis size, auto or a percentage, is definite all the same: given by a flex or grid container, or
 	 * a percentage of a definite one other than html and body (2026-12-11, {@code PageDefinite}), or, on the anonymous
-	 * flex container inside an absolutely positioned one, the definite height of that box (2026-12-14,
-	 * {@code AbsoluteBlockBox.isPageAxisDefiniteByStyle}). The box takes it once it is known
+	 * flex container inside an absolutely positioned one, the definite height of that box (2026-12-20).
+	 * The box takes it once it is known
 	 * ({@code FlexBox.takeContainerPage}).
 	 */
 	public boolean pageDefiniteByStyle;

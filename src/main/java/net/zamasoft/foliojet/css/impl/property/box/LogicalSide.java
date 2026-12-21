@@ -5,6 +5,9 @@ import java.util.List;
 
 import net.zamasoft.foliojet.css.CSSStyle;
 import net.zamasoft.foliojet.css.property.PrimitivePropertyInfo;
+import net.zamasoft.foliojet.css.value.AbsoluteLengthValue;
+import net.zamasoft.foliojet.css.value.KeywordValue;
+import net.zamasoft.foliojet.css.value.MinSizeValue;
 import net.zamasoft.foliojet.css.value.Value;
 import net.zamasoft.foliojet.css.impl.property.text.BlockFlow;
 import net.zamasoft.foliojet.css.impl.property.text.Direction;
@@ -128,17 +131,97 @@ public enum LogicalSide {
 	 * large images overflowing.
 	 */
 	public static Value size(final CSSStyle style, final boolean height) {
-		return resolve(style, height ? 1 : 0, Sizes.SIZE, Sizes.LOGICAL_SIZE, SIZES);
+		return sizeOrMaximum(style, height ? 1 : 0, false);
 	}
 
 	/** {@code min-width}/{@code min-height} and {@code min-inline-size}/{@code min-block-size} ({@link #size}). */
 	public static Value minSize(final CSSStyle style, final boolean height) {
-		return resolve(style, height ? 1 : 0, Sizes.MIN, Sizes.LOGICAL_MIN, SIZES);
+		final int axis = height ? 1 : 0;
+		final Value min = resolve(style, axis, Sizes.MIN, Sizes.LOGICAL_MIN, SIZES);
+		if (!(resolve(style, axis, Sizes.SIZE, Sizes.LOGICAL_SIZE, SIZES) instanceof MinSizeValue size)
+				|| !(size.floor() instanceof AbsoluteLengthValue clampFloor) || !splits(style, axis)) {
+			return min;
+		}
+		// The floor of clamp(floor, percentage, cap) raises the minimum like a min-width would, but a max-width still
+		// caps the clamped width: clamp(200px, 50%, 400px) with max-width: 100px is 100px wide. A maximum in percent
+		// cannot be compared here, and the floor goes.
+		final Value max = resolve(style, axis, Sizes.MAX, Sizes.LOGICAL_MAX, SIZES);
+		final AbsoluteLengthValue floor;
+		if (max == KeywordValue.NONE) {
+			floor = clampFloor;
+		} else if (max instanceof AbsoluteLengthValue limit) {
+			floor = limit.compareTo(clampFloor) < 0 ? limit : clampFloor;
+		} else {
+			return min;
+		}
+		if (min instanceof AbsoluteLengthValue limit) {
+			return limit.compareTo(floor) < 0 ? floor : limit;
+		}
+		return min == KeywordValue.AUTO ? floor : min;
 	}
 
 	/** {@code max-width}/{@code max-height} and {@code max-inline-size}/{@code max-block-size} ({@link #size}). */
 	public static Value maxSize(final CSSStyle style, final boolean height) {
-		return resolve(style, height ? 1 : 0, Sizes.MAX, Sizes.LOGICAL_MAX, SIZES);
+		return sizeOrMaximum(style, height ? 1 : 0, true);
+	}
+
+	/** For consumers that only have a single size and cannot apply a separate maximum. */
+	public static Value sizeWithoutMax(final CSSStyle style, final boolean height) {
+		return MinSizeValue.fallback(resolve(style, height ? 1 : 0, Sizes.SIZE, Sizes.LOGICAL_SIZE, SIZES));
+	}
+
+	// On hey.com, choosing 40em at page width clipped the headings and a third testimonial column (2026-12-20).
+	private static Value sizeOrMaximum(final CSSStyle style, final int axis, final boolean maximum) {
+		final Value size = resolve(style, axis, Sizes.SIZE, Sizes.LOGICAL_SIZE, SIZES);
+		if (!maximum && !(size instanceof MinSizeValue)) {
+			return size;
+		}
+		final Value max = resolve(style, axis, Sizes.MAX, Sizes.LOGICAL_MAX, SIZES);
+		if (!(size instanceof MinSizeValue min)) {
+			return max;
+		}
+		if (!splits(style, axis)) {
+			return maximum ? max : min.fallback();
+		}
+		// Fold the cap into the winning maximum after the cascade, leaving the minimum to layout.
+		if (max == KeywordValue.NONE) {
+			return maximum ? min.cap() : min.percentage();
+		}
+		if (max instanceof AbsoluteLengthValue limit && min.cap() instanceof AbsoluteLengthValue cap) {
+			return maximum ? (limit.compareTo(cap) < 0 ? limit : cap) : min.percentage();
+		}
+		return maximum ? max : min.fallback();
+	}
+
+	/**
+	 * Whether a min()/clamp() size can stand as a percentage size and a maximum here (2026-12-20, review of the hey.com
+	 * change). Not in a table, whose columns take a cell's width without its maximum; not on the main axis of a growing
+	 * flex item, which grows past its width where a maximum would stop it; not on a replaced element whose other size is
+	 * given, which a maximum would scale down by its ratio. These keep the size picked at page width.
+	 */
+	private static boolean splits(final CSSStyle style, final int axis) {
+		final byte display = Display.get(style);
+		if (display >= net.zamasoft.foliojet.css.value.DisplayValue.TABLE
+				&& display <= net.zamasoft.foliojet.css.value.DisplayValue.TABLE_CAPTION) {
+			return false;
+		}
+		CSSStyle parent = style.getParentStyle();
+		while (parent != null && Display.get(parent) == net.zamasoft.foliojet.css.value.DisplayValue.CONTENTS) {
+			parent = parent.getParentStyle();
+		}
+		if (parent != null && Display.get(parent) == net.zamasoft.foliojet.css.value.DisplayValue.FLEX
+				&& net.zamasoft.foliojet.css.impl.property.flex.FlexFactor.get(style,
+						net.zamasoft.foliojet.css.impl.property.flex.FlexFactor.GROW) > 0) {
+			final var direction = net.zamasoft.foliojet.css.impl.property.flex.FlexDirectionProperty.get(parent);
+			final boolean row = direction == net.zamasoft.foliojet.css.value.FlexDirectionValue.ROW
+					|| direction == net.zamasoft.foliojet.css.value.FlexDirectionValue.ROW_REVERSE;
+			final int mainAxis = row == BlockFlow.get(parent).isVertical() ? 1 : 0;
+			if (mainAxis == axis) {
+				return false;
+			}
+		}
+		return net.zamasoft.foliojet.css.impl.property.internal.CSSJInternalImage.getImage(style) == null
+				|| resolve(style, 1 - axis, Sizes.SIZE, Sizes.LOGICAL_SIZE, SIZES) == KeywordValue.AUTO;
 	}
 
 	/** The size properties, width then height and inline then block (a holder: the classes refer to each other). */
@@ -189,7 +272,7 @@ public enum LogicalSide {
 			final PrimitivePropertyInfo winner = logicalWon ? logicals[logical] : physicalInfo;
 			final CSSStyle parent = style.getParentStyle();
 			if (parent == null || !style.isDeclaredInherit(winner)) {
-				value = style.get(winner);
+				value = style.getWithSizeCap(winner);
 				break;
 			}
 			if (levels == null) {

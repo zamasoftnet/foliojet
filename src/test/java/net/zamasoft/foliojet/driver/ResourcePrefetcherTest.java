@@ -322,6 +322,9 @@ public class ResourcePrefetcherTest extends TestCase {
 				Thread.sleep(50);
 			}
 			assertEquals("最初の1本は投げる", 1, hits.get());
+			// The server counts a request when it arrives, before the client reads the 429: give the client time to
+			// read it (2026-12-21, the gate under an A/B load sent the next 10 before it had, and all 10 went out)
+			Thread.sleep(1000);
 			// Do not speculate on the same host after seeing a 429.
 			for (int i = 0; i < 10; i++) {
 				resolver.prefetch(URI.create(origin + "/b" + i + ".png"));

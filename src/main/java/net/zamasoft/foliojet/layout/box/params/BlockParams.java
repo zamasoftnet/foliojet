@@ -30,6 +30,12 @@ public class BlockParams extends AbstractLineParams {
 
 	public Dimension maxSize = Dimension.AUTO_DIMENSION;
 
+	/** The anonymous flex or grid inside its element's shrink-to-fit inline-block (2026-12-20). */
+	public boolean inlineContainer;
+
+	/** The shrink-to-fit inline-block around an inline-flex or inline-grid (2026-12-21). */
+	public boolean containerWrapper;
+
 	/**
 	 * The natural line-axis content size of a form control (an input field's {@code size}, a textarea's {@code cols}:
 	 * the {@code -cssj-auto-width} its {@code width: auto} computes to), 0 for other boxes (2026-10-09). When the
@@ -66,7 +72,6 @@ public class BlockParams extends AbstractLineParams {
 	 * Line count for {@code line-clamp}/{@code -webkit-line-clamp} (0 = none; 2026-08-29).
 	 * Truncates this block's inline content (including lines in nested blocks) at N lines; if more content
 	 * follows, truncates line N with an ellipsis ({@code TextBuilder} and {@code LineClampState}).
-	 * Keeps N×line-height in {@code maxSize} and {@code overflow:hidden} as safeguards.
 	 */
 	public int lineClamp = 0;
 

@@ -8,11 +8,11 @@ import net.zamasoft.foliojet.css.property.PrimitivePropertyInfo;
 import net.zamasoft.foliojet.css.property.PropertyException;
 import net.zamasoft.foliojet.css.util.BoxValueUtils;
 import net.zamasoft.foliojet.css.util.ValueUtils;
+import net.zamasoft.foliojet.css.value.MinSizeValue;
 import net.zamasoft.foliojet.css.value.Value;
 import net.zamasoft.foliojet.css.impl.property.internal.CSSJAutoWidth;
 import net.zamasoft.foliojet.layout.box.params.Length;
 import net.zamasoft.foliojet.ua.UserAgent;
-import net.zamasoft.foliojet.css.token.CssToken;
 import net.zamasoft.foliojet.css.token.TokenStream;
 import net.zamasoft.foliojet.css.value.KeywordValue;
 
@@ -66,6 +66,9 @@ public class Width extends AbstractPrimitivePropertyInfo {
 	 * </p>
 	 */
 	public Value getComputedValue(Value value, CSSStyle style) {
+		if (value instanceof MinSizeValue min) {
+			return min.resolve(style, this);
+		}
 		// A form control's natural size along the width: its inline size, or its block size in vertical writing
 		// (2026-10-11), none under field-sizing: content
 		if (value == KeywordValue.AUTO) {
@@ -79,21 +82,7 @@ public class Width extends AbstractPrimitivePropertyInfo {
 	}
 
 	public Value parseValue(TokenStream tokens, UserAgent ua, URI uri) throws PropertyException {
-		final CssToken lu = tokens.next();
-		if (ValueUtils.isAuto(lu)) {
-			return KeywordValue.AUTO;
-		}
-
-		// Intrinsic sizing keywords max-content/min-content/fit-content(L) (2026-08-29).
-		final Value intrinsic = BoxValueUtils.toIntrinsicSize(ua, lu);
-		if (intrinsic != null) {
-			return intrinsic;
-		}
-		Value value = BoxValueUtils.toPositiveLength(ua, lu);
-		if (value == null) {
-			throw new PropertyException();
-		}
-		return value;
+		return BoxValueUtils.toSize(ua, tokens.next());
 	}
 
 }

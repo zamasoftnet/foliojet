@@ -62,8 +62,8 @@ public class FlexItemBox extends FlowBlockBox {
 	 * stretched in a single-line row of a definite page-axis size and the element's own page-axis size is auto: the
 	 * container's inner page-axis size less the element's margins, NaN otherwise (2026-12-01). The stretched size is
 	 * definite before the line-axis size is (CSS Flexbox §9.8 1), which the element's ratio then gives (§9.2 3B), as in
-	 * Chrome. The element kept its natural size: Bulma's logo, an svg of width and height auto with width="640" and
-	 * height="160" in an inline-flex box of 160 x 40px, came out four times as large over the navigation.
+	 * Chrome. For inline-flex the definite size comes from the inline-block wrapper. Without it Bulma's 640 x 160px
+	 * SVG kept its natural size in a 160 x 40px box and covered the navigation.
 	 */
 	private double stretchedPage = Double.NaN;
 

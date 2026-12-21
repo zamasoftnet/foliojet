@@ -1541,7 +1541,7 @@ final class StyleEventMachine {
 			if (style == owner) {
 				return block;
 			}
-			switch (Display.get(style)) {
+			switch (Display.getOuter(style)) {
 			case DisplayValue.INLINE, DisplayValue.INLINE_BLOCK, DisplayValue.INLINE_TABLE, DisplayValue.CONTENTS:
 				break;
 			default:

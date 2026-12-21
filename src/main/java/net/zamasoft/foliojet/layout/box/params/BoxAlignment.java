@@ -3,14 +3,14 @@ package net.zamasoft.foliojet.layout.box.params;
 /**
  * CSS Box Alignment values (2026-07-31). Subset for Grid item/content alignment:
  * {@code AUTO} is only for self properties (refers to the container value); {@code NORMAL} is the
- * layout-mode default (resolves to {@code STRETCH} for Grid). baseline, space-*, and safe/unsafe
+ * layout-mode default (resolves to {@code STRETCH} for Grid). baseline and space-*
  * are outside this subset (invalid declarations). Separate from the existing {@link Align}
  * (block/table auto-margin resolution).
  *
  * @author MIYABE Tatsuhiko
  */
 public enum BoxAlignment {
-	AUTO, NORMAL, START, CENTER, END, STRETCH;
+	AUTO, NORMAL, START, CENTER, END, STRETCH, SAFE_CENTER, SAFE_END;
 
 	/**
 	 * Resolves to the used value (do not rewrite during capture; always obtain

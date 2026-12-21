@@ -71,6 +71,21 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 	 */
 	private boolean continuation;
 
+	// Keep the original percentage basis separate from the shrinking minimum on vikingcloud.com (2026-12-20).
+	private double ratioPageSize = Double.NaN;
+
+	private static boolean hasPercentageBase(AbstractContainerBox parent) {
+		return parent.isSpecifiedPageSize() || parent instanceof FlowBlockBox flow && !Double.isNaN(flow.ratioPageSize);
+	}
+
+	private static double percentageBase(AbstractContainerBox parent, boolean vertical) {
+		if (parent instanceof FlowBlockBox flow && flow.params.flow.isVertical() == vertical
+				&& !Double.isNaN(flow.ratioPageSize)) {
+			return flow.ratioPageSize;
+		}
+		return vertical ? parent.getInnerWidth() : parent.getInnerHeight();
+	}
+
 	/** Whether this flow box was rebuilt by its continuation recipe. */
 	public final boolean isContinuation() {
 		return this.continuation;
@@ -80,6 +95,13 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 		super(params);
 		this.pos = pos;
 		this.resolvedAlign = pos.align;
+	}
+
+	/** Update the fresh replay params and the dimensions cached at construction together (2026-12-20). */
+	public final void takeInlineSize(final InlineBlockBox wrapper) {
+		wrapper.sizeContainer(this.params);
+		this.size = this.params.size;
+		this.minSize = this.params.minSize;
 	}
 
 	protected FlowBlockBox(BlockParams params, FlowPos pos, Dimension size, Dimension minSize, AbsoluteRectFrame frame,
@@ -191,10 +213,9 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 	 * ({@link #keepsLineWhenMoved}), moved whole or continued (2026-12-15). Called by both restyle drivers, the
 	 * recursive one ({@link #restyle}) and the worklist ({@code FlowContainer.descendWorklist}).
 	 */
-	public final void keepLineForRestyle(final net.zamasoft.foliojet.layout.fragment.OpenShape shape) {
-		if ((shape instanceof net.zamasoft.foliojet.layout.fragment.OpenShape.Closed && this.params.intrinsicLine != null
-				|| this.keepsLineWhenMoved())
-				&& LayoutUtils.isNone(this.params.flow.isVertical() ? this.restyleLineHeight : this.restyleLineWidth)) {
+	public final void keepLineForRestyle() {
+		// A fit-content block can move while replaying inline-flex children, after its width is known (2026-12-20).
+		if ((this.params.intrinsicLine != null || this.keepsLineWhenMoved()) && !this.hasRestyleLineExtent()) {
 			this.prepareRestyleLineExtent(this.width + this.frame.getFrameWidth(), this.height + this.frame.getFrameHeight(),
 					this.params.flow.isVertical());
 		}
@@ -662,7 +683,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 	 * still needs a height of its own, as before.
 	 */
 	private boolean resolvesPercentHeightLimit(final AbstractContainerBox containerBox) {
-		return containerBox instanceof PageBox ? this.isSpecifiedPageSize() : containerBox.isSpecifiedPageSize();
+		return containerBox instanceof PageBox ? this.isSpecifiedPageSize() : hasPercentageBase(containerBox);
 	}
 
 	public void calculateSize(LayoutStack layoutStack, double xmargin, double lineSize) {
@@ -676,15 +697,9 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 		// The neutral wrapper is not the element's containing block: its padding and margins resolve against the flex
 		// container, as the flex algorithm counts them (2026-10-11)
 		final double insetBase = FlexItemBox.elementInsetBase(containerBox, lineSize);
-		if (this.params.flow.isVertical()) {
-			// Vertical-writing flow
-			this.specifiedPageAxis = this.size.getWidthType() == LengthType.ABSOLUTE
-					|| (this.size.getWidthType().needsReference() && containerBox.isSpecifiedPageSize());
-		} else {
-			// Horizontal-writing flow
-			this.specifiedPageAxis = this.size.getHeightType() == LengthType.ABSOLUTE
-					|| (this.size.getHeightType().needsReference() && containerBox.isSpecifiedPageSize());
-		}
+		final LengthType pageType = this.size.getPageType(this.params.flow);
+		this.specifiedPageAxis = pageType == LengthType.ABSOLUTE
+				|| (pageType.needsReference() && hasPercentageBase(containerBox));
 
 		//
 		// ■ Calculate padding
@@ -719,7 +734,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 				// aspect-ratio: if the line-axis size (height) is auto and the page-axis size (width) is definite,
 				// derive the height from the ratio (2026-08-29).
 				final double definite = this.definitePageExtentForRatio(
-						this.isSpecifiedPageSize() ? containerBox.getInnerWidth() : LayoutUtils.NONE);
+						this.isSpecifiedPageSize() ? percentageBase(containerBox, true) : LayoutUtils.NONE);
 				if (!LayoutUtils.isNone(definite)) {
 					this.height = this.aspectRatioLineExtent(definite);
 				}
@@ -823,8 +838,8 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 			// (size definiteness), so max-width:90% on a width:66pt (definite) box collapsed to 0
 			// against an indefinite parent width (0) (2026-08-23, v2 sweep seed 2006804).
 			case RELATIVE:
-				if (containerBox.isSpecifiedPageSize()) {
-					minWidth = this.minSize.getWidth() * containerBox.getInnerWidth();
+				if (hasPercentageBase(containerBox)) {
+					minWidth = this.minSize.getWidth() * percentageBase(containerBox, true);
 					break;
 				}
 				// Fall through to AUTO if isSpecifiedPageSize() is false (existing intentional behavior).
@@ -835,8 +850,8 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 				minWidth = this.minSize.getWidth();
 				break;
 			case MIXED:
-				if (containerBox.isSpecifiedPageSize()) {
-					minWidth = this.minSize.getWidth() + this.minSize.getWidthRatio() * containerBox.getInnerWidth();
+				if (hasPercentageBase(containerBox)) {
+					minWidth = this.minSize.getWidth() + this.minSize.getWidthRatio() * percentageBase(containerBox, true);
 					break;
 				}
 				minWidth = 0;
@@ -846,8 +861,8 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 			}
 			switch (this.params.maxSize.getWidthType()) {
 			case RELATIVE:
-				if (containerBox.isSpecifiedPageSize()) {
-					maxWidth = this.params.maxSize.getWidth() * containerBox.getInnerWidth();
+				if (hasPercentageBase(containerBox)) {
+					maxWidth = this.params.maxSize.getWidth() * percentageBase(containerBox, true);
 					break;
 				}
 				// Fall through to AUTO if isSpecifiedPageSize() is false (existing intentional behavior).
@@ -858,9 +873,9 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 				maxWidth = this.params.maxSize.getWidth();
 				break;
 			case MIXED:
-				if (containerBox.isSpecifiedPageSize()) {
+				if (hasPercentageBase(containerBox)) {
 					maxWidth = this.params.maxSize.getWidth()
-							+ this.params.maxSize.getWidthRatio() * containerBox.getInnerWidth();
+							+ this.params.maxSize.getWidthRatio() * percentageBase(containerBox, true);
 					break;
 				}
 				maxWidth = Double.MAX_VALUE;
@@ -884,7 +899,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 			switch (this.size.getWidthType()) {
 			case RELATIVE:
 				if (this.isSpecifiedPageSize()) {
-					this.width = this.size.getWidth() * containerBox.getInnerWidth();
+					this.width = this.size.getWidth() * percentageBase(containerBox, true);
 					if (this.params.boxSizing == BoxSizingMode.BORDER_BOX) {
 						this.width = Math.max(0, this.width - this.getFrame().getBorderWidth());
 					}
@@ -914,7 +929,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 				break;
 			case MIXED:
 				if (this.isSpecifiedPageSize()) {
-					this.width = this.size.getWidth() + this.size.getWidthRatio() * containerBox.getInnerWidth();
+					this.width = this.size.getWidth() + this.size.getWidthRatio() * percentageBase(containerBox, true);
 					if (this.params.boxSizing == BoxSizingMode.BORDER_BOX) {
 						this.width = Math.max(0, this.width - this.getFrame().getBorderWidth());
 					}
@@ -933,7 +948,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 			default:
 				throw new IllegalStateException();
 			}
-			if (!this.specifiedPageAxis && this.params.aspectRatio > 0) {
+			if (!this.continuation && !this.specifiedPageAxis && this.params.aspectRatio > 0) {
 				// aspect-ratio: if the page-axis size (width) is auto, derive it from height and the ratio
 				// (2026-08-29; paired with the corresponding horizontal-writing code).
 				double page = this.aspectRatioPageExtent(this.height);
@@ -944,6 +959,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 				if (this.params.overflow != net.zamasoft.foliojet.layout.box.params.OverflowMode.VISIBLE) {
 					maxWidth = page;
 				}
+				this.ratioPageSize = page;
 				this.specifiedPageAxis = true;
 			}
 			marginTop += xmargin;
@@ -961,7 +977,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 				// css-sizing-4 §5.1). A block with height:40px;aspect-ratio:2 gets
 				// width 80 px, with the remainder going to margins.
 				final double definite = this.definitePageExtentForRatio(
-						this.isSpecifiedPageSize() ? containerBox.getInnerHeight() : LayoutUtils.NONE);
+						this.isSpecifiedPageSize() ? percentageBase(containerBox, false) : LayoutUtils.NONE);
 				if (!LayoutUtils.isNone(definite)) {
 					this.width = this.aspectRatioLineExtent(definite);
 				}
@@ -1083,7 +1099,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 			switch (this.minSize.getHeightType()) {
 			case RELATIVE:
 				if (this.resolvesPercentHeightLimit(containerBox)) {
-					minHeight = this.minSize.getHeight() * containerBox.getInnerHeight();
+					minHeight = this.minSize.getHeight() * percentageBase(containerBox, false);
 					break;
 				}
 				// Fall through to AUTO if isSpecifiedPageSize() is false (existing intentional behavior).
@@ -1095,7 +1111,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 				break;
 			case MIXED:
 				if (this.resolvesPercentHeightLimit(containerBox)) {
-					minHeight = this.minSize.getHeight() + this.minSize.getHeightRatio() * containerBox.getInnerHeight();
+					minHeight = this.minSize.getHeight() + this.minSize.getHeightRatio() * percentageBase(containerBox, false);
 					break;
 				}
 				minHeight = 0;
@@ -1106,7 +1122,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 			switch (this.params.maxSize.getHeightType()) {
 			case RELATIVE:
 				if (this.resolvesPercentHeightLimit(containerBox)) {
-					maxHeight = this.params.maxSize.getHeight() * containerBox.getInnerHeight();
+					maxHeight = this.params.maxSize.getHeight() * percentageBase(containerBox, false);
 					break;
 				}
 				// Fall through to AUTO if isSpecifiedPageSize() is false (existing intentional behavior).
@@ -1119,7 +1135,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 			case MIXED:
 				if (this.resolvesPercentHeightLimit(containerBox)) {
 					maxHeight = this.params.maxSize.getHeight()
-							+ this.params.maxSize.getHeightRatio() * containerBox.getInnerHeight();
+							+ this.params.maxSize.getHeightRatio() * percentageBase(containerBox, false);
 					break;
 				}
 				maxHeight = Double.MAX_VALUE;
@@ -1141,7 +1157,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 			switch (this.size.getHeightType()) {
 			case RELATIVE:
 				if (this.isSpecifiedPageSize()) {
-					this.height = this.size.getHeight() * containerBox.getInnerHeight();
+					this.height = this.size.getHeight() * percentageBase(containerBox, false);
 					if (this.params.boxSizing == BoxSizingMode.BORDER_BOX) {
 						this.height = Math.max(0, this.height - this.getFrame().getBorderHeight());
 					}
@@ -1174,7 +1190,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 				break;
 			case MIXED:
 				if (this.isSpecifiedPageSize()) {
-					this.height = this.size.getHeight() + this.size.getHeightRatio() * containerBox.getInnerHeight();
+					this.height = this.size.getHeight() + this.size.getHeightRatio() * percentageBase(containerBox, false);
 					if (this.params.boxSizing == BoxSizingMode.BORDER_BOX) {
 						this.height = Math.max(0, this.height - this.getFrame().getBorderHeight());
 					}
@@ -1194,7 +1210,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 			default:
 				throw new IllegalStateException();
 			}
-			if (!this.specifiedPageAxis && this.params.aspectRatio > 0) {
+			if (!this.continuation && !this.specifiedPageAxis && this.params.aspectRatio > 0) {
 				// aspect-ratio: if height is auto (or a percentage with an indefinite basis), derive it
 				// from width and the ratio (2026-08-29). A normal-flow block always has a definite width,
 				// so this is the main path that determines a thumbnail's 16:9 ratio. If the content
@@ -1209,6 +1225,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 				if (this.params.overflow != net.zamasoft.foliojet.layout.box.params.OverflowMode.VISIBLE) {
 					maxHeight = page;
 				}
+				this.ratioPageSize = page;
 				this.specifiedPageAxis = true;
 			}
 			marginLeft += xmargin;
@@ -1317,7 +1334,11 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 		// (2026-08-29). The fragment's size remains AUTO along the line axis, so restyle →
 		// startFlowBlock → calculateSize would resolve it again to the containing block width.
 		// The resolved value is measured from all content and shared across fragments, so fix it as ABSOLUTE.
-		final Dimension resolvedLine = params.hasIntrinsicLine() ? this.resolvedLineSize() : null;
+		// Carry the used inline size so the absolute fragment remainder cannot feed the ratio backwards on vikingcloud.com (2026-12-20).
+		final boolean keepLine = params.hasIntrinsicLine()
+				|| params.aspectRatio > 0 && params.size.getLineType(params.flow) == LengthType.AUTO;
+		final double ratioBase = this.ratioPageSize;
+		final Dimension resolvedLine = keepLine ? this.resolvedLineSize() : null;
 		return (state, container) -> {
 			final Dimension nextSize = resolvedLine == null ? state.nextSize()
 					: withLine(state.nextSize(), resolvedLine, params.flow);
@@ -1325,6 +1346,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 					state.nextFrame(), container);
 			next.resolvedAlign = resolvedAlign;
 			next.continuation = true;
+			next.ratioPageSize = ratioBase;
 			return next;
 		};
 	}
@@ -1351,7 +1373,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 	}
 
 	public final void restyle(final BlockBuilder builder, final net.zamasoft.foliojet.layout.fragment.OpenShape shape) {
-		this.keepLineForRestyle(shape);
+		this.keepLineForRestyle();
 		builder.startFlowBlock(this);
 		super.restyle(builder, shape);
 		if (!(shape instanceof net.zamasoft.foliojet.layout.fragment.OpenShape.Closed)) {

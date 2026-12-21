@@ -130,7 +130,7 @@ public final class StyleSnapshot {
 				if (rank != 0) {
 					ranks.put(info.getName(), rank);
 				}
-				final Value value = style.get(info);
+				final Value value = style.getWithSizeCap(info);
 				Entry entry = this.previous.get(info);
 				if (entry == null || entry.value() != value || !cacheable(value)) {
 					final List<String> uris = new ArrayList<String>();

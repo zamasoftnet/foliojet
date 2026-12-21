@@ -103,6 +103,10 @@ public class FlowContainer implements Container {
 
 	protected Absolutes absolutes = null;
 
+	public final double absolutePageGap(WritingMode flow) {
+		return this.absolutes != null && this.box.getBlockParams().flow == flow ? this.absolutes.pageGap : 0;
+	}
+
 	@Override
 	public void forEachAssignmentChild(final java.util.function.Consumer<IBox> action) {
 		final List<BoxHolder> children = new ArrayList<BoxHolder>();
@@ -1691,6 +1695,7 @@ public class FlowContainer implements Container {
 		}
 
 		final double prevPageSize = pageLimit;
+		final double staticLimit = mode instanceof BreakMode.ColumnBreakMode ? 0 : pageLimit;
 		// Pre-loop decisions are pure functions in FlowCutter.
 		//
 		// Pass a size **including normal flow overflowing the box**, not just box geometry
@@ -2083,7 +2088,7 @@ public class FlowContainer implements Container {
 			}
 
 			if (pushedBelowFloat || movedPastFrames) {
-				nextBox = this.applyPartition(i, outcome);
+				nextBox = this.applyPartition(i, outcome, staticLimit);
 				break;
 			}
 			if (outcome instanceof ProbeOutcome.Keep) {
@@ -2201,7 +2206,7 @@ public class FlowContainer implements Container {
 						net.zamasoft.foliojet.layout.fragment.OpenBoxes.UNSELECTED_RESCUES_PREVENTED.incrementAndGet();
 					}
 					if (rescued != null) {
-						nextBox = this.applyPartition(index, new ProbeOutcome.Split(rescued));
+						nextBox = this.applyPartition(index, new ProbeOutcome.Split(rescued), staticLimit);
 						break;
 					}
 					// If no useful fragment can be made, relax boundary avoid as before.
@@ -2239,11 +2244,11 @@ public class FlowContainer implements Container {
 					probeIndex = resumeIndex + 1;
 					continue;
 				case FlowCutter.MoveResolution.Partition partition:
-					nextBox = this.applyPartition(i, outcome);
+					nextBox = this.applyPartition(i, outcome, staticLimit);
 					break;
 				}
 			} else {
-				nextBox = this.applyPartition(i, outcome);
+				nextBox = this.applyPartition(i, outcome, staticLimit);
 			}
 			break;
 		}
@@ -2384,8 +2389,13 @@ public class FlowContainer implements Container {
 	 * Split: keep the mutated head on this side and send the remainder plus subsequent flows.
 	 * </p>
 	 */
-	private FlowContainer applyPartition(final int index, final ProbeOutcome outcome) {
+	private FlowContainer applyPartition(final int index, final ProbeOutcome outcome, final double staticLimit) {
 		final FlowContainer nextBox = new FlowContainer();
+		// Keep absolutes here until their margins and descendants are known. A whole ad slot on
+		// elimparcial.com resumes at its own start, so its footer must also account for the unused space.
+		if (this.absolutes != null && staticLimit > 0 && outcome instanceof ProbeOutcome.Move) {
+			this.absolutes.pageGap = Math.max(0, staticLimit - this.flows.get(index).pageAxis);
+		}
 		final int from;
 		if (outcome instanceof ProbeOutcome.Split(final IFlowBox remainder)) {
 			// The remainder keeps the split flow's serial, as the forced paths do: floats split from this container keep
@@ -3475,7 +3485,7 @@ public class FlowContainer implements Container {
 			net.zamasoft.foliojet.layout.fragment.OpenShape inner) {
 		final Container childContainer = containerBox.getContainer();
 		if (childContainer instanceof FlowContainer childFc && containerBox instanceof FlowBlockBox flowBox) {
-			flowBox.keepLineForRestyle(inner);
+			flowBox.keepLineForRestyle();
 			builder.startFlowBlock(flowBox);
 			childFc.pushWorklistFrame(stack, builder, inner, false, List.of());
 		} else if (childContainer instanceof ColumnsContainer columns && containerBox instanceof FlowBlockBox flowBox) {

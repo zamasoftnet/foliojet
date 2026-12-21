@@ -28,6 +28,13 @@ public class AbsolutePos implements Pos {
 	 */
 	public Fiducial fiducial = Fiducial.CONTEXT;
 
+	/** A fixed box held by a local containing block still prevents its ancestor from changing pages. */
+	public boolean fixedInContext;
+
+	public boolean isFixed() {
+		return this.fiducial == Fiducial.ALL_PAGE || this.fixedInContext;
+	}
+
 	public PosType getType() {
 		return PosType.ABSOLUTE;
 	}

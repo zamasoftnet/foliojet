@@ -10,7 +10,7 @@ package net.zamasoft.foliojet.layout.box.params;
  * @author MIYABE Tatsuhiko
  */
 public enum FlexContentAlignment {
-	NORMAL, START, CENTER, END, STRETCH, SPACE_BETWEEN, SPACE_AROUND, SPACE_EVENLY;
+	NORMAL, START, CENTER, END, STRETCH, SPACE_BETWEEN, SPACE_AROUND, SPACE_EVENLY, SAFE_CENTER, SAFE_END;
 
 	/**
 	 * Leading offset when distributing free space {@code free} among n fragments
@@ -22,8 +22,8 @@ public enum FlexContentAlignment {
 			return 0;
 		}
 		return switch (this) {
-		case CENTER -> free / 2;
-		case END -> free;
+		case CENTER, SAFE_CENTER -> free / 2;
+		case END, SAFE_END -> free;
 		case SPACE_AROUND -> count > 1 ? free / (count * 2) : free / 2;
 		case SPACE_EVENLY -> free / (count + 1);
 		default -> 0; // NORMAL/START/STRETCH/SPACE_BETWEEN (a single fragment uses start)

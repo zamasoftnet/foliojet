@@ -9,6 +9,7 @@ import java.util.Set;
 import net.zamasoft.foliojet.css.property.ElementPropertySet;
 import net.zamasoft.foliojet.css.property.PrimitivePropertyInfo;
 import net.zamasoft.foliojet.css.token.CssToken;
+import net.zamasoft.foliojet.css.value.MinSizeValue;
 import net.zamasoft.foliojet.css.value.Value;
 import net.zamasoft.foliojet.css.impl.property.font.CSSFontFamily;
 import net.zamasoft.foliojet.css.impl.property.font.CSSFontStyle;
@@ -276,6 +277,11 @@ public class CSSStyle {
 	}
 
 	public Value get(PrimitivePropertyInfo info) {
+		return MinSizeValue.fallback(getWithSizeCap(info));
+	}
+
+	/** Retain both parts of a size for LogicalSide, which can also resolve its winning maximum. */
+	public Value getWithSizeCap(PrimitivePropertyInfo info) {
 		short code = ElementPropertySet.getCode(info);
 		if (code == -1) {
 			// fail-loud (2026-08-01): Detect missing registrations as in set (production continues with the default value).

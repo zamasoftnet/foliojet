@@ -76,7 +76,7 @@ public final class RowSplitContainer extends FlowContainer {
 			worklist.push(w -> {
 				if (this.flows != null) {
 					this.flows.sort(Comparator.comparingInt((Flow f) -> f.box.getPos() instanceof FlowPos pos
-							? pos.flexItem.order() : 0)
+							? pos.gridItem.order() : 0)
 							.thenComparingLong(f -> f.box.getParams().paintOrder < 0 ? Long.MAX_VALUE
 									: f.box.getParams().paintOrder));
 				}

@@ -19,14 +19,14 @@ drawer z=0
   x=78.50 y=97.50 Text["vertical" asc=7.00 desc=7.00]
   x=78.50 y=129.84 Text["root" asc=7.00 desc=7.00]
   drawer z=0
-    x=2.50 y=2.50 AbsoluteRectFrame[w=70.00 h=38.00]
-    x=7.50 y=7.50 Text["alpha" asc=9.59 desc=4.41]
-    x=31.66 y=7.50 Text["beta" asc=9.59 desc=4.41]
-  drawer z=0
     x=76.50 y=2.50 AbsoluteRectFrame[w=90.00 h=38.00]
-    x=81.50 y=7.50 Text["gamma" asc=9.59 desc=4.41]
-    x=113.39 y=7.50 Text["delta" asc=9.59 desc=4.41]
-    x=81.50 y=21.50 Text["epsilon" asc=9.59 desc=4.41]
+    x=81.50 y=7.50 Text["alpha" asc=9.59 desc=4.41]
+    x=105.66 y=7.50 Text["beta" asc=9.59 desc=4.41]
+  drawer z=0
+    x=2.50 y=2.50 AbsoluteRectFrame[w=70.00 h=38.00]
+    x=7.50 y=7.50 Text["gamma" asc=9.59 desc=4.41]
+    x=39.39 y=7.50 Text["delta" asc=9.59 desc=4.41]
+    x=7.50 y=21.50 Text["epsilon" asc=9.59 desc=4.41]
   drawer z=0
     x=2.50 y=44.50 AbsoluteRectFrame[w=70.00 h=24.00]
     x=7.50 y=49.50 Text["zeta" asc=9.59 desc=4.41]

@@ -11,7 +11,9 @@ import org.xml.sax.Attributes;
 import org.xml.sax.SAXException;
 import org.xml.sax.helpers.AttributesImpl;
 
+import net.zamasoft.foliojet.css.impl.property.box.LogicalSide;
 import net.zamasoft.foliojet.css.util.LengthUtils;
+import net.zamasoft.foliojet.css.value.AbsoluteLengthValue;
 import net.zamasoft.foliojet.ua.impl.svg.SVGImageLoader;
 import net.zamasoft.foliojet.ua.impl.svg.SvgDocumentFactory;
 import net.zamasoft.foliojet.ua.ImageMap;
@@ -153,6 +155,24 @@ public class SVGInlineObject extends SvgDocumentFactory
 				attsi.setQName(i, adjusted);
 			}
 		}
+		// HTML gives an svg its namespace by its name and ignores its xmlns attribute; Batik binds the default
+		// namespace by the attribute (2026-12-20, real-site round 103, snooker.org: the Facebook and RSS icons were
+		// <svg xmlns="https://www.w3.org/2000/svg">, became generic elements and were dropped as an invalid object).
+		// The same for the xlink prefix (real-site round 109, copernicus.org: its logos were
+		// <svg xmlns:xlink="https://www.w3.org/1999/xlink"><image xlink:href=...>, and Batik saw no href). Every copy:
+		// the root receives the declarations twice and Batik takes the last.
+		for (int i = 0; i < atts.getLength(); ++i) {
+			final String q = atts.getQName(i);
+			final String bound = "xmlns".equals(q) ? uri
+					: "xmlns:xlink".equals(q) ? "http://www.w3.org/1999/xlink" : null;
+			if (bound != null && !bound.isEmpty() && !bound.equals(atts.getValue(i))) {
+				if (attsi == null) {
+					attsi = new AttributesImpl(atts);
+					atts = attsi;
+				}
+				attsi.setValue(i, bound);
+			}
+		}
 		if (!this.rootStarted) {
 			this.rootStarted = true;
 			if (atts.getIndex("xmlns:xlink") == -1) {
@@ -205,8 +225,8 @@ public class SVGInlineObject extends SvgDocumentFactory
 				|| !relativeLength(root.getAttributeNS(null, "height"))) {
 			return;
 		}
-		if (!(net.zamasoft.foliojet.css.impl.property.box.Width.get(host) instanceof net.zamasoft.foliojet.css.value.AbsoluteLengthValue w)
-				|| !(net.zamasoft.foliojet.css.impl.property.box.Height.get(host) instanceof net.zamasoft.foliojet.css.value.AbsoluteLengthValue h)) {
+		if (!(LogicalSide.sizeWithoutMax(host, false) instanceof AbsoluteLengthValue w)
+				|| !(LogicalSide.sizeWithoutMax(host, true) instanceof AbsoluteLengthValue h)) {
 			return;
 		}
 		double width = w.getLength(), height = h.getLength();

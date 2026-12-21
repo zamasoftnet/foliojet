@@ -17,7 +17,7 @@ import java.util.Locale;
  * of this rewriter dropped such a range, and the face then covered every character). A custom property whose value holds only {@code *} among them is a product written without
  * calc() (a custom property may hold any tokens; daisyUI and Tailwind write such products and use them in calc()):
  * its value is wrapped in {@code calc()}, which ph-css reads. Any other such declaration is removed, as a browser
- * drops an invalid one. A declaration is the text after {@code {}, {@code ;} or {@code }} (or at the start, for a
+ * drops an invalid one; a custom property keeps its name with a value no property takes, as a browser keeps it. A declaration is the text after {@code {}, {@code ;} or {@code }} (or at the start, for a
  * style attribute) up to the next {@code ;} or <code>}</code> outside parentheses and brackets; a text that reaches
  * <code>{</code> first is the prelude of a rule (a selector, a nested rule or an at-rule) and is copied unchanged.
  * Comments, strings, escapes and unquoted {@code url()} are copied unchanged.
@@ -89,24 +89,66 @@ public final class DelimiterValueRewriter {
 			important = css.substring(bang, end);
 		}
 		boolean product = false, other = false;
+		// A term, then white space or a comment, then a parenthesis block, at the top level (2026-12-20, real-site
+		// round 107, foodnavigator.com's --c-button-secondary-color: var (--global-black,)): ph-css loses the rest of
+		// the block there too, and the 678 custom properties of its :root after that one were gone, among them the
+		// overflow-y: hidden that hid its closed flyout menu. A term is a name, number, string, url(), function or
+		// bracket block; a lone - (a difference) and a plain parenthesis block are not, and inside parentheses ph-css
+		// reads it.
+		boolean term = false, gap = false, openerTerm = false;
+		int runStart = -1, runEnd = -1;
 		int level = 0;
 		int i = colon + 1;
 		while (i < valueEnd) {
 			final int opaque = skipOpaque(css, i);
 			if (opaque != -1) {
+				if (level == 0) {
+					if (css.startsWith("/*", i)) {
+						gap = true;
+					} else {
+						term = true;
+						gap = false;
+						runStart = -1;
+					}
+				}
 				i = opaque;
 				continue;
 			}
 			final char c = css.charAt(i);
 			if (c == '(' || c == '[') {
+				if (level == 0) {
+					if (c == '(' && term && gap
+							&& !(runStart != -1 && runEnd - runStart == 1 && css.charAt(runStart) == '-')) {
+						other = true;
+					}
+					openerTerm = c == '[' || isNameChar(css.charAt(i - 1));
+				}
 				++level;
 			} else if (c == ')' || c == ']') {
+				if (level == 1) {
+					term = openerTerm;
+					gap = false;
+					runStart = -1;
+				}
 				level = Math.max(0, level - 1);
 			} else if (level == 0) {
-				if (c == '*') {
-					product = true;
-				} else if ("<>~|&^$?`!".indexOf(c) != -1 && !(c == '?' && inUnicodeRange(css, i))) {
-					other = true;
+				if (Character.isWhitespace(c)) {
+					gap = true;
+				} else if (isNameChar(c) || c == '%' || c == '#' || c == '.') {
+					if (!term || gap || runStart == -1) {
+						runStart = i;
+					}
+					runEnd = i + 1;
+					term = true;
+					gap = false;
+				} else {
+					term = false;
+					gap = false;
+					if (c == '*') {
+						product = true;
+					} else if ("<>~|&^$?`!".indexOf(c) != -1 && !(c == '?' && inUnicodeRange(css, i))) {
+						other = true;
+					}
 				}
 			}
 			++i;
@@ -123,6 +165,12 @@ public final class DelimiterValueRewriter {
 				--b;
 			}
 			return css.substring(from, a) + "calc(" + css.substring(a, b) + ")" + css.substring(b, valueEnd) + important;
+		}
+		if (css.startsWith("--", from)) {
+			// A custom property may hold any tokens: a browser keeps it and only the property that substitutes it
+			// becomes invalid (unset), so a fallback of var() does not apply. A function no property takes keeps
+			// that: removing the declaration made display: var(--x, none) hide its element (2026-12-20, review).
+			return css.substring(from, colon + 1) + "-foliojet-invalid()" + important;
 		}
 		return "";
 	}
@@ -179,8 +227,19 @@ public final class DelimiterValueRewriter {
 		while (i < end && isNameChar(css.charAt(i))) {
 			++i;
 		}
-		while (i < end && Character.isWhitespace(css.charAt(i))) {
-			++i;
+		// White space and comments may stand between the name and the colon (--x/**/:..., 2026-12-20 review)
+		while (i < end) {
+			if (Character.isWhitespace(css.charAt(i))) {
+				++i;
+			} else if (css.startsWith("/*", i)) {
+				final int close = css.indexOf("*/", i + 2);
+				if (close == -1 || close + 2 > end) {
+					return -1;
+				}
+				i = close + 2;
+			} else {
+				break;
+			}
 		}
 		return i < end && css.charAt(i) == ':' ? i : -1;
 	}

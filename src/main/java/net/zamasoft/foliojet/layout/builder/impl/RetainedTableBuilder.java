@@ -1102,6 +1102,12 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 			lineBorderSpacing = tableParams.borderSpacingH;
 		}
 
+		// The flex item already includes the percentage width and margins of semtech.com's table (2026-12-20).
+		if (containerBox instanceof net.zamasoft.foliojet.layout.box.impl.FlexItemBox item && item.isNeutralLineFill()
+				&& sameAxis && tableParams.size.getLineType(tableParams.flow).needsReference()) {
+			tableSize = lineSize;
+		}
+
 		// Start anonymous block
 		final AbstractBlockBox blockBox = this.tableBox.getBlockBox();
 		BlockBuilder anonBuilder = null;

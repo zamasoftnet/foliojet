@@ -1,10 +1,14 @@
 package net.zamasoft.foliojet.css.util;
 
+import net.zamasoft.foliojet.css.CSSStyle;
 import net.zamasoft.foliojet.css.token.CssToken;
 import net.zamasoft.foliojet.css.token.TokenStream;
+import net.zamasoft.foliojet.css.value.AbsoluteLengthValue;
 import net.zamasoft.foliojet.css.value.BorderStyleValue;
+import net.zamasoft.foliojet.css.value.CalcFontRelativeValue;
 import net.zamasoft.foliojet.css.value.LengthValue;
 import net.zamasoft.foliojet.css.value.QuantityValue;
+import net.zamasoft.foliojet.css.value.Value;
 import net.zamasoft.foliojet.css.value.css3.BorderRadiusValue;
 import net.zamasoft.foliojet.ua.UserAgent;
 import net.zamasoft.foliojet.ua.BorderWidthKeyword;
@@ -33,11 +37,51 @@ public final class BorderValueUtils {
 				return null;
 			}
 		}
+		// On americanprogress.org, rejecting calc(var(--gx)/2) dropped the grid's transparent gutter borders (2026-12-20).
+		if (token instanceof CssToken.Func func) {
+			final Value calc = CalcValueUtils.toCalcExact(ua, func);
+			if (calc == null || containsPercentage(func)) {
+				return null;
+			}
+			if (calc instanceof AbsoluteLengthValue length) {
+				return nonNegative(length);
+			}
+			return calc instanceof CalcFontRelativeValue relative ? new CalculatedWidth(relative) : null;
+		}
 		LengthValue length = ValueUtils.toLength(ua, token);
 		if (length != null && length.isNegative()) {
 			return null;
 		}
 		return length;
+	}
+
+	// Even 0% or a percentage that cancels out makes the expression invalid as a <length>.
+	private static boolean containsPercentage(CssToken.Func func) {
+		for (final CssToken arg : func.args()) {
+			if (arg instanceof CssToken.Percent || arg instanceof CssToken.Func nested && containsPercentage(nested)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static AbsoluteLengthValue nonNegative(AbsoluteLengthValue length) {
+		return length.isNegative() ? AbsoluteLengthValue.ZERO : length;
+	}
+
+	/** Clamp the whole expression once the element's font and container units are known. */
+	private record CalculatedWidth(CalcFontRelativeValue calc) implements LengthValue {
+		public AbsoluteLengthValue toAbsoluteLength(CSSStyle style) {
+			return nonNegative((AbsoluteLengthValue) this.calc.resolve(style));
+		}
+
+		public boolean isNegative() {
+			return false;
+		}
+
+		public boolean isZero() {
+			return this.calc.isZero() || this.calc.isNegative();
+		}
 	}
 
 	/**

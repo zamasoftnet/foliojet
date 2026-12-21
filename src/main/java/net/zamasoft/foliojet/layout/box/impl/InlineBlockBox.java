@@ -11,10 +11,12 @@ import net.zamasoft.foliojet.layout.box.params.AbstractStaticPos;
 import net.zamasoft.foliojet.layout.box.params.BlockParams;
 import net.zamasoft.foliojet.layout.box.params.Dimension;
 import net.zamasoft.foliojet.layout.box.params.InlinePos;
+import net.zamasoft.foliojet.layout.box.params.LengthType;
 import net.zamasoft.foliojet.layout.box.params.Params;
 import net.zamasoft.foliojet.layout.box.params.Pos;
 import net.zamasoft.foliojet.layout.draw.Drawer;
 import net.zamasoft.foliojet.layout.part.AbsoluteRectFrame;
+import net.zamasoft.foliojet.layout.util.LayoutUtils;
 import net.zamasoft.foliojet.layout.visitor.Visitor;
 
 /**
@@ -25,6 +27,36 @@ import net.zamasoft.foliojet.layout.visitor.Visitor;
  */
 public class InlineBlockBox extends AbstractStaticBlockBox implements IInlineBox {
 	protected final InlinePos pos;
+
+	private Dimension contentMin = Dimension.ZERO_DIMENSION;
+	private Dimension contentMax = Dimension.AUTO_DIMENSION;
+
+	/** Resolved by shrinkToFit against the wrapper's containing block (2026-12-20). */
+	public final void setContentLimits(final double minLine, final double maxLine, final double minPage,
+			final double maxPage) {
+		this.contentMin = this.contentDimension(LayoutUtils.isNone(minLine) ? 0 : minLine, minPage);
+		this.contentMax = this.contentDimension(maxLine, maxPage == Double.MAX_VALUE ? LayoutUtils.NONE : maxPage);
+	}
+
+	private Dimension contentDimension(final double line, final double page) {
+		final LengthType lineType = LayoutUtils.isNone(line) ? LengthType.AUTO : LengthType.ABSOLUTE;
+		final LengthType pageType = LayoutUtils.isNone(page) ? LengthType.AUTO : LengthType.ABSOLUTE;
+		final double l = lineType == LengthType.AUTO ? 0 : line;
+		final double p = pageType == LengthType.AUTO ? 0 : page;
+		return this.params.flow.isVertical() ? Dimension.create(p, l, pageType, lineType)
+				: Dimension.create(l, p, lineType, pageType);
+	}
+
+	/**
+	 * 2026-12-20: The anonymous flex/grid fills the used line size. Keep an auto page size indefinite
+	 * even if its minimum is positive. A ratio-derived size is already definite here.
+	 */
+	final void sizeContainer(final BlockParams inner) {
+		inner.size = this.contentDimension(this.getInnerLineExtent(this.params.flow),
+				this.isSpecifiedPageSize() ? this.getInnerPageExtent(this.params.flow) : LayoutUtils.NONE);
+		inner.minSize = this.contentMin;
+		inner.maxSize = this.contentMax;
+	}
 
 	public InlineBlockBox(BlockParams params, InlinePos pos) {
 		super(params);

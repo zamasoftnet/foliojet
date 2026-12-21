@@ -62,6 +62,7 @@ import net.zamasoft.foliojet.layout.builder.InlineQuad.InlineAbsoluteQuad;
 import net.zamasoft.foliojet.layout.builder.InlineQuad.InlineReplacedQuad;
 import net.zamasoft.foliojet.layout.builder.InlineQuad.InlineStartQuad;
 import net.zamasoft.foliojet.layout.builder.LayoutContext;
+import net.zamasoft.foliojet.layout.builder.LineClampState;
 import net.zamasoft.foliojet.layout.builder.LayoutStack;
 import net.zamasoft.foliojet.layout.part.AbsoluteInsets;
 import net.zamasoft.foliojet.layout.part.AbsoluteRectFrame;
@@ -790,6 +791,7 @@ public class BlockBuilder implements Builder, LayoutContext {
 	 */
 	public void startFlowBlock(final FlowBlockBox flowBox, final double insetStart, final double insetEnd) {
 		this.requireNoOpenTextBuilder("(no context)");
+		LineClampState.clipFollowingContent(this);
 		AbstractContainerBox containerBox = this.getFlowBox();
 		final BlockParams cParams = containerBox.getBlockParams();
 		// An item of a column flex container laid out in normal flow. With an indefinite main size the free space
@@ -1296,6 +1298,10 @@ public class BlockBuilder implements Builder, LayoutContext {
 		final Flow flow = (Flow) this.flowStack.remove(this.flowStack.size() - 1);
 		final FlowBlockBox flowBox = (FlowBlockBox) flow.box;
 		final BlockParams params = flowBox.getBlockParams();
+		// Fall back to line height when a separate builder counted all the lines in a cntraveler.com excerpt (2026-12-20).
+		if (params.lineClamp > 0 && (flow.lineClamp == null || !flow.lineClamp.hasCountedLine())) {
+			flowBox.clampPageAxis(params.lineClamp * params.lineHeight);
+		}
 		final Flow parentFlow = this.getFlow();
 		final BlockParams parentParams = parentFlow.box.getBlockParams();
 
@@ -1529,6 +1535,9 @@ public class BlockBuilder implements Builder, LayoutContext {
 		// so finalize into legacy mode first if K-P accumulation is active.
 		if (this.textSession != null) {
 			this.textSession.abortToLegacy();
+		}
+		if (box.getPos().getType() != PosType.ABSOLUTE) {
+			LineClampState.clipFollowingContent(this);
 		}
 		switch (box.getPos().getType()) {
 		case FLOW, TABLE -> this.addFlowBound(box);
@@ -2307,8 +2316,8 @@ public class BlockBuilder implements Builder, LayoutContext {
 		final boolean rtl = !params.flow.isVertical()
 				&& params.direction == net.zamasoft.foliojet.layout.box.params.AbstractTextParams.DIRECTION_RTL;
 		return switch (align) {
-		case CENTER -> net.zamasoft.foliojet.layout.box.params.Align.CENTER;
-		case END -> rtl ? net.zamasoft.foliojet.layout.box.params.Align.START
+		case CENTER, SAFE_CENTER -> net.zamasoft.foliojet.layout.box.params.Align.CENTER;
+		case END, SAFE_END -> rtl ? net.zamasoft.foliojet.layout.box.params.Align.START
 				: net.zamasoft.foliojet.layout.box.params.Align.END;
 		case START -> rtl ? net.zamasoft.foliojet.layout.box.params.Align.END
 				: net.zamasoft.foliojet.layout.box.params.Align.START;
@@ -2920,7 +2929,7 @@ public class BlockBuilder implements Builder, LayoutContext {
 	public final boolean relaysTextAlone() {
 		return (this.getClass() == BlockBuilder.class || this.restylesRowSplitItem()) && this.textBuilder == null
 				&& this.textSession == null && !this.hasLineExclusions() && !isStreamedColumnFlex(this.getFlow().box)
-				&& net.zamasoft.foliojet.layout.builder.LineClampState.find(this) == null;
+				&& LineClampState.find(this) == null;
 	}
 
 	/** Whether this builder is a page stacking the items of a flex or grid again ({@code RootBuilder}). */

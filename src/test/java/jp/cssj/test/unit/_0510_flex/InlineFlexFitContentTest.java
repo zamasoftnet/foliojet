@@ -19,8 +19,7 @@ import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
 import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
- * The width of an inline-flex box (2026-12-07, round 18): COPPER lays it out as a block-level flex container, and its
- * auto width now shrinks to its content as an inline-level box would, instead of filling the line. todoist.com's
+ * The auto width of an inline-flex box shrinks to its content (2026-12-07, round 18). Previously todoist.com's
  * call-to-action, an inline-flex wrapper of a button and a {@code width: 100%} shadow, printed the shadow as a pale bar
  * across the column; every inline-flex button with a background printed as a coloured band.
  */

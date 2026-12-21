@@ -58,21 +58,21 @@ public class FlexColumnWrapTest extends AbstractTestCase {
 	private double w3X = Double.NaN, w3Y = Double.NaN;
 
 	/**
-	 * wrap-reverse: reversing column order puts logical column 2 (item 3) first visually (left).
-	 * Cross-axis reversal makes align-items: flex-end select the start side (the column's left edge),
-	 * symmetrically with row. Verifies the contract for the asymmetry resolved on 2026-08-02.
+	 * wrap-reverse: the cross-start is the right edge, so align-content: flex-start packs the columns there: logical
+	 * column 1 (items 1, 2) at +150 and column 2 (item 3) at +100 of the 200pt container (Chrome, measured 2026-12-20;
+	 * until then COPPER packed them at the left edge, as the contract of 2026-08-02 had it).
 	 */
 	public boolean check_w3(IBox box, int pageNumber, double x, double y) {
 		if (box.getType() == BoxType.BLOCK) {
 			this.w3X = x;
 			this.w3Y = y;
-			assertEquals("コンテナ高(100)直下の次コンテナ左端", this.baseX, x, 0.1);
+			assertEquals("wrap-reverse の flex-start は右端へ詰める", this.baseX + 100, x, 0.1);
 			return true;
 		}
 		return false;
 	}
 
-	/** Logical column 1 (items 1,2) is visual column 2 = +50. Alignment is also left (reversed flex-end). */
+	/** Logical column 1 (items 1,2) is right of column 2: +50 from item 3. */
 	public boolean check_w1(IBox box, int pageNumber, double x, double y) {
 		if (box.getType() == BoxType.BLOCK) {
 			assertEquals(this.w3X + 50, x, 0.1);

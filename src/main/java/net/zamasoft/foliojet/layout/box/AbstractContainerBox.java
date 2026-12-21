@@ -218,6 +218,16 @@ public abstract class AbstractContainerBox extends AbstractBox
 		// Nothing
 	}
 
+	/** Limit the content box at the measured line end, leaving cntraveler.com's own padding outside (2026-12-20). */
+	public final void clampPageAxis(final double end) {
+		this.maxPageAxis = Math.max(this.minPageAxis, Math.min(this.maxPageAxis, end));
+		if (this.getBlockParams().flow.isVertical()) {
+			this.width = Math.min(this.width, this.maxPageAxis);
+		} else {
+			this.height = Math.min(this.height, this.maxPageAxis);
+		}
+	}
+
 	public void setPageAxis(final double newSize) {
 		final BlockParams params = this.getBlockParams();
 		if (params.flow.isVertical()) {
@@ -819,7 +829,23 @@ public abstract class AbstractContainerBox extends AbstractBox
 			final Shape shape = clipPath.resolve(ref.x, ref.y, ref.width, ref.height);
 			newClip = newClip == null ? shape : ClipShapes.intersect(newClip, shape);
 		}
-		return ClipShapes.intersect(ClipShapes.toPage(newClip, transform), clip);
+		final Shape result = ClipShapes.intersect(ClipShapes.toPage(newClip, transform), clip);
+		// Keep the unclipped axis through nested clips. The finite paint bounds alone cannot tell us this.
+		if (!params.paintClip && clipPath == null && params.overflowAxes != BlockParams.OVERFLOW_BOTH
+				&& transform.isIdentity()
+				&& (clip == null || clip instanceof AxisClip axis && axis.axis == params.overflowAxes)) {
+			return new AxisClip(result.getBounds2D(), params.overflowAxes);
+		}
+		return result;
+	}
+
+	protected static final class AxisClip extends Rectangle2D.Double {
+		public final byte axis;
+
+		public AxisClip(Rectangle2D rect, byte axis) {
+			super(rect.getX(), rect.getY(), rect.getWidth(), rect.getHeight());
+			this.axis = axis;
+		}
 	}
 
 	/** How far a clip of one axis ({@link BlockParams#overflowAxes}) reaches past the box along the other axis. */

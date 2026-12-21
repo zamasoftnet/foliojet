@@ -1430,7 +1430,16 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 		}
 		double leading = 0;
 		double between = extents.length > 1 ? crossGap : 0;
-		final double freeCross = Math.max(0, innerCross - content);
+		final double freeCross = innerCross - content;
+		// Only plain or unsafe center and end can overflow above an atomic inline row. A paginated
+		// container keeps its first line at the start for page breaking.
+		if (freeCross < 0 && params.inlineContainer && params.flexDirection.isRow()) {
+			leading = switch (params.alignContent) {
+			case CENTER -> freeCross / 2;
+			case END -> freeCross;
+			default -> 0;
+			};
+		}
 		if (freeCross > 0 && extents.length > 0) {
 			if (params.alignContent == FlexContentAlignment.STRETCH
 					|| params.alignContent == FlexContentAlignment.NORMAL) {
@@ -1457,7 +1466,7 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 				this.flexBox.getFlexParams().alignItems);
 		if (crossReversed) {
 			return align == BoxAlignment.START ? BoxAlignment.END
-					: align == BoxAlignment.END ? BoxAlignment.START : align;
+					: align == BoxAlignment.END || align == BoxAlignment.SAFE_END ? BoxAlignment.START : align;
 		}
 		return align;
 	}
@@ -1478,8 +1487,6 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 			final double[] mainSizeByOriginal) {
 		final FlexParams params = this.flexBox.getFlexParams();
 		this.flexBox.markFlexLayout();
-		// Whether an item higher than the line overflows above it (centered and end-aligned items, 2026-12-01)
-		final boolean unsafeCross = !params.flexWrap.isWrap() && this.definiteInnerPage() > 0;
 		// Bind in source order (preserve source order for Tagged PDF reading order and structure).
 		final double percentPageBase = this.percentPageBase();
 		for (int i = 0; i < this.items.size(); ++i) {
@@ -1529,6 +1536,10 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 		}
 		this.flexBox.setPageAxis(content);
 		final double innerCross = this.flexBox.getInnerPageExtent(params.flow);
+		// 2026-12-20: An atomic inline row can overflow on either side without moving a page break.
+		// Align against its clamped height even when only max-height limited the content.
+		final double singleCross = params.inlineContainer ? innerCross : this.definiteInnerPage();
+		final boolean unsafeCross = !params.flexWrap.isWrap() && (params.inlineContainer || singleCross > 0);
 		CrossDistribution dist = new CrossDistribution(0, lines.size() > 1 ? axis.crossGap() : 0);
 		if (params.flexWrap.isWrap()) {
 			dist = this.distributeCross(lineExtents, innerCross, axis.crossGap());
@@ -1536,7 +1547,7 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 			// §9.4 15: a single line of a definite cross size is the container's inner cross size, also when an item is
 			// higher (2026-12-01); the line took the highest item's size, so a centered item higher than the line did not
 			// overflow it and the others centered on that item (BBC's logo, see the alignment below)
-			lineExtents[0] = this.definiteInnerPage();
+			lineExtents[0] = singleCross;
 		} else if (lines.size() == 1 && innerCross > lineExtents[0]) {
 			// §9.4: single line (nowrap) + definite cross size uses the container inner cross size as line height.
 			lineExtents[0] = innerCross;
@@ -1585,12 +1596,17 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 					final double freeCross = lineExtent - item.itemBox.getPageExtent(params.flow);
 					// An item higher than the line overflows it on both sides when centered and above it when at the
 					// end (the default, unsafe, alignment of CSS Box Alignment §4.4, as in Chrome), in a single line of
-					// an absolute page-axis size (2026-12-01): BBC's logo, in a link of 132px centered in a band of
-					// 64px, overflowed only below and lay under the red band after it. Elsewhere the overflow stays
-					// below, as it did: the line's start would move above the box, which page breaking measures from
-					// (`safe` is read and discarded, so `safe center` overflows the same way)
-					final double free = unsafeCross ? freeCross : Math.max(0, freeCross);
-					crossOffset = align == BoxAlignment.CENTER ? free / 2 : align == BoxAlignment.END ? free : 0;
+					// an absolute page-axis size or an atomic inline row (2026-12-20). BBC's logo in a link of 132px
+					// centered in a band of 64px overflowed only below the band (2026-12-01). Elsewhere the overflow stays
+					// below, as it did: the line's start would move above the box, which page breaking measures from.
+					// Safe alignment keeps the top of the overflowing rv3/c4a item visible (2026-12-20).
+					final boolean safe = align == BoxAlignment.SAFE_CENTER || align == BoxAlignment.SAFE_END;
+					final double free = unsafeCross && !safe ? freeCross : Math.max(0, freeCross);
+					crossOffset = switch (align) {
+					case CENTER, SAFE_CENTER -> free / 2;
+					case END, SAFE_END -> free;
+					default -> 0;
+					};
 				}
 				this.flexBox.getContainer().addFlow(item.itemBox, crossCursor + crossOffset);
 				flexLineOffsets[flexLineItems.size()] = crossOffset;
@@ -1711,8 +1727,8 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 				final boolean crossEndAuto = this.mainMarginAuto(item, true);
 				final double crossOffset = crossStartAuto || crossEndAuto
 						? (crossStartAuto && crossEndAuto ? freeCross / 2 : crossStartAuto ? freeCross : 0)
-						: align == BoxAlignment.CENTER ? freeCross / 2
-						: align == BoxAlignment.END ? freeCross : 0;
+						: align == BoxAlignment.CENTER || align == BoxAlignment.SAFE_CENTER ? freeCross / 2
+						: align == BoxAlignment.END || align == BoxAlignment.SAFE_END ? freeCross : 0;
 				final double logicalLine = crossCursor + crossOffset;
 				final double physicalLine = this.lineToPhysical(params, innerLine, logicalLine,
 						logicalLine + item.itemBox.getLineExtent(params.flow));

@@ -19,14 +19,15 @@ import net.zamasoft.foliojet.layout.box.params.GridItemSpec;
  * rows before moving to the next column, adding implicit columns as needed) and {@code dense}
  * (starts each item's search at the beginning of the grid); explicit row counts from
  * {@code grid-template-rows}/{@code grid-template-areas} (the basis for negative row numbers).
- * Receives line names already converted to numbers by {@link GridLineNameResolver}.
+ * {@code GridBuilder} supplies items in order-modified document order, with line names already
+ * converted to numbers by {@link GridLineNameResolver}. Area indices always match the input list.
  * </p>
  *
  * <p>
  * Fail closed: unsupported specifications (lines/spans outside explicit columns in
  * row flow, exceeded limits, etc.) return {@link Result.Unsupported} instead of throwing.
  * <b>Do not turn just one item into auto</b>: occupancy and cursor effects propagate to all subsequent
- * items. The caller falls back to source-order placement for the entire container
+ * items. The caller falls back to sequential placement for the entire container
  * (col=i%n, row=i/n). For implicit columns in row flow, the caller ({@code GridBuilder})
  * adds tracks beforehand and includes them in {@code columnCount}.
  * </p>
@@ -46,7 +47,7 @@ public final class GridPlacementResolver {
 	public record GridArea(int column, int row, int columnSpan, int rowSpan) {
 	}
 
-	/** Placement result (source order). */
+	/** Placement result in input order. */
 	public record Plan(List<GridArea> areas, int columnCount, int rowCount) {
 	}
 
@@ -76,7 +77,7 @@ public final class GridPlacementResolver {
 	/**
 	 * Resolves placement of all items (row flow, sparse; compatible with prior behavior).
 	 *
-	 * @param items       Item specifications in source order
+	 * @param items       Item specifications in order-modified document order
 	 * @param columnCount Explicit column count (positive)
 	 * @return Resolution result
 	 */
@@ -87,7 +88,7 @@ public final class GridPlacementResolver {
 	/**
 	 * Resolves placement of all items (2026-08-29).
 	 *
-	 * @param items        Item specifications in source order (line names already converted to numbers)
+	 * @param items        Item specifications in order-modified document order (line names resolved)
 	 * @param columnCount  Explicit column count (positive; include implicit columns for row flow)
 	 * @param explicitRows Explicit row count (0 means no explicit rows: line -1 is then line 1)
 	 * @param columnFlow   Whether {@code grid-auto-flow: column} applies
@@ -161,7 +162,7 @@ public final class GridPlacementResolver {
 		final GridArea[] areas = new GridArea[items.size()];
 		final Map<Integer, BitSet> occupancy = new HashMap<>();
 
-		// (1) Both axes definite: place directly (overlap allowed; render in source order).
+		// (1) Both axes definite: place directly, allowing overlap.
 		for (int i = 0; i < items.size(); ++i) {
 			if (cols[i].definiteStart != null && rows[i].definiteStart != null) {
 				areas[i] = new GridArea(cols[i].definiteStart, rows[i].definiteStart, cols[i].span, rows[i].span);
@@ -190,7 +191,7 @@ public final class GridPlacementResolver {
 				rowCursor.put(row, col + cols[i].span);
 			}
 		}
-		// (3)(4) Place remaining items (column definite/row auto, or both auto) in source order
+		// (3)(4) Place remaining items (column definite/row auto, or both auto) in input order
 		// with an auto-placement cursor (sparse: never backtrack; dense: start at the beginning each time).
 		int curRow = 0, curCol = 0;
 		for (int i = 0; i < items.size(); ++i) {

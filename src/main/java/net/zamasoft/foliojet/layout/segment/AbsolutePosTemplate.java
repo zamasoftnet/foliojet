@@ -15,7 +15,7 @@ import net.zamasoft.foliojet.layout.box.params.Insets;
  * {@code AbsolutePos} directly implements {@code Pos}
  * (does not extend {@code AbstractStaticPos} and has no {@code offset} ).
  * Its only fields are {@code location} ({@code Insets}, effectively immutable with only final fields),
- * {@code autoPosition} /{@code fiducial} (enums) and {@code inlineContainingBlock}. It is also used by
+ * {@code autoPosition} /{@code fiducial} (enums), {@code inlineContainingBlock} and {@code fixedInContext}. It is also used by
  * {@link BoxRecipe.Absolute}: a field it drops is lost in replays (2026-12-07: inlineContainingBlock was not
  * copied, so an icon of `right: 0` in a relatively positioned link of a flex item went to the enclosing block's
  * right edge).
@@ -24,10 +24,10 @@ import net.zamasoft.foliojet.layout.box.params.Insets;
  * </p>
  */
 public record AbsolutePosTemplate(Insets location, AutoPosition autoPosition, Fiducial fiducial,
-		boolean inlineContainingBlock) {
+		boolean inlineContainingBlock, boolean fixedInContext) {
 	public static AbsolutePosTemplate freeze(final AbsolutePos source) {
 		return new AbsolutePosTemplate(source.location, source.autoPosition, source.fiducial,
-				source.inlineContainingBlock);
+				source.inlineContainingBlock, source.fixedInContext);
 	}
 
 	/** Returns a fresh {@code AbsolutePos} on each call (multiple calls do not affect one another). */
@@ -37,6 +37,7 @@ public record AbsolutePosTemplate(Insets location, AutoPosition autoPosition, Fi
 		pos.autoPosition = this.autoPosition;
 		pos.fiducial = this.fiducial;
 		pos.inlineContainingBlock = this.inlineContainingBlock;
+		pos.fixedInContext = this.fixedInContext;
 		return pos;
 	}
 }

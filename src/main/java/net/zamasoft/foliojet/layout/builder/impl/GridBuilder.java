@@ -52,7 +52,7 @@ import net.zamasoft.foliojet.layout.util.LayoutUtils;
  *
  * <p>
  * Subset: fixed/auto/fr/minmax/etc. columns; auto rows (maximum actual item height in the row)
- * or fixed-height rows; source-order row auto-placement.
+ * or fixed-height rows; auto-placement in order-modified document order.
  * Every grid takes it ({@link GridBuilderLifecycle#start}).
  * </p>
  *
@@ -93,7 +93,7 @@ public final class GridBuilder
 	public static final AtomicLong GRID_ITEM_EMPTY_ANON_DROPS = new AtomicLong();
 
 	/**
-	 * Number of containers reverted to source-order placement due to unsupported explicit
+	 * Number of containers reverted to sequential placement due to unsupported explicit
 	 * placement (no silent cap; do not make just one item auto).
 	 */
 	public static final AtomicLong GRID_PLACEMENT_FALLBACKS = new AtomicLong();
@@ -324,8 +324,10 @@ public final class GridBuilder
 			final double minContributionCap) {
 		// The width is provisional (auto columns are unresolved). Recording and measurement are width-independent;
 		// setTrackWidth supplies the resolved width just before bind in finish().
-		return this.startItem(new GridItemBox(this.itemParams(), new FlowPos(), 0), anonymous, spec,
-				minContributionCap);
+		// The synthetic wrapper also needs the item's order when painting a page fragment.
+		final FlowPos pos = new FlowPos();
+		pos.gridItem = spec;
+		return this.startItem(new GridItemBox(this.itemParams(), pos, 0), anonymous, spec, minContributionCap);
 	}
 
 	private TwoPassBlockBuilder startItem(final GridItemBox itemBox, final boolean anonymous,
@@ -392,6 +394,14 @@ public final class GridBuilder
 	 */
 	public void finish() {
 		assert this.openItemBuilder == null : "item未クローズでGrid終端に到達";
+		// On 2026-12-20, mdzol.com used order to place the centre column of a news row first (CSS Grid §8.5).
+		// Sort stably before publishing subgrid cells so placement, sizing and row bands share the same indices.
+		for (int i = 1; i < this.items.size(); ++i) {
+			if (this.items.get(i).spec.order() < this.items.get(i - 1).spec.order()) {
+				this.items.sort(java.util.Comparator.comparingInt(item -> item.spec.order()));
+				break;
+			}
+		}
 		this.publishSubgridSource();
 		this.host.addGrid(this);
 	}
@@ -412,7 +422,7 @@ public final class GridBuilder
 	/**
 	 * Resolves the placement plan exactly once. For unsupported
 	 * explicit placement (implicit columns, negative rows, exceeding limits),
-	 * revert the entire container to source-order placement
+	 * revert the entire container to sequential placement in order-modified document order
 	 * (col=i%n, row=i/n). Never make just one item auto: that would shift every subsequent item
 	 * through occupancy/cursor state.
 	 */
@@ -965,6 +975,22 @@ public final class GridBuilder
 		return Math.max(0, value - borderBoxAdjust);
 	}
 
+	/**
+	 * A row whose maximum is content-sized (auto, min-content, max-content, or a percentage without a basis), which a
+	 * spanning item may grow. Fixed rows, fr rows and limits (lengths, fit-content) do not grow.
+	 */
+	private boolean contentSizedRow(final int r, final boolean fixed) {
+		if (fixed) {
+			return false;
+		}
+		GridTrackListValue.TrackSize track = this.rowTrack(r);
+		if (track instanceof GridTrackListValue.MinMax mm) {
+			track = mm.max();
+		}
+		return track == null || track instanceof GridTrackListValue.Auto || track instanceof GridTrackListValue.MinContent
+				|| track instanceof GridTrackListValue.MaxContent || track instanceof GridTrackListValue.Percentage;
+	}
+
 	/** Fixed height of row r (fixed, or % with a resolved basis; otherwise NONE for content height). */
 	private double fixedRowHeight(final int r) {
 		final GridTrackListValue.TrackSize track = this.rowTrack(r);
@@ -1125,7 +1151,6 @@ public final class GridBuilder
 		return true;
 	}
 
-	/** Whether row numbers are nondecreasing in source order (for row splitting). */
 	/**
 	 * The physical start of the line-axis interval {@code [start, end]} measured from the inline start of the content.
 	 * The columns of a horizontal grid with {@code direction: rtl} run from the right (2026-12-14, measured round 3,
@@ -1142,6 +1167,7 @@ public final class GridBuilder
 		return LayoutUtils.inlineToPhysical(params, lineExtent, start, end);
 	}
 
+	/** Whether row numbers are nondecreasing in placement order (for row splitting). */
 	private static boolean isRowMajor(final GridPlacementResolver.Plan plan, final int count) {
 		int prevRow = -1;
 		for (int i = 0; i < count; ++i) {
@@ -1216,7 +1242,7 @@ public final class GridBuilder
 			ends[first] = end;
 			first = end;
 		}
-		// Counting sort keeps document order inside each band, even when row numbers decrease.
+		// Counting sort keeps order-modified document order inside each band, even when row numbers decrease.
 		final int[] positions = new int[starts.length];
 		for (int i = 0; i < count; ++i) {
 			++positions[starts[plan.areas().get(i).row()]];
@@ -1848,7 +1874,11 @@ public final class GridBuilder
 					? Dimension.create(areaHeight, areaWidth, pageType, LengthType.ABSOLUTE)
 					: Dimension.create(areaWidth, areaHeight, LengthType.ABSOLUTE, pageType);
 			final BoxAlignment justify = BoxAlignment.resolve(item.spec.justifySelf(), params.justifyItems);
-			aligns[i] = BoxAlignment.resolve(item.spec.alignSelf(), params.alignItems);
+			// Normal preserves a preferred aspect ratio. Only explicit stretch overrides it.
+			final BoxAlignment self = item.spec.alignSelf();
+			final BoxAlignment align = self == BoxAlignment.AUTO ? params.alignItems : self;
+			aligns[i] = align == BoxAlignment.NORMAL && item.itemBox.getBlockParams().aspectRatio > 0
+					? BoxAlignment.START : BoxAlignment.resolve(self, params.alignItems);
 			// A takeover item (2026-08-29) has **its own frame**. areaWidth is the margin-box
 			// width, while setTrackWidth takes the inner size, so subtract the frame before
 			// passing it. Resolve frame %/em to used sizes here too (using the grid area as the basis).
@@ -1928,6 +1958,9 @@ public final class GridBuilder
 				final boolean useMinimum = definiteGrid && area.rowSpan() == 1 && item.pageMinContribution >= 0
 						&& this.rowTrack(area.row()) instanceof GridTrackListValue.Fr
 						&& size.getPageType(params.flow) != LengthType.ABSOLUTE;
+				// Defer only the item's own percentage. A stretched auto item does not pass the final
+				// row height to its children. Known limit (2026-12-21): height:100% photo links in
+				// 1fr tiles on meteomedia.com can shrink to 1pt.
 				if (definiteGrid && areaBases[i].getPageType(params.flow) == LengthType.AUTO
 						&& size.getPageType(params.flow).needsReference()
 						&& (item.takeover || item.authored != null && item.authored.vertical() == null)) {
@@ -2052,6 +2085,48 @@ public final class GridBuilder
 				fixedRow[r] = true;
 			}
 		}
+		// A spanning item taller than the rows it spans grows its content-sized rows by the rest (2026-12-21, A/B,
+		// tigerdata.com: the even share gave half of main's height to a calc(100dvh - nav) row, which keeps its fixed
+		// height, so the auto row was short and main was cut after page 4; css-grid-1 §11.5.3 gives the extra space to
+		// the intrinsic rows). Only spans with a fixed row, whose share is lost, are repaired; rows that already hold their
+		// items stay as they are. Only grids whose items overlap, which are cut page by page at their own height, lose
+		// the rest; others run past their rows and are left to the share (review rv23: in them the repair stacked on
+		// another item's share), as are grids of a set height or maximum height and subgrids.
+		if (this.rowSubgridLink == null && !this.gridBox.isSpecifiedPageSize()
+				&& params.maxSize.getPageType(params.flow) == LengthType.AUTO && hasOverlap(plan, count)) {
+			// Shorter spans first, as the share does, so that a longer span counts what they added
+			int maxSpan = 1;
+			for (final GridPlacementResolver.GridArea area : sizingAreas) {
+				maxSpan = Math.max(maxSpan, area.rowSpan());
+			}
+			for (int span = 2; span <= maxSpan; ++span) {
+				for (int i = 0; i < sizingAreas.size(); ++i) {
+					final GridPlacementResolver.GridArea area = sizingAreas.get(i);
+					if (area.rowSpan() != span) {
+						continue;
+					}
+					double sum = this.rowGap * (area.rowSpan() - 1);
+					int growable = 0;
+					boolean fixedInSpan = false;
+					for (int r = area.row(); r < area.row() + area.rowSpan(); ++r) {
+						sum += rowHeights[r];
+						fixedInSpan |= fixedRow[r];
+						if (this.contentSizedRow(r, fixedRow[r])) {
+							++growable;
+						}
+					}
+					final double shortfall = sizingExtents[i] - sum;
+					if (!fixedInSpan || shortfall <= 0.01 || growable == 0) {
+						continue;
+					}
+					for (int r = area.row(); r < area.row() + area.rowSpan(); ++r) {
+						if (this.contentSizedRow(r, fixedRow[r])) {
+							rowHeights[r] += shortfall / growable;
+						}
+					}
+				}
+			}
+		}
 		// align-content, free space in a Grid with explicit height. Distribute content first,
 		// then apply item self alignment (using adjusted row heights).
 		double trackPageExtent = plan.rowCount() > 1 ? this.rowGap * (plan.rowCount() - 1) : 0;
@@ -2114,7 +2189,7 @@ public final class GridBuilder
 		// Page-axis offset from the align used value (area = spanned rows + inner gaps).
 		// stretch uses a top-aligned approximation compatible with current behavior;
 		// true used-height stretch follows later. Clamp negative free space to 0.
-		// The ledger represents rows/bands as contiguous flow ranges. Preserve source order
+		// The ledger represents rows/bands as contiguous flow ranges. Preserve order-modified document order
 		// within each range and only reorder nonoverlapping areas (gigazine.net pins a later
 		// DOM item to the first row). Keep the original single-row path, including its overlap gate.
 		final boolean ledgerEligible = !this.items.isEmpty() && contentY == 0

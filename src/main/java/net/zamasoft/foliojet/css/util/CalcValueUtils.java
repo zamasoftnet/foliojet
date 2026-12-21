@@ -13,6 +13,7 @@ import net.zamasoft.foliojet.css.value.AngleValue;
 import net.zamasoft.foliojet.css.value.CalcFontRelativeValue;
 import net.zamasoft.foliojet.css.value.CalcFontRelativeValue.Term;
 import net.zamasoft.foliojet.css.value.CalcLengthValue;
+import net.zamasoft.foliojet.css.value.MinSizeValue;
 import net.zamasoft.foliojet.css.value.PercentageValue;
 import net.zamasoft.foliojet.css.value.RealValue;
 import net.zamasoft.foliojet.css.value.Value;
@@ -565,6 +566,58 @@ public final class CalcValueUtils {
 		};
 	}
 
+	/** Split a valid top-level size min() only when exactly one argument needs a percentage basis. */
+	static Value splitSizeMin(UserAgent ua, CssToken.Func func, Value fallback) {
+		if (containsComparison(func.args())) {
+			return fallback;
+		}
+		final List<TokenStream> groups = func.argStream().splitComma();
+		if (func.is("clamp")) {
+			// clamp(floor, percentage, cap) is min(percentage, cap) with a floor (2026-12-20, the same hey.com family:
+			// clamp(10px, 100%, 600px) was picked at the configured page width, 450pt wide in a 280pt column).
+			if (groups.size() != 3) {
+				return fallback;
+			}
+			final Quantity floor = evaluateSingleArg(ua, groups.get(0), 0);
+			final Quantity percentage = evaluateSingleArg(ua, groups.get(1), 0);
+			final Quantity cap = evaluateSingleArg(ua, groups.get(2), 0);
+			if (floor == null || percentage == null || cap == null || floor.kind != Quantity.Kind.LENGTH
+					|| percentage.kind != Quantity.Kind.LENGTH || cap.kind != Quantity.Kind.LENGTH || floor.ratio != 0
+					|| percentage.ratio == 0 || cap.ratio != 0) {
+				return fallback;
+			}
+			return new MinSizeValue(percentage.toValue(ua), cap.toValue(ua), fallback, floor.toValue(ua));
+		}
+		Quantity percentage = null, cap = null;
+		for (TokenStream group : groups) {
+			final Quantity arg = evaluateSingleArg(ua, group, 0);
+			if (arg == null || arg.kind != Quantity.Kind.LENGTH) {
+				return fallback;
+			}
+			if (arg.ratio != 0) {
+				if (percentage != null) {
+					return fallback;
+				}
+				percentage = arg;
+			} else {
+				cap = cap == null ? arg : pick(ua, cap, arg, true);
+			}
+		}
+		return percentage == null || cap == null ? fallback
+				: new MinSizeValue(percentage.toValue(ua), cap.toValue(ua), fallback);
+	}
+
+	/** The successful fallback evaluation has already checked the nesting depth. */
+	private static boolean containsComparison(List<CssToken> tokens) {
+		for (CssToken token : tokens) {
+			if (token instanceof CssToken.Func f
+					&& (f.is("min") || f.is("max") || f.is("clamp") || containsComparison(f.args()))) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	private static Quantity evaluateMinMax(UserAgent ua, CssToken.Func func, int depth, boolean isMin) {
 		List<TokenStream> groups = func.argStream().splitComma();
 		if (groups.isEmpty()) {
@@ -669,8 +722,8 @@ public final class CalcValueUtils {
 	 * known only when the reference length is, in layout: picks the argument that is the smaller (larger) one at the
 	 * page area's width, the width the media queries measure (2026-11-29). The layout has no length that chooses
 	 * between two terms, and the whole declaration was dropped: arXiv's {@code max-width: min(30rem, 100%)} left a
-	 * box as wide as its content. The pick is right for a box in a column of the page area's width, and for the
-	 * usual {@code min(fixed, 100%)} caps in any narrower container too, where the content cannot pass 100% anyway.
+	 * box as wide as its content. For a top-level min() with one percentage expression and a length cap, size
+	 * properties now use {@link #splitSizeMin} instead, keeping this pick only as a fallback.
 	 * Font units use the default font size. Container units are handled by pickLater.
 	 * Returns null for numbers, angles and nested choices left to the computed value.
 	 */

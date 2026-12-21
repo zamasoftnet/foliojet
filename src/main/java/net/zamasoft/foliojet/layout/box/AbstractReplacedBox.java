@@ -811,6 +811,9 @@ public abstract class AbstractReplacedBox extends AbstractBox {
 			// Match fixed blocks before applying element transforms (2026-12-07: fixed SVGs at left:100%
 			// painted into the paper margin on both the first and repeated pages).
 			clip = pageBox.clipToFixedViewport(clip);
+		} else if (this instanceof IAbsoluteBox absoluteBox
+				&& pageBox.deferAbsolute(absoluteBox, this.frame, drawer, clip, transform, x, y)) {
+			return;
 		}
 		if (this.params.zIndexType == Params.Z_INDEX_SPECIFIED) {
 			final Drawer newDrawer = new Drawer(this.params, transform);

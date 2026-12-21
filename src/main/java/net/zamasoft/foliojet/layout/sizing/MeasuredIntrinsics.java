@@ -8,6 +8,8 @@ import net.zamasoft.foliojet.layout.box.content.Container;
 import net.zamasoft.foliojet.layout.box.content.FlowContainer;
 import net.zamasoft.foliojet.layout.box.impl.TextBlockBox;
 import net.zamasoft.foliojet.layout.box.params.BlockParams;
+import net.zamasoft.foliojet.layout.box.params.BoxSizingMode;
+import net.zamasoft.foliojet.layout.box.params.LengthType;
 import net.zamasoft.foliojet.layout.box.params.WritingMode;
 import net.zamasoft.foliojet.layout.fragment.LayoutSource;
 import net.zamasoft.foliojet.ua.UserAgent;
@@ -265,6 +267,24 @@ public final class MeasuredIntrinsics {
 				+ (margin.getRightType() == abs ? margin.getRight() : 0);
 	}
 
+	/** The content-box contribution of a flow before adding its frame in either measurement pass. */
+	public static double intrinsicInnerLineExtent(final AbstractContainerBox block, final WritingMode flow) {
+		final BlockParams params = block.getBlockParams();
+		if (params.size.getLineType(flow) != LengthType.ABSOLUTE
+				|| !params.maxSize.getLineType(flow).needsReference()) {
+			return block.getInnerLineExtent(flow);
+		}
+		// A cyclic max-width collapsed the 55px buttons on uqwimax.jp, so ignore it here (CSS Sizing 3 §5.2.1, 2026-12-20).
+		double size = params.size.getLineLength(flow);
+		if (params.minSize.getLineType(flow) == LengthType.ABSOLUTE) {
+			size = Math.max(size, params.minSize.getLineLength(flow));
+		}
+		if (params.boxSizing == BoxSizingMode.BORDER_BOX) {
+			size -= block.getFrame().getBorderLineExtent(flow);
+		}
+		return Math.max(0, size);
+	}
+
 	private static double boxLineExtent(final IBox box, final WritingMode flow, final boolean maxContent) {
 		final boolean vertical = flow.isVertical();
 		switch (box.getType()) {
@@ -279,18 +299,16 @@ public final class MeasuredIntrinsics {
 			// Treat percentages and auto as 0 for intrinsic sizes.
 			final double margins = specifiedLineMargins(block, flow);
 			final boolean orthogonal = block.getBlockParams().flow.isVertical() != vertical;
-			final net.zamasoft.foliojet.layout.box.params.LengthType lineType = block.getBlockParams().size
-					.getLineType(flow);
 			// A percentage (or calc() with one) is cyclic here: the block counts with its content, as auto (CSS Sizing 3
 			// §5.2, 2026-10-09); the scratch page resolved it against 10^6 or 0.
-			final boolean cyclic = lineType == net.zamasoft.foliojet.layout.box.params.LengthType.RELATIVE
-					|| lineType == net.zamasoft.foliojet.layout.box.params.LengthType.MIXED;
+			final boolean cyclic = block.getBlockParams().size.getLineType(flow).needsReference();
 			if (orthogonal || (!block.isAutoLineSize() && !cyclic)) {
 				// For an orthogonal child, the parent's line axis is the child's page axis; use physical sizes after layout.
-				// For a block with a specified width, that width is the used width. The border box, with the specified
+				// For a block with a specified width, count the border box with the specified
 				// margins (2026-10-11): the size with its used margins counted the start margin twice, as the scratch page
 				// keeps it (a float holding a 24px block with margin-left: 8px came out 40px wide, Chrome 32px).
-				return margins + block.getInnerLineExtent(flow) + block.getFrame().getBorderLineExtent(flow);
+				final double content = orthogonal ? block.getInnerLineExtent(flow) : intrinsicInnerLineExtent(block, flow);
+				return margins + content + block.getFrame().getBorderLineExtent(flow);
 			}
 			double inner = block.getFrame().getBorderLineExtent(flow)
 					+ usedLineExtent(block.getContainer(), flow, maxContent);

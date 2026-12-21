@@ -53,10 +53,10 @@ public abstract class Params {
 	public float opacity = 1f;
 
 	/**
-	 * {@code mix-blend-mode} (compositing-1, 2026-08-29). Passed to {@code GC.setBlendMode} for each drawable
-	 * element (see MixBlendMode).
+	 * Per-drawable fallback for {@code mix-blend-mode}. Only a mode declared here creates a group (2026-12-20).
 	 */
 	public net.zamasoft.pdfg2d.gc.paint.BlendMode blendMode = net.zamasoft.pdfg2d.gc.paint.BlendMode.NORMAL;
+	public boolean inheritedBlendMode;
 
 	/**
 	 * {@code filter} (filter-effects-1, 2026-08-29). Applied to each drawable element (see AbstractDrawable). The

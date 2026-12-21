@@ -37,6 +37,8 @@ public class MovedBoxWidthTest extends TestCase {
 	private static final String AFTER = " .tab { position: relative } .tab::after { content: \"\"; position: absolute;"
 			+ " left: 0; right: 0; bottom: -5px; height: 2px; background: #000 }";
 
+	private static final String BUTTONS = "<button class=\"tab\">Command</button><button class=\"tab\">Manual</button>";
+
 	/** A flex list restyled as a box (its buttons have absolutely positioned pseudo-elements). */
 	public void testFlexRestyledAsABox() throws Exception {
 		assertSameWidths("flex-box", " .list { display: flex }" + AFTER);
@@ -47,22 +49,52 @@ public class MovedBoxWidthTest extends TestCase {
 		assertSameWidths("flex-replay", " .list { display: flex }");
 	}
 
-	/** A block replayed from its source. */
+	/** The block moves while its inline content is being replayed. */
 	public void testBlockReplayed() throws Exception {
 		assertSameWidths("block-replay", " .list { display: block }");
 	}
 
-	private static void assertSameWidths(final String name, final String style) throws Exception {
-		final List<String> top = widths(convert(name + "-top", document(style, 0)));
-		final List<String> moved = widths(convert(name + "-moved", document(style, 745)));
-		assertEquals("widths of the boxes moved to the next page", top, moved);
+	public void testInlineBlocksWithFlexChildren() throws Exception {
+		final List<String> frames = assertSameWidths("nested-flex",
+				" .list > span { display: inline-block; background: white }"
+				+ " .list > span > span { display: flex; align-items: center; height: 100% }",
+				"<span><span>Command</span></span><span><span>Manual</span></span>");
+		assertFitsPair(frames);
 	}
 
-	private static String document(final String style, final int before) {
+	public void testAutoWidthFloatWithInlineFlex() throws Exception {
+		assertFitsPair(assertSameWidths("float", " .list { float: left; width: auto; break-inside: avoid }", BUTTONS));
+	}
+
+	public void testColumnInlineFlex() throws Exception {
+		final List<String> frames = assertSameWidths("column",
+				" .column { display: inline-flex; flex-direction: column; background: white }",
+				"<span class=\"column\"><span style=\"width: 64pt\">Command</span>"
+				+ "<span style=\"width: 42pt\">Manual</span></span>");
+		assertEquals("the widest item determines both widths", List.of("64.00", "64.00"), frames);
+	}
+
+	private static void assertFitsPair(final List<String> frames) {
+		assertEquals(3, frames.size());
+		assertEquals("the list fits both adjacent boxes", Double.parseDouble(frames.get(1))
+				+ Double.parseDouble(frames.get(2)), Double.parseDouble(frames.get(0)), 0.02);
+	}
+
+	private static void assertSameWidths(final String name, final String style) throws Exception {
+		assertSameWidths(name, style, BUTTONS);
+	}
+
+	private static List<String> assertSameWidths(final String name, final String style, final String items) throws Exception {
+		final List<String> top = widths(convert(name + "-top", document(style, items, 0)));
+		final List<String> moved = widths(convert(name + "-moved", document(style, items, 745)));
+		assertEquals("widths of the boxes moved to the next page", top, moved);
+		return top;
+	}
+
+	private static String document(final String style, final String items, final int before) {
 		return "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>" + STYLE + style
 				+ "</style></head><body><div style=\"height: " + before + "pt\"></div><div class=\"tabs\">"
-				+ "<div class=\"list\"><button class=\"tab\">Command</button><button class=\"tab\">Manual</button>"
-				+ "</div></div><p>END</p></body></html>";
+				+ "<div class=\"list\">" + items + "</div></div><p>END</p></body></html>";
 	}
 
 	/** The widths of the frames drawn on the page with the list, in order. */

@@ -1,6 +1,7 @@
 package net.zamasoft.foliojet.css.style;
 
 import net.zamasoft.foliojet.layout.box.params.Fiducial;
+import net.zamasoft.foliojet.layout.box.params.FlexContentAlignment;
 
 import net.zamasoft.foliojet.layout.box.params.AutoPosition;
 
@@ -73,6 +74,7 @@ import net.zamasoft.foliojet.css.impl.property.box.MinHeight;
 import net.zamasoft.foliojet.css.impl.property.box.MinWidth;
 import net.zamasoft.foliojet.css.impl.property.page.Orphans;
 import net.zamasoft.foliojet.css.impl.property.box.MaskImage;
+import net.zamasoft.foliojet.css.impl.property.box.MixBlendMode;
 import net.zamasoft.foliojet.css.impl.property.box.Overflow;
 import net.zamasoft.foliojet.css.impl.property.page.PageBreakAfter;
 import net.zamasoft.foliojet.css.impl.property.page.PageBreakBefore;
@@ -156,6 +158,7 @@ import net.zamasoft.foliojet.ua.props.UAProps;
 import net.zamasoft.foliojet.xml.vocab.XHTML;
 import net.zamasoft.zstream.resolver.Source;
 import net.zamasoft.pdfg2d.gc.image.Image;
+import net.zamasoft.pdfg2d.gc.paint.BlendMode;
 import net.zamasoft.foliojet.css.value.KeywordValue;
 import net.zamasoft.foliojet.css.impl.property.border.BorderWidth;
 import net.zamasoft.foliojet.css.impl.property.border.BorderStyle;
@@ -275,6 +278,7 @@ final class BoxStyleMapper {
 				pos.autoPosition = AutoPosition.BLOCK;
 				break;
 			}
+			pos.fixedInContext = true;
 			// An ancestor with a transform is the containing block of a fixed-position descendant (CSS Transforms 1
 			// §2): the box is positioned in it as an absolutely positioned one, once, not on every page against the
 			// paper. Until 2026-11-25 it was fixed to the paper, so a submenu of an off-canvas navigation drawer
@@ -372,8 +376,8 @@ final class BoxStyleMapper {
 		pos.pageBreakBefore = this.toPageBreak(PageBreakBefore.get(style), rightSide);
 		pos.pageBreakAfter = this.toPageBreak(PageBreakAfter.get(style), rightSide);
 		pos.columnSpan = ColumnSpan.get(style);
-		// Grid: four explicit-placement longhands + two self-alignment values (read
-		// only when becoming a direct Grid item; share a singleton when all are auto).
+		final int order = net.zamasoft.foliojet.css.impl.property.flex.OrderProperty.get(style);
+		// Grid and flex share order and each keep a singleton for the default item settings.
 		pos.gridItem = net.zamasoft.foliojet.layout.box.params.GridItemSpec.of(
 				net.zamasoft.foliojet.css.impl.property.grid.GridPlacement.get(style,
 						net.zamasoft.foliojet.css.impl.property.grid.GridPlacement.COLUMN_START),
@@ -386,7 +390,7 @@ final class BoxStyleMapper {
 				toBoxAlignment(net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty.get(style,
 						net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty.JUSTIFY_SELF)),
 				toBoxAlignment(net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty.get(style,
-						net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty.ALIGN_SELF)));
+						net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty.ALIGN_SELF)), order);
 		// Flex: three flex values + whether min is declared, to restore automatic minimum
 		// size, plus align-self and order (read only when becoming a direct Flex item; share
 		// a singleton for all defaults).
@@ -399,8 +403,7 @@ final class BoxStyleMapper {
 				toFlexItemAlignment(net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty.get(style,
 						net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty.ALIGN_SELF),
 						net.zamasoft.foliojet.layout.box.params.BoxAlignment.AUTO),
-				net.zamasoft.foliojet.css.impl.property.flex.OrderProperty.get(style),
-				!minSizeDeclared(style, false), !minSizeDeclared(style, true));
+				order, !minSizeDeclared(style, false), !minSizeDeclared(style, true));
 	}
 
 	/**
@@ -520,14 +523,17 @@ final class BoxStyleMapper {
 		params.justifyContent = toFlexJustify(
 				net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty.get(style,
 						net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty.JUSTIFY_CONTENT),
-				params.flexDirection.isReverse());
+				params.flexDirection.isReverse(), params.flexDirection.isRow() && !params.flow.isVertical()
+						&& params.direction == net.zamasoft.foliojet.layout.box.params.AbstractTextParams.DIRECTION_RTL);
 		params.alignItems = toFlexItemAlignment(
 				net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty.get(style,
 						net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty.ALIGN_ITEMS),
 				net.zamasoft.foliojet.layout.box.params.BoxAlignment.STRETCH);
-		params.alignContent = toFlexContentAlignment(
-				net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty.get(style,
-						net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty.ALIGN_CONTENT));
+		// In rv3/c4b wrap-reverse places flex-end at the physical start of the cross axis (2026-12-20).
+		final var content = net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty.get(style,
+				net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty.ALIGN_CONTENT);
+		params.alignContent = toFlexContentAlignment(content,
+				params.flexWrap == net.zamasoft.foliojet.layout.box.params.FlexWrap.WRAP_REVERSE, false);
 		// A page-axis size not of an absolute length that is definite all the same, from the styles alone so that
 		// recording and replay agree (2026-12-11, PageDefinite; FlexBuilderLifecycle.retainsIndefiniteColumn)
 		params.pageDefiniteByStyle = params.size
@@ -537,43 +543,42 @@ final class BoxStyleMapper {
 
 	/**
 	 * Flex mapping for justify-content. On a reversed main axis,
-	 * flex-start/flex-end/normal/stretch (all equivalent to flex-start) map to physical END.
+	 * flex-start/normal/stretch (all equivalent to flex-start) map to physical END.
 	 * Plain start/end follow the writing direction and are not reversed (start and flex-start
 	 * cannot be treated as equivalent).
 	 */
-	private static net.zamasoft.foliojet.layout.box.params.FlexContentAlignment toFlexJustify(
-			final net.zamasoft.foliojet.css.value.BoxAlignmentValue value, final boolean reversed) {
-		if (reversed) {
-			switch (value) {
-			case AUTO:
-			case NORMAL:
-			case STRETCH:
-			case FLEX_START:
-				return net.zamasoft.foliojet.layout.box.params.FlexContentAlignment.END;
-			case FLEX_END:
-				return net.zamasoft.foliojet.layout.box.params.FlexContentAlignment.START;
-			default:
-				break;
-			}
+	private static FlexContentAlignment toFlexJustify(
+			final net.zamasoft.foliojet.css.value.BoxAlignmentValue value, final boolean reversed, final boolean rtl) {
+		final FlexContentAlignment alignment = toFlexContentAlignment(value, reversed, rtl);
+		if (reversed && (alignment == FlexContentAlignment.NORMAL || alignment == FlexContentAlignment.STRETCH)) {
+			return FlexContentAlignment.END;
 		}
-		return toFlexContentAlignment(value);
+		return alignment;
 	}
 
-	/**
-	 * Flex mapping for content-distribution values (for align-content; flex-* cross-axis
-	 * reversal is handled by wrap-reverse in FlexBuilder).
-	 */
-	private static net.zamasoft.foliojet.layout.box.params.FlexContentAlignment toFlexContentAlignment(
-			final net.zamasoft.foliojet.css.value.BoxAlignmentValue value) {
+	/** Reverse flex-relative edges before applying the safe overflow fallback on either axis. */
+	private static FlexContentAlignment toFlexContentAlignment(
+			final net.zamasoft.foliojet.css.value.BoxAlignmentValue value, final boolean reversed, final boolean rtl) {
 		return switch (value) {
-		case AUTO, NORMAL -> net.zamasoft.foliojet.layout.box.params.FlexContentAlignment.NORMAL;
-		case FLEX_START, START -> net.zamasoft.foliojet.layout.box.params.FlexContentAlignment.START;
-		case FLEX_END, END -> net.zamasoft.foliojet.layout.box.params.FlexContentAlignment.END;
-		case CENTER -> net.zamasoft.foliojet.layout.box.params.FlexContentAlignment.CENTER;
-		case STRETCH -> net.zamasoft.foliojet.layout.box.params.FlexContentAlignment.STRETCH;
-		case SPACE_BETWEEN -> net.zamasoft.foliojet.layout.box.params.FlexContentAlignment.SPACE_BETWEEN;
-		case SPACE_AROUND -> net.zamasoft.foliojet.layout.box.params.FlexContentAlignment.SPACE_AROUND;
-		case SPACE_EVENLY -> net.zamasoft.foliojet.layout.box.params.FlexContentAlignment.SPACE_EVENLY;
+		case AUTO, NORMAL -> FlexContentAlignment.NORMAL;
+		case FLEX_START -> reversed ? FlexContentAlignment.END : FlexContentAlignment.START;
+		case FLEX_END -> reversed ? FlexContentAlignment.START : FlexContentAlignment.END;
+		case SAFE_FLEX_START -> reversed ? FlexContentAlignment.SAFE_END : FlexContentAlignment.START;
+		case SAFE_FLEX_END -> reversed ? FlexContentAlignment.START : FlexContentAlignment.SAFE_END;
+		// FlexBuilder mirrors horizontal RTL rows after distribution, including row-reverse.
+		case LEFT -> rtl ? FlexContentAlignment.END : FlexContentAlignment.START;
+		case SAFE_LEFT -> rtl ? FlexContentAlignment.SAFE_END : FlexContentAlignment.START;
+		case RIGHT -> rtl ? FlexContentAlignment.START : FlexContentAlignment.END;
+		case SAFE_RIGHT -> rtl ? FlexContentAlignment.START : FlexContentAlignment.SAFE_END;
+		case START, SAFE_START -> FlexContentAlignment.START;
+		case END -> FlexContentAlignment.END;
+		case SAFE_END -> FlexContentAlignment.SAFE_END;
+		case CENTER -> FlexContentAlignment.CENTER;
+		case SAFE_CENTER -> FlexContentAlignment.SAFE_CENTER;
+		case STRETCH -> FlexContentAlignment.STRETCH;
+		case SPACE_BETWEEN -> FlexContentAlignment.SPACE_BETWEEN;
+		case SPACE_AROUND -> FlexContentAlignment.SPACE_AROUND;
+		case SPACE_EVENLY -> FlexContentAlignment.SPACE_EVENLY;
 		};
 	}
 
@@ -584,7 +589,9 @@ final class BoxStyleMapper {
 		return switch (value) {
 		case AUTO -> net.zamasoft.foliojet.layout.box.params.BoxAlignment.AUTO;
 		case NORMAL -> normal;
-		case FLEX_START, START -> net.zamasoft.foliojet.layout.box.params.BoxAlignment.START;
+		case SAFE_END, SAFE_FLEX_END -> net.zamasoft.foliojet.layout.box.params.BoxAlignment.SAFE_END;
+		case SAFE_CENTER -> net.zamasoft.foliojet.layout.box.params.BoxAlignment.SAFE_CENTER;
+		case FLEX_START, START, SAFE_START -> net.zamasoft.foliojet.layout.box.params.BoxAlignment.START;
 		case FLEX_END, END -> net.zamasoft.foliojet.layout.box.params.BoxAlignment.END;
 		case CENTER -> net.zamasoft.foliojet.layout.box.params.BoxAlignment.CENTER;
 		case STRETCH -> net.zamasoft.foliojet.layout.box.params.BoxAlignment.STRETCH;
@@ -599,8 +606,9 @@ final class BoxStyleMapper {
 		// space-* falls back to NORMAL because Grid does not support it (CSS properties
 		// are display-independent and also reach Grid).
 		return switch (value) {
-		case FLEX_START -> net.zamasoft.foliojet.layout.box.params.BoxAlignment.START;
-		case FLEX_END -> net.zamasoft.foliojet.layout.box.params.BoxAlignment.END;
+		case FLEX_START, SAFE_START, SAFE_FLEX_START, LEFT, SAFE_LEFT -> net.zamasoft.foliojet.layout.box.params.BoxAlignment.START;
+		case FLEX_END, SAFE_END, SAFE_FLEX_END, RIGHT, SAFE_RIGHT -> net.zamasoft.foliojet.layout.box.params.BoxAlignment.END;
+		case SAFE_CENTER -> net.zamasoft.foliojet.layout.box.params.BoxAlignment.CENTER;
 		case SPACE_BETWEEN, SPACE_AROUND, SPACE_EVENLY ->
 			net.zamasoft.foliojet.layout.box.params.BoxAlignment.NORMAL;
 		default -> net.zamasoft.foliojet.layout.box.params.BoxAlignment.valueOf(value.name());
@@ -654,7 +662,9 @@ final class BoxStyleMapper {
 		} else {
 			params.opacity = 0f;
 		}
-		params.blendMode = net.zamasoft.foliojet.css.impl.property.box.MixBlendMode.get(style);
+		final var blend = MixBlendMode.getValue(style);
+		params.blendMode = blend.fallback();
+		params.inheritedBlendMode = blend.mode() != blend.fallback();
 		params.filter = net.zamasoft.foliojet.css.impl.property.box.Filter.get(style);
 		this.setupTransform(params, style);
 		params.transformOrigin = TransformOrigin.get(style);
@@ -662,9 +672,8 @@ final class BoxStyleMapper {
 		params.zIndexType = ZIndex.getType(style);
 		if (params.zIndexType == Params.Z_INDEX_SPECIFIED) {
 			params.zIndexValue = ZIndex.getValue(style);
-		} else if (params.filter.own().needsGroup()) {
-			// filter-effects-1 §3: a filter other than none creates a stacking context.
-			// Continue handling opacity() alone through the drawing element's transparency layer.
+		} else if (params.filter.own().needsGroup() || blend.mode() != BlendMode.NORMAL) {
+			// Filters and non-normal blend modes create a stacking context even on static boxes (2026-12-20).
 			params.zIndexType = Params.Z_INDEX_SPECIFIED;
 			params.zIndexValue = 0;
 		} else if (net.zamasoft.foliojet.css.impl.property.box.Isolation.isIsolate(style) && !isTablePart(style)) {
@@ -962,35 +971,10 @@ final class BoxStyleMapper {
 			params.overflow = OverflowMode.VISIBLE;
 		}
 		params.flowRoot = style.get(Display.INFO) == DisplayValue.FLOW_ROOT_VALUE;
-		// -webkit-line-clamp: N means cut off after N lines and hide the rest (2026-08-29).
-		// Carry the count in BlockParams.lineClamp; TextBuilder discards lines after the Nth
-		// and adds an ellipsis (true line-clamp, that evening). Keep the height limit
-		// N×line-height and overflow:hidden as safeguards against leaking subsequent content
-		// that does not count as lines (replaced blocks, tables, floats, etc.).
-		// Used to truncate excerpts and headings on real sites; discarding it exposes
-		// the entire body text, overlapping subsequent content.
+		// On cntraveler.com the last visible line includes nested block offsets unknown at style time (2026-12-20).
 		final int lineClamp = net.zamasoft.foliojet.css.impl.property.box.LineClamp.get(style);
 		if (lineClamp > 0) {
 			params.lineClamp = lineClamp;
-			final double lineHeight = net.zamasoft.foliojet.css.impl.property.font.LineHeight.get(style);
-			final double clampHeight = lineHeight * lineClamp;
-			final net.zamasoft.foliojet.layout.box.params.Dimension max = params.maxSize;
-			final boolean vertical = params.flow.isVertical();
-			final double current = vertical ? max.getWidth() : max.getHeight();
-			final net.zamasoft.foliojet.layout.box.params.LengthType currentType = vertical ? max.getWidthType()
-					: max.getHeightType();
-			if (currentType != net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE || current > clampHeight) {
-				// Keep the percentage of a calc() max-width (2026-12-13, measured round 1: xtb.com's testimonials,
-				// max-width: calc(100% - 64px) with -webkit-line-clamp: 7; only the -64px was kept, the box was
-				// 0 wide and its clip hid every line of the text)
-				params.maxSize = vertical
-						? net.zamasoft.foliojet.layout.box.params.Dimension.create(clampHeight, 0, max.getHeight(),
-								max.getHeightRatio(), net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE,
-								max.getHeightType())
-						: net.zamasoft.foliojet.layout.box.params.Dimension.create(max.getWidth(), max.getWidthRatio(),
-								clampHeight, 0, max.getWidthType(),
-								net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE);
-			}
 			if (params.overflow == net.zamasoft.foliojet.layout.box.params.OverflowMode.VISIBLE) {
 				params.overflow = net.zamasoft.foliojet.layout.box.params.OverflowMode.HIDDEN;
 			}
@@ -1026,10 +1010,10 @@ final class BoxStyleMapper {
 	private static net.zamasoft.foliojet.layout.box.params.BoxAlignment toBlockContentAlignment(
 			final net.zamasoft.foliojet.css.value.BoxAlignmentValue value) {
 		return switch (value) {
-		case CENTER, SPACE_AROUND, SPACE_EVENLY ->
+		case CENTER, SAFE_CENTER, SPACE_AROUND, SPACE_EVENLY ->
 			net.zamasoft.foliojet.layout.box.params.BoxAlignment.CENTER;
-		case END, FLEX_END -> net.zamasoft.foliojet.layout.box.params.BoxAlignment.END;
-		case START, FLEX_START -> net.zamasoft.foliojet.layout.box.params.BoxAlignment.START;
+		case END, FLEX_END, SAFE_END, SAFE_FLEX_END, RIGHT, SAFE_RIGHT -> net.zamasoft.foliojet.layout.box.params.BoxAlignment.END;
+		case START, FLEX_START, SAFE_START, SAFE_FLEX_START, LEFT, SAFE_LEFT -> net.zamasoft.foliojet.layout.box.params.BoxAlignment.START;
 		case AUTO, NORMAL -> net.zamasoft.foliojet.layout.box.params.BoxAlignment.NORMAL;
 		case STRETCH, SPACE_BETWEEN -> net.zamasoft.foliojet.layout.box.params.BoxAlignment.START;
 		};

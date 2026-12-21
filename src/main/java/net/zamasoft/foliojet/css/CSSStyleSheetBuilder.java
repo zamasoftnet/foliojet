@@ -217,9 +217,8 @@ public class CSSStyleSheetBuilder {
 		// @media/@supports/@container/@layer nested in style rules: ph-css reads them empty and loses the rest of the
 		// rule (see NestedAtRuleHoister); before the preludes, so that the lifted ones are rewritten too
 		css = net.zamasoft.foliojet.css.parser.NestedAtRuleHoister.hoist(css);
-		// selector()/font-tech()/font-format() conditions of @supports and the dotted names of @layer: ph-css cannot
-		// read them and drops the whole enclosing @media/@layer block (see AtRulePreludeRewriter).
-		css = AtRulePreludeRewriter.rewrite(css, this::isSelectorSupported);
+		// An unreadable @supports condition can cost the rest of the stylesheet (see AtRulePreludeRewriter).
+		css = AtRulePreludeRewriter.rewrite(css, this::isSelectorSupported, CSSStyleSheetBuilder::isDeclarationReadable);
 		CascadingStyleSheet sheet = CSSReader.readFromStringReader(css, DeclarationParser.settings());
 		if (sheet == null) {
 			throw new CSSException("スタイルシートを解析できません");
@@ -1664,6 +1663,18 @@ public class CSSStyleSheetBuilder {
 		return this.pageHeight;
 	}
 
+	/** Probe ph-css directly: recovery can return a sheet but swallow the rule after {@code @supports}. */
+	private static boolean isDeclarationReadable(final String condition) {
+		final CascadingStyleSheet sheet = CSSReader.readFromStringReader(
+				"@supports (" + condition + "){a{b:c}} z{b:c}", DeclarationParser.settings());
+		return sheet != null && sheet.getRuleCount() == 2
+				&& sheet.getRuleAtIndex(0) instanceof CSSSupportsRule rule
+				&& rule.getSupportsConditionMemberCount() == 1
+				&& rule.getSupportsConditionMemberAtIndex(0) instanceof CSSSupportsConditionDeclaration
+				&& sheet.getRuleAtIndex(1) instanceof CSSStyleRule next
+				&& next.getSelectorCount() == 1 && "z".equals(next.getSelectorAtIndex(0).getAsCSSString());
+	}
+
 	/**
 	 * Evaluates @supports conditions (and/or/not and parenthesized nesting). The CSS specification
 	 * does not allow and/or to mix at the same level (parentheses are required to mix them),
@@ -1700,7 +1711,7 @@ public class CSSStyleSheetBuilder {
 		if (member instanceof CSSSupportsConditionDeclaration declMember) {
 			CSSDeclaration declaration = declMember.getDeclaration();
 			if (AtRulePreludeRewriter.MARKER.equalsIgnoreCase(declaration.getProperty())) {
-				// A selector()/font-tech()/font-format() condition evaluated before parsing.
+				// A function or unreadable declaration evaluated before parsing.
 				return "1".equals(declaration.getExpressionAsCSSString().trim());
 			}
 			List<CssToken> tokens = Tokens.fromExpression(declaration.getExpression());

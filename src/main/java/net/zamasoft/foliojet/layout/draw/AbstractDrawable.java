@@ -11,6 +11,7 @@ import net.zamasoft.pdfg2d.gc.GC;
 import net.zamasoft.pdfg2d.gc.GraphicsException;
 import net.zamasoft.pdfg2d.gc.image.GroupImageGC;
 import net.zamasoft.pdfg2d.gc.image.Image;
+import net.zamasoft.pdfg2d.gc.paint.BlendMode;
 import net.zamasoft.pdfg2d.gc.text.TextRole;
 
 public abstract class AbstractDrawable implements Drawable {
@@ -19,12 +20,11 @@ public abstract class AbstractDrawable implements Drawable {
 	protected final float opacity;
 	protected final AffineTransform transform;
 	/**
-	 * {@code mix-blend-mode} (2026-08-29). If the output supports per-layer blending ({@link
-	 * GC.Capability#BLEND_GROUP}), blends this drawable as a single layer; otherwise approximates by applying blending
-	 * per drawing command (see MixBlendMode). Concrete classes that do not receive params set it immediately after
-	 * construction via {@link #withBlendMode}.
+	 * Per-drawable fallback for {@code mix-blend-mode} (2026-12-20). Inside a blend group the element
+	 * and its descendants paint normally. {@link Drawer} blends the finished layer once. Without that
+	 * layer, use {@link GC.Capability#BLEND_GROUP} per drawable or approximate per drawing command.
 	 */
-	protected net.zamasoft.pdfg2d.gc.paint.BlendMode blendMode = net.zamasoft.pdfg2d.gc.paint.BlendMode.NORMAL;
+	protected BlendMode blendMode = BlendMode.NORMAL;
 	/**
 	 * {@code filter} (2026-08-29). {@link Drawer} groups element-wide effects into a layer. For drawables that cannot
 	 * use layers, falls back to per-command approximation through {@link FilterGC}, which substitutes paints and
@@ -48,8 +48,8 @@ public abstract class AbstractDrawable implements Drawable {
 	}
 
 	/** Sets the blend mode and returns this instance (call immediately after construction). */
-	public final AbstractDrawable withBlendMode(final net.zamasoft.pdfg2d.gc.paint.BlendMode mode) {
-		this.blendMode = mode == null ? net.zamasoft.pdfg2d.gc.paint.BlendMode.NORMAL : mode;
+	public final AbstractDrawable withBlendMode(final BlendMode mode) {
+		this.blendMode = mode == null ? BlendMode.NORMAL : mode;
 		return this;
 	}
 
@@ -60,10 +60,11 @@ public abstract class AbstractDrawable implements Drawable {
 	}
 
 	/** Whether this drawable's main pass is redirected to its own output stream. */
-	final boolean createsOwnGroup(final GC gc, final java.util.Set<FilterValue> groupedFilters) {
-		final FilterValue f = this.filter.excluding(groupedFilters);
-		final boolean blendGroup = this.blendMode != gc.getBlendMode() && gc.supports(GC.Capability.BLEND_GROUP);
-		return blendGroup || this.opacity * f.opacity != 1f;
+	final boolean createsOwnGroup(final GC gc, final FilterScope.Grouped grouped) {
+		final FilterValue f = this.filter.excluding(grouped.filters());
+		final boolean blendGroup = grouped.remainingBlend(this.blendMode) != gc.getBlendMode()
+				&& gc.supports(GC.Capability.BLEND_GROUP);
+		return blendGroup || grouped.remainingOpacity(this.opacity) * f.opacity != 1f;
 	}
 
 	/**
@@ -105,7 +106,8 @@ public abstract class AbstractDrawable implements Drawable {
 	}
 
 	public final void draw(GC gc, double x, double y) throws GraphicsException {
-		final FilterValue f = FilterScope.effective(gc, this.filter);
+		final FilterScope.Grouped grouped = FilterScope.grouped(gc);
+		final FilterValue f = this.filter.excluding(grouped.filters());
 		GC.State state = null;
 		if (this.clip != null || !this.transform.isIdentity()) {
 			state = gc.begin();
@@ -116,22 +118,18 @@ public abstract class AbstractDrawable implements Drawable {
 				gc.transform(this.transform);
 			}
 		}
-		// mix-blend-mode (2026-08-29). If the output supports layer blending, put the entire
-		// drawable into a single layer (group image), then blend it
-		// (exact). Otherwise set it outside the transparency group and blend per drawing command
-		// (approximation; the mode also affects Do for the group image).
-		// Restore the original value at the end.
-		final net.zamasoft.pdfg2d.gc.paint.BlendMode outerBlend = gc.getBlendMode();
-		final boolean blends = this.blendMode != outerBlend;
+		final BlendMode outerBlend = gc.getBlendMode();
+		final BlendMode blend = grouped.remainingBlend(this.blendMode);
+		final boolean blends = blend != outerBlend;
 		final boolean blendGroup = blends && gc.supports(GC.Capability.BLEND_GROUP);
 		if (blends && !blendGroup) {
 			ApproximationGC.report(gc, "mix-blend-mode", "2822.per-drawable");
-			gc.setBlendMode(this.blendMode);
+			gc.setBlendMode(blend);
 		}
 
 		// filter: opacity() multiplies group opacity (the specified order is filter → opacity,
 		// but both multiply the same group, so the result is identical).
-		final float opacity = this.opacity * f.opacity;
+		final float opacity = grouped.remainingOpacity(this.opacity) * f.opacity;
 		if (f.needsGroup()) {
 			ApproximationGC.report(gc, "filter", "2822.per-drawable");
 		}
@@ -164,7 +162,7 @@ public abstract class AbstractDrawable implements Drawable {
 			// End transparency.
 			Image gi = ggc.finish();
 			if (blendGroup) {
-				xgc.setBlendMode(this.blendMode);
+				xgc.setBlendMode(blend);
 			}
 			xgc.setFillAlpha(opacity);
 			xgc.drawImage(gi);

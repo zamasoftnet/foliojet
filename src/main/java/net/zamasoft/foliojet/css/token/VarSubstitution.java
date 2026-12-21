@@ -1,5 +1,6 @@
 package net.zamasoft.foliojet.css.token;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -7,6 +8,7 @@ import java.util.List;
 import java.util.Set;
 
 import net.zamasoft.foliojet.css.CSSStyle;
+import net.zamasoft.foliojet.css.parser.MathFunctionArgumentRewriter;
 
 /**
  * Substitutes var() custom property references in token sequences (the CSS-specified
@@ -123,7 +125,10 @@ public final class VarSubstitution {
 					if (substitutedArgs == null) {
 						return null;
 					}
-					result.add(new CssToken.Func(func.name(), substitutedArgs));
+					// A known env() can discard the only var() in a calculation. In that case
+					// the declaration is parsed immediately, without a later var() substitution.
+					result.add(func.is("-foliojet-infix") && !containsVarReference(substitutedArgs)
+							? calculation(substitutedArgs) : new CssToken.Func(func.name(), substitutedArgs));
 				}
 			} else {
 				result.add(token);
@@ -195,7 +200,13 @@ public final class VarSubstitution {
 					if (substitutedArgs == null || !budget.take()) {
 						return null;
 					}
-					result.add(new CssToken.Func(func.name(), substitutedArgs));
+					if (func.is("-foliojet-infix")) {
+						result.add(calculation(substitutedArgs));
+					} else if (MathFunctionArgumentRewriter.isMathFunction(func.name())) {
+						result.add(new CssToken.Func(func.name(), mathArguments(substitutedArgs)));
+					} else {
+						result.add(new CssToken.Func(func.name(), substitutedArgs));
+					}
 				}
 			} else {
 				if (!budget.take()) {
@@ -254,6 +265,83 @@ public final class VarSubstitution {
 			return substitute(fallback, style, resolving, depth + 1, budget);
 		}
 		return null;
+	}
+
+	// Split math arguments after substitution so a gooutdoors.co.uk variable can supply the entire calculation (2026-12-20).
+	private static List<CssToken> mathArguments(List<CssToken> tokens) {
+		final List<CssToken> args = new ArrayList<>();
+		int start = 0;
+		for (int i = 0; i <= tokens.size(); ++i) {
+			if (i != tokens.size() && tokens.get(i) != CssToken.Op.COMMA) {
+				continue;
+			}
+			if (i > start) {
+				final CssToken first = tokens.get(start);
+				args.add(i == start + 1 && !(first instanceof CssToken.Func f && f.is("-foliojet-group"))
+						? first : calculation(tokens.subList(start, i)));
+			}
+			if (i < tokens.size()) {
+				args.add(CssToken.Op.COMMA);
+			}
+			start = i + 1;
+		}
+		return args;
+	}
+
+	private static CssToken.Op operator(CssToken token) {
+		if (token instanceof CssToken.Op op) {
+			return op;
+		}
+		if (token instanceof CssToken.Func f && f.args().isEmpty()) {
+			return switch (f.name()) {
+			case "-foliojet-plus" -> CssToken.Op.PLUS;
+			case "-foliojet-minus" -> CssToken.Op.MINUS;
+			case "-foliojet-times" -> CssToken.Op.TIMES;
+			default -> null;
+			};
+		}
+		return null;
+	}
+
+	private static boolean product(CssToken.Op op) {
+		return op == CssToken.Op.TIMES || op == CssToken.Op.SLASH;
+	}
+
+	// Convert the spliced infix stream on gooutdoors.co.uk to the same postfix form as Tokens.convertCalc (2026-12-20).
+	private static CssToken.Func calculation(List<CssToken> tokens) {
+		final List<CssToken> output = new ArrayList<>(tokens.size());
+		final ArrayDeque<CssToken.Op> operators = new ArrayDeque<>();
+		boolean operand = true;
+		for (CssToken token : tokens) {
+			final CssToken.Op op = operator(token);
+			if (op == CssToken.Op.COMMA || operand != (op == null)) {
+				return new CssToken.Func("calc", List.of());
+			}
+			if (operand) {
+				// Like Tokens.convertCalc, emit grouped operands inline in postfix order. An extra calc()
+				// wrapper hides percentage-dependent min/max/clamp terms from grid track sizing.
+				if (token instanceof CssToken.Func f && (f.is("-foliojet-group") || f.is("calc"))) {
+					final CssToken.Func nested = f.is("calc") ? f : calculation(f.args());
+					if (nested.args().isEmpty()) {
+						return nested;
+					}
+					output.addAll(nested.args());
+				} else {
+					output.add(token);
+				}
+			} else {
+				while (!operators.isEmpty() && (!product(op) || product(operators.peek()))) {
+					output.add(operators.pop());
+				}
+				operators.push(op);
+			}
+			operand = !operand;
+		}
+		if (operand) {
+			return new CssToken.Func("calc", List.of());
+		}
+		output.addAll(operators);
+		return new CssToken.Func("calc", output);
 	}
 
 	private static int indexOfComma(List<CssToken> args) {

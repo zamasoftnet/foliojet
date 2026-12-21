@@ -714,19 +714,21 @@ public class TextBuilder {
 		this.closeLineHeight(lineBox);
 		this.lineHasText = false;
 		this.lineHasAtomic = false;
+		final double pageAdvance = lineBox.getAscent() + lineBox.getDescent();
 		if (this.lineClamp != null) {
 			if (this.lineClamp.exhausted()) {
 				// line-clamp (2026-08-29): discard lines beyond N (contribute neither height nor
 				// drawing). Only now is content after line N confirmed,
 				// so apply the ellipsis held for line N.
-				this.lineClamp.truncatePending();
+				this.lineClamp.truncatePending(this.builder);
 				return;
 			}
 			if (this.lineClamp.countLine()) {
 				// Line N: if nothing follows, leave it unchanged (no ellipsis),
 				// so store only the truncation method. Freeze values at line closure.
 				final double avail = this.maxLineSize, lineStart = this.minLineAxis;
-				this.lineClamp.setPending(() -> this.applyLineClampEllipsis(lineBox, lineStart, avail));
+				this.lineClamp.setPending(this.builder, this.builder.pageAxis + this.pageAxis + pageAdvance,
+						() -> this.applyLineClampEllipsis(lineBox, lineStart, avail));
 			}
 		}
 		this.textBlockBox.addLine(lineBox, this.pageAxis);
@@ -735,7 +737,6 @@ public class TextBuilder {
 		if (!this.textBlockBox.getBlockParams().isVerticalTypesetting()) {
 			this.builder.noteBidiLine(this.textBlockBox, lineBox);
 		}
-		final double pageAdvance = lineBox.getAscent() + lineBox.getDescent();
 		this.pageAxis += pageAdvance;
 		assert !LayoutUtils.isNone(this.pageAxis);
 		if (pageAdvance > 0) {

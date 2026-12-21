@@ -23,15 +23,13 @@ public abstract class AbstractPrimitivePropertyInfo extends AbstractPropertyInfo
 
 	public final Property parse(TokenStream tokens, UserAgent ua, URI uri, boolean important)
 			throws PropertyException {
-		Value value;
-		KeywordValue global = tokens.globalKeyword();
-		if (global != null) {
-			// inherit / initial / unset (resolved by CSSStyle.get)
-			value = global;
-		} else {
-			value = this.parseValue(tokens, ua, uri);
-		}
-		return new CompositeProperty(this.getName(), new Entry[] { new Entry(this, value) }, uri, important);
+		final KeywordValue global = tokens.globalKeyword();
+		final Entry entry = global != null ? new Entry(this, global) : this.parseEntry(tokens, ua, uri);
+		return new CompositeProperty(this.getName(), new Entry[] { entry }, uri, important);
+	}
+
+	protected Entry parseEntry(TokenStream tokens, UserAgent ua, URI uri) throws PropertyException {
+		return new Entry(this, this.parseValue(tokens, ua, uri));
 	}
 
 	public PrimitivePropertyInfo getEffectiveInfo(CSSStyle style) {

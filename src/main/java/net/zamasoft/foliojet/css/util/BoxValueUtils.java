@@ -209,6 +209,23 @@ public final class BoxValueUtils {
 		return null;
 	}
 
+	/** Parses width, height, inline-size and block-size, which each have a separate maximum. */
+	public static Value toSize(UserAgent ua, CssToken token) throws PropertyException {
+		if (ValueUtils.isAuto(token)) {
+			return KeywordValue.AUTO;
+		}
+		final Value intrinsic = toIntrinsicSize(ua, token);
+		if (intrinsic != null) {
+			return intrinsic;
+		}
+		final Value value = toPositiveLength(ua, token);
+		if (value == null) {
+			throw new PropertyException();
+		}
+		return token instanceof CssToken.Func func && (func.is("min") || func.is("clamp"))
+				? CalcValueUtils.splitSizeMin(ua, func, value) : value;
+	}
+
 	/**
 	 * Creates a Length from a Value.
 	 */

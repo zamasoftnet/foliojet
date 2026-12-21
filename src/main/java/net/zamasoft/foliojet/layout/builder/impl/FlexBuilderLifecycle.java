@@ -22,6 +22,11 @@ public final class FlexBuilderLifecycle {
 	 */
 	public static boolean eligible(final FlexBox flexBox) {
 		final FlexParams params = flexBox.getFlexParams();
+		// 2026-12-20: Retain the atomic inline container on both passes. Its wrapper supplies the
+		// cross size for column wrap and any main-axis limits only after shrink-to-fit.
+		if (params.inlineContainer) {
+			return true;
+		}
 		if (!params.flexDirection.isRow()) {
 			// A column takes a definite main axis (absolute length). Since 2026-10-08 a column whose main size
 			// is indefinite also comes here when only the whole container can place it (stage 2 of

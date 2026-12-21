@@ -39,16 +39,32 @@ public class DelimiterValueTest extends TestCase {
 		assertEquals("a{--s: calc(2*3) !important}", DelimiterValueRewriter.rewrite("a{--s: 2*3 !important}"));
 		// removed, as a browser drops an invalid declaration
 		assertEquals("a{;color:red}", DelimiterValueRewriter.rewrite("a{width:1px * 2;color:red}"));
-		assertEquals("a{;d:e}", DelimiterValueRewriter.rewrite("a{--v:a < b;d:e}"));
+		assertEquals("a{;d:e}", DelimiterValueRewriter.rewrite("a{v:a < b;d:e}"));
+		// a custom property is kept with a value no property takes (a fallback of var() must not apply)
+		assertEquals("a{--v:-foliojet-invalid();d:e}", DelimiterValueRewriter.rewrite("a{--v:a < b;d:e}"));
+		assertEquals("a{--v:-foliojet-invalid()!important}", DelimiterValueRewriter.rewrite("a{--v:a < b!important}"));
 		assertEquals("a{;d:e}", DelimiterValueRewriter.rewrite("a{color:red !ie;d:e}"));
 		assertEquals("width:1px;", DelimiterValueRewriter.rewrite("width:1px;height:2px*3"));
+		// a term, a space or comment, then a parenthesis block (foodnavigator.com, 2026-12-20): removed
+		assertEquals("a{--x:-foliojet-invalid();b:c}", DelimiterValueRewriter.rewrite("a{--x: var (--y,);b:c}"));
+		assertEquals("a{--x/**/:-foliojet-invalid();b:c}", DelimiterValueRewriter.rewrite("a{--x/**/:var (--y,);b:c}"));
+		assertEquals("a{;b:c}", DelimiterValueRewriter.rewrite("a{x /* n */ :1px * 2;b:c}"));
+		assertEquals("a{;b:c}", DelimiterValueRewriter.rewrite("a{x:foo(a) (b);b:c}"));
+		assertEquals("a{;b:c}", DelimiterValueRewriter.rewrite("a{x:50% (a);b:c}"));
+		assertEquals("a{;b:c}", DelimiterValueRewriter.rewrite("a{x:\"s\"\n(a);b:c}"));
+		assertEquals("a{;b:c}", DelimiterValueRewriter.rewrite("a{x:url(x.png) (a);b:c}"));
+		assertEquals("a{;b:c}", DelimiterValueRewriter.rewrite("a{x:a/**/(b);b:c}"));
+		assertEquals("a{;b:c}", DelimiterValueRewriter.rewrite("a{x:[a] (b);b:c}"));
+		assertEquals(";b:c", DelimiterValueRewriter.rewrite("x:1.5 (a);b:c"));
 		// a wildcard of a unicode-range is kept; another ? is not
 		assertEquals("a{;b:c}", DelimiterValueRewriter.rewrite("a{x:y?z;b:c}"));
 		// preludes, parentheses, strings, comments, url(), nesting and important: unchanged
 		for (final String same : new String[] { "a:hover>b~c{d:e}", "@media (width > 1px){a{b:c}}", "a{content:\"*\"}",
 				"a{b:url(x*.png)}", "a{b:calc(1px * 2)}", "a{--x:{a:b}}", ".a{color:red;&:hover{color:blue}}",
 				"a{b:c !important}", "a{b:c/*>*/}", "@supports (--x: a * b){a{b:c}}", "*{zoom:1}",
-				"@font-face{unicode-range:U+00??, u+4??-4FF}" }) {
+				"@font-face{unicode-range:U+00??, u+4??-4FF}", "a{b:calc(10px + var (--x))}", "a{b:calc(100% - (2 * 1rem))}",
+				"a{b:a - (b)}", "a{b:(a) (b)}", "a{b:a,(b)}", "a{b:a/(b)}", "a{b:var(--x)}", "a{b:url( \"x\" ) c}",
+				"a:not(b) (c){d:e}", "@media screen and (min-width:1px){a{b:c}}" }) {
 			assertSame(same, DelimiterValueRewriter.rewrite(same));
 		}
 	}

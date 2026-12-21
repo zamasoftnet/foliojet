@@ -27,6 +27,13 @@ public class Display extends AbstractPrimitivePropertyInfo {
 		return value.getDisplay();
 	}
 
+	/** Box seen by the surrounding flow. Item detection uses {@link #get} for the inner display. */
+	public static byte getOuter(final CSSStyle style) {
+		final DisplayValue value = (DisplayValue) style.get(INFO);
+		return value == DisplayValue.INLINE_FLEX_VALUE || value == DisplayValue.INLINE_GRID_VALUE
+				? DisplayValue.INLINE_BLOCK : value.getDisplay();
+	}
+
 	protected Display() {
 		super("display");
 	}
@@ -48,6 +55,24 @@ public class Display extends AbstractPrimitivePropertyInfo {
 	}
 
 	/** Whether the display is a table part (layout-internal: rows, groups, columns, cells, caption). */
+	/** The HTML form controls drawn as widgets: button, select, textarea, input, meter and progress. */
+	private static boolean isWidget(final net.zamasoft.foliojet.css.CSSElement element) {
+		if (element == null || !net.zamasoft.foliojet.xml.vocab.XHTML.URI.equals(element.uri) || element.lName == null) {
+			return false;
+		}
+		return switch (element.lName) {
+		case "button", "select", "textarea", "meter", "progress" -> true;
+		// The UA draws these inputs inline (a file input's button is its ::after), so an author's inline changes
+		// nothing; as an inline-block the file input's button wrapped below its field.
+		case "input" -> element.atts == null || switch (String.valueOf(element.atts.getValue("type"))
+				.toLowerCase(java.util.Locale.ROOT)) {
+			case "checkbox", "radio", "file", "image", "hidden" -> false;
+			default -> true;
+			};
+		default -> false;
+		};
+	}
+
 	private static boolean isTableInternal(final byte display) {
 		switch (display) {
 		case DisplayValue.TABLE_ROW_GROUP:
@@ -67,6 +92,22 @@ public class Display extends AbstractPrimitivePropertyInfo {
 	public Value getComputedValue(Value value, CSSStyle style) {
 		byte display = ((DisplayValue) value).getDisplay();
 
+		// A form control is a widget, an atomic inline: inline computes to inline-block and contents to none, as in
+		// Chrome (CSS Display 3 Appendix B; 2026-12-20, real-site round 103, snooker.org: "form.seasonmenu select
+		// { display: inline }" laid out every option of two season menus, about 70 rows over a page and a half).
+		// A button is the exception for contents: Appendix B lets it behave as normal, so its children stay, as in
+		// Chrome (2026-12-21, A/B, deadline.com: the byline inside "button.u-display-contents" was lost).
+		if ((display == DisplayValue.INLINE || display == DisplayValue.CONTENTS) && isWidget(style.getCSSElement())) {
+			if (display == DisplayValue.CONTENTS) {
+				if ("button".equals(style.getCSSElement().lName)) {
+					return DisplayValue.CONTENTS_VALUE;
+				}
+				return DisplayValue.NONE_VALUE;
+			}
+			value = DisplayValue.INLINE_BLOCK_VALUE;
+			display = DisplayValue.INLINE_BLOCK;
+		}
+
 		// display:contents (CSS Display 3 §2.5). Do not create a box for the element itself.
 		// For replaced elements (img, etc.), the "contents" are the replaced content itself,
 		// so contents behaves like none (per the specification). No box means float/position
@@ -85,6 +126,19 @@ public class Display extends AbstractPrimitivePropertyInfo {
 		// for the same reason that absolute positioning blockifies display (CSS Display 3 §2.7).
 		if (display != DisplayValue.NONE && CSSFloatValue.isPageLevel(CSSFloat.get(style))) {
 			return DisplayValue.BLOCK_VALUE;
+		}
+
+		// Resolve blockification in the computed style so replay makes the same wrapper decision.
+		if (value == DisplayValue.INLINE_FLEX_VALUE || value == DisplayValue.INLINE_GRID_VALUE) {
+			final byte position = CSSPosition.get(style);
+			final byte parent = getFlattenedParentDisplay(style);
+			if (position == PositionValue.ABSOLUTE || position == PositionValue.FIXED
+					|| CSSFloat.get(style) != CSSFloatValue.NONE
+					|| parent == DisplayValue.FLEX || parent == DisplayValue.GRID) {
+				value = display == DisplayValue.FLEX ? DisplayValue.FLEX_VALUE : DisplayValue.GRID_VALUE;
+			} else if (CSSJInternalImage.getImage(style) != null) {
+				return DisplayValue.INLINE_BLOCK_VALUE;
+			}
 		}
 
 		// Conversion for floats.
@@ -323,25 +377,10 @@ public class Display extends AbstractPrimitivePropertyInfo {
 					// Flex container
 					return DisplayValue.FLEX_VALUE;
 				} else if (ident.equals("inline-flex")) {
-					// **Approximate inline-level flex/grid with block-level flex/grid**
-					// (2026-08-11). True inline-flex lays out the contents of an atomic inline box
-					// using flex, requiring two boxes: outer inline-block and inner flex.
-					// Until then, this is closer than the old behavior of discarding the declaration:
-					// discarding it reverted the flex container to a plain block, so 13 navigation
-					// items that should have been horizontal stacked vertically and covered 507 pt
-					// of body text (measured on sankei.com global navigation).
-					// Small inline-flex elements within a line (badges, etc.) produce more line breaks
-					// than intended. The choice between these errors was based on
-					// imageTest measurements.
-					// Its auto width is fit-content, not the line's (2026-12-07, round 18): todoist.com's
-					// call-to-action, an inline-flex wrapper of a button and a width: 100% shadow, printed the
-					// shadow as a pale bar across the column, and every inline-flex button with a background as a
-					// coloured band (DisplayValue.INLINE_FLEX_VALUE, CSSJAutoWidth.fitContent). inline-grid is not:
-					// a grid's fit-content width lost its columns' widths (a 2-column grid kept 1 column's).
+					// Treating inline-flex as a block stacked travelmyth's cards over the title (2026-12-20).
 					return DisplayValue.INLINE_FLEX_VALUE;
 				} else if (ident.equals("inline-grid")) {
-					// Same approximation as inline-flex (see above).
-					return DisplayValue.GRID_VALUE;
+					return DisplayValue.INLINE_GRID_VALUE;
 				} else if (ident.equals("table-caption")) {
 					return DisplayValue.TABLE_CAPTION_VALUE;
 				}
@@ -353,7 +392,6 @@ public class Display extends AbstractPrimitivePropertyInfo {
 					// 2012 flexbox. Same as current flex.
 					return DisplayValue.FLEX_VALUE;
 				case "-webkit-inline-flex":
-					// The same approximation as inline-flex above.
 					return DisplayValue.INLINE_FLEX_VALUE;
 				case "-webkit-box":
 				case "-moz-box":

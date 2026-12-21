@@ -31,7 +31,8 @@ record BlockParamsFields(LineParamsFields common, RectFrame frame, FirstLinePara
 		net.zamasoft.foliojet.layout.box.params.ClipPathShape clipPath, boolean flowRoot, byte textOverflow, double aspectRatio,
 		int lineClamp, double naturalLineSize, net.zamasoft.foliojet.layout.box.params.IntrinsicSize intrinsicLine,
 		net.zamasoft.foliojet.layout.box.params.IntrinsicSize intrinsicMinLine,
-		net.zamasoft.foliojet.layout.box.params.IntrinsicSize intrinsicMaxLine) {
+		net.zamasoft.foliojet.layout.box.params.IntrinsicSize intrinsicMaxLine, boolean inlineContainer,
+		boolean containerWrapper) {
 	static BlockParamsFields freeze(final BlockParams source) {
 		final FirstLineParamsTemplate firstLineStyle = source.firstLineStyle == null ? null
 				: FirstLineParamsTemplate.freeze(source.firstLineStyle);
@@ -39,7 +40,8 @@ record BlockParamsFields(LineParamsFields common, RectFrame frame, FirstLinePara
 				source.pageBreakInside, source.orphans, source.widows, source.size, source.minSize, source.maxSize,
 				source.boxSizing, source.overflow, source.overflowAxes, source.subtreeOpacityZero, source.blockAlignContent, source.paintClip, source.columns,
 				source.clipPath, source.flowRoot, source.textOverflow, source.aspectRatio, source.lineClamp,
-				source.naturalLineSize, source.intrinsicLine, source.intrinsicMinLine, source.intrinsicMaxLine);
+				source.naturalLineSize, source.intrinsicLine, source.intrinsicMinLine, source.intrinsicMaxLine,
+				source.inlineContainer, source.containerWrapper);
 	}
 
 	/**
@@ -81,5 +83,7 @@ record BlockParamsFields(LineParamsFields common, RectFrame frame, FirstLinePara
 		target.intrinsicLine = this.intrinsicLine;
 		target.intrinsicMinLine = this.intrinsicMinLine;
 		target.intrinsicMaxLine = this.intrinsicMaxLine;
+		target.inlineContainer = this.inlineContainer;
+		target.containerWrapper = this.containerWrapper;
 	}
 }

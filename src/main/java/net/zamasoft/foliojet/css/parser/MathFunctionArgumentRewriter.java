@@ -35,7 +35,89 @@ public final class MathFunctionArgumentRewriter {
 	 * @return the text with the arguments wrapped, the same instance when there are none
 	 */
 	public static String rewrite(final String css) {
-		return rewrite(css, 0);
+		final String rewritten = rewrite(css, 0);
+		return rewritten.contains("--") ? preserveExpressions(rewritten) : rewritten;
+	}
+
+	public static boolean isMathFunction(String name) {
+		return FUNCTIONS.contains(name.toLowerCase(Locale.ROOT));
+	}
+
+	// Keep gooutdoors.co.uk's infix tokens through ph-css until var() substitution establishes precedence (2026-12-20).
+	private static String preserveExpressions(String css) {
+		final int n = css.length();
+		final boolean[] expression = new boolean[MAX_DEPTH + 1];
+		int depth = 0, copied = 0;
+		StringBuilder out = null;
+		for (int i = 0; i < n; ++i) {
+			final int opaque = skipOpaque(css, i);
+			if (opaque != -1) {
+				i = opaque - 1;
+				continue;
+			}
+			final char c = css.charAt(i);
+			String replacement = null;
+			if (depth == 0 && (c == ';' || c == '{' || c == '}')) {
+				expression[0] = false;
+			} else if (depth == 0 && c == ':' && !expression[0]) {
+				int end = i;
+				while (end > 0 && Character.isWhitespace(css.charAt(end - 1))) {
+					--end;
+				}
+				int start = end;
+				while (start > 0 && isNameChar(css.charAt(start - 1))) {
+					--start;
+				}
+				expression[0] = css.startsWith("--", start);
+			} else if (c == '(') {
+				if (++depth > MAX_DEPTH) {
+					continue;
+				}
+				int start = i;
+				while (start > 0 && isNameChar(css.charAt(start - 1))) {
+					--start;
+				}
+				final String name = css.substring(start, i);
+				expression[depth] = name.equalsIgnoreCase("var");
+				if (name.equalsIgnoreCase("calc")) {
+					final int end = findClose(css, i);
+					if (end > i && css.substring(i, end).toLowerCase(Locale.ROOT).contains("var(")) {
+						expression[depth] = true;
+						if (out == null) {
+							out = new StringBuilder(n + 32);
+						}
+						out.append(css, copied, start).append("-foliojet-infix(");
+						copied = i + 1;
+					}
+				} else if (name.isEmpty() && expression[depth - 1]) {
+					int prev = i - 1;
+					while (prev >= 0 && Character.isWhitespace(css.charAt(prev))) {
+						--prev;
+					}
+					if (prev >= 0 && ":,(+-*/".indexOf(css.charAt(prev)) >= 0) {
+						expression[depth] = true;
+						replacement = "-foliojet-group(";
+					}
+				}
+			} else if (c == ')') {
+				depth = Math.max(0, depth - 1);
+			} else if (depth <= MAX_DEPTH && expression[depth]) {
+				if (c == '*') {
+					replacement = " -foliojet-times() ";
+				} else if ((c == '+' || c == '-') && i > 0 && i + 1 < n
+						&& Character.isWhitespace(css.charAt(i - 1)) && Character.isWhitespace(css.charAt(i + 1))) {
+					replacement = c == '+' ? "-foliojet-plus()" : "-foliojet-minus()";
+				}
+			}
+			if (replacement != null) {
+				if (out == null) {
+					out = new StringBuilder(n + 32);
+				}
+				out.append(css, copied, i).append(replacement);
+				copied = i + 1;
+			}
+		}
+		return out == null ? css : out.append(css, copied, n).toString();
 	}
 
 	private static String rewrite(final String css, final int depth) {

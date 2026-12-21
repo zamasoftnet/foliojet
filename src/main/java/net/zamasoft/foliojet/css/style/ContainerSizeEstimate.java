@@ -146,7 +146,7 @@ final class ContainerSizeEstimate {
 		if (BlockFlow.get(style).isVertical()) {
 			return Widths.UNKNOWN;
 		}
-		final byte display = Display.get(style);
+		final byte display = Display.getOuter(style);
 		if (display == DisplayValue.NONE || display == DisplayValue.CONTENTS || display == DisplayValue.INLINE
 				|| (display >= DisplayValue.TABLE && display <= DisplayValue.TABLE_CAPTION)) {
 			return Widths.UNKNOWN;

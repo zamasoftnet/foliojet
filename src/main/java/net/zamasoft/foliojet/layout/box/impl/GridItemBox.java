@@ -95,7 +95,7 @@ public class GridItemBox extends FlowBlockBox {
 	 * and left auto tracks at zero, piling the cells up). No live builder is kept: builders are rebuilt from the
 	 * source on replay.
 	 *
-	 * @param cells          the subgrid's items in source order
+	 * @param cells          the subgrid's items in order-modified document order
 	 * @param lineNames      the subgrid's own line names ({@code subgrid [a] [b]}), added to the parent's
 	 * @param startInset     the subgrid's own margin, border and padding at the line start
 	 * @param endInset       the same at the line end

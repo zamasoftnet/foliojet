@@ -127,14 +127,14 @@ final class FlexItemContent {
 		if (Double.isNaN(usedPageSize) && this.percentPageBase >= 0
 				&& (pageType == net.zamasoft.foliojet.layout.box.params.LengthType.RELATIVE
 						|| pageType == net.zamasoft.foliojet.layout.box.params.LengthType.MIXED)) {
-			// A percentage of the row container's definite size (CSS Flexbox 9.8)
+			// The hidden menu on etsi.org also keeps a percentage of the definite row height (2026-12-20).
 			final double page = pageType == net.zamasoft.foliojet.layout.box.params.LengthType.RELATIVE
 					? params.size.getPageLength(params.flow) * this.percentPageBase
 					: params.size.getPageLength(params.flow)
 							+ params.size.getPageRatio(params.flow) * this.percentPageBase;
 			this.itemBox.applySpecifiedPageAxis(Math.max(0, page - borderBox));
 			this.itemBox.setContentPageDefinite(true);
-			if (params.overflowClipsPageAxis()) {
+			if (params.overflowClipsPageAxis() || params.subtreeOpacityZero) {
 				this.itemBox.capPageAxisAtCurrentSize();
 			}
 		}
@@ -167,11 +167,14 @@ final class FlexItemContent {
 		}
 		if (pageType == net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE && usedPageSize != NO_PAGE_SIZE) {
 			this.itemBox.setPageAxis(Math.max(0, !Double.isNaN(usedPageSize) ? usedPageSize
-					: vertical ? params.size.getWidth() : params.size.getHeight()));
+					: params.size.getPageLength(params.flow) - borderBox));
 			// A row item that clips keeps its specified height: it grew to its content, and the clip with it, so
 			// a 20px language toggle with text-indent: 9999px and overflow: hidden showed its label down every page
 			// (2026-12-08, real-site round 23, usd.edu; Chrome keeps the 20px).
-			if (Double.isNaN(usedPageSize) && params.overflowClipsPageAxis()) {
+			// So does an item of opacity 0, whose content nobody sees: etsi.org's hidden menu (height: 0, opacity: 0)
+			// grew to its submenus and made the fixed header 385pt tall on every page (2026-12-20, real-site round 107;
+			// Chrome keeps 0). Unlike visibility, descendants cannot undo opacity.
+			if (Double.isNaN(usedPageSize) && (params.overflowClipsPageAxis() || params.subtreeOpacityZero)) {
 				this.itemBox.capPageAxisAtCurrentSize();
 			}
 		}

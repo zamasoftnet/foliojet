@@ -39,7 +39,7 @@ public class ZIndex extends AbstractPrimitivePropertyInfo {
 			return Params.Z_INDEX_AUTO;
 		}
 		if (CSSPosition.get(style) == PositionValue.STATIC) {
-			// inline-flex and inline-grid are flex and grid here (Display)
+			// Item stacking uses the inner display, including for inline-flex and inline-grid.
 			final byte parent = Display.getFlattenedParentDisplay(style);
 			if (parent != DisplayValue.FLEX && parent != DisplayValue.GRID) {
 				return Params.Z_INDEX_AUTO;
