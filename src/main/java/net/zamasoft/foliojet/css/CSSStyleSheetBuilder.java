@@ -1028,7 +1028,7 @@ public class CSSStyleSheetBuilder {
 			final Declaration declaration = DeclarationParser.convert(styleRule.getAllDeclarations(), null,
 					ElementPropertySet.getInstance(), this.ua, uri, this.origin);
 			this.cssStyleSheet.addRule(selectors, declaration, this.origin, layer, containerQuery);
-			this.collectSVGStyleRule(selfTexts, styleRule.getAllDeclarations());
+			this.collectSVGStyleRule(selfTexts, styleRule.getAllDeclarations(), containerQuery != null);
 		}
 		for (final com.helger.css.decl.ICSSNestedRule nested : styleRule.getAllRules()) {
 			if (nested instanceof CSSStyleRule nestedStyle) {
@@ -1039,7 +1039,7 @@ public class CSSStyleSheetBuilder {
 					final Declaration declaration = DeclarationParser.convert(nestedDecls.getAllDeclarations(),
 							null, ElementPropertySet.getInstance(), this.ua, uri, this.origin);
 					this.cssStyleSheet.addRule(selectors, declaration, this.origin, layer, containerQuery);
-					this.collectSVGStyleRule(selfTexts, nestedDecls.getAllDeclarations());
+					this.collectSVGStyleRule(selfTexts, nestedDecls.getAllDeclarations(), containerQuery != null);
 				}
 			}
 			// @media/@supports, etc. inside rules were lifted before parsing (NestedAtRuleHoister).
@@ -1064,7 +1064,7 @@ public class CSSStyleSheetBuilder {
 	 * </p>
 	 */
 	private void collectSVGStyleRule(final List<String> selectorTexts,
-			final Iterable<CSSDeclaration> declarations) {
+			final Iterable<CSSDeclaration> declarations, final boolean conditional) {
 		if (this.origin != Origin.AUTHOR) {
 			return;
 		}
@@ -1111,7 +1111,7 @@ public class CSSStyleSheetBuilder {
 		if (sels == null) {
 			return;
 		}
-		this.ua.getDocumentContext().getSVGAuthorCss().addRule(new SVGAuthorCss.Rule(sels.toString(), decls));
+		this.ua.getDocumentContext().getSVGAuthorCss().addRule(new SVGAuthorCss.Rule(sels.toString(), decls, conditional));
 	}
 
 	/**

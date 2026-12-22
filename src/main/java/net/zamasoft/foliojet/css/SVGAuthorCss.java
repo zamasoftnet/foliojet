@@ -36,11 +36,19 @@ public final class SVGAuthorCss {
 	public record Decl(String property, List<CssToken> tokens, boolean important) {
 	}
 
-	/** One rule (selectors accepted by SVGAttributeSelectors plus declarations). */
-	public record Rule(String selectors, List<Decl> declarations) {
+	/**
+	 * One rule (selectors accepted by SVGAttributeSelectors plus declarations). {@code conditional} for a rule under a
+	 * container query, which is not evaluated here: its selectors are not met in the HTML around the svg
+	 * ({@link SVGHostSelectors}), so it applies as before (codex review 2026-12-22). Of copies of one rule the first is
+	 * kept, as before; emulating the order of conditions and layers for Batik was tried and given up (codex reviews 3 to
+	 * 8: each order broke another case).
+	 */
+	public record Rule(String selectors, List<Decl> declarations, boolean conditional) {
 	}
 
 	private final Map<String, Rule> rules = new LinkedHashMap<String, Rule>();
+	/** The complex selectors of each rule's selector list, parsed once ({@link SVGHostSelectors#split}). */
+	private final Map<String, List<SVGHostSelectors.Complex>> hostSplits = new java.util.HashMap<String, List<SVGHostSelectors.Complex>>();
 
 	public synchronized void addRule(Rule rule) {
 		final StringBuilder key = new StringBuilder(rule.selectors());
@@ -65,6 +73,7 @@ public final class SVGAuthorCss {
 		}
 		final StringBuilder buff = new StringBuilder();
 		SVGAttributeSelectors attributes = null;
+		final SVGHostSelectors host = SVGHostSelectors.of(varContext, document);
 		for (final Rule rule : this.rules.values()) {
 			StringBuilder decls = null;
 			for (final Decl d : rule.declarations()) {
@@ -117,6 +126,10 @@ public final class SVGAuthorCss {
 			}
 			if (decls != null) {
 				String selectors = rule.selectors();
+				if (host != null && !rule.conditional()) {
+					selectors = host.expand(selectors,
+							this.hostSplits.computeIfAbsent(selectors, SVGHostSelectors::split));
+				}
 				if (selectors.indexOf('[') >= 0) {
 					if (attributes == null) {
 						attributes = new SVGAttributeSelectors(document,

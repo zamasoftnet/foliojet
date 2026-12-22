@@ -38,6 +38,7 @@ public abstract class AbstractCompositePrimitivePropertyInfo extends AbstractPro
 			}
 		} else {
 			entries = this.parseValues(tokens, ua, uri);
+			requireEnd(tokens);
 		}
 		return new CompositeProperty(this.getName(), entries, uri, important);
 	}

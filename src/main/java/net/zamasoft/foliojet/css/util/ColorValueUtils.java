@@ -1103,36 +1103,25 @@ public final class ColorValueUtils {
 	}
 
 	/**
-	 * Converts rgb arguments to RGBColorValue.
+	 * Converts the arguments of rgb() or rgba(), which CSS Color 4 makes one function: three channels and an optional
+	 * alpha, after a slash or a comma. rgba() with three channels was invalid and its declaration dropped, and the
+	 * alpha of rgb() with four comma-separated channels was discarded (2026-12-22, measured round 111 of COPPER 4,
+	 * shopecs.com: the Shopify Dawn theme writes the text of its color schemes as {@code rgba(var(--color-foreground))}
+	 * with three channels in the variable, and the white footer text printed black on the black footer).
 	 */
 	private static ColorValue toRGBColorValue(TokenStream args) {
 		try {
 			float red = toRGBComponent(nextComponent(args));
 			float green = toRGBComponent(nextComponent(args));
 			float blue = toRGBComponent(nextComponent(args));
-			// CSS Color 4 space-separated syntax rgb(0 0 0 / 50%) (2026-08-29).
-			// Previously the fourth component was discarded, making the result opaque.
-			if (args.eatSlash()) {
+			if (args.eatSlash() || args.eatComma()) {
 				return fromMaybeAlpha(red, green, blue, toUnitNumber(nextComponent(args)));
 			}
+			if (args.hasNext()) {
+				// a fourth channel needs its slash or comma: rgb(0 0 0 0) is invalid, not transparent (codex review)
+				return null;
+			}
 			return fromRGBComponents(red, green, blue);
-		} catch (IllegalArgumentException e) {
-			return null;
-		}
-	}
-
-	/**
-	 * Converts rgba arguments to RGBAColorValue.
-	 */
-	private static ColorValue toRGBAColorValue(TokenStream args) {
-		try {
-			float red = toRGBComponent(nextComponent(args));
-			float green = toRGBComponent(nextComponent(args));
-			float blue = toRGBComponent(nextComponent(args));
-			// Also accept the alias syntax rgba(0 0 0 / .5) (2026-08-29)
-			args.eatSlash();
-			float alpha = toUnitNumber(nextComponent(args));
-			return fromRGBAComponents(red, green, blue, alpha);
 		} catch (IllegalArgumentException e) {
 			return null;
 		}
@@ -2035,11 +2024,8 @@ public final class ColorValueUtils {
 			return toColorValue(ident.name());
 		}
 		if (token instanceof CssToken.Func func) {
-			if (func.is("rgb")) {
+			if (func.is("rgb") || func.is("rgba")) {
 				return toRGBColorValue(func.argStream());
-			}
-			if (func.is("rgba")) {
-				return toRGBAColorValue(func.argStream());
 			}
 			if (func.is("-cssj-cmyk")) {
 				return toCMYKColorValue(func.argStream());

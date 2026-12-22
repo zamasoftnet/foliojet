@@ -24,7 +24,13 @@ public abstract class AbstractPrimitivePropertyInfo extends AbstractPropertyInfo
 	public final Property parse(TokenStream tokens, UserAgent ua, URI uri, boolean important)
 			throws PropertyException {
 		final KeywordValue global = tokens.globalKeyword();
-		final Entry entry = global != null ? new Entry(this, global) : this.parseEntry(tokens, ua, uri);
+		final Entry entry;
+		if (global != null) {
+			entry = new Entry(this, global);
+		} else {
+			entry = this.parseEntry(tokens, ua, uri);
+			requireEnd(tokens);
+		}
 		return new CompositeProperty(this.getName(), new Entry[] { entry }, uri, important);
 	}
 

@@ -413,6 +413,159 @@ public class SvgCompatTest extends TestCase {
 		assertEquals("rgb(54,113,128)", SvgCompat.convert("fill", "hwb(192 21 50)").value());
 	}
 
+	/**
+	 * var() in the rules of the SVG's own style sheet, from custom properties a rule declares on the root's class or id
+	 * (2026-12-22, measured round 115 of COPPER 4, goguardian.com's Hall Pass mockups: black panels).
+	 */
+	public void testCustomPropertiesInRules() throws Exception {
+		final List<ShapeNode> s = build("<svg xmlns='http://www.w3.org/2000/svg' class='m x' id='r' width='100' "
+				+ "height='100'><style>.m{--s:var(--outer, #ffffff);--i:#0000ff} svg#r{--g:#00ff00}"
+				+ ".k1{fill:var(--s)} .k2{fill:var(--i);stroke:var(--none)} .k3{fill:var(--g)}"
+				+ ".m .k4{fill:var(--s)}</style>"
+				+ "<rect class='k1' width='10' height='10'/><rect class='k2' width='10' height='10'/>"
+				+ "<rect class='k3' width='10' height='10'/><rect class='k4' width='10' height='10'/></svg>");
+		assertEquals(Color.WHITE, fill(s.get(0)));
+		assertEquals(Color.BLUE, fill(s.get(1)));
+		assertNull(stroke(s.get(1)));
+		assertEquals(Color.GREEN, fill(s.get(2)));
+		assertEquals(Color.WHITE, fill(s.get(3)));
+		// a ';' in a function's arguments does not end the declaration; selectors and at-rules stay
+		assertEquals("@media print{a:hover{mask:url(data:a;b);fill:#00f}}",
+				SvgVariables.resolveSheet("@media print{a:hover{mask:url(data:a;b);fill:var(--c)}}", n -> "#00f"));
+	}
+
+	/**
+	 * A rule's own custom properties win over the root's; those under @media screen do not count; a var() in a comment
+	 * does not drop its declaration (codex review 2026-12-22).
+	 */
+	public void testCustomPropertiesOwnMediaAndComments() throws Exception {
+		final List<ShapeNode> s = build("<svg xmlns='http://www.w3.org/2000/svg' class='r' width='100' height='100'>"
+				+ "<style>.r{--ink:#ffffff;--m:#0000ff} @media screen{.r{--m:#ffffff}} @media print{.r{--p:#00ff00}}"
+				+ ".k1{fill:var(--ink);--ink:#0000ff} .k2{fill:var(--m)} .k3{fill:var(--p)}"
+				+ ".k4{fill:#0000ff /* var(--old) */}</style>"
+				+ "<rect class='k1' width='10' height='10'/><rect class='k2' width='10' height='10'/>"
+				+ "<rect class='k3' width='10' height='10'/><rect class='k4' width='10' height='10'/></svg>");
+		assertEquals(Color.BLUE, fill(s.get(0)));
+		assertEquals(Color.BLUE, fill(s.get(1)));
+		assertEquals(Color.GREEN, fill(s.get(2)));
+		assertEquals(Color.BLUE, fill(s.get(3)));
+	}
+
+	/**
+	 * The second codex review of the above (2026-12-22): a comment is no space, a comment in var() goes, a later rule of
+	 * the root wins over a rule's own value, and !important stays with the custom property.
+	 */
+	public void testCustomPropertiesSecondReview() throws Exception {
+		final List<ShapeNode> s = build("<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100'>"
+				+ "<style>svg{--a:#0000ff;--b:#0000ff;--c:#ffffff} svg{fill:var(--c);--c:#ffffff} svg{--c:#0000ff}"
+				+ "rect/**/.m1{fill:var(--a)} .m2{fill:var(--b/**/, #ffffff)} .m3{fill:var(--i);--i:#ffffff !important}"
+				+ ".m3{fill:#0000ff}</style><rect class='m1' fill='#ff0000' width='10' height='10'/>"
+				+ "<rect class='m2' width='10' height='10'/><rect width='10' height='10'/>"
+				+ "<rect class='m3' width='10' height='10'/></svg>");
+		assertEquals(Color.BLUE, fill(s.get(0)));
+		assertEquals(Color.BLUE, fill(s.get(1)));
+		assertEquals(Color.BLUE, fill(s.get(2)));
+		assertEquals(Color.BLUE, fill(s.get(3)));
+	}
+
+	/**
+	 * Media queries in print (ninth to eleventh codex reviews): of the features only prefers-color-scheme is read, light;
+	 * a query with another one, or with or, is not known.
+	 */
+	public void testMediaQueries() {
+		assertEquals(Boolean.FALSE, SvgVariables.media("(prefers-color-scheme: dark)"));
+		assertEquals(Boolean.TRUE, SvgVariables.media("print and (prefers-color-scheme:light)"));
+		assertEquals(Boolean.TRUE, SvgVariables.media("not screen and (prefers-color-scheme: light)"));
+		assertEquals(Boolean.FALSE,
+				SvgVariables.media("screen, (prefers-color-scheme: light) and (prefers-color-scheme: dark)"));
+		assertEquals(Boolean.TRUE, SvgVariables.media("screen, print"));
+		assertNull(SvgVariables.media("(width >= 1024px)"));
+		assertNull(SvgVariables.media("(prefers-color-scheme: dark) or (min-width: 1px)"));
+		assertNull(SvgVariables.media("not all and (min-width: 600px)"));
+	}
+
+	/**
+	 * The third codex review: the root's style attribute wins over its rules, an !important custom property over a
+	 * later one, and a style element for the screen does not apply.
+	 */
+	public void testCustomPropertiesThirdReview() throws Exception {
+		final List<ShapeNode> s = build("<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100'"
+				+ " style='--r:#0000ff'><style>svg{--r:#ffffff;--i:#0000ff !important;--s:#0000ff} svg{--i:#ffffff}"
+				+ " .a{fill:var(--r)} .b{fill:var(--i)} .c{fill:var(--s)} .d{fill:var(--t)}</style>"
+				+ "<style media='screen'>svg{--s:#ffffff}</style><style media='only&#9;print'>svg{--t:#0000ff}</style>"
+				+ "<rect class='a' width='10' height='10'/><rect class='b' width='10' height='10'/>"
+				+ "<rect class='c' width='10' height='10'/><rect class='d' width='10' height='10'/></svg>");
+		assertEquals(Color.BLUE, fill(s.get(0)));
+		assertEquals(Color.BLUE, fill(s.get(1)));
+		assertEquals(Color.BLUE, fill(s.get(2)));
+		assertEquals(Color.BLUE, fill(s.get(3)));
+	}
+
+	/** A substitution that grows past its bound is invalid (fourth codex review: four var() each, ten deep). */
+	public void testSubstitutionLengthIsBounded() {
+		final long start = System.nanoTime();
+		assertNull(SvgVariables.substitute("var(--v12)",
+				name -> name.equals("--v0") ? "1" : ("var(--v" + (Integer.parseInt(name.substring(3)) - 1) + ") ").repeat(4),
+				0));
+		// fifth and sixth reviews: empty values never grow; each custom property resolves once
+		assertEquals("", SvgVariables.substitute("var(--v15)",
+				name -> name.equals("--v0") ? "" : ("var(--v" + (Integer.parseInt(name.substring(3)) - 1) + ")").repeat(4),
+				0));
+		final int[] calls = { 0 };
+		assertEquals("red", SvgVariables.substitute("var(--v6)red", name -> {
+			++calls[0];
+			return name.equals("--e") ? " " : name.equals("--v0") ? "var(--e," + "x".repeat(4096) + ")"
+					: ("var(--v" + (Integer.parseInt(name.substring(3)) - 1) + ")").repeat(4);
+		}, 0));
+		assertEquals(8, calls[0]);
+		// seventh review: the comma of a var() is looked for in its own arguments
+		assertEquals("x red", SvgVariables.substitute("var(--a) var(--b,red)", name -> name.equals("--a") ? "x" : null, 0));
+		// seventh review: the text of one document is bounded, the declarations after it go
+		final String sheet = SvgVariables.resolveSheet(".b{stroke-dasharray:var(--v)}".repeat(200),
+				name -> "1".repeat(60000));
+		assertTrue(sheet.length() < (1 << 23) + 70000);
+		assertTrue(sheet.endsWith(".b{}"));
+		// eighth review: a cycle is invalid as a whole, its own fallback not taken
+		assertNull(SvgVariables.substitute("var(--ink)", name -> name.equals("--ink") ? "var(--ink,white)" : null, 0));
+		assertTrue("took " + (System.nanoTime() - start) / 1000000 + "ms", System.nanoTime() - start < 10_000_000_000L);
+	}
+
+	/**
+	 * A custom property holding -apple-system: Batik dropped the whole sheet for its declaration (goguardian.com, round
+	 * 115 of COPPER 4).
+	 */
+	public void testCustomPropertyHoldingHyphenName() throws Exception {
+		final List<ShapeNode> s = build(HEAD.replace("<svg ", "<svg class='r' ")
+				+ "<style>.r{--f:-apple-system, sans-serif}.a{font-family:var(--f);fill:#0000ff}</style>"
+				+ "<rect class='a' width='10' height='10'/></svg>");
+		assertEquals(Color.BLUE, fill(s.get(0)));
+	}
+
+	/** An identifier that starts with a hyphen is quoted in a font family and goes with any other declaration. */
+	public void testHyphenIdentifiers() {
+		assertEquals(".r{font-family:system-ui,\"-apple-system\", \"-x\",sans-serif;;fill:url(#a-b);stroke-width:-1px}",
+				SvgCompat.rewriteSheet(".r{font-family:system-ui,-apple-system, -x,sans-serif;cursor:-webkit-grab;"
+						+ "fill:url(#a-b);stroke-width:-1px}"));
+		assertEquals(".r{font-family:'-a', b}", SvgCompat.rewriteSheet(".r{font-family:'-a', b}"));
+		// ninth review: an @media with a feature is read for paper
+		assertEquals(".a{fill:red} .b{fill:blue} @media all{.c{fill:red}}", SvgCompat.rewriteSheet(
+				".a{fill:red} @media (prefers-color-scheme: dark){.a{fill:white}} .b{fill:blue} /* c */ @media"
+						+ " (prefers-color-scheme: light){.c{fill:red}}"));
+		// fifth codex review: a quoted URL with a parenthesis, a colour of light-dark(), a name beyond ASCII, font
+		assertEquals(".r{fill:url('#p(1)-b')}", SvgCompat.rewriteSheet(".r{fill:url('#p(1)-b')}"));
+		assertEquals(".r{font-family:A\u00b7-B, serif}", SvgCompat.rewriteSheet(".r{font-family:A\u00b7-B, serif}"));
+		// sixth review: -InfinitySans is a name, -infinity alone is calc()'s
+		assertEquals(".r{font-family:\"-InfinitySans\",serif}", SvgCompat.rewriteSheet(".r{font-family:-InfinitySans,serif}"));
+		assertEquals(".r{stroke-width:calc(-infinity * 1px)}", SvgCompat.rewriteSheet(".r{stroke-width:calc(-infinity * 1px)}"));
+		assertEquals(".r{font-family:\"-infinity\\53 ans\",serif}",
+				SvgCompat.rewriteSheet(".r{font-family:-infinity\\53 ans,serif}"));
+		assertEquals(".r{font-family:\"-\u00b7cole\",serif}", SvgCompat.rewriteSheet(".r{font-family:-\u00b7cole,serif}"));
+		assertEquals(".r{font:bold 32px \"-apple-system\",serif}",
+				SvgCompat.rewriteSheet(".r{font:bold 32px -apple-system,serif}"));
+		final String dark = SvgCompat.rewriteSheet(".r{fill:light-dark(#0000ff, -webkit-link)}");
+		assertTrue(dark, dark.startsWith(".r{fill:") && !dark.contains("-webkit") && !dark.equals(".r{}"));
+	}
+
 	/** CSS Writing Modes 3 values: Batik dropped the whole sheet for vertical-rl (any error fails the build here). */
 	public void testWritingModes() throws Exception {
 		final List<ShapeNode> s = build(HEAD + "<style>.v{writing-mode:vertical-rl;text-orientation:upright}"

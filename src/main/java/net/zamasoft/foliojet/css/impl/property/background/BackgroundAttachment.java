@@ -47,6 +47,12 @@ public class BackgroundAttachment extends AbstractPrimitivePropertyInfo {
 		final CssToken lu = tokens.next();
 		final Value value = ColorValueUtils.toBackgroundAttachment(lu);
 		if (value != null) {
+			// As in the background shorthand, only the first layer sets the attachment.
+			while (tokens.eatComma()) {
+				if (!tokens.eat("local") && ColorValueUtils.toBackgroundAttachment(tokens.next()) == null) {
+					throw new PropertyException();
+				}
+			}
 			return value;
 		}
 		throw new PropertyException();

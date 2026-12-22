@@ -73,6 +73,45 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 
 	// Keep the original percentage basis separate from the shrinking minimum on vikingcloud.com (2026-12-20).
 	private double ratioPageSize = Double.NaN;
+	private double relativeOffsetPageSize = Double.NaN;
+
+	/**
+	 * A percentage of the page area (NaN if unavailable) can be definite for offsets even though the flow grows and
+	 * fragments as auto. Keep this out of hasPercentageBase and the fragment's used size. Flex and grid
+	 * items have their own bases, which their wrappers also use for sizing replaced elements
+	 * (2026-12-22, measured round 115 of COPPER 4, nobleflash.com).
+	 */
+	public final double getRelativeOffsetPageSize() {
+		return this.relativeOffsetPageSize;
+	}
+
+	private double resolveRelativeOffsetPageSize(final AbstractContainerBox parent) {
+		final WritingMode axis = this.params.flow;
+		if (this.specifiedPageAxis || !this.size.getPageType(axis).needsReference()
+				|| parent.getBlockParams().flow.isVertical() != axis.isVertical()
+				|| this instanceof FlexBox || this instanceof GridBox
+				|| this instanceof FlexItemBox || this instanceof GridItemBox) {
+			return Double.NaN;
+		}
+		final double base;
+		if (parent instanceof PageBox && parent.getBlockParams().size.getPageType(axis) == LengthType.ABSOLUTE) {
+			base = parent.getInnerPageExtent(axis);
+		} else if (parent instanceof FlowBlockBox flow) {
+			base = flow.relativeOffsetPageSize;
+		} else {
+			return Double.NaN;
+		}
+		if (!(base >= 0) || !LayoutUtils.isDrawable(base)) {
+			return Double.NaN;
+		}
+		double size = LayoutUtils.pageLimit(this.size, axis, base, Double.NaN);
+		size = Math.min(size, LayoutUtils.pageLimit(this.params.maxSize, axis, base, Double.MAX_VALUE));
+		size = Math.max(size, LayoutUtils.pageLimit(this.minSize, axis, base, 0));
+		if (this.params.boxSizing == BoxSizingMode.BORDER_BOX) {
+			size -= this.frame.getBorderPageExtent(axis);
+		}
+		return LayoutUtils.isDrawable(size) ? Math.max(0, size) : Double.NaN;
+	}
 
 	private static boolean hasPercentageBase(AbstractContainerBox parent) {
 		return parent.isSpecifiedPageSize() || parent instanceof FlowBlockBox flow && !Double.isNaN(flow.ratioPageSize);
@@ -1259,6 +1298,9 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 			this.height = this.restyleLineHeight - this.frame.getFrameHeight();
 		}
 		this.clearRestyleLineExtent();
+		if (!this.continuation) {
+			this.relativeOffsetPageSize = this.resolveRelativeOffsetPageSize(containerBox);
+		}
 		assert !LayoutUtils.isNone(this.width);
 		assert !LayoutUtils.isNone(this.height);
 	}
@@ -1338,6 +1380,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 		final boolean keepLine = params.hasIntrinsicLine()
 				|| params.aspectRatio > 0 && params.size.getLineType(params.flow) == LengthType.AUTO;
 		final double ratioBase = this.ratioPageSize;
+		final double offsetBase = this.relativeOffsetPageSize;
 		final Dimension resolvedLine = keepLine ? this.resolvedLineSize() : null;
 		return (state, container) -> {
 			final Dimension nextSize = resolvedLine == null ? state.nextSize()
@@ -1347,6 +1390,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 			next.resolvedAlign = resolvedAlign;
 			next.continuation = true;
 			next.ratioPageSize = ratioBase;
+			next.relativeOffsetPageSize = offsetBase;
 			return next;
 		};
 	}

@@ -1503,11 +1503,15 @@ public abstract class BreakableBuilder extends BlockBuilder {
 		if (this.paintsNothingBeyondPage(box, pageStart)) {
 			return FloatCommitKind.PLACED;
 		}
+		final boolean record = !this.provisionalFloatClassification;
 		if (first && this.getPageContext() != null
 				&& !this.getPageContext().fragmentStartFloatSplitProgresses(box.getParams().element,
-						FloatMeasurement.occupiedPageExtent(box, ownerFlow))) {
+						FloatMeasurement.occupiedPageExtent(box, ownerFlow), record)) {
 			// No shrinkage since the last page-start split means another split makes no progress.
 			// Place it with overflow (RootBuilder.fragmentStartFloatSplitProgresses).
+			if (!record) {
+				return FloatCommitKind.PLACED;
+			}
 			LOG.warning("float does not shrink across pages; placed overflowing: " + box.getParams().element);
 			if (box instanceof net.zamasoft.foliojet.layout.box.impl.FloatBlockBox floatBlock) {
 				// Also inform page-break-time classification (FloatSplitPlan.classify). PLACED alone
@@ -1516,7 +1520,7 @@ public abstract class BreakableBuilder extends BlockBuilder {
 			}
 			return FloatCommitKind.PLACED;
 		}
-		if (first && LayoutUtils.compare(pageStart, 0) > 0
+		if (record && first && LayoutUtils.compare(pageStart, 0) > 0
 				&& box instanceof net.zamasoft.foliojet.layout.box.impl.FloatBlockBox floatBlock) {
 			floatBlock.noteSheetOverrun(pageStart - this.sheetPastPageArea(), this.getPageLimit());
 		}

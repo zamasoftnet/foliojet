@@ -336,6 +336,9 @@ public class Display extends AbstractPrimitivePropertyInfo {
 		final CssToken lu = tokens.next();
 		if (lu instanceof CssToken.Ident) {
 			String ident = ((CssToken.Ident) lu).lower();
+			if (tokens.hasNext()) {
+				parseCombination(ident, tokens);
+			}
 			if (ident.equals("none")) {
 				return DisplayValue.NONE_VALUE;
 			} else if (ident.equals("block")) {
@@ -411,4 +414,32 @@ public class Display extends AbstractPrimitivePropertyInfo {
 		throw new PropertyException();
 	}
 
+	// Keep the existing first-keyword approximation only for valid multi-keyword forms.
+	private static void parseCombination(String first, TokenStream tokens) throws PropertyException {
+		boolean outside = first.equals("block") || first.equals("inline");
+		boolean flow = first.equals("flow-root");
+		boolean list = first.equals("list-item");
+		if (!outside && !flow && !list) {
+			if (first.equals("table") || first.equals("flex") || first.equals("grid")) {
+				if (!tokens.eat("block")) {
+					tokens.eat("inline");
+				}
+			}
+			return;
+		}
+		while (tokens.hasNext()) {
+			if (!outside && (tokens.eat("block") || tokens.eat("inline"))) {
+				outside = true;
+			} else if (!flow && (tokens.eat("flow") || tokens.eat("flow-root"))) {
+				flow = true;
+			} else if (!list && tokens.eat("list-item")) {
+				list = true;
+			} else if (!flow && !list && (tokens.eat("table") || tokens.eat("flex") || tokens.eat("grid")
+					|| tokens.eat("ruby"))) {
+				return;
+			} else {
+				throw new PropertyException();
+			}
+		}
+	}
 }

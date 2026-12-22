@@ -32,6 +32,11 @@ final class DisplayListPages {
 
 	static List<String> of(final String fixture, final String name, final Map<String, String> properties)
 			throws Exception {
+		return of(fixture, name, properties, new ByteArrayOutputStream());
+	}
+
+	static List<String> of(final String fixture, final String name, final Map<String, String> properties,
+			final ByteArrayOutputStream pdf) throws Exception {
 		final File dir = new File("local/" + name);
 		dir.mkdirs();
 		final File[] old = dir.listFiles();
@@ -47,7 +52,7 @@ final class DisplayListPages {
 				for (final var entry : properties.entrySet()) {
 					session.property(entry.getKey(), entry.getValue());
 				}
-				session.setResults(new SingleResult(new StreamFragmentedOutput(new ByteArrayOutputStream())));
+				session.setResults(new SingleResult(new StreamFragmentedOutput(pdf)));
 				session.setSourceResolver(CompositeSourceResolver.createGenericCompositeSourceResolver());
 				CTISessionHelper.transcodeFile(session, new File(fixture), "text/html", null);
 			} finally {

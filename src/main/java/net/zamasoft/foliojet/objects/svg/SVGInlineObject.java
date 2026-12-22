@@ -217,12 +217,17 @@ public class SVGInlineObject extends SvgDocumentFactory
 	 * round 100, businessinsider.jp: the logo of the masthead, {@code <svg class="logo"><use href="#logo"/></svg>} with
 	 * {@code width: 135px; height: 12px}, was laid out in the loader's viewport of 400 x 400 and squeezed into the box
 	 * to a line). Only for absolute CSS lengths, the usual icon, less an absolute border and padding under border-box.
-	 * Known limit: a min or max size that changes the box later is not seen (the drawing is then scaled to the box).
+	 * The CSS size also wins over the svg's own width and height attributes, which are only presentation hints
+	 * (2026-12-22, measured round 112, dolcegabbana.com: the masthead logo, {@code <svg width="24" height="24">} with a
+	 * {@code use} of a symbol and {@code width: 144px; height: 14px} in the CSS, was laid out in 24 x 24 and stretched
+	 * to the box on each axis, to a line 1pt high). With a viewBox the loader already fits the drawing to the box.
+	 * Absolute min and max sizes scale the viewport as they scale the box, keeping the ratio (AbstractReplacedBox:
+	 * codex review 2026-12-22, {@code width: 100px; max-width: 20px} drew the shapes at a fifth). Known limit: a min or
+	 * max size in percent is taken as not binding (the drawing is scaled to the box when it binds).
 	 */
 	private static void viewportFromCss(final org.w3c.dom.Element root, final net.zamasoft.foliojet.css.CSSStyle host,
 			final double pxToPt) {
-		if (host == null || root.hasAttributeNS(null, "viewBox") || !relativeLength(root.getAttributeNS(null, "width"))
-				|| !relativeLength(root.getAttributeNS(null, "height"))) {
+		if (host == null || root.hasAttributeNS(null, "viewBox")) {
 			return;
 		}
 		if (!(LogicalSide.sizeWithoutMax(host, false) instanceof AbsoluteLengthValue w)
@@ -230,7 +235,9 @@ public class SVGInlineObject extends SvgDocumentFactory
 			return;
 		}
 		double width = w.getLength(), height = h.getLength();
-		if (net.zamasoft.foliojet.css.impl.property.box.BoxSizing.get(host) == net.zamasoft.foliojet.layout.box.params.BoxSizingMode.BORDER_BOX) {
+		double frameWidth = 0, frameHeight = 0;
+		final boolean borderBox = net.zamasoft.foliojet.css.impl.property.box.BoxSizing.get(host) == net.zamasoft.foliojet.layout.box.params.BoxSizingMode.BORDER_BOX;
+		if (borderBox) {
 			// The viewport is the content box (codex review: a padded border-box icon was drawn at 50 of 60px)
 			for (final net.zamasoft.foliojet.css.impl.property.box.Side side : net.zamasoft.foliojet.css.impl.property.box.Side.values()) {
 				if (!(net.zamasoft.foliojet.css.impl.property.box.Padding.get(host, side) instanceof net.zamasoft.foliojet.css.value.AbsoluteLengthValue padding)) {
@@ -242,20 +249,33 @@ public class SVGInlineObject extends SvgDocumentFactory
 								: net.zamasoft.foliojet.css.impl.property.border.BorderWidth.get(host, side));
 				if (side == net.zamasoft.foliojet.css.impl.property.box.Side.TOP
 						|| side == net.zamasoft.foliojet.css.impl.property.box.Side.BOTTOM) {
-					height -= frame;
+					frameHeight += frame;
 				} else {
-					width -= frame;
+					frameWidth += frame;
 				}
 			}
+			width -= frameWidth;
+			height -= frameHeight;
+		}
+		// The min and max sizes as AbstractReplacedBox takes them: of the content box, a max no less than its min
+		final double minWidth = LogicalSide.minSize(host, false) instanceof AbsoluteLengthValue m
+				? Math.max(0, m.getLength() - frameWidth) : 0;
+		final double minHeight = LogicalSide.minSize(host, true) instanceof AbsoluteLengthValue m
+				? Math.max(0, m.getLength() - frameHeight) : 0;
+		final double maxWidth = Math.max(minWidth, LogicalSide.maxSize(host, false) instanceof AbsoluteLengthValue m
+				? m.getLength() - frameWidth : Double.POSITIVE_INFINITY);
+		final double maxHeight = Math.max(minHeight, LogicalSide.maxSize(host, true) instanceof AbsoluteLengthValue m
+				? m.getLength() - frameHeight : Double.POSITIVE_INFINITY);
+		if (width > 0 && height > 0) {
+			final double scale = width > maxWidth || height > maxHeight ? Math.min(maxWidth / width, maxHeight / height)
+					: width < minWidth || height < minHeight ? Math.max(minWidth / width, minHeight / height) : 1;
+			width = Math.min(maxWidth, Math.max(minWidth, width * scale));
+			height = Math.min(maxHeight, Math.max(minHeight, height * scale));
 		}
 		if (width > 0 && height > 0) {
 			root.setAttributeNS(null, "width", String.valueOf(width / pxToPt));
 			root.setAttributeNS(null, "height", String.valueOf(height / pxToPt));
 		}
-	}
-
-	private static boolean relativeLength(final String value) {
-		return value == null || value.isBlank() || value.trim().endsWith("%");
 	}
 
 	public Image getImage(UserAgent ua) throws IOException {

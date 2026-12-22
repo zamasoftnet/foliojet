@@ -2137,7 +2137,18 @@ public class BlockBuilder implements Builder, LayoutContext {
 		}
 		final double lineOffset = lineEnd - lineWidth;
 		// 2026-09-04: Classify first to avoid narrowing a MOVE_TO_NEXT line and leaving unused space behind.
-		final FloatCommitKind kind = this.classifyFloatPlacement(box, lineTop);
+		// Provisionally, as the line may still refuse the float, which then goes below the line: a classification at
+		// the line's top recorded the split progress of a float at the head of a page there, and the real page start
+		// on the next page compared its remainder with that record, found no progress and placed it whole,
+		// overflowing (2026-12-22, measured round 114 of COPPER 4, virtualbrest.ru: a right float as wide as the
+		// line, after an inline-block header, lost its last two pages).
+		FloatCommitKind kind;
+		this.provisionalFloatClassification = true;
+		try {
+			kind = this.classifyFloatPlacement(box, lineTop);
+		} finally {
+			this.provisionalFloatClassification = false;
+		}
 		if (kind == FloatCommitKind.PLACED || kind == FloatCommitKind.SPLIT_AT_BREAK) {
 			// Only when actually retaining it in the current fragment, narrow the line up to
 			// its existing content (textIndent + finalized and pending advances).
@@ -2145,6 +2156,8 @@ public class BlockBuilder implements Builder, LayoutContext {
 				return false;
 			}
 		}
+		// The float is held here: classify again, keeping the records (the same answer)
+		kind = this.classifyFloatPlacement(box, lineTop);
 		this.commitFloatPlacement(new FloatPlacementDelta(box, FloatSide.END,
 				new AxisSpan(lineOffset, lineOffset + lineWidth), new AxisSpan(lineTop, lineTop + pageWidth),
 				kind));
@@ -2990,6 +3003,12 @@ public class BlockBuilder implements Builder, LayoutContext {
 	FloatCommitKind classifyFloatPlacement(IFloatBox box, double pageStart) {
 		return FloatCommitKind.PLACED;
 	}
+
+	/**
+	 * While set, {@link #classifyFloatPlacement} only answers: it keeps none of its records (a float's split progress
+	 * at a fragment start, its no-progress mark, its sheet overrun), for a placement that may not be kept.
+	 */
+	boolean provisionalFloatClassification = false;
 
 	/**
 	 * Hook for recording a float crossing a fragment boundary (2026-07-23).

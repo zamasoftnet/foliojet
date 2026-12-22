@@ -8,14 +8,16 @@ import net.zamasoft.foliojet.css.property.CompositeProperty.Entry;
 import net.zamasoft.foliojet.css.property.PrimitivePropertyInfo;
 import net.zamasoft.foliojet.css.property.PropertyException;
 import net.zamasoft.foliojet.css.util.BoxValueUtils;
+import net.zamasoft.foliojet.css.util.CalcValueUtils;
 import net.zamasoft.foliojet.css.util.ValueUtils;
+import net.zamasoft.foliojet.css.value.CalcFontRelativeValue;
+import net.zamasoft.foliojet.css.value.LengthValue;
 import net.zamasoft.foliojet.css.value.PercentageValue;
 import net.zamasoft.foliojet.css.value.Value;
 import net.zamasoft.foliojet.layout.box.params.Offset;
 import net.zamasoft.foliojet.ua.UserAgent;
 import net.zamasoft.foliojet.css.token.CssToken;
 import net.zamasoft.foliojet.css.token.TokenStream;
-import net.zamasoft.foliojet.css.value.KeywordValue;
 
 /**
  * 2026-07-20: Removed the x/y axis swap in vertical writing when
@@ -61,10 +63,22 @@ public class TransformOrigin extends AbstractCompositePrimitivePropertyInfo {
 	}
 
 	protected Entry[] parseValues(TokenStream tokens, UserAgent ua, URI uri) throws PropertyException {
-		if (tokens.isInherit()) {
-			return new Entry[] { new Entry(TransformOrigin.INFO_X, KeywordValue.INHERIT),
-					new Entry(TransformOrigin.INFO_Y, KeywordValue.INHERIT) };
+		final Entry[] origin = parseXY(tokens, ua);
+		// A third length sets the z origin, which has no effect in 2D.
+		if (tokens.hasNext()) {
+			final CssToken z = tokens.next();
+			if (ValueUtils.toLength(ua, z) == null) {
+				final Value calc = CalcValueUtils.toCalc(ua, z);
+				if (!(calc instanceof LengthValue)
+						&& !(calc instanceof CalcFontRelativeValue rel && rel.getRatio() == 0)) {
+					throw new PropertyException();
+				}
+			}
 		}
+		return origin;
+	}
+
+	private static Entry[] parseXY(TokenStream tokens, UserAgent ua) throws PropertyException {
 		Value x, y;
 
 		final CssToken lu = tokens.next();

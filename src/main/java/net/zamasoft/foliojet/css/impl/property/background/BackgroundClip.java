@@ -45,6 +45,12 @@ public class BackgroundClip extends AbstractPrimitivePropertyInfo {
 		final CssToken lu = tokens.next();
 		BackgroundClipValue value = ColorValueUtils.toBackgroundClip(lu);
 		if (value != null) {
+			// As in the background shorthand, only the first layer sets the clip.
+			while (tokens.eatComma()) {
+				if (ColorValueUtils.toBackgroundClip(tokens.next()) == null) {
+					throw new PropertyException();
+				}
+			}
 			return value;
 		}
 		throw new PropertyException();

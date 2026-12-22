@@ -4007,9 +4007,11 @@ public class RootBuilder extends BreakableBuilder {
 	 * same page generation (column balancing/restyle).
 	 * </p>
 	 *
+	 * @param record false to answer without recording, for a classification that may not be kept
 	 * @return true if splitting is allowed; false if no progress occurred
 	 */
-	boolean fragmentStartFloatSplitProgresses(final Object element, final double occupiedExtent) {
+	boolean fragmentStartFloatSplitProgresses(final Object element, final double occupiedExtent,
+			final boolean record) {
 		if (element == null) {
 			return true;
 		}
@@ -4017,18 +4019,23 @@ public class RootBuilder extends BreakableBuilder {
 		if (DebugFlags.FLOAT_TRACE) {
 			System.err.println("[float-progress] gen=" + this.pageGeneration + " extent=" + occupiedExtent + " previous="
 					+ (previous == null ? "null" : previous[0] + "/" + previous[1] + "/" + previous[2]) + " element="
-					+ System.identityHashCode(element));
+					+ System.identityHashCode(element) + (record ? "" : " (provisional)"));
 		}
 		if (previous != null && previous[0] < this.pageGeneration) {
 			final boolean grewBefore = previous[2] != 0;
 			if (FloatMeasurement.splitMadeNoProgress(occupiedExtent, previous[1], grewBefore)) {
-				this.fragmentStartFloatSplits.remove(element);
+				if (record) {
+					this.fragmentStartFloatSplits.remove(element);
+				}
 				return false;
+			}
+			if (!record) {
+				return true;
 			}
 			final boolean grew = grewBefore
 					|| net.zamasoft.foliojet.layout.util.LayoutUtils.compare(occupiedExtent, previous[1]) > 0;
 			this.fragmentStartFloatSplits.put(element, new double[] { this.pageGeneration, occupiedExtent, grew ? 1 : 0 });
-		} else if (previous == null) {
+		} else if (previous == null && record) {
 			this.fragmentStartFloatSplits.put(element, new double[] { this.pageGeneration, occupiedExtent, 0 });
 		}
 		return true;

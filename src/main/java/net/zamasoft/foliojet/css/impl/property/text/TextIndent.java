@@ -42,6 +42,12 @@ public class TextIndent extends AbstractPrimitivePropertyInfo {
 
 	public Value parseValue(TokenStream tokens, UserAgent ua, URI uri) throws PropertyException {
 		final CssToken lu = tokens.next();
+		// Preserve the length approximation for the optional CSS Text modifiers.
+		if (tokens.eat("hanging")) {
+			tokens.eat("each-line");
+		} else if (tokens.eat("each-line")) {
+			tokens.eat("hanging");
+		}
 		// A math function, as for margins (2026-12-07, round 18: hydroottawa.com hides the names of its social links
 		// with text-indent: calc(var(--spacing) * -2499.75); dropped, the names were drawn over the icons)
 		final Value calc = net.zamasoft.foliojet.css.util.CalcValueUtils.toCalc(ua, lu);

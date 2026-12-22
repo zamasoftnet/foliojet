@@ -51,12 +51,17 @@ public class ObjectFit extends AbstractPrimitivePropertyInfo {
 			case "fill":
 				return ObjectFitValue.FILL_VALUE;
 			case "contain":
+				tokens.eat("scale-down");
 				return ObjectFitValue.CONTAIN_VALUE;
 			case "cover":
+				tokens.eat("scale-down");
 				return ObjectFitValue.COVER_VALUE;
 			case "none":
 				return ObjectFitValue.NONE_VALUE;
 			case "scale-down":
+				if (!tokens.eat("contain")) {
+					tokens.eat("cover");
+				}
 				return ObjectFitValue.SCALE_DOWN_VALUE;
 			}
 		}

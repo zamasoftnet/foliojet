@@ -65,6 +65,17 @@ public class WhiteSpace extends AbstractPrimitivePropertyInfo {
 			} else {
 				throw new PropertyException();
 			}
+			// CSS Text 4 also allows a wrap mode and a white-space collapse keyword together.
+			if (ident.equals("wrap") || ident.equals("nowrap")) {
+				if (tokens.peek() instanceof CssToken.Ident collapse) {
+					switch (collapse.lower()) {
+					case "collapse", "preserve", "preserve-breaks", "preserve-spaces", "break-spaces", "discard" ->
+						tokens.next();
+					}
+				}
+			} else if (ident.equals("break-spaces") && !tokens.eat("wrap")) {
+				tokens.eat("nowrap");
+			}
 			return value;
 
 		}

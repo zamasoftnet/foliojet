@@ -60,7 +60,15 @@ public class BackgroundRepeat extends AbstractPrimitivePropertyInfo {
 
 	public Value parseValue(TokenStream tokens, UserAgent ua, URI uri) throws PropertyException {
 		if (!this.layered()) {
-			return parseLayer(tokens);
+			final Value first = parseLayer(tokens);
+			while (tokens.eatComma()) {
+				if (tokens.eat("round") || tokens.eat("space")) {
+					eatSecondAxis(tokens);
+				} else {
+					parseLayer(tokens);
+				}
+			}
+			return first;
 		}
 		final java.util.List<TokenStream> layers = tokens.splitComma();
 		if (layers.isEmpty()) {
@@ -69,17 +77,29 @@ public class BackgroundRepeat extends AbstractPrimitivePropertyInfo {
 		final java.util.List<Value> values = new java.util.ArrayList<Value>(layers.size());
 		for (final TokenStream layer : layers) {
 			values.add(parseLayer(layer));
+			requireEnd(layer);
 		}
 		return BackgroundLayers.of(values);
 	}
 
 	private static Value parseLayer(final TokenStream tokens) throws PropertyException {
 		final CssToken lu = tokens.next();
+		// Keep the first axis approximation for two-keyword repeats.
 		final Value value = ColorValueUtils.toBackgroundRepeat(lu);
+		if (value == BackgroundRepeatValue.REPEAT_VALUE || value == BackgroundRepeatValue.NO_REPEAT_VALUE) {
+			eatSecondAxis(tokens);
+		}
 		if (value != null) {
 			return value;
 		}
 		throw new PropertyException();
 	}
 
+	private static void eatSecondAxis(TokenStream tokens) {
+		if (tokens.peek() instanceof CssToken.Ident second) {
+			switch (second.lower()) {
+			case "repeat", "no-repeat", "round", "space" -> tokens.next();
+			}
+		}
+	}
 }

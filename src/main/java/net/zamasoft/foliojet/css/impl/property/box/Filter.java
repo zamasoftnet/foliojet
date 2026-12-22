@@ -85,8 +85,7 @@ public class Filter extends AbstractPrimitivePropertyInfo {
 	}
 
 	public Value parseValue(final TokenStream tokens, final UserAgent ua, final URI uri) throws PropertyException {
-		final CssToken first = tokens.peek();
-		if (first instanceof CssToken.Ident ident && ident.is("none") && tokens.size() == 1) {
+		if (tokens.size() == 1 && tokens.eat("none")) {
 			return FilterValue.NONE;
 		}
 		float opacity = 1f;

@@ -1054,10 +1054,16 @@ public final class SvgCompat {
 	 * {@code <style>} and no such clip path; Batik failed the whole logo, Chrome draws it unclipped).
 	 */
 	static String rewriteSheet(final Document doc, final String sheet) {
+		return rewriteSheet(doc, sheet, true);
+	}
+
+	/** As {@link #rewriteSheet(Document, String)}, the @media blocks rewritten if {@code media}. */
+	private static String rewriteSheet(final Document doc, final String sheet, final boolean media) {
 		StringBuilder out = null;
 		int copied = 0;
 		final ArrayDeque<int[]> open = new ArrayDeque<int[]>(); // {start of the block's text, has a nested block}
 		final int len = sheet.length();
+		int prelude = 0;
 		for (int i = 0; i < len; ++i) {
 			final char c = sheet.charAt(i);
 			if (c == '/' && i + 1 < len && sheet.charAt(i + 1) == '*') {
@@ -1066,11 +1072,42 @@ public final class SvgCompat {
 			} else if (c == '"' || c == '\'') {
 				i = stringEnd(sheet, i);
 			} else if (c == '{') {
+				// the enclosing block has a nested one, kept or not (tenth codex review: a dropped @media nested in a
+				// rule left its rule rewritten as innermost, past the text already copied)
 				if (!open.isEmpty()) {
 					open.peek()[1] = 1;
 				}
+				// Batik's parser loses every rule after an @media with a feature (2026-12-22, ninth codex review of round
+				// 115 of COPPER 4: @media (prefers-color-scheme: dark) in a logo's style): one that holds on paper is
+				// given as @media all, another goes with its rules. A sheet with a feature not read is left as Batik read
+				// it before (twelfth codex review: the rules between, applied now, hid a logo by display:none the
+				// @media (min-width) after it showed)
+				final String query = COMMENT.matcher(sheet.substring(prelude, i)).replaceAll(" ").trim();
+				if (media && query.regionMatches(true, 0, "@media", 0, 6) && query.indexOf('(') >= 0) {
+					final Boolean holds = SvgVariables.media(query.substring(6));
+					if (holds == null) {
+						return rewriteSheet(doc, sheet, false);
+					}
+					if (out == null) {
+						out = new StringBuilder(len + 32);
+					}
+					out.append(sheet, copied, prelude);
+					if (holds) {
+						out.append(" @media all");
+						copied = i;
+					} else {
+						i = blockEnd(sheet, i);
+						copied = Math.min(i + 1, len);
+						prelude = copied;
+						continue;
+					}
+				}
+				prelude = i + 1;
 				open.push(new int[] { i + 1, 0 });
+			} else if (c == ';') {
+				prelude = i + 1;
 			} else if (c == '}' && !open.isEmpty()) {
+				prelude = i + 1;
 				final int[] block = open.pop();
 				if (block[1] == 0) {
 					final String text = sheet.substring(block[0], i);
@@ -1092,6 +1129,25 @@ public final class SvgCompat {
 			return sheet;
 		}
 		return out.append(sheet, copied, len).toString();
+	}
+
+	/** The index of the brace closing the block opened at {@code open} (the last index if none). */
+	private static int blockEnd(final String text, final int open) {
+		int depth = 0;
+		for (int i = open; i < text.length(); ++i) {
+			final char c = text.charAt(i);
+			if (c == '/' && i + 1 < text.length() && text.charAt(i + 1) == '*') {
+				final int end = text.indexOf("*/", i + 2);
+				i = end < 0 ? text.length() : end + 1;
+			} else if (c == '"' || c == '\'') {
+				i = stringEnd(text, i);
+			} else if (c == '{') {
+				++depth;
+			} else if (c == '}' && --depth == 0) {
+				return i;
+			}
+		}
+		return text.length() - 1;
 	}
 
 	/** The index of the quote closing the string that starts at {@code start} (the last index if none). */
@@ -1240,6 +1296,26 @@ public final class SvgCompat {
 			}
 			rewritten[i] = out.toString();
 		}
+		// Batik's parser stops at an identifier that starts with a hyphen and drops the whole sheet (2026-12-22,
+		// measured round 115 of COPPER 4, goguardian.com: font-family:..., -apple-system, ... in the mockups' style
+		// drew every panel black; cursor:-webkit-grab does the same). Looked for in what Batik is given, after the
+		// colours above (light-dark(black, -webkit-link) is black). A font family is quoted (no such font, as
+		// before); another value goes with its declaration
+		for (int i = 0; i < decls.size(); ++i) {
+			final String d = COMMENT.matcher(rewritten[i] != null ? rewritten[i] : decls.get(i)).replaceAll(" ");
+			final int colon = d.indexOf(':');
+			if (colon < 0 || hyphenIdent(d, colon + 1) < 0) {
+				continue;
+			}
+			final String property = d.substring(0, colon).trim().toLowerCase(Locale.ROOT);
+			if (property.equals("display") || property.startsWith("--")) {
+				continue;
+			}
+			rewritten[i] = property.equals("font-family") || property.equals("font")
+					? d.substring(0, colon + 1) + quoteHyphenIdents(d, colon + 1)
+					: "";
+			changed = true;
+		}
 		if (!changed) {
 			return text;
 		}
@@ -1263,6 +1339,76 @@ public final class SvgCompat {
 			out.append(decl);
 		}
 		return out.toString();
+	}
+
+	/**
+	 * The index of the first identifier from {@code from} that starts with one hyphen and a letter or an underscore
+	 * ({@code -apple-system}, not {@code -1px}, {@code --a} or one in a string), or -1.
+	 */
+	static int hyphenIdent(final String text, final int from) {
+		for (int i = from; i < text.length(); ++i) {
+			final char c = text.charAt(i);
+			if (c == '"' || c == '\'') {
+				i = stringEnd(text, i);
+			} else if (c == '(' && i >= 3 && text.regionMatches(true, i - 3, "url", 0, 3)) {
+				// url(#-a) names an element; a quoted one may hold a parenthesis (fifth codex review)
+				int j = i + 1;
+				while (j < text.length() && Character.isWhitespace(text.charAt(j))) {
+					++j;
+				}
+				if (j < text.length() && (text.charAt(j) == '"' || text.charAt(j) == '\'')) {
+					j = stringEnd(text, j);
+				}
+				final int close = text.indexOf(')', Math.min(j, text.length()));
+				i = close < 0 ? text.length() : close;
+			} else if (c == '-' && i + 1 < text.length()
+					&& (Character.isLetter(text.charAt(i + 1)) || text.charAt(i + 1) == '_' || text.charAt(i + 1) >= 0x80)
+					&& (i == from || "#.-_".indexOf(text.charAt(i - 1)) < 0 && !identChar(text.charAt(i - 1)))
+					&& !infinity(text, i)) {
+				return i;
+			}
+		}
+		return -1;
+	}
+
+	/** Whether the identifier at {@code i} is -infinity of calc() (not -InfinitySans: sixth codex review). */
+	private static boolean infinity(final String text, final int i) {
+		final int end = i + 9;
+		return text.regionMatches(true, i, "-infinity", 0, 9)
+				&& (end == text.length() || !identChar(text.charAt(end)) && "-_\\".indexOf(text.charAt(end)) < 0);
+	}
+
+	/** A letter, a digit or any character beyond ASCII (A·-B is one identifier: fifth codex review). */
+	private static boolean identChar(final char c) {
+		return Character.isLetterOrDigit(c) || c >= 0x80;
+	}
+
+	/** The text from {@code from} with each identifier {@link #hyphenIdent} finds in double quotes. */
+	private static String quoteHyphenIdents(final String text, final int from) {
+		final StringBuilder out = new StringBuilder();
+		int copied = from;
+		for (int i = hyphenIdent(text, from); i >= 0; i = hyphenIdent(text, copied)) {
+			int end = i + 1;
+			while (end < text.length()) {
+				final char c = text.charAt(end);
+				if (c == '\\' && end + 1 < text.length()) {
+					// an escape: up to six hex digits and one white space, or one character (seventh codex review)
+					int hex = end + 1;
+					while (hex < text.length() && hex < end + 7 && Character.digit(text.charAt(hex), 16) >= 0) {
+						++hex;
+					}
+					end = hex == end + 1 ? end + 2
+							: hex < text.length() && Character.isWhitespace(text.charAt(hex)) ? hex + 1 : hex;
+				} else if (identChar(c) || c == '-' || c == '_') {
+					++end;
+				} else {
+					break;
+				}
+			}
+			out.append(text, copied, i).append('"').append(text, i, end).append('"');
+			copied = end;
+		}
+		return out.append(text, copied, text.length()).toString();
 	}
 
 	/** The declarations of a block, split at the semicolons outside parentheses, strings and comments. */

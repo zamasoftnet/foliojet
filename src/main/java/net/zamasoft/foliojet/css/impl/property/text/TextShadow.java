@@ -86,7 +86,7 @@ public class TextShadow extends AbstractPrimitivePropertyInfo {
 	}
 
 	public Value parseValue(TokenStream tokens, UserAgent ua, URI uri) throws PropertyException {
-		if (ValueUtils.isNone(tokens.peek())) {
+		if (tokens.eat("none")) {
 			return TextShadowValue.EMPTY_TEXT_SHADOW;
 		}
 		List<Shadow> shadows = null;

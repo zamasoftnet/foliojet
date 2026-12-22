@@ -6,6 +6,7 @@ import net.zamasoft.foliojet.css.CSSStyle;
 import net.zamasoft.foliojet.css.property.AbstractPrimitivePropertyInfo;
 import net.zamasoft.foliojet.css.property.PrimitivePropertyInfo;
 import net.zamasoft.foliojet.css.property.PropertyException;
+import net.zamasoft.foliojet.css.util.ColorValueUtils;
 import net.zamasoft.foliojet.css.util.FontValueUtils;
 import net.zamasoft.foliojet.css.value.FontStyleValue;
 import net.zamasoft.foliojet.css.value.Value;
@@ -46,7 +47,17 @@ public class CSSFontStyle extends AbstractPrimitivePropertyInfo {
 		if (fontStyle == null) {
 			throw new PropertyException();
 		}
+		// Font selection distinguishes oblique, but does not use the angle.
+		if (fontStyle == FontStyleValue.OBLIQUE_VALUE && tokens.hasNext()) {
+			parseObliqueAngle(tokens.next());
+		}
 		return fontStyle;
 	}
 
+	public static void parseObliqueAngle(CssToken token) throws PropertyException {
+		final Double angle = ColorValueUtils.toAngleRadians(token);
+		if (angle == null || Math.abs(angle) > Math.PI / 2) {
+			throw new PropertyException();
+		}
+	}
 }

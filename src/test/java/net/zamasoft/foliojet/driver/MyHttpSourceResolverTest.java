@@ -151,6 +151,23 @@ public class MyHttpSourceResolverTest extends TestCase {
 
 	/** The two ways the JDK reports a GOAWAY before the request was processed; other failures are not retried. */
 	/** The host is remembered whatever its case (codex review, 2026-12-19). */
+	/** Google Fonts API 1 is asked for every subset (askep.net, round 113 of COPPER 4); other URIs stay. */
+	public void testGoogleFontsApi1AsksForEverySubset() {
+		final String all = "latin,latin-ext,cyrillic,cyrillic-ext,greek,greek-ext,vietnamese";
+		assertEquals("https://fonts.googleapis.com/css?family=Montserrat&subset=" + all, MyHttpSourceResolver
+				.withAllGoogleFontSubsets(URI.create("https://fonts.googleapis.com/css?family=Montserrat")).toString());
+		assertEquals("https://fonts.googleapis.com/css?family=Open+Sans%7CLato&subset=latin-ext," + all + "&display=swap",
+				MyHttpSourceResolver.withAllGoogleFontSubsets(URI.create(
+						"https://fonts.googleapis.com/css?family=Open+Sans%7CLato&subset=latin-ext&display=swap"))
+						.toString());
+		assertEquals("https://fonts.googleapis.com/css?family=A&subset=" + all, MyHttpSourceResolver
+				.withAllGoogleFontSubsets(URI.create("https://fonts.googleapis.com/css?family=A&subset=")).toString());
+		for (final String same : new String[] { "https://fonts.googleapis.com/css2?family=Montserrat",
+				"https://fonts.googleapis.com/css", "https://example.com/css?family=Montserrat" }) {
+			assertEquals(same, MyHttpSourceResolver.withAllGoogleFontSubsets(URI.create(same)).toString());
+		}
+	}
+
 	public void testHostKeyIgnoresCase() throws Exception {
 		assertEquals(MyHttpSourceResolver.hostKey(new URI("https://example.com/b.css")),
 				MyHttpSourceResolver.hostKey(new URI("HTTPS://EXAMPLE.com:443/a.css")));

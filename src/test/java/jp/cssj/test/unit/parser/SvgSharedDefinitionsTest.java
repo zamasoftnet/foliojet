@@ -153,6 +153,214 @@ public class SvgSharedDefinitionsTest extends TestCase {
 	}
 
 	/**
+	 * The CSS size wins over the svg's own width and height attributes (2026-12-22, measured round 112,
+	 * dolcegabbana.com: {@code <svg width="24" height="24">} sized 144 x 14px by the CSS was laid out in 24 x 24 and
+	 * stretched, and the logo was a line): the symbol keeps its ratio, centered as in Chrome.
+	 */
+	public void testCssSizeWinsOverTheSizeAttributes() throws Exception {
+		final BufferedImage image = convert("<svg style='display:none'>" + SPRITE_DEFS + "</svg>"
+				+ "<svg width='24' height='24' style='width:100pt;height:50pt'><use xlink:href='#mark'/></svg>");
+		pixel(image, 50, 25, Color.BLUE);
+		pixel(image, 10, 25, Color.WHITE);
+	}
+
+	/** Shapes in such an svg keep their size and place (they were stretched from 24 x 24 to the box). */
+	public void testCssSizeWinsOverTheSizeAttributesForShapes() throws Exception {
+		final BufferedImage image = convert("<svg width='24' height='24' style='width:100pt;height:100pt'>"
+				+ "<rect x='20' y='20' width='60' height='60' fill='blue'/></svg>");
+		pixel(image, 40, 40, Color.BLUE);
+		pixel(image, 70, 70, Color.WHITE);
+	}
+
+	/**
+	 * Page rules whose selectors start in the HTML around the svg reach its shapes; a child combinator after the HTML
+	 * takes only the root's children (popularfx.com, round 115 of COPPER 4: the white waves were drawn black).
+	 */
+	public void testRulesStartingAboveTheSvg() throws Exception {
+		final BufferedImage image = convert("<style>svg{display:block} .band .top .shape{fill:#0000ff}"
+				+ " .row > svg > .c{fill:#0000ff} .no .shape{fill:#ff0000}"
+				// seventh codex review: a nested svg does not stop the rule
+				+ " .band2 svg rect{fill:#ffffff} .band2 > svg rect{fill:#0000ff} .star > * rect{fill:#0000ff}</style>"
+				+ "<div class='band'><svg class='top' width='120pt' height='30pt' viewBox='0 0 120 30'>"
+				+ "<rect class='shape' width='60' height='30'/></svg></div>"
+				+ "<div class='row'><svg width='120pt' height='30pt' viewBox='0 0 120 30'>"
+				+ "<g><rect class='c' width='60' height='30'/></g><rect class='c' x='60' width='60' height='30'/>"
+				+ "</svg></div><div class='band2'><svg width='120pt' height='30pt' viewBox='0 0 120 30'>"
+				+ "<rect width='60' height='30'/><svg width='1' height='1'><g/></svg></svg></div>"
+				+ "<div class='star'><svg width='120pt' height='30pt' viewBox='0 0 120 30'>"
+				+ "<g><rect width='60' height='30'/></g></svg></div>");
+		pixel(image, 30, 15, Color.BLUE);
+		pixel(image, 90, 45, Color.BLUE);
+		pixel(image, 30, 45, Color.BLACK);
+		pixel(image, 30, 75, Color.BLUE);
+		pixel(image, 30, 105, Color.BLUE);
+	}
+
+	/**
+	 * The rules of an svg's own style for dark mode are not paper's, those for light mode are (ninth codex review: a
+	 * logo's white for dark mode was drawn); the rules after such an @media are kept (Batik lost them all, as the
+	 * deployed version did), and so is one nested in a rule. A sheet with a feature not read is left as it was, and its
+	 * custom properties are those of :root and svg, as before (tenth to twelfth reviews).
+	 */
+	public void testMediaFeaturesOfTheSvgsOwnRules() throws Exception {
+		final BufferedImage image = convert("<svg class='top' width='120pt' height='30pt' viewBox='0 0 120 30'>"
+				+ "<style>svg{--u:#0000ff} .g{fill:#0000ff} @media (prefers-color-scheme: dark){svg{--u:#ffffff}"
+				+ " .g{fill:#ff0000}}"
+				+ " @media not screen and (prefers-color-scheme:light){.h{fill:#0000ff}}"
+				+ " @media screen and (prefers-color-scheme:light){svg{--u:#ffffff}}"
+				+ " .e{fill:var(--u)} .f{fill:var(--w)}</style><style>@media (min-width:1px){svg{--w:#0000ff}"
+				+ " svg.top{--u:#ffffff}}</style><style media='(min-width:1px)'>.top{--w:#ffffff}</style>"
+				+ "<rect class='e' width='30' height='30'/>"
+				+ "<rect class='f' x='30' width='30' height='30'/><rect class='g' x='60' width='30' height='30'/>"
+				+ "<rect class='h' x='90' width='30' height='30'/></svg>"
+				+ "<svg class='q' width='120pt' height='30pt' viewBox='0 0 120 30'><style>.k{stroke:transparent;"
+				+ " @media (prefers-color-scheme: dark){stroke:white}}</style>"
+				+ "<rect class='k' width='60' height='30' fill='#0000ff'/>"
+				// fourteenth review: an @media nested in a rule makes a sheet one with a feature not read
+				+ "<style>.q{--j:#ffffff; @media (min-width:1px){--z:#ffffff}}</style>"
+				+ "<rect x='60' width='60' height='30' fill='var(--j,#0000ff)'/></svg>"
+				// a sheet with a feature not read is left as it was: Batik loses the rules after it
+				+ "<svg width='120pt' height='30pt' viewBox='0 0 120 30'><style>@media (prefers-color-scheme: dark)"
+				+ "{.m{fill:#ffffff}} .m{display:none} @media (min-width:300px){.m{display:inline}}</style>"
+				+ "<rect class='m' width='60' height='30' fill='#0000ff'/></svg>"
+				// and so are its custom properties: those of :root and svg only (thirteenth review)
+				+ "<svg class='n' width='120pt' height='30pt' viewBox='0 0 120 30'><style>.n{--ink:#ffffff}"
+				+ " svg{--k:#0000ff} @media (prefers-color-scheme: dark){svg{--k:#ffffff}}"
+				+ " @media (max-width:200px){.x{display:none}}</style>"
+				+ "<rect width='60' height='30' fill='var(--ink,#0000ff)'/>"
+				+ "<rect x='60' width='60' height='30' fill='var(--k)'/></svg>");
+		pixel(image, 15, 15, Color.BLUE);
+		pixel(image, 30, 45, Color.BLUE);
+		pixel(image, 30, 75, Color.BLUE);
+		pixel(image, 30, 105, Color.BLUE);
+		pixel(image, 90, 45, Color.BLUE);
+		pixel(image, 90, 105, Color.BLUE);
+		pixel(image, 45, 15, Color.BLUE);
+		pixel(image, 75, 15, Color.BLUE);
+		pixel(image, 105, 15, Color.BLUE);
+	}
+
+	/**
+	 * A style sheet for the screen is left as it is: its var() used up the document's budget of substituted text and the
+	 * attributes after it lost theirs (eighth codex review).
+	 */
+	public void testScreenSheetLeavesTheBudget() throws Exception {
+		final StringBuilder css = new StringBuilder(".u{--v0:0 1;");
+		for (int i = 1; i < 8; ++i) {
+			css.append("--v").append(i).append(':').append(("var(--v" + (i - 1) + ") ").repeat(4)).append(';');
+		}
+		css.append("stroke-dasharray:var(--v7);".repeat(129)).append('}');
+		final BufferedImage image = convert("<svg width='120pt' height='30pt' viewBox='0 0 120 30' style='--ink:#0000ff'>"
+				+ "<style media='screen'>" + css + "</style><rect width='60' height='30' fill='var(--ink)'/></svg>");
+		pixel(image, 30, 15, Color.BLUE);
+	}
+
+	/**
+	 * The second codex review of the above: a lost type selector takes no root marker, the root keeps the host cascade's
+	 * paint, HTML attribute names match in any case, and a rule under a container query is not taken.
+	 */
+	public void testRulesStartingAboveTheSvgSecondReview() throws Exception {
+		final String svg = "<svg width='120pt' height='30pt' viewBox='0 0 120 30'><rect class='%s' width='60' height='30'/>"
+				+ "</svg>";
+		final BufferedImage image = convert("<style>svg{display:block} .ink{fill:#000000}"
+				+ " section > svg rect{fill:#ffffff} #inv svg{fill:#0000ff} .band svg{fill:#ff0000}"
+				+ " [DATA-T=x] .d{fill:#0000ff} .cq{container-type:inline-size;width:120pt}"
+				+ " @container (min-width:500pt){.cq .e{fill:#ff0000}}</style>" //
+				+ "<section>" + svg.formatted("ink") + "</section>" //
+				+ "<div id='inv' class='band'>" + svg.formatted("") + "</div>" //
+				+ "<div data-t='x'>" + svg.formatted("d") + "</div>" //
+				+ "<div class='cq'>" + svg.formatted("e") + "</div>");
+		pixel(image, 30, 15, Color.BLACK);
+		pixel(image, 30, 45, Color.BLUE);
+		pixel(image, 30, 75, Color.BLUE);
+		pixel(image, 30, 105, Color.BLACK);
+	}
+
+	/**
+	 * The third codex review: {@code article > svg rect} takes the rest without a marker, and a rule repeated under a
+	 * container query does not come after the rules it repeats.
+	 */
+	public void testRulesStartingAboveTheSvgThirdReview() throws Exception {
+		final BufferedImage image = convert("<style>svg{display:block} article > svg rect{fill:#0000ff}"
+				+ " .box{container-type:inline-size;width:120pt} rect.k{fill:#ffffff} rect.k{fill:#000000}"
+				+ " @container (min-width:500pt){rect.k{fill:#ffffff}}"
+				// fourth and fifth reviews: a rule given again takes the later place
+				+ " @container (min-width:500pt){rect.m{fill:#ffffff}} rect.m{fill:#000000} rect.m{fill:#ffffff}"
+				+ " rect.m{fill:#000000}"
+				// fifth and sixth reviews: rules that lose the same HTML part compare by their order
+				+ " .band > svg > rect{fill:#ffffff} .band > svg rect{fill:#ffffff} .band svg rect{fill:#000000}"
+				+ "</style><article><svg width='120pt' height='30pt' viewBox='0 0 120 30'><rect width='60' height='30'/></svg>"
+				+ "</article><div class='box'><svg width='120pt' height='30pt' viewBox='0 0 120 30'>"
+				+ "<rect class='k' width='60' height='30'/></svg></div>"
+				+ "<div class='box'><svg width='120pt' height='30pt' viewBox='0 0 120 30'>"
+				+ "<rect class='m' width='60' height='30'/></svg></div>"
+				+ "<div class='band'><svg width='120pt' height='30pt' viewBox='0 0 120 30'>"
+				+ "<rect width='60' height='30'/></svg></div>");
+		pixel(image, 30, 15, Color.BLUE);
+		pixel(image, 30, 45, Color.BLACK);
+		pixel(image, 30, 75, Color.BLACK);
+		pixel(image, 30, 105, Color.BLACK);
+	}
+
+	/**
+	 * Rules given again keep the order of their first copies (codex reviews 6 to 8): a style sheet given twice, a layered
+	 * rule given again after an unlayered one, important declarations in a layer.
+	 */
+	public void testRepeatedRuleKeepsItsFirstPlace() throws Exception {
+		final String twice = " @container (min-width:500pt){rect.n{fill:#ffffff}} rect.n{fill:#000000}";
+		final BufferedImage image = convert("<style>svg{display:block} .box{container-type:inline-size;width:120pt}"
+				+ twice + twice
+				+ " @layer base{rect.o{fill:#ffffff}} rect.o{fill:#000000} @layer base{rect.o{fill:#ffffff}}"
+				+ " rect.q{fill:#ffffff !important} @layer o{rect.q{fill:#000000 !important}} rect.q{fill:#ffffff !important}"
+				+ "</style><div class='box'><svg width='120pt' height='30pt' viewBox='0 0 120 30'>"
+				+ "<rect class='n' width='60' height='30'/></svg></div>"
+				+ "<svg width='120pt' height='30pt' viewBox='0 0 120 30'><rect class='o' width='60' height='30'/></svg>"
+				+ "<svg width='120pt' height='30pt' viewBox='0 0 120 30'><rect class='q' width='60' height='30'/></svg>");
+		pixel(image, 30, 15, Color.BLACK);
+		pixel(image, 30, 45, Color.BLACK);
+		pixel(image, 30, 75, Color.BLACK);
+	}
+
+	/**
+	 * An identifier that starts with a hyphen in an svg's style sheet: Batik dropped the whole sheet (goguardian.com,
+	 * round 115 of COPPER 4: font-family:..., -apple-system, ... drew the mockups black), and so it did for a rule of
+	 * the page with one (its rules are style elements of the svg's own too).
+	 */
+	public void testHyphenIdentifierKeepsTheSheet() throws Exception {
+		final BufferedImage image = convert("<style>.p .q{fill:#0000ff;font-family:-apple-system,sans-serif}</style>"
+				+ "<svg width='120pt' height='30pt' viewBox='0 0 120 30'><style>.r{font-family:system-ui,-apple-system,"
+				+ "sans-serif}.s{cursor:-webkit-grab}.a{fill:#0000ff}</style><rect class='a r s' width='60' height='30'/>"
+				+ "</svg><div class='p'><svg width='120pt' height='30pt' viewBox='0 0 120 30'>"
+				+ "<rect class='q' width='60' height='30'/></svg></div>");
+		pixel(image, 30, 15, Color.BLUE);
+		pixel(image, 30, 45, Color.BLUE);
+	}
+
+	/**
+	 * The viewport takes min and max sizes as the replaced box does (second codex review): of the content box of a
+	 * border-box svg, a max no less than its min.
+	 */
+	public void testMinMaxViewportAsTheBox() throws Exception {
+		final BufferedImage image = convert("<svg style='display:block;box-sizing:border-box;width:100pt;height:100pt;"
+				+ "max-width:50pt;padding:20pt 0'><rect width='8' height='8' fill='blue'/></svg>"
+				+ "<svg style='display:block;width:40pt;height:40pt;min-width:40pt;max-width:20pt'>"
+				+ "<rect width='10' height='10' fill='blue'/></svg>");
+		pixel(image, 3, 23, Color.BLUE);
+		pixel(image, 3, 32, Color.WHITE);
+		// the first box is 50 by 30 in a padding of 20 above and below
+		pixel(image, 3, 73, Color.BLUE);
+		pixel(image, 10, 80, Color.WHITE);
+	}
+
+	/** A max size scales the viewport with the box (codex review 2026-12-22: the shapes were drawn at a fifth). */
+	public void testMaxSizeScalesTheViewport() throws Exception {
+		final BufferedImage image = convert("<svg width='24' height='24' style='width:200pt;height:200pt;"
+				+ "max-width:100pt;max-height:100pt'><rect x='20' y='20' width='60' height='60' fill='blue'/></svg>");
+		pixel(image, 40, 40, Color.BLUE);
+		pixel(image, 70, 70, Color.WHITE);
+	}
+
+	/**
 	 * A manual middle pass of a continuous session starts a new document: the definitions of the one before are not
 	 * found (2026-12-20, codex review of rounds 76-100; both documents had the same URI).
 	 */

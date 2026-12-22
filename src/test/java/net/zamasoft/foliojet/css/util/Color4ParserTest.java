@@ -184,6 +184,29 @@ public class Color4ParserTest extends TestCase {
 		assertNull(color("rgb(calc(0px) 0 0)"));
 	}
 
+	/**
+	 * rgb() and rgba() are one function (CSS Color 4): rgba() with three channels is opaque, rgb() with four
+	 * comma-separated channels keeps its alpha (2026-12-22, measured round 111 of COPPER 4: shopecs.com's
+	 * rgba(var(--color-foreground)) with "255,255,255" in the variable was dropped, white text printed black).
+	 */
+	public void testRgbAndRgbaAreOneFunction() {
+		assertRGB("rgba(255, 255, 255)", 1, 1, 1, 0.001);
+		assertEquals(1, color("rgba(255, 255, 255)").getAlpha(), 0.001);
+		assertRGB("rgba(255 0 0)", 1, 0, 0, 0.001);
+		assertEquals(0.5, color("rgb(0, 0, 0, .5)").getAlpha(), 0.001);
+		assertEquals(0.25, color("rgb(0, 0, 0, 25%)").getAlpha(), 0.001);
+		assertEquals(0.5, color("rgba(0, 0, 0, .5)").getAlpha(), 0.001);
+		assertEquals(0.25, color("rgba(0 0 0 / .25)").getAlpha(), 0.001);
+		assertNull(color("rgba(0, 0)"));
+		// the alpha needs its slash or comma (codex review 2026-12-22)
+		assertNull(color("rgb(0 0 0 0)"));
+		assertNull(color("rgba(0 0 0 .5)"));
+		// a hex alpha is still an alpha (codex review: #ffffffff was invalid with the rule above)
+		assertRGB("#ffffffff", 1, 1, 1, 0.001);
+		assertEquals(1, color("#ffffffff").getAlpha(), 0.001);
+		assertEquals(0.533, color("#0008").getAlpha(), 0.001);
+	}
+
 	public void testInvalid() {
 		assertNull(color("oklch(0.5)"));
 		assertNull(color("color-mix(red, blue)"));

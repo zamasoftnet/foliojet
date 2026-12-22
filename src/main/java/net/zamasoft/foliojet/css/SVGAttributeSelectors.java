@@ -80,7 +80,7 @@ final class SVGAttributeSelectors {
 		return true;
 	}
 
-	private static CSSStyleRule parse(final String text) {
+	static CSSStyleRule parse(final String text) {
 		final CascadingStyleSheet sheet = CSSReader.readFromStringReader(text + "{}", DeclarationParser.settings());
 		return sheet != null && sheet.getRuleCount() == 1 && sheet.getRuleAtIndex(0) instanceof CSSStyleRule rule
 				? rule : null;

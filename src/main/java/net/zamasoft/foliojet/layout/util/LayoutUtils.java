@@ -8,6 +8,7 @@ import net.zamasoft.foliojet.layout.box.BoxType;
 import net.zamasoft.foliojet.layout.box.AbstractContainerBox;
 import net.zamasoft.foliojet.layout.box.AbstractReplacedBox;
 import net.zamasoft.foliojet.layout.box.IBox;
+import net.zamasoft.foliojet.layout.box.impl.FlowBlockBox;
 import net.zamasoft.foliojet.layout.box.params.LengthType;
 import net.zamasoft.foliojet.layout.box.params.PosType;
 import net.zamasoft.foliojet.layout.box.params.AbstractTextParams;
@@ -728,8 +729,12 @@ public final class LayoutUtils {
 		final boolean vertical = container.getBlockParams().flow.isVertical();
 		// 2026-12-07: percentages in columns use the column's line size, also on the physical Y axis.
 		final double lineSize = container.getLineSize();
-		final boolean definitePage = container.isSpecifiedPageSize();
-		final double pageSize = definitePage ? container.getInnerPageExtent(container.getBlockParams().flow) : 0;
+		// Use the whole percentage chain for offsets (2026-12-22, measured round 115 of COPPER 4, nobleflash.com).
+		final double fallback = container instanceof FlowBlockBox flow ? flow.getRelativeOffsetPageSize() : Double.NaN;
+		final boolean specified = container.isSpecifiedPageSize();
+		final boolean definitePage = specified || !Double.isNaN(fallback);
+		final double pageSize = specified ? container.getInnerPageExtent(container.getBlockParams().flow)
+				: definitePage ? fallback : 0;
 		// 2026-12-07: indefinite is not definite zero; a mixed percentage offset must become auto as a whole.
 		final LengthType pageType = definitePage ? LengthType.ABSOLUTE : LengthType.AUTO;
 		return vertical ? Dimension.create(pageSize, lineSize, pageType, LengthType.ABSOLUTE)

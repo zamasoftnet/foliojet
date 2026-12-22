@@ -743,6 +743,33 @@ class MyHttpSourceResolver implements SourceResolver {
 				|| name.equalsIgnoreCase("Cookie") || name.equalsIgnoreCase("Cookie2");
 	}
 
+	/** The subsets of Google Fonts, all asked for in {@link #withAllGoogleFontSubsets(URI)}. */
+	private static final String GOOGLE_FONT_SUBSETS = "latin,latin-ext,cyrillic,cyrillic-ext,greek,greek-ext,vietnamese";
+
+	/**
+	 * A Google Fonts CSS API 1 URI ({@code https://fonts.googleapis.com/css?family=...}) with every subset asked for
+	 * (2026-12-22, measured round 113 of COPPER 4, askep.net: to a user agent it does not know, the first API serves one
+	 * TrueType font of the Latin subset only, where a browser gets every subset as faces of unicode-range; the
+	 * Ukrainian text in Montserrat came out in a full-width Japanese font, with і, ї and є missing). With subsets it
+	 * serves the font of all of them, as the second API ({@code css2}) does without. Other URIs as they are.
+	 */
+	static URI withAllGoogleFontSubsets(final URI uri) {
+		if (!"fonts.googleapis.com".equalsIgnoreCase(uri.getHost()) || !"/css".equals(uri.getRawPath())
+				|| uri.getRawQuery() == null) {
+			return uri;
+		}
+		final String query = uri.getRawQuery();
+		final java.util.regex.Matcher subset = java.util.regex.Pattern.compile("(^|&)subset=([^&]*)").matcher(query);
+		final String extended = !subset.find() ? query + "&subset=" + GOOGLE_FONT_SUBSETS
+				: query.substring(0, subset.end()) + (subset.group(2).isEmpty() ? "" : ",") + GOOGLE_FONT_SUBSETS
+						+ query.substring(subset.end());
+		try {
+			return URI.create(uri.getScheme() + "://" + uri.getRawAuthority() + uri.getRawPath() + "?" + extended);
+		} catch (final IllegalArgumentException e) {
+			return uri;
+		}
+	}
+
 	private HttpRequest createHttpRequest(URI uri) throws IOException {
 		return this.createHttpRequest(uri, true);
 	}
@@ -750,7 +777,7 @@ class MyHttpSourceResolver implements SourceResolver {
 	private HttpRequest createHttpRequest(URI uri, boolean sameOrigin) throws IOException {
 		HttpRequest.Builder builder;
 		try {
-			builder = HttpRequest.newBuilder(uri).GET();
+			builder = HttpRequest.newBuilder(withAllGoogleFontSubsets(uri)).GET();
 		} catch (final IllegalArgumentException e) {
 			// A URI java.net.URI takes and HttpClient does not is a missing resource, as Chrome has it, not the end of
 			// the conversion (2026-12-19, real-site round 78, thetiger247.com: @import url(https: //fonts.googleapis.com/...)

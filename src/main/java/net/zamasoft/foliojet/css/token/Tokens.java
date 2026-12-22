@@ -256,6 +256,8 @@ public final class Tokens {
 					new CssToken.Num(rgba[0], true),
 					new CssToken.Num(rgba[1], true),
 					new CssToken.Num(rgba[2], true),
+					// the slash an alpha needs (codex review 2026-12-22: without it #ffffffff was invalid)
+					CssToken.Op.SLASH,
 					new CssToken.Num(rgba[3] / 255.0, false)));
 		}
 		return new CssToken.Func("rgb", List.of(
