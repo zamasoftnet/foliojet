@@ -66,6 +66,13 @@ public interface LayoutContext extends LayoutStack {
 		public final double frameHead;
 
 		/**
+		 * The room floats left this box in its container's line, as an offset from the container's line start and a
+		 * length; {@code bandExtent} is NONE when the box has the whole line (2026-12-24). The wrapper of a table
+		 * aligns the table in this room once the table's size is known ({@code FlowBlockBox.shrinkToFit}).
+		 */
+		public double bandOffset, bandExtent = net.zamasoft.foliojet.layout.util.LayoutUtils.NONE;
+
+		/**
 		 * Line-count state when this flow's box has {@code line-clamp}
 		 * (2026-08-29; lazily created by {@link LineClampState#find}). The flow lives only while the box
 		 * is being laid out, so recreating the box for page continuation restarts the count (known limitation).

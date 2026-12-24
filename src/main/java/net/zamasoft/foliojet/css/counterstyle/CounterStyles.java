@@ -102,6 +102,25 @@ public final class CounterStyles {
 		return this.format(number, style, 0);
 	}
 
+	/**
+	 * The counter where only text can stand (a margin box, a running element, a named string, target-counter()):
+	 * disc, circle and square are their symbols, as Chrome 160 writes them, and none is empty. 2026-12-24: the
+	 * margin boxes appended the null of {@link #format(int, short)} and printed the word "null"; the other places
+	 * left the symbol out.
+	 */
+	public String text(final int number, final short style) {
+		final String str = this.format(number, style);
+		if (str != null) {
+			return str;
+		}
+		return switch (style) {
+		case ListStyleTypeValue.DISC -> "\u2022";
+		case ListStyleTypeValue.CIRCLE -> "\u25E6";
+		case ListStyleTypeValue.SQUARE -> "\u25A0";
+		default -> "";
+		};
+	}
+
 	private String format(final int number, final short style, final int depth) {
 		if (style < ListStyleTypeValue.FIRST_CUSTOM) {
 			return GeneratedValueUtils.format(number, style);

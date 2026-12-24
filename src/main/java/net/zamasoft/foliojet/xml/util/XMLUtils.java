@@ -250,10 +250,6 @@ public final class XMLUtils {
 					state = 4;
 				} else {
 					value.append(c);
-					if (i == len - 1) {
-						String nameStr = name.toString();
-						atts.addAttribute("", nameStr, nameStr, "CDATA", value.toString());
-					}
 				}
 				break;
 
@@ -300,14 +296,8 @@ public final class XMLUtils {
 
 			case 7:// Parsing a decimal Unicode value
 				if (c == ';') {
-					String escapeStr = escape.toString();
+					appendCharacterReference(value, escape.toString(), 10, i);
 					escape = null;
-					try {
-						int unicode = Integer.parseInt(escapeStr);
-						value.append((char) unicode);
-					} catch (NumberFormatException e) {
-						throw new ParseException("不正なエンティティです:" + escapeStr, i);
-					}
 					state = 3;
 				} else {
 					escape.append(c);
@@ -316,14 +306,8 @@ public final class XMLUtils {
 
 			case 8:// Parsing a hexadecimal Unicode value
 				if (c == ';') {
-					String escapeStr = escape.toString();
+					appendCharacterReference(value, escape.toString(), 16, i);
 					escape = null;
-					try {
-						int unicode = Integer.parseInt(escapeStr, 16);
-						value.append((char) unicode);
-					} catch (NumberFormatException e) {
-						throw new ParseException("不正なエンティテです:" + escapeStr, i);
-					}
 					state = 3;
 				} else {
 					escape.append(c);
@@ -345,7 +329,38 @@ public final class XMLUtils {
 				break;
 			}
 		}
+		if (state == 3) {
+			// The end of the input ends a value. 2026-12-24: checked here, for every way a value can come to its last
+			// character. Checked where state 3 added an ordinary character, a value of one unquoted character
+			// (value=5, whose only character state 2 added) and a value that ends with a reference (value=a&amp;)
+			// were dropped.
+			String nameStr = name.toString();
+			atts.addAttribute("", nameStr, nameStr, "CDATA", value.toString());
+		}
 		return data == null ? "" : data.toString();
+	}
+
+	/**
+	 * Appends the character of a character reference ({@code &#N;} or {@code &#xN;}) to a pseudo-attribute value. As
+	 * in an XML parser, the number is a code point (above U+FFFF it makes two chars; 2026-12-24: it was cast to one
+	 * {@code char}, so {@code &#x20BB7;} became U+0BB7), and one that is not an XML character (zero and most controls,
+	 * a surrogate, U+FFFE, U+FFFF, above U+10FFFF) is an error.
+	 */
+	private static void appendCharacterReference(StringBuilder value, String digits, int radix, int position)
+			throws ParseException {
+		int codePoint;
+		try {
+			codePoint = Integer.parseInt(digits, radix);
+		} catch (NumberFormatException e) {
+			codePoint = -1;
+		}
+		// The Char production of XML 1.0
+		if (codePoint == 0x9 || codePoint == 0xA || codePoint == 0xD || (codePoint >= 0x20 && codePoint <= 0xD7FF)
+				|| (codePoint >= 0xE000 && codePoint <= 0xFFFD) || (codePoint >= 0x10000 && codePoint <= 0x10FFFF)) {
+			value.appendCodePoint(codePoint);
+		} else {
+			throw new ParseException("不正なエンティティです:" + digits, position);
+		}
 	}
 
 	public static String parsePseudoAttributes(String str, AttributesImpl atts) throws ParseException {

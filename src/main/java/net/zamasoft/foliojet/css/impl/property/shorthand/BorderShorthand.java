@@ -5,11 +5,8 @@ import java.net.URI;
 import net.zamasoft.foliojet.css.property.AbstractShorthandPropertyInfo;
 import net.zamasoft.foliojet.css.property.PropertyException;
 import net.zamasoft.foliojet.css.property.ShorthandPropertyInfo;
-import net.zamasoft.foliojet.css.util.BorderValueUtils;
-import net.zamasoft.foliojet.css.util.ColorValueUtils;
 import net.zamasoft.foliojet.css.value.Value;
 import net.zamasoft.foliojet.ua.UserAgent;
-import net.zamasoft.foliojet.css.token.CssToken;
 import net.zamasoft.foliojet.css.token.TokenStream;
 import net.zamasoft.foliojet.css.value.KeywordValue;
 import net.zamasoft.foliojet.css.impl.property.border.BorderWidth;
@@ -45,35 +42,10 @@ public class BorderShorthand extends AbstractShorthandPropertyInfo {
 			return;
 		}
 
-		Value width = null;
-		Value styleValue = null;
-		Value color = null;
-		while (tokens.hasNext()) {
-			final CssToken lu = tokens.next();
-			if (width == null) {
-				width = BorderValueUtils.toBorderWidth(ua, lu);
-				if (width != null) {
-					continue;
-				}
-			}
-			if (styleValue == null) {
-				styleValue = BorderValueUtils.toBorderStyle(lu);
-				if (styleValue != null) {
-					continue;
-				}
-			}
-			if (color == null) {
-				if (ColorValueUtils.isTransparent(lu)) {
-					color = KeywordValue.TRANSPARENT;
-				} else {
-					color = ColorValueUtils.toColorOrCurrent(ua, lu);
-				}
-				if (color != null) {
-					continue;
-				}
-			}
-			throw new PropertyException();
-		}
+		final BorderSideShorthand.Line line = BorderSideShorthand.parseLine(tokens, ua, false);
+		final Value width = line.width();
+		final Value styleValue = line.style();
+		final Value color = line.color();
 
 		primitives.set(BorderWidth.LEFT, width);
 		primitives.set(BorderWidth.TOP, width);

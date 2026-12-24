@@ -1114,6 +1114,10 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 		switch (blockBox.getPos().getType()) {
 		case FLOW: {
 			FlowBlockBox flowBox = (FlowBlockBox) blockBox;
+			// Beside floats the table needs its specified size, or what its content and its min-width take
+			flowBox.requestTableFit(!LayoutUtils.isNone(tableSize) ? tableSize
+					: Math.max(this.columnWidths.minLineSize(),
+							LayoutUtils.isNone(lineMinSize) ? 0 : lineMinSize + lineMargin));
 			builder.startFlowBlock(flowBox);
 			anonBuilder = builder;
 		}
@@ -1239,6 +1243,14 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 				}
 				specified = used;
 				available = Math.max(available, used);
+			} else if (LayoutUtils.isNone(specified) && !LayoutUtils.isNone(lineMinSize) && lineMinSize > 0) {
+				// min-width holds a table of auto width too (2026-12-24): it was applied to a specified width only, so
+				// <table style="min-width: 340px"> with three words in it stayed 90px wide (Chrome 340px)
+				final double min = lineMinSize + lineMargin;
+				if (this.columnWidths.usedLineSize(LayoutUtils.NONE, available, tableFrame) < min) {
+					specified = min;
+					available = Math.max(available, min);
+				}
 			}
 			final AutoColumnWidths.Sized sized = this.columnWidths.resolve(specified, available,
 					tableFrame, lineBorderSpacing, tableParams.borderCollapse == TableParams.BORDER_SEPARATE);

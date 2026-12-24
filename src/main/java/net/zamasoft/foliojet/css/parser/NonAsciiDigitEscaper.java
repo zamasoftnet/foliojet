@@ -40,7 +40,8 @@ public final class NonAsciiDigitEscaper {
 				final int end = css.indexOf("*/", i + 2);
 				next = end < 0 ? n : end + 2;
 			} else if (c == '"' || c == '\'') {
-				next = skipString(css, i);
+				// The package's string scanner: an escaped CR LF continues the string (2026-12-24: the copy here ended it at the LF)
+				next = AtRulePreludeRewriter.stringEnd(css, i);
 			} else if (c == '\\') {
 				next = Math.min(n, i + 2);
 			} else if (c == '(' && i >= 3 && css.regionMatches(true, i - 3, "url", 0, 3)) {
@@ -76,15 +77,5 @@ public final class NonAsciiDigitEscaper {
 
 	private static boolean isNonAsciiDigit(final char c) {
 		return c > 0x7F && Character.isDigit(c);
-	}
-
-	private static int skipString(final String css, final int i) {
-		final int n = css.length();
-		final char q = css.charAt(i);
-		int j = i + 1;
-		while (j < n && css.charAt(j) != q && css.charAt(j) != '\n') {
-			j += css.charAt(j) == '\\' ? 2 : 1;
-		}
-		return Math.min(n, j + 1);
 	}
 }

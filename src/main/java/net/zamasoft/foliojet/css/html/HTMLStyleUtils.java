@@ -519,89 +519,11 @@ public final class HTMLStyleUtils {
 		CSSElement ce = style.getCSSElement();
 		String size = ce.atts.getValue("size");
 		if (size != null) {
-			size = size.trim();
-			try {
-				if (size.startsWith("+")) {
-					int sizeNum = Integer.parseInt(size.substring(1));
-					double normal = ua.getFontSize(AbsoluteFontSize.MEDIUM);
-					switch (sizeNum) {
-					case 1:
-						style.set(FontSize.INFO, AbsoluteLengthValue.create(ua, normal * 1.2));
-						break;
-					case 2:
-						style.set(FontSize.INFO, AbsoluteLengthValue.create(ua, normal * 1.44));
-						break;
-					case 3:
-						style.set(FontSize.INFO, AbsoluteLengthValue.create(ua, normal * 1.73));
-						break;
-					case 4:
-						style.set(FontSize.INFO, AbsoluteLengthValue.create(ua, normal * 2.07));
-						break;
-					case 5:
-						style.set(FontSize.INFO, AbsoluteLengthValue.create(ua, normal * 2.48));
-						break;
-					case 6:
-						style.set(FontSize.INFO, AbsoluteLengthValue.create(ua, normal * 2.99));
-					default:
-						break;
-					}
-				} else if (size.startsWith("-")) {
-					int sizeNum = Integer.parseInt(size.substring(1));
-					double normal = ua.getFontSize(AbsoluteFontSize.MEDIUM);
-					switch (sizeNum) {
-					case 1:
-						style.set(FontSize.INFO, AbsoluteLengthValue.create(ua, normal * .83));
-						break;
-					case 2:
-						style.set(FontSize.INFO, AbsoluteLengthValue.create(ua, normal * .69));
-						break;
-					case 3:
-						style.set(FontSize.INFO, AbsoluteLengthValue.create(ua, normal * .58));
-						break;
-					case 4:
-						style.set(FontSize.INFO, AbsoluteLengthValue.create(ua, normal * .48));
-						break;
-					case 5:
-						style.set(FontSize.INFO, AbsoluteLengthValue.create(ua, normal * .40));
-						break;
-					case 6:
-						style.set(FontSize.INFO, AbsoluteLengthValue.create(ua, normal * .33));
-					default:
-						break;
-					}
-				} else {
-					int sizeNum = Integer.parseInt(size);
-					switch (sizeNum) {
-					case 1:
-						style.set(FontSize.INFO,
-								AbsoluteLengthValue.create(ua, ua.getFontSize(AbsoluteFontSize.XX_SMALL)));
-						break;
-					case 2:
-						style.set(FontSize.INFO,
-								AbsoluteLengthValue.create(ua, ua.getFontSize(AbsoluteFontSize.SMALL)));
-						break;
-					case 3:
-						style.set(FontSize.INFO,
-								AbsoluteLengthValue.create(ua, ua.getFontSize(AbsoluteFontSize.MEDIUM)));
-						break;
-					case 4:
-						style.set(FontSize.INFO,
-								AbsoluteLengthValue.create(ua, ua.getFontSize(AbsoluteFontSize.LARGE)));
-						break;
-					case 5:
-						style.set(FontSize.INFO,
-								AbsoluteLengthValue.create(ua, ua.getFontSize(AbsoluteFontSize.X_LARGE)));
-						break;
-					case 6:
-					case 7:
-						style.set(FontSize.INFO,
-								AbsoluteLengthValue.create(ua, ua.getFontSize(AbsoluteFontSize.XX_LARGE)));
-					default:
-						break;
-					}
-				}
-			} catch (NumberFormatException e) {
+			final AbsoluteFontSize keyword = legacyFontSize(size);
+			if (keyword == null) {
 				ua.message(MessageCodes.WARN_BAD_HTML_ATTRIBUTE, elem, "size", size);
+			} else {
+				style.set(FontSize.INFO, AbsoluteLengthValue.create(ua, ua.getFontSize(keyword)));
 			}
 		} else {
 			String pointSize = ce.atts.getValue("point-size");
@@ -614,6 +536,52 @@ public final class HTMLStyleUtils {
 				}
 			}
 		}
+	}
+
+	/** The sizes 1 to 7 of the font size attribute. */
+	private static final AbsoluteFontSize[] LEGACY_FONT_SIZES = { AbsoluteFontSize.X_SMALL, AbsoluteFontSize.SMALL,
+			AbsoluteFontSize.MEDIUM, AbsoluteFontSize.LARGE, AbsoluteFontSize.X_LARGE, AbsoluteFontSize.XX_LARGE,
+			AbsoluteFontSize.XXX_LARGE };
+
+	/**
+	 * The size a font size attribute asks for, by HTML's rules for parsing a legacy font size (2026-12-24): white
+	 * space, an optional sign, digits, and anything after them. A signed number is a step from 3, not from the
+	 * parent's size, and the result is kept within 1 to 7: 8 and +7 are 7, 0 and -5 are 1. A number too large for an
+	 * int counts as 0, as in Chrome. Until then each sign had a table of six cases and the rest was ignored
+	 * ({@code size="8"} and {@code "+7"} left the text at the inherited size), 7 was the size of 6, and 1 was
+	 * xx-small.
+	 *
+	 * @return null when no digit follows the sign: the attribute says nothing
+	 */
+	static AbsoluteFontSize legacyFontSize(final String size) {
+		final int n = size.length();
+		int i = 0;
+		while (i < n && " \t\n\f\r".indexOf(size.charAt(i)) != -1) {
+			++i;
+		}
+		final char sign = i < n ? size.charAt(i) : 0;
+		if (sign == '+' || sign == '-') {
+			++i;
+		}
+		final int digits = i;
+		while (i < n && size.charAt(i) >= '0' && size.charAt(i) <= '9') {
+			++i;
+		}
+		if (i == digits) {
+			return null;
+		}
+		int value;
+		try {
+			value = Integer.parseInt(size, digits, i, 10);
+		} catch (NumberFormatException e) {
+			value = 0;
+		}
+		if (sign == '+') {
+			value = 3 + Math.min(value, 4);
+		} else if (sign == '-') {
+			value = 3 - Math.min(value, 2);
+		}
+		return LEGACY_FONT_SIZES[Math.max(1, Math.min(7, value)) - 1];
 	}
 
 	/**

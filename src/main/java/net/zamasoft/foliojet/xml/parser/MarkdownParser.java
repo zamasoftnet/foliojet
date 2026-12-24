@@ -240,6 +240,13 @@ public class MarkdownParser implements Parser {
 	 */
 	private static final class EventBridge {
 
+		/**
+		 * A tag name of raw HTML in Markdown (CommonMark: a letter, then letters, digits and hyphens). 2026-12-24: with
+		 * the hyphen; without it the closing tag of a custom element ({@code </my-box>}) was not recognised and the
+		 * element stayed open.
+		 */
+		private static final String TAG_NAME = "[a-zA-Z][a-zA-Z0-9-]*";
+
 		private final UserAgent ua;
 		private final TagBalancer balancer;
 		/** Head of the chain (standards mode filter). Send all events here. */
@@ -247,9 +254,18 @@ public class MarkdownParser implements Parser {
 		/** Raw HTML fragment tokenizer (created lazily and shared across fragments). */
 		private HTMLConfiguration fragmentScanner;
 
-		/** A fragment containing just one closing tag (common in Markdown inline raw HTML). */
-		private static final Pattern LONE_END_TAG = Pattern
-				.compile("\s*</\s*([a-zA-Z][a-zA-Z0-9]*)\s*>\s*");
+		/**
+		 * A fragment containing just one closing tag (common in Markdown inline raw HTML), as CommonMark passes one:
+		 * {@code </}, the name (letters, digits and hyphens), white space including a line break, {@code >}.
+		 *
+		 * <p>
+		 * 2026-12-24: the white space was written with one backslash in the Java string, which makes a space and not
+		 * the regular expression's class, so {@code </div>} with a tab or a line break before the {@code >} or a tab
+		 * after it was not recognised and the element stayed open to the end of the document. No white space after
+		 * {@code </}: that is not a tag in HTML or CommonMark and never arrives here.
+		 * </p>
+		 */
+		private static final Pattern LONE_END_TAG = Pattern.compile("\\s*</(" + TAG_NAME + ")\\s*>\\s*");
 
 		/** Fragment scanner output (supplied with each fragment's source text). */
 		private FragmentRelay fragmentRelay;
@@ -661,7 +677,11 @@ public class MarkdownParser implements Parser {
 			/** Remaining count of closing tags actually present in this fragment's source. */
 			private final java.util.Map<String, Integer> writtenEnds = new java.util.HashMap<>();
 
-			private static final Pattern END_TAG = Pattern.compile("</\s*([a-zA-Z][a-zA-Z0-9]*)");
+			/**
+			 * The start of a closing tag. Nothing between {@code </} and the name (2026-12-24): {@code </ div>} is a
+			 * comment in HTML, and counted as a closing tag it let the scanner's own end of the element through.
+			 */
+			private static final Pattern END_TAG = Pattern.compile("</(" + TAG_NAME + ")");
 
 			/**
 			 * Supplies the source text of the next fragment to relay.

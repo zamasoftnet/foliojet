@@ -215,17 +215,20 @@ public class EPubFormatter implements MultiDocumentFormatter {
 				}, body);
 				return;
 			}
-			final File epubFile;
-			if (source.isFile()) {
-				epubFile = source.getFile();
-			} else {
-				epubFile = File.createTempFile("epub", ".epub");
-				try (final OutputStream out = new FileOutputStream(epubFile)) {
-					final InputStream in = source.getInputStream();
-					in.transferTo(out);
-				}
-			}
+			// A source that is not a file is copied to a temporary one. The copy is made inside the block that deletes
+			// it (2026-12-24): a copy that failed, as over input.size-limit, left one epub*.epub behind per attempt.
+			final File copy = source.isFile() ? null : File.createTempFile("epub", ".epub");
 			try {
+				final File epubFile;
+				if (copy == null) {
+					epubFile = source.getFile();
+				} else {
+					try (final OutputStream out = new FileOutputStream(copy)) {
+						final InputStream in = source.getInputStream();
+						in.transferTo(out);
+					}
+					epubFile = copy;
+				}
 				final ZipFile archive;
 				try {
 					archive = new ZipFile(epubFile);
@@ -257,8 +260,8 @@ public class EPubFormatter implements MultiDocumentFormatter {
 					}
 				}
 			} finally {
-				if (!source.isFile()) {
-					epubFile.delete();
+				if (copy != null) {
+					copy.delete();
 				}
 			}
 		} catch (final AbortException | TranscoderException e) {
@@ -835,8 +838,8 @@ public class EPubFormatter implements MultiDocumentFormatter {
 			final java.util.regex.Matcher range = java.util.regex.Pattern.compile("(\\d+)(?:-(\\d+))?")
 					.matcher(token);
 			if (range.matches()) {
-				final int from = Integer.parseInt(range.group(1));
-				final int to = range.group(2) == null ? from : Integer.parseInt(range.group(2));
+				final int from = spineIndex(range.group(1));
+				final int to = range.group(2) == null ? from : spineIndex(range.group(2));
 				for (int i = Math.max(1, from); i <= Math.min(contents.spine.length, to); ++i) {
 					included[i - 1] = true;
 					matched = true;
@@ -856,6 +859,19 @@ public class EPubFormatter implements MultiDocumentFormatter {
 			}
 		}
 		return included;
+	}
+
+	/**
+	 * A one-based spine index written in digits. One too large for an {@code int} lies past the end of any spine, like
+	 * every other index out of range (2026-12-24: {@code 1-99999999999} ended the conversion with a
+	 * NumberFormatException where {@code 1-99} selects to the end and {@code 999} warns).
+	 */
+	private static int spineIndex(final String digits) {
+		try {
+			return Integer.parseInt(digits);
+		} catch (final NumberFormatException e) {
+			return Integer.MAX_VALUE;
+		}
 	}
 
 	private static String progressionName(final Contents contents) {

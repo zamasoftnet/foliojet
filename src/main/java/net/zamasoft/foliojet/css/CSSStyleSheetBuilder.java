@@ -1164,7 +1164,7 @@ public class CSSStyleSheetBuilder {
 		for (final CSSSelector selector : children) {
 			final String child = selector.getAsCSSString().trim();
 			long references = 0;
-			for (int i = child.indexOf('&'); i >= 0; i = child.indexOf('&', i + 1)) {
+			for (int i = nestingSelector(child, 0); i >= 0; i = nestingSelector(child, i + 1)) {
 				++references;
 			}
 			for (final String parent : parents) {
@@ -1185,10 +1185,42 @@ public class CSSStyleSheetBuilder {
 	/** Combines nested selectors ({@code &}=parent substitution; otherwise a descendant combinator). */
 	private static String combineNestedSelector(final String parent, final String child) {
 		final String trimmed = child.trim();
-		if (trimmed.indexOf('&') >= 0) {
-			return trimmed.replace("&", parent);
+		int at = nestingSelector(trimmed, 0);
+		if (at < 0) {
+			return parent + " " + trimmed;
 		}
-		return parent + " " + trimmed;
+		final StringBuilder combined = new StringBuilder();
+		int from = 0;
+		for (; at >= 0; at = nestingSelector(trimmed, from)) {
+			combined.append(trimmed, from, at).append(parent);
+			from = at + 1;
+		}
+		return combined.append(trimmed, from, trimmed.length()).toString();
+	}
+
+	/**
+	 * The index of the next nesting selector ({@code &}) of a selector at or after {@code from} (outside a string),
+	 * -1 if there is none. 2026-12-24: an ampersand in a string or after a backslash is text;
+	 * {@code .x { a[href*="&p="] {} }} became {@code a[href*=".xp="]} and matched nothing.
+	 */
+	private static int nestingSelector(final String selector, final int from) {
+		final int length = selector.length();
+		for (int i = from; i < length; ++i) {
+			final char c = selector.charAt(i);
+			if (c == '&') {
+				return i;
+			}
+			if (c == '\\') {
+				++i;
+			} else if (c == '"' || c == '\'') {
+				for (++i; i < length && selector.charAt(i) != c; ++i) {
+					if (selector.charAt(i) == '\\') {
+						++i;
+					}
+				}
+			}
+		}
+		return -1;
 	}
 
 	/** Reparses combined selector strings (null if unparseable). */

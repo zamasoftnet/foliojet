@@ -5,6 +5,12 @@ import java.io.FileOutputStream;
 import java.io.OutputStream;
 import java.lang.ref.WeakReference;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import jp.cssj.cti2.helpers.CTIMessageHelper;
 import jp.cssj.cti2.helpers.CTISessionHelper;
@@ -85,20 +91,84 @@ public class ResourceLeakTest extends TestCase {
 				+ RUNS + "回の変換で1本も増えてはいけない", before, after);
 	}
 
-	/** No temporary files remain. */
+	/**
+	 * No temporary files remain. The conversions run in a child JVM whose temporary directory is its own
+	 * (2026-12-24): the test JVMs share one directory in which the tests beside this one create and delete files, so
+	 * the count taken here was compared with a slack of one file per conversion, and one leaked file per conversion
+	 * passed. Each conversion makes a temporary file: with two passes the source is read from a copy.
+	 */
 	public void testTempFilesAreCleanedUp() throws Exception {
 		final File html = new File("files/unittest/0495-span/rowspan-crosses-rowgroup.html");
 		assertTrue("文書がない: " + html, html.exists());
-		final File tmp = new File(System.getProperty("java.io.tmpdir", "local"));
-
-		final int before = countFiles(tmp);
-		for (int i = 0; i < RUNS; ++i) {
-			convertAndReturnSession(html, "leak-temp-" + i);
+		final File tmp = new File("local/leak/tmp-" + ProcessHandle.current().pid());
+		tmp.mkdirs();
+		final File[] stale = tmp.listFiles();
+		if (stale != null) {
+			for (final File f : stale) {
+				f.delete();
+			}
 		}
-		final int after = countFiles(tmp);
-		// We create the output PDFs ourselves, so allow that many additional files.
-		assertTrue("一時ファイルが残っている(変換前" + before + "個 → 変換後" + after + "個)。"
-				+ "退避ファイルの後始末が漏れている疑いがある", after <= before + RUNS);
+		final File log = new File("local/leak/tmp-" + ProcessHandle.current().pid() + ".log");
+		final String java = new File(new File(System.getProperty("java.home"), "bin"),
+				System.getProperty("os.name").toLowerCase().contains("win") ? "java.exe" : "java").getPath();
+		final ProcessBuilder pb = new ProcessBuilder(java, "-Djava.awt.headless=true",
+				"-Djava.io.tmpdir=" + tmp.getPath(),
+				"-Djp.cssj.driver.default=" + System.getProperty("jp.cssj.driver.default"), "-cp",
+				System.getProperty("java.class.path"), TempFileProbe.class.getName(), html.getPath(), tmp.getPath());
+		pb.directory(new File(System.getProperty("user.dir")));
+		pb.redirectErrorStream(true);
+		pb.redirectOutput(log);
+		final Process process = pb.start();
+		if (!process.waitFor(120, TimeUnit.SECONDS)) {
+			process.destroyForcibly();
+			fail("一時ファイルの検査の子プロセスが終わらない: " + log);
+		}
+		final List<String> lines = Files.readAllLines(log.toPath(), StandardCharsets.UTF_8);
+		assertEquals("子プロセスが失敗した: " + lines, 0, process.exitValue());
+		final String result = lines.stream().filter(line -> line.startsWith("TEMP-FILES ")).findFirst().orElse(null);
+		assertNotNull("子プロセスが結果を出していない: " + lines, result);
+		final String[] counts = result.split(" ");
+		final int before = Integer.parseInt(counts[1]), peak = Integer.parseInt(counts[2]),
+				after = Integer.parseInt(counts[3]);
+		assertTrue("変換の間に一時ファイルが作られていない(この試験では漏れを見られない): " + result, peak > before);
+		assertEquals("一時ファイルが残っている(" + RUNS + " 回の変換の前 " + before + " 個 → 後 " + after + " 個)。"
+				+ "退避ファイルの後始末が漏れている疑いがある", before, after);
+		log.delete();
+		tmp.delete();
+	}
+
+	/**
+	 * Child JVM of {@link #testTempFilesAreCleanedUp} (arguments: document, its temporary directory). Converts twice to
+	 * let caches that live as long as the JVM settle (font files), then {@link #RUNS} times, and prints
+	 * {@code TEMP-FILES <before> <peak> <after>}: the files in the temporary directory before and after the runs and
+	 * the most seen while they ran.
+	 */
+	public static final class TempFileProbe {
+		public static void main(final String[] args) throws Exception {
+			final File html = new File(args[0]);
+			final File tmp = new File(args[1]);
+			for (int i = 0; i < 2; ++i) {
+				convertAndReturnSession(html, "leak-temp-warm-" + i, true);
+			}
+			final int before = countFiles(tmp);
+			final AtomicInteger peak = new AtomicInteger(before);
+			final AtomicBoolean running = new AtomicBoolean(true);
+			final Thread watcher = new Thread(() -> {
+				while (running.get()) {
+					peak.accumulateAndGet(countFiles(tmp), Math::max);
+					Thread.onSpinWait();
+				}
+			});
+			watcher.setDaemon(true);
+			watcher.start();
+			for (int i = 0; i < RUNS; ++i) {
+				convertAndReturnSession(html, "leak-temp-" + i, true);
+			}
+			running.set(false);
+			watcher.join();
+			System.out.println("TEMP-FILES " + before + " " + peak.get() + " " + countFiles(tmp));
+			System.exit(0);
+		}
 	}
 
 	private static int countLayoutThreads() {
@@ -111,13 +181,17 @@ public class ResourceLeakTest extends TestCase {
 		return n;
 	}
 
-	/** Files only: tests running beside this one make directories here, 19 of them during one run (2026-11-01). */
 	private static int countFiles(final File dir) {
 		final File[] fs = dir.listFiles(File::isFile);
 		return fs == null ? 0 : fs.length;
 	}
 
 	private static DirectSession convertAndReturnSession(final File html, final String slot) throws Exception {
+		return convertAndReturnSession(html, slot, false);
+	}
+
+	private static DirectSession convertAndReturnSession(final File html, final String slot, final boolean twoPasses)
+			throws Exception {
 		final File pdf = new File("local/leak/" + slot + ".pdf");
 		pdf.getParentFile().mkdirs();
 		final DirectSession session = (DirectSession) new DirectDriver().getSession(COPPER_URI, null);
@@ -128,6 +202,9 @@ public class ResourceLeakTest extends TestCase {
 			session.setSourceResolver(CompositeSourceResolver.createGenericCompositeSourceResolver());
 			session.property("input.include", "**");
 			session.property("input.property-pi", "true");
+			if (twoPasses) {
+				session.property("processing.pass-count", "2");
+			}
 			CTISessionHelper.transcodeFile(session, html, "text/html", null);
 		} finally {
 			session.close();

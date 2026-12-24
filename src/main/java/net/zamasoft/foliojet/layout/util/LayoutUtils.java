@@ -239,18 +239,28 @@ public final class LayoutUtils {
 	 * @return
 	 */
 	public static double computeLength(Length length, double ref) {
-		switch (length.getType()) {
-		case RELATIVE:
-			return length.getLength() * ref;
-		case ABSOLUTE:
-			return length.getLength();
-		case MIXED:
-			if (ref == LayoutUtils.NONE) {
-				return LayoutUtils.NONE;
-			}
-			return length.getLength() + length.getRatio() * ref;
-		case AUTO:
+		if (length.getType() == LengthType.MIXED && ref == LayoutUtils.NONE) {
 			return LayoutUtils.NONE;
+		}
+		return resolve(length.getType(), length.getLength(), length.getRatio(), ref, LayoutUtils.NONE);
+	}
+
+	/**
+	 * The length of the given type: {@code value} for ABSOLUTE, {@code value * ref} for RELATIVE,
+	 * {@code value + ratio * ref} for MIXED and {@code auto} for AUTO. The reference is used as it is: callers that
+	 * give {@link #NONE} for an undefined reference test for it themselves.
+	 */
+	private static double resolve(final LengthType type, final double value, final double ratio, final double ref,
+			final double auto) {
+		switch (type) {
+		case ABSOLUTE:
+			return value;
+		case RELATIVE:
+			return value * ref;
+		case MIXED:
+			return value + ratio * ref;
+		case AUTO:
+			return auto;
 		default:
 			throw new IllegalStateException();
 		}
@@ -264,78 +274,10 @@ public final class LayoutUtils {
 	 * @param refSize
 	 */
 	public static void computeMarginsAutoToZero(AbsoluteInsets ainsets, Insets insets, double refSize) {
-		double top, right, bottom, left;
-		switch (insets.getTopType()) {
-		case ABSOLUTE:
-			top = insets.getTop();
-			break;
-		case RELATIVE:
-			top = insets.getTop() * refSize;
-			break;
-		case MIXED:
-			top = insets.getTop() + insets.getTopRatio() * refSize;
-			break;
-		case AUTO:
-			top = 0;
-			break;
-		default:
-			throw new IllegalStateException();
-		}
-
-		switch (insets.getRightType()) {
-		case ABSOLUTE:
-			right = insets.getRight();
-			break;
-		case RELATIVE:
-			right = insets.getRight() * refSize;
-			break;
-		case MIXED:
-			right = insets.getRight() + insets.getRightRatio() * refSize;
-			break;
-		case AUTO:
-			right = 0;
-			break;
-		default:
-			throw new IllegalStateException();
-		}
-
-		switch (insets.getBottomType()) {
-		case ABSOLUTE:
-			bottom = insets.getBottom();
-			break;
-		case RELATIVE:
-			bottom = insets.getBottom() * refSize;
-			break;
-		case MIXED:
-			bottom = insets.getBottom() + insets.getBottomRatio() * refSize;
-			break;
-		case AUTO:
-			bottom = 0;
-			break;
-		default:
-			throw new IllegalStateException();
-		}
-
-		switch (insets.getLeftType()) {
-		case ABSOLUTE:
-			left = insets.getLeft();
-			break;
-		case RELATIVE:
-			left = insets.getLeft() * refSize;
-			break;
-		case MIXED:
-			left = insets.getLeft() + insets.getLeftRatio() * refSize;
-			break;
-		case AUTO:
-			left = 0;
-			break;
-		default:
-			throw new IllegalStateException();
-		}
-		ainsets.top = top;
-		ainsets.right = right;
-		ainsets.bottom = bottom;
-		ainsets.left = left;
+		ainsets.top = resolve(insets.getTopType(), insets.getTop(), insets.getTopRatio(), refSize, 0);
+		ainsets.right = resolve(insets.getRightType(), insets.getRight(), insets.getRightRatio(), refSize, 0);
+		ainsets.bottom = resolve(insets.getBottomType(), insets.getBottom(), insets.getBottomRatio(), refSize, 0);
+		ainsets.left = resolve(insets.getLeftType(), insets.getLeft(), insets.getLeftRatio(), refSize, 0);
 	}
 
 	/**
@@ -344,66 +286,22 @@ public final class LayoutUtils {
 	 * and the cards ran 165pt past both edges of the paper; Chrome clamps it to 0).
 	 */
 	public static void computePaddings(AbsoluteInsets ainsets, Insets insets, double refSize) {
-		double top, right, bottom, left;
-		switch (insets.getTopType()) {
-		case ABSOLUTE:
-			top = insets.getTop();
-			break;
-		case RELATIVE:
-			top = insets.getTop() * refSize;
-			break;
-		case MIXED:
-			top = insets.getTop() + insets.getTopRatio() * refSize;
-			break;
-		default:
-			throw new IllegalStateException();
-		}
-
-		switch (insets.getRightType()) {
-		case ABSOLUTE:
-			right = insets.getRight();
-			break;
-		case RELATIVE:
-			right = insets.getRight() * refSize;
-			break;
-		case MIXED:
-			right = insets.getRight() + insets.getRightRatio() * refSize;
-			break;
-		default:
-			throw new IllegalStateException();
-		}
-
-		switch (insets.getBottomType()) {
-		case ABSOLUTE:
-			bottom = insets.getBottom();
-			break;
-		case RELATIVE:
-			bottom = insets.getBottom() * refSize;
-			break;
-		case MIXED:
-			bottom = insets.getBottom() + insets.getBottomRatio() * refSize;
-			break;
-		default:
-			throw new IllegalStateException();
-		}
-
-		switch (insets.getLeftType()) {
-		case ABSOLUTE:
-			left = insets.getLeft();
-			break;
-		case RELATIVE:
-			left = insets.getLeft() * refSize;
-			break;
-		case MIXED:
-			left = insets.getLeft() + insets.getLeftRatio() * refSize;
-			break;
-		default:
-			throw new IllegalStateException();
-		}
+		final double top = padding(insets.getTopType(), insets.getTop(), insets.getTopRatio(), refSize);
+		final double right = padding(insets.getRightType(), insets.getRight(), insets.getRightRatio(), refSize);
+		final double bottom = padding(insets.getBottomType(), insets.getBottom(), insets.getBottomRatio(), refSize);
+		final double left = padding(insets.getLeftType(), insets.getLeft(), insets.getLeftRatio(), refSize);
 		ainsets.top = Math.max(0, top);
 		ainsets.right = Math.max(0, right);
 		ainsets.bottom = Math.max(0, bottom);
 		ainsets.left = Math.max(0, left);
+	}
+
+	/** One side of {@link #computePaddings}; a padding is never auto. */
+	private static double padding(final LengthType type, final double value, final double ratio, final double ref) {
+		if (type == LengthType.AUTO) {
+			throw new IllegalStateException();
+		}
+		return resolve(type, value, ratio, ref, 0);
 	}
 
 	/**
@@ -414,24 +312,7 @@ public final class LayoutUtils {
 	 * @return
 	 */
 	public static double computeDimensionWidth(Dimension size, double ref) {
-		switch (size.getWidthType()) {
-		case RELATIVE:
-			if (ref == LayoutUtils.NONE) {
-				return LayoutUtils.NONE;
-			}
-			return size.getWidth() * ref;
-		case ABSOLUTE:
-			return size.getWidth();
-		case MIXED:
-			if (ref == LayoutUtils.NONE) {
-				return LayoutUtils.NONE;
-			}
-			return size.getWidth() + size.getWidthRatio() * ref;
-		case AUTO:
-			return LayoutUtils.NONE;
-		default:
-			throw new IllegalStateException();
-		}
+		return dimension(size.getWidthType(), size.getWidth(), size.getWidthRatio(), ref);
 	}
 
 	/**
@@ -442,24 +323,15 @@ public final class LayoutUtils {
 	 * @return
 	 */
 	public static double computeDimensionHeight(Dimension size, double ref) {
-		switch (size.getHeightType()) {
-		case RELATIVE:
-			if (ref == LayoutUtils.NONE) {
-				return LayoutUtils.NONE;
-			}
-			return size.getHeight() * ref;
-		case ABSOLUTE:
-			return size.getHeight();
-		case MIXED:
-			if (ref == LayoutUtils.NONE) {
-				return LayoutUtils.NONE;
-			}
-			return size.getHeight() + size.getHeightRatio() * ref;
-		case AUTO:
+		return dimension(size.getHeightType(), size.getHeight(), size.getHeightRatio(), ref);
+	}
+
+	/** One axis of a Dimension: a percentage or calc() of an undefined reference is NONE, as AUTO is. */
+	private static double dimension(final LengthType type, final double value, final double ratio, final double ref) {
+		if (type.needsReference() && ref == LayoutUtils.NONE) {
 			return LayoutUtils.NONE;
-		default:
-			throw new IllegalStateException();
 		}
+		return resolve(type, value, ratio, ref, LayoutUtils.NONE);
 	}
 
 	/**
@@ -593,63 +465,19 @@ public final class LayoutUtils {
 	}
 
 	public static double computeInsetsTop(Insets insets, double ref) {
-		switch (insets.getTopType()) {
-		case ABSOLUTE:
-			return insets.getTop();
-		case RELATIVE:
-			return insets.getTop() * ref;
-		case MIXED:
-			return insets.getTop() + insets.getTopRatio() * ref;
-		case AUTO:
-			return LayoutUtils.NONE;
-		default:
-			throw new IllegalStateException();
-		}
+		return resolve(insets.getTopType(), insets.getTop(), insets.getTopRatio(), ref, LayoutUtils.NONE);
 	}
 
 	public static double computeInsetsLeft(Insets insets, double ref) {
-		switch (insets.getLeftType()) {
-		case ABSOLUTE:
-			return insets.getLeft();
-		case RELATIVE:
-			return insets.getLeft() * ref;
-		case MIXED:
-			return insets.getLeft() + insets.getLeftRatio() * ref;
-		case AUTO:
-			return LayoutUtils.NONE;
-		default:
-			throw new IllegalStateException();
-		}
+		return resolve(insets.getLeftType(), insets.getLeft(), insets.getLeftRatio(), ref, LayoutUtils.NONE);
 	}
 
 	public static double computeInsetsRight(Insets insets, double ref) {
-		switch (insets.getRightType()) {
-		case ABSOLUTE:
-			return insets.getRight();
-		case RELATIVE:
-			return insets.getRight() * ref;
-		case MIXED:
-			return insets.getRight() + insets.getRightRatio() * ref;
-		case AUTO:
-			return LayoutUtils.NONE;
-		default:
-			throw new IllegalStateException();
-		}
+		return resolve(insets.getRightType(), insets.getRight(), insets.getRightRatio(), ref, LayoutUtils.NONE);
 	}
 
 	public static double computeInsetsBottom(Insets insets, double ref) {
-		switch (insets.getBottomType()) {
-		case ABSOLUTE:
-			return insets.getBottom();
-		case RELATIVE:
-			return insets.getBottom() * ref;
-		case MIXED:
-			return insets.getBottom() + insets.getBottomRatio() * ref;
-		case AUTO:
-			return LayoutUtils.NONE;
-		default:
-			throw new IllegalStateException();
-		}
+		return resolve(insets.getBottomType(), insets.getBottom(), insets.getBottomRatio(), ref, LayoutUtils.NONE);
 	}
 
 	/**
@@ -697,22 +525,13 @@ public final class LayoutUtils {
 	/** The horizontal relative offset, using the containing block captured during layout, never the draw context. */
 	public static double computeOffsetX(final AbstractStaticPos pos) {
 		final Offset offset = pos.offset;
-		if (offset.getXType().needsReference()
-				&& (pos.relativeOffsetBase == null || pos.relativeOffsetBase.getWidthType() == LengthType.AUTO)) {
+		final boolean relative = offset.getXType().needsReference();
+		if (relative && (pos.relativeOffsetBase == null || pos.relativeOffsetBase.getWidthType() == LengthType.AUTO)) {
 			return 0;
 		}
-		switch (offset.getXType()) {
-		case ABSOLUTE:
-			return offset.getX();
-		case RELATIVE:
-			return offset.getX() * pos.relativeOffsetBase.getWidth();
-		case MIXED:
-			return offset.getX() + offset.getXRatio() * pos.relativeOffsetBase.getWidth();
-		case AUTO:
-			return 0;
-		default:
-			throw new IllegalStateException();
-		}
+		// Only a percentage or calc() reads the base, which may be missing otherwise.
+		return resolve(offset.getXType(), offset.getX(), offset.getXRatio(),
+				relative ? pos.relativeOffsetBase.getWidth() : 0, 0);
 	}
 
 	/**
@@ -744,22 +563,13 @@ public final class LayoutUtils {
 	/** The vertical relative offset; a percentage with an indefinite base makes the whole offset auto. */
 	public static double computeOffsetY(final AbstractStaticPos pos) {
 		final Offset offset = pos.offset;
-		if (offset.getYType().needsReference()
-				&& (pos.relativeOffsetBase == null || pos.relativeOffsetBase.getHeightType() == LengthType.AUTO)) {
+		final boolean relative = offset.getYType().needsReference();
+		if (relative && (pos.relativeOffsetBase == null || pos.relativeOffsetBase.getHeightType() == LengthType.AUTO)) {
 			return 0;
 		}
-		switch (offset.getYType()) {
-		case ABSOLUTE:
-			return offset.getY();
-		case RELATIVE:
-			return offset.getY() * pos.relativeOffsetBase.getHeight();
-		case MIXED:
-			return offset.getY() + offset.getYRatio() * pos.relativeOffsetBase.getHeight();
-		case AUTO:
-			return 0;
-		default:
-			throw new IllegalStateException();
-		}
+		// Only a percentage or calc() reads the base, which may be missing otherwise.
+		return resolve(offset.getYType(), offset.getY(), offset.getYRatio(),
+				relative ? pos.relativeOffsetBase.getHeight() : 0, 0);
 	}
 
 	public static void calculateReplacedSize(Builder builder, AbstractReplacedBox replacedBox) {
@@ -1006,33 +816,40 @@ public final class LayoutUtils {
 	 * {@code height: 100%} images zero-sized and invisible.
 	 */
 	/**
-	 * Whether a replaced element's page-axis percentages have a basis in its containing block (2026-11-26,
-	 * {@link #calculateReplacedSize}). Only blocks in the flow, floats and inline-blocks of auto page-axis size defer
-	 * them, and flex items not made definite by their container ({@code FlexItemBox.contentPageDefinite}). The rest
-	 * keep the nearest box of a specified size as before: the page, grid items, table cells, absolutely positioned
-	 * boxes, a flex item's neutral wrapper (its own rules follow) and the areas of footnotes, page floats and margin
-	 * notes. An inline-block's own percentage page-axis size takes the same gate
-	 * ({@code AbstractStaticBlockBox.shrinkToFit}, 2026-12-05).
-	 */
-	/**
 	 * A min or max page-axis size: an absolute length, a percentage or calc() of {@code base} when it is known (not NaN),
 	 * {@code fallback} otherwise (2026-12-13).
 	 */
 	public static double pageLimit(final net.zamasoft.foliojet.layout.box.params.Dimension limit,
 			final net.zamasoft.foliojet.layout.box.params.WritingMode flow, final double base, final double fallback) {
-		return switch (limit.getPageType(flow)) {
-		case ABSOLUTE -> limit.getPageLength(flow);
-		case RELATIVE -> base >= 0 ? limit.getPageLength(flow) * base : fallback;
-		case MIXED -> base >= 0 ? limit.getPageLength(flow) + limit.getPageRatio(flow) * base : fallback;
-		default -> fallback;
-		};
+		final LengthType type = limit.getPageType(flow);
+		if (type.needsReference() && !(base >= 0)) {
+			return fallback;
+		}
+		return resolve(type, limit.getPageLength(flow), limit.getPageRatio(flow), base, fallback);
 	}
 
+	/**
+	 * Whether a replaced element's page-axis percentages have a basis in its containing block (2026-11-26,
+	 * {@link #calculateReplacedSize}). Blocks in the flow, floats, inline-blocks and absolutely positioned boxes of
+	 * auto page-axis size defer them, and flex items not made definite by their container
+	 * ({@code FlexItemBox.contentPageDefinite}). The rest keep the nearest box of a specified size as before: the page,
+	 * grid items, table cells, a flex item's neutral wrapper (its own rules follow) and the areas of footnotes, page
+	 * floats and margin notes. An inline-block's own percentage page-axis size takes the same gate
+	 * ({@code AbstractStaticBlockBox.shrinkToFit}, 2026-12-05).
+	 */
 	public static boolean pageAxisDefinite(final AbstractContainerBox containerBox) {
 		if (containerBox.isSpecifiedPageSize()) {
 			// A length, or a percentage of a definite containing block (html, body { height: 100% } and what is in
 			// them); not one of an auto-high one
 			return true;
+		}
+		if (containerBox instanceof net.zamasoft.foliojet.layout.box.impl.AbsoluteBlockBox) {
+			// Definite by a size of its own or by insets at both ends (isSpecifiedPageSize above), and by nothing else
+			// (2026-12-24, real-site A/B, hyperx.com). It counted as definite whatever its size: an inline-block of
+			// height: 100% in a badge of top: -9px; min-height: 23px took the height of the page, and the badge was
+			// drawn as a wedge 770pt long (Chrome takes auto; replaced elements already did, by the box's own
+			// definite size).
+			return false;
 		}
 		if (containerBox instanceof net.zamasoft.foliojet.layout.box.impl.FlexItemBox item) {
 			return item.isNeutralLineFill() || item.isContentPageDefinite();

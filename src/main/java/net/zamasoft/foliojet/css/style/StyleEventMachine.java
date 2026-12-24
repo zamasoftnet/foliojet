@@ -1257,8 +1257,8 @@ final class StyleEventMachine {
 				}
 				this.generated.checkConverged(pageRef, frag, counter);
 				int count = frag.getCounterValue(counter);
-				String str = CounterStyles.of(this.ua).format(count, pageRefFunc.getNumberStyleType());
-				if (str == null) {
+				String str = CounterStyles.of(this.ua).text(count, pageRefFunc.getNumberStyleType());
+				if (str.isEmpty()) {
 					return;
 				}
 				ch = str.toCharArray();
@@ -1281,10 +1281,7 @@ final class StyleEventMachine {
 					if (buff.length() > 0) {
 						buff.append(sep);
 					}
-					String str = CounterStyles.of(this.ua).format(counts.get(j), pageRefFunc.getNumberStyleType());
-					if (str != null) {
-						buff.append(str);
-					}
+					buff.append(CounterStyles.of(this.ua).text(counts.get(j), pageRefFunc.getNumberStyleType()));
 				}
 				if (buff.length() <= 0) {
 					return;

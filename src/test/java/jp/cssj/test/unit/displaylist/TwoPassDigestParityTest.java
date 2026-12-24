@@ -68,6 +68,14 @@ import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
  * page values to {@code build/reports/twopass-digest/digests.actual.N.tsv}, so intentional digest changes can
  * be accepted into the ledger with {@code dev/tools/accept-digests.py} without a regeneration run.
  * In regenerate mode, shard 0 runs all documents.</p>
+ *
+ * <p><b>A document that is not in the ledger fails the test</b> (2026-12-24). It used to be a notice, so 98 fixtures
+ * added after the ledger was made (55 of the 70 fuzz reproductions among them) were checked by nothing here. Such a
+ * document is converted with the discovered conditions, its pages go to {@code digests.actual.N.tsv} and its manifest
+ * line to {@code manifest.added.N.tsv}; after a look at the output, {@code accept-digests.py --add} puts both into
+ * the ledger. Conditions that differ from the saved ones fail as well. The corpus is the tracked fixtures only: the
+ * scratch directory {@code tmp/} was walked too, which made the census convert about 1,170 untracked files of
+ * whoever ran the gate.</p>
  */
 public final class TwoPassDigestParityTest extends TestCase {
 	private static final String PROPERTY = "foliojet.twopassDigest";
@@ -133,7 +141,7 @@ public final class TwoPassDigestParityTest extends TestCase {
 
 	private static void runParity(final Report report, final long started, final int shard) throws Exception {
 		final String mode = System.getProperty(PROPERTY, "check");
-		require(Set.of("check", "strict", "regenerate").contains(mode), PROPERTY + " は check / strict / regenerate のみ");
+		require(Set.of("check", "regenerate").contains(mode), PROPERTY + " は check / regenerate のみ");
 		final boolean regenerate = "regenerate".equals(mode);
 		if (regenerate && shard != 0) {
 			// Candidates must cover every document, so shard 0 runs all documents in regenerate mode.
@@ -141,6 +149,7 @@ public final class TwoPassDigestParityTest extends TestCase {
 		}
 		Files.createDirectories(REPORT_DIR);
 		Files.deleteIfExists(REPORT_DIR.resolve("digests.actual." + shard + ".tsv"));
+		Files.deleteIfExists(REPORT_DIR.resolve("manifest.added." + shard + ".tsv"));
 		if (regenerate) {
 			// Do not allow stale candidates to be accepted if this generation stops partway through.
 			Files.deleteIfExists(REPORT_DIR.resolve("manifest.candidate.tsv"));
@@ -161,7 +170,18 @@ public final class TwoPassDigestParityTest extends TestCase {
 			for (final String line : report.drift) System.err.println("[D7 MANIFEST] " + line);
 			checkManifestDrift(report, mode);
 		}
-		final Map<String, CorpusInput> manifest = regenerate || manifestTable.bootstrap() ? discovered : saved;
+		// Documents outside the ledger are converted too, so that their observed values can be accepted (see the class comment)
+		final Map<String, CorpusInput> added = new TreeMap<>();
+		final Map<String, CorpusInput> manifest;
+		if (regenerate || manifestTable.bootstrap()) {
+			manifest = discovered;
+		} else {
+			discovered.forEach((doc, input) -> {
+				if (!saved.containsKey(doc)) added.put(doc, input);
+			});
+			manifest = new TreeMap<>(saved);
+			manifest.putAll(added);
+		}
 		require(!manifest.isEmpty(), "manifest が空");
 		if (shard == 0 && !regenerate && manifestTable.bootstrap()) report.fail("manifest 未反映。regenerate の候補をレビューして反映する");
 		if (regenerate || manifestTable.bootstrap()) {
@@ -178,7 +198,7 @@ public final class TwoPassDigestParityTest extends TestCase {
 		if (!writeDigests) {
 			final Set<String> baselineDocs = new TreeSet<>();
 			baseline.keySet().forEach(key -> baselineDocs.add(key.doc()));
-			if (shard == 0 && !baselineDocs.equals(manifest.keySet())) report.fail("manifest と digests の文書集合が不一致");
+			if (shard == 0 && !baselineDocs.equals(saved.keySet())) report.fail("manifest と digests の文書集合が不一致");
 		}
 		{
 			for (final var entry : manifest.entrySet()) {
@@ -202,7 +222,7 @@ public final class TwoPassDigestParityTest extends TestCase {
 				final long retainedBefore = net.zamasoft.foliojet.layout.RetainedTextLimit.HIGH_WATER.get();
 				try (final Rendered range = render(entry.getValue())) {
 					keepDump(doc, range.pages());
-					compareDocument(doc, range.pages(), baseline, writeDigests, exceptions,
+					compareDocument(doc, range.pages(), baseline, writeDigests || added.containsKey(doc), exceptions,
 							visitedExceptions, actual, report);
 					++report.converted;
 					final long retainedAfter = net.zamasoft.foliojet.layout.RetainedTextLimit.HIGH_WATER.get();
@@ -241,6 +261,13 @@ public final class TwoPassDigestParityTest extends TestCase {
 		if (!writeDigests) {
 			// Observations (all assigned pages). Intentional changes can be accepted into the ledger without a regeneration run.
 			writeDigests(actual, "digests.actual." + shard + ".tsv");
+			final StringBuilder lines = new StringBuilder();
+			added.forEach((doc, input) -> {
+				if (shardOf(doc) == shard) lines.append(manifestLine(doc, input)).append('\n');
+			});
+			if (!lines.isEmpty()) {
+				Files.writeString(REPORT_DIR.resolve("manifest.added." + shard + ".tsv"), lines, StandardCharsets.UTF_8);
+			}
 		}
 		final String summary = summary(report, exceptions, manifest.size(), mode, started);
 		Files.writeString(REPORT_DIR.resolve(summaryName(shard)), summary, StandardCharsets.UTF_8);
@@ -302,7 +329,6 @@ public final class TwoPassDigestParityTest extends TestCase {
 				Path.of("files/unittest/3200-line-breaker/parity-float.html"), 1,
 				Map.of("input.default-stylesheet", "files/unittest/3200-line-breaker/text-wrap-pretty.css")));
 		addHtmlTree(documents, Path.of("files/fuzz-repro"), "fuzz-repro/");
-		addHtmlTree(documents, Path.of("tmp"), "tmp/");
 		final Path visual = Path.of("files/visual");
 		addImageTestManifest(documents, visual, visual.resolve("MANIFEST.txt"), new HashSet<>());
 		return documents;
@@ -394,11 +420,10 @@ public final class TwoPassDigestParityTest extends TestCase {
 	}
 
 	private static void checkManifestDrift(final Report report, final String mode) {
+		if ("regenerate".equals(mode)) return;
 		for (final String line : report.drift) {
-			if (!"regenerate".equals(mode) && (line.startsWith("REMOVED ")
-					|| "strict".equals(mode) && line.startsWith("ADDED "))) {
-				report.fail("MANIFEST " + line + " (regenerate の候補をレビューして反映する)");
-			}
+			report.fail("MANIFEST " + line + (line.startsWith("ADDED ")
+					? " (台帳に無い。出力を見て accept-digests.py --add で足す)" : " (regenerate の候補をレビューして反映する)"));
 		}
 	}
 
@@ -1357,12 +1382,12 @@ public final class TwoPassDigestParityTest extends TestCase {
 		assertInvalid(() -> readManifest(parseTable(List.of(manifestLine("has.html", multi), manifestLine("has.html", multi)))));
 	}
 
-	public void testManifestRemovalAndStrictAdditions() {
-		for (final String mode : List.of("check", "strict", "regenerate")) {
+	public void testManifestDriftFailsExceptInRegenerate() {
+		for (final String mode : List.of("check", "regenerate")) {
 			final Report report = new Report();
 			report.drift.addAll(List.of("REMOVED old.html", "ADDED new.html", "CONDITIONS changed.html"));
 			checkManifestDrift(report, mode);
-			assertEquals(mode.equals("regenerate") ? 0 : mode.equals("strict") ? 2 : 1, report.failures.size());
+			assertEquals(mode.equals("regenerate") ? 0 : 3, report.failures.size());
 			assertEquals(0, report.converted);
 		}
 	}
@@ -1730,7 +1755,7 @@ public final class TwoPassDigestParityTest extends TestCase {
 			System.err.println("[D7] " + reason + " registeredDocuments=" + registered + " matchedDocuments=" + accepted);
 		}
 		md.append("\n文書数は理由ごとに重複排除。同じ文書に複数理由があれば各理由に数える。頁数不一致は免除しない。\n")
-				.append("\n通常実行は保存条件を使う。削除・入力不在は失敗、追加は通知(strict では失敗)。regenerate は候補だけを生成する。\n")
+				.append("\n通常実行は保存条件を使う。削除・入力不在・追加・条件の変化は失敗(追加は accept-digests.py --add で台帳へ)。regenerate は候補だけを生成する。\n")
 				.append("\nGradle の総時間 timeout は未設定。noProgressSeconds=120 は個々の変換の進捗停止検出。\n");
 		if (!report.drift.isEmpty()) {
 			md.append("\n## manifest 差分\n\n");

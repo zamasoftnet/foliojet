@@ -31,7 +31,8 @@ public final class NoneUrlRewriter {
 				final int end = css.indexOf("*/", i + 2);
 				i = end < 0 ? n : end + 2;
 			} else if (c == '"' || c == '\'') {
-				i = skipString(css, i);
+				// The package's string scanner: an escaped CR LF continues the string (2026-12-24: the copy here ended it at the LF)
+				i = AtRulePreludeRewriter.stringEnd(css, i);
 			} else if (c == '\\') {
 				i = Math.min(n, i + 2);
 			} else if ((c == 'u' || c == 'U') && css.regionMatches(true, i, "url(", 0, 4)
@@ -63,8 +64,9 @@ public final class NoneUrlRewriter {
 		int i = skipSpace(css, from);
 		final String value;
 		if (i < n && (css.charAt(i) == '"' || css.charAt(i) == '\'')) {
-			final int end = skipString(css, i);
-			value = css.substring(i + 1, Math.max(i + 1, end - 1));
+			final int end = AtRulePreludeRewriter.stringEnd(css, i);
+			// Up to the closing quote, or to the newline or the end that cut the string
+			value = css.substring(i + 1, end > i + 1 && css.charAt(end - 1) == css.charAt(i) ? end - 1 : end);
 			i = end;
 		} else {
 			final int start = i;
@@ -75,17 +77,6 @@ public final class NoneUrlRewriter {
 		}
 		i = skipSpace(css, i);
 		return i < n && css.charAt(i) == ')' && value.trim().equals("none") ? i : -1;
-	}
-
-	/** The index after the string starting with the quote at i. */
-	private static int skipString(final String css, final int i) {
-		final int n = css.length();
-		final char quote = css.charAt(i);
-		int j = i + 1;
-		while (j < n && css.charAt(j) != quote && css.charAt(j) != '\n') {
-			j += css.charAt(j) == '\\' ? 2 : 1;
-		}
-		return Math.min(n, j + 1);
 	}
 
 	private static int skipSpace(final String css, int i) {

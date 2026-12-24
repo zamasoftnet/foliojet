@@ -391,7 +391,7 @@ final class BoxStyleMapper {
 						net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty.JUSTIFY_SELF)),
 				toBoxAlignment(net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty.get(style,
 						net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty.ALIGN_SELF)), order);
-		// Flex: three flex values + whether min is declared, to restore automatic minimum
+		// Flex: three flex values + whether min is auto, to restore automatic minimum
 		// size, plus align-self and order (read only when becoming a direct Flex item; share
 		// a singleton for all defaults).
 		pos.flexItem = net.zamasoft.foliojet.layout.box.params.FlexItemSpec.of(
@@ -403,26 +403,10 @@ final class BoxStyleMapper {
 				toFlexItemAlignment(net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty.get(style,
 						net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty.ALIGN_SELF),
 						net.zamasoft.foliojet.layout.box.params.BoxAlignment.AUTO),
-				order, !minSizeDeclared(style, false), !minSizeDeclared(style, true));
-	}
-
-	/**
-	 * Returns whether the author declares min-width (vertical=false) or min-height
-	 * (vertical=true) (flex: input to automatic minimum size §4.5 checks).
-	 * As in {@code MinWidth.get}/{@code MinHeight.get}, physical properties take precedence,
-	 * and logical properties are mapped according to the writing direction. A declared {@code auto} is the automatic
-	 * minimum itself (2026-10-09): only its value tells it apart, since it lays out as 0 in normal flow.
-	 */
-	private static boolean minSizeDeclared(final CSSStyle style, final boolean height) {
-		final boolean vertical = net.zamasoft.foliojet.css.impl.property.text.BlockFlow.get(style).isVertical();
-		if (!style.isDeclared(height ? net.zamasoft.foliojet.css.impl.property.box.MinHeight.INFO
-				: net.zamasoft.foliojet.css.impl.property.box.MinWidth.INFO)
-				&& !style.isDeclared(height == vertical ? net.zamasoft.foliojet.css.impl.property.box.MinInlineSize.INFO
-						: net.zamasoft.foliojet.css.impl.property.box.MinBlockSize.INFO)) {
-			return false;
-		}
-		return net.zamasoft.foliojet.css.impl.property.box.LogicalSide.minSize(style,
-				height) != net.zamasoft.foliojet.css.value.AbsoluteLengthValue.AUTO_MIN_SIZE;
+				// 2026-12-24: the value alone decides (auto is the initial value too). Asking "was it declared"
+				// took min-width: initial, unset and all: unset for a length, and the item shrank below its content.
+				order, net.zamasoft.foliojet.css.impl.property.box.LogicalSide.minSizeIsAuto(style, false),
+				net.zamasoft.foliojet.css.impl.property.box.LogicalSide.minSizeIsAuto(style, true));
 	}
 
 	/**

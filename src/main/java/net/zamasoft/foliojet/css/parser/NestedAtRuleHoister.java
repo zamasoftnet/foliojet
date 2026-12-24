@@ -132,7 +132,8 @@ public final class NestedAtRuleHoister {
 				final int end = css.indexOf("*/", i + 2);
 				i = end < 0 ? n : end + 2;
 			} else if (c == '"' || c == '\'') {
-				i = stringEnd(css, i);
+				// The package's string scanner: an escaped CR LF continues the string (2026-12-24: the copy here ended it at the LF)
+				i = AtRulePreludeRewriter.stringEnd(css, i);
 			} else if (c == '\\') {
 				i = Math.min(n, i + 2);
 			} else if (c == '(') {
@@ -173,22 +174,6 @@ public final class NestedAtRuleHoister {
 			items.add(css.substring(segStart, n));
 		}
 		return new Parsed(items, n, false);
-	}
-
-	private static int stringEnd(final String css, final int at) {
-		final char quote = css.charAt(at);
-		int i = at + 1;
-		while (i < css.length()) {
-			final char c = css.charAt(i);
-			if (c == '\\') {
-				i += 2;
-			} else if (c == quote || c == '\n') {
-				return i + 1;
-			} else {
-				++i;
-			}
-		}
-		return css.length();
 	}
 
 	/** The items with every block's nested conditional group rules lifted. */

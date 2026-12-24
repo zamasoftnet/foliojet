@@ -808,13 +808,16 @@ public class BlockBuilder implements Builder, LayoutContext {
 		// Line-direction band narrowed by ordinary floats (before insets).
 		AxisSpan floatBand = containerBand;
 		final boolean avoidsFloats = avoidsFloats(flowBox, cParams);
+		// The line size a table asks for beside floats, on the wrapper its builder is opening (NaN otherwise)
+		final double tableFit = flowBox.takeTableFit();
 		if (avoidsFloats) {
 			// Boxes with independent formatting contexts avoid floating boxes (CSS 2.1 §9.5: the border box must not
 			// overlap a float's margin box. Exclusions are unified through ExclusionSpace queries; 2026-07-23).
 			// Includes multi-column layout, flex/grid (2026-08-27: an adjacent flex list overlapped a float label in asahi.com's footer),
 			// flow-root, and non-visible overflow boxes (2026-10-05: backgrounds and borders extended under floats;
 			// Chrome narrows the whole box). The band is determined by the exclusion area at container start.
-			floatBand = this.snapshotExclusions().narrowLineBandForMulticol(this.pageAxis, containerBand);
+			floatBand = this.marginBoxBand(flowBox, cParams,
+					this.snapshotExclusions().narrowLineBandForMulticol(this.pageAxis, containerBand), containerBand);
 		}
 		if (narrower(floatBand, containerBand) || flowBox.getColumnCount() > 1
 				|| flowBox instanceof net.zamasoft.foliojet.layout.box.impl.FlexBox
@@ -831,13 +834,16 @@ public class BlockBuilder implements Builder, LayoutContext {
 			// floats collapsed to width 0 (msn's weather box below the tabs). The lowered position is the frame start.
 			final ExclusionSpace snapshot = this.snapshotExclusions();
 			double at = Double.NaN;
-			while (narrower(floatBand, containerBand) && !this.fitsBeside(flowBox, cParams, floatBand)) {
+			while (narrower(floatBand, containerBand) && !(Double.isNaN(tableFit)
+					? this.fitsBeside(flowBox, cParams, floatBand)
+					: LayoutUtils.compare(tableFit, floatBand.extent()) <= 0)) {
 				final double next = snapshot.nextPageEndAfter(Double.isNaN(at) ? this.pageAxis : at);
 				if (Double.isNaN(next)) {
 					break;
 				}
 				at = next;
-				floatBand = snapshot.narrowLineBandForMulticol(at, containerBand);
+				floatBand = this.marginBoxBand(flowBox, cParams, snapshot.narrowLineBandForMulticol(at, containerBand),
+						containerBand);
 				this.calculateSizeIn(flowBox, floatBand, insetStart, insetEnd);
 			}
 			if (!Double.isNaN(at)) {
@@ -877,7 +883,8 @@ public class BlockBuilder implements Builder, LayoutContext {
 					// Recompute from the containing band at the cleared border start (2026-12-07, round 19,
 					// ja-newgrand-rooms: the card kept a narrow float-side width below the tabs, wrapping its
 					// fixed-height title under the date). One-sided clear still avoids the remaining floats.
-					floatBand = snapshot.narrowLineBandForMulticol(found.pageSpan().end(), containerBand);
+					floatBand = this.marginBoxBand(flowBox, cParams,
+							snapshot.narrowLineBandForMulticol(found.pageSpan().end(), containerBand), containerBand);
 					if (narrower(floatBand, containerBand)) {
 						this.calculateSizeIn(flowBox, floatBand, insetStart, insetEnd);
 					} else {
@@ -890,7 +897,10 @@ public class BlockBuilder implements Builder, LayoutContext {
 			}
 		}
 
-		if (avoidsFloats) {
+		// Not the wrapper of a table (2026-12-24): RootBuilder keeps a table out of a page float's band as a whole (see
+		// below), so narrowing its wrapper here as well put a table that opens the page over a narrow top float, and
+		// sent a table that starts in a bottom float's band to the next page at the narrowed width.
+		if (avoidsFloats && !isTableWrapper(flowBox)) {
 			// Also avoid page-float bands (2026-10-05). Inner lines were laid out without page exclusions (e.g., grid),
 			// or un-narrowed boxes' backgrounds/borders overlapped figures (flow-root; speech balloons/columns in vertical books).
 			// Narrow using bands intersecting the minimum occupied extent: from the frame start after margin collapse
@@ -985,6 +995,10 @@ public class BlockBuilder implements Builder, LayoutContext {
 			this.flowStack = new ArrayList<Flow>();
 		}
 		final Flow flow = new Flow(flowBox, this.lineAxis, this.pageAxis, frameHead);
+		if (isTableWrapper(flowBox) && narrower(floatBand, containerBand)) {
+			flow.bandOffset = floatBand.start() - containerBand.start();
+			flow.bandExtent = floatBand.extent();
+		}
 		// Inspect the retained subtree before restyle detaches its children. Changing the first overlap would
 		// resize the padding box used by its absolutely positioned descendants, moving a bottom inset too.
 		flow.firstOnResumedPage = moved && !(flowBox.getContainer() instanceof FlowContainer content
@@ -1603,7 +1617,17 @@ public class BlockBuilder implements Builder, LayoutContext {
 		double lineSize = box.getLineExtent(params.flow);
 		final double cLineSize = flow.box.getLineSize();
 		final double lineStop = this.lineAxis + cLineSize;
-		double xMarginStart = 0, lineEnd = lineStop, xMarginEnd = 0;
+		// Floats push the border box, and a margin may lie under them (CSS 2.1 §9.5, as Chrome; 2026-12-24): the room is
+		// asked for the border box, and what comes back is added to the margins. The margin box was asked for, from the
+		// line's start whatever the container's own start, so a block image beside a left float in a container 50px in
+		// stood 50px further right, and a margin counted again after the float.
+		final double fixedStart = (vertical ? margin.getTopType() : margin.getLeftType()) == LengthType.AUTO ? 0
+				: vertical ? amargin.top : amargin.left;
+		final double fixedEnd = (vertical ? margin.getBottomType() : margin.getRightType()) == LengthType.AUTO ? 0
+				: vertical ? amargin.bottom : amargin.right;
+		final double boxStart = this.lineAxis + fixedStart, boxStop = lineStop - fixedEnd;
+		final double boxSize = lineSize - fixedStart - fixedEnd;
+		double xMarginStart = 0, lineEnd = boxStop, xMarginEnd = 0;
 		if (this.getFloatingCount() > 0) {
 			// Check clear and prevent replaced boxes and tables from overlapping floating boxes.
 			// *** Note that CLEAR_NONE is also checked. ***
@@ -1611,8 +1635,8 @@ public class BlockBuilder implements Builder, LayoutContext {
 			final double marginAdjust = frame.getMarginPageStart(params.flow);
 			pageStart = this.pageAxis - marginAdjust;
 			final ExclusionSpace snapshot = this.snapshotExclusions();
-			final ExclusionSpace.BoundAvoidance found = snapshot.findBoundAvoidance(pageStart, this.lineAxis, lineSize,
-					lineStop, marginAdjust, clear);
+			final ExclusionSpace.BoundAvoidance found = snapshot.findBoundAvoidance(pageStart, boxStart, boxSize,
+					boxStop, marginAdjust, clear);
 			xMarginStart = found.xMarginStart();
 			lineEnd = found.lineEnd();
 			if (found.clearingExclusion() != null) {
@@ -1632,15 +1656,15 @@ public class BlockBuilder implements Builder, LayoutContext {
 			final double marginAdjust = frame.getMarginPageStart(params.flow);
 			double pageStart = this.pageAxis
 					+ (marginAdjust >= 0 ? Math.max(0, marginAdjust - this.poLastMargin) : marginAdjust);
-			final AxisSpan floatRoom = new AxisSpan(this.lineAxis + xMarginStart, lineEnd);
+			final AxisSpan floatRoom = new AxisSpan(boxStart + xMarginStart, lineEnd);
 			for (;;) {
 				final double bandEnd = pageSpace.bandEndAt(pageStart);
 				if (Double.isNaN(bandEnd)) {
 					break;
 				}
 				final AxisSpan room = pageSpace.narrowLineBandAt(pageStart, floatRoom);
-				if (LayoutUtils.compare(room.extent(), lineSize) >= 0) {
-					xMarginStart = room.start() - this.lineAxis;
+				if (LayoutUtils.compare(room.extent(), boxSize) >= 0) {
+					xMarginStart = room.start() - boxStart;
 					lineEnd = room.end();
 					break;
 				}
@@ -1655,7 +1679,7 @@ public class BlockBuilder implements Builder, LayoutContext {
 				pageStart = next;
 			}
 		}
-		xMarginEnd = lineStop - lineEnd;
+		xMarginEnd = boxStop - lineEnd;
 
 		//
 		// ■ Calculate normal-flow margins (pure calculation in resolveAutoMargins; 2026-07-30).
@@ -2396,7 +2420,20 @@ public class BlockBuilder implements Builder, LayoutContext {
 		final BlockParams params = flowBox.getBlockParams();
 		return flowBox.getColumnCount() > 1 || flowBox instanceof net.zamasoft.foliojet.layout.box.impl.FlexBox
 				|| flowBox instanceof net.zamasoft.foliojet.layout.box.impl.GridBox || params.flowRoot
-				|| params.overflow != OverflowMode.VISIBLE || reversesBlockDirection(params, parentParams);
+				|| params.overflow != OverflowMode.VISIBLE || reversesBlockDirection(params, parentParams)
+				|| isTableWrapper(flowBox);
+	}
+
+	/**
+	 * Whether the box is the wrapper of a table in normal flow: it carries the table's params, and holds the table
+	 * and its captions. It establishes a block formatting context (CSS 2.1 §17.4), so it stands beside floats in the
+	 * room they leave, and an auto-width table takes that room for its available width (2026-12-24: the wrapper had
+	 * the whole line, so a table beside a left float always fell below it, and one of auto width with more content
+	 * than fits beside a float fell below a right float too; Bootstrap 3's media object, whose body is a table cell
+	 * of width: 10000px, put every text under its icon). Page floats are left to {@link #addFlowBound}.
+	 */
+	private static boolean isTableWrapper(final FlowBlockBox flowBox) {
+		return flowBox.getBlockParams().getType() == net.zamasoft.foliojet.layout.box.params.ParamsType.TABLE;
 	}
 
 	/**
@@ -2408,23 +2445,61 @@ public class BlockBuilder implements Builder, LayoutContext {
 		return params.flow.isVertical() == parentParams.flow.isVertical() && params.flow != parentParams.flow;
 	}
 
+	/**
+	 * The room for the margin box of a box that avoids floats, from the room {@code band} the floats leave in the
+	 * container's line {@code full}: floats push the border box, and a margin may lie under them (CSS 2.1 §9.5, as
+	 * Chrome; 2026-12-24). The margin box was kept clear of the floats, so a margin counted again after a float:
+	 * overflow: hidden with margin-left: 60px beside a float 40px wide started 100px in (Chrome 60px), and one of
+	 * width: 300px with margin-left: 30px fell below the float in a line of 360px. A negative margin does not pull the
+	 * border box under the float either. A side without floats keeps its margin as it is.
+	 */
+	private AxisSpan marginBoxBand(final FlowBlockBox flowBox, final BlockParams cParams, final AxisSpan band,
+			final AxisSpan full) {
+		final double insetStart = band.start() - full.start();
+		final double insetEnd = full.end() - band.end();
+		if (LayoutUtils.compare(insetStart, 0) <= 0 && LayoutUtils.compare(insetEnd, 0) <= 0) {
+			return band;
+		}
+		// The margins of a table are in its params: its wrapper has no frame of its own
+		final Insets margin = isTableWrapper(flowBox) ? flowBox.getBlockParams().frame.margin
+				: flowBox.getFrame().frame.margin;
+		final double base = FlexItemBox.elementInsetBase(this.getFlowBox(), full.extent());
+		final boolean vertical = cParams.flow.isVertical();
+		final double start = vertical ? LayoutUtils.computeInsetsTop(margin, base)
+				: LayoutUtils.computeInsetsLeft(margin, base);
+		final double end = vertical ? LayoutUtils.computeInsetsBottom(margin, base)
+				: LayoutUtils.computeInsetsRight(margin, base);
+		return new AxisSpan(
+				LayoutUtils.compare(insetStart, 0) > 0
+						? full.start() + Math.max(0, insetStart - (LayoutUtils.isNone(start) ? 0 : start))
+						: band.start(),
+				LayoutUtils.compare(insetEnd, 0) > 0
+						? full.end() - Math.max(0, insetEnd - (LayoutUtils.isNone(end) ? 0 : end))
+						: band.end());
+	}
+
 	/** Sizes the box in line-direction {@code band}, subtracting insets (the band start is the box's line-direction position). */
 	private void calculateSizeIn(final FlowBlockBox flowBox, final AxisSpan band, final double insetStart,
 			final double insetEnd) {
 		this.calculateSizeIn(flowBox, band.start() - this.lineAxis, band.extent(), insetStart, insetEnd);
 	}
 
-	/** Sizes the box at line-direction position {@code xmargin} and length {@code lineSize}, subtracting insets. */
+	/**
+	 * Sizes the box at line-direction position {@code xmargin} and length {@code lineSize}, subtracting insets. Its
+	 * percentages refer to the container's line, whatever room floats leave of it.
+	 */
 	private void calculateSizeIn(final FlowBlockBox flowBox, double xmargin, double lineSize, final double insetStart,
 			final double insetEnd) {
+		double percentBase = this.getFlowBox().getLineSize();
 		if (insetStart != 0 || insetEnd != 0) {
 			final double inset = insetStart + insetEnd;
 			if (inset < lineSize) {
 				xmargin += insetStart;
 				lineSize -= inset;
+				percentBase -= inset;
 			}
 		}
-		flowBox.calculateSize(this, xmargin, lineSize);
+		flowBox.calculateSize(this, xmargin, lineSize, percentBase);
 	}
 
 	/** Whether {@code band} is narrower than {@code full} (narrowed by floats). */
@@ -2434,9 +2509,11 @@ public class BlockBuilder implements Builder, LayoutContext {
 
 	/**
 	 * Whether a box placed in {@code band} fits beside floats. A box with a specified line-direction size
-	 * fits if that size plus frame and margins fits the band. An auto-sized box fills the band, so assume
-	 * it fits if its content width can accommodate one character (Chrome uses the content's min-content
-	 * size, but this is unknown before content flows in).
+	 * fits if that size plus frame and margins fits the band; a percentage is of the containing block, as the box was
+	 * sized (2026-12-07, round 18, ltn-tw: width:100% footer links resolved to 0 beside a full-width float, "fitted",
+	 * and became a clipped one-character column). An auto-sized box fills the band, so assume it fits if its content
+	 * width can accommodate one character (Chrome uses the content's min-content size, but this is unknown before
+	 * content flows in).
 	 */
 	private boolean fitsBeside(final FlowBlockBox flowBox, final BlockParams cParams, final AxisSpan band) {
 		final LengthType type = flowBox.getBlockParams().size.getLineType(cParams.flow);
@@ -2444,26 +2521,7 @@ public class BlockBuilder implements Builder, LayoutContext {
 			return LayoutUtils.compare(flowBox.getInnerLineExtent(cParams.flow),
 					flowBox.getBlockParams().fontStyle.getSize()) >= 0;
 		}
-		if (!type.needsReference()) {
-			return LayoutUtils.compare(this.placedLineExtent(flowBox, cParams, band), band.extent()) <= 0;
-		}
-		// A percentage size refers to the containing block, not to the band beside the floats (CSS 2.1 §10.2): decide
-		// the fit with the box at that size, plus its frame and positive specified margins; a box that fits keeps its
-		// band-based size (2026-12-07, round 18, ltn-tw: width:100% footer links resolved to 0 beside a full-width
-		// float, "fitted", and became a clipped one-character column).
-		final double lineSize = this.getFlowBox().getLineSize();
-		final AbsoluteRectFrame frame = flowBox.getFrame();
-		final Insets margin = frame.frame.margin;
-		final double base = FlexItemBox.elementInsetBase(this.getFlowBox(), lineSize);
-		final boolean vertical = cParams.flow.isVertical();
-		final double start = vertical ? LayoutUtils.computeInsetsTop(margin, base)
-				: LayoutUtils.computeInsetsLeft(margin, base);
-		final double end = vertical ? LayoutUtils.computeInsetsBottom(margin, base)
-				: LayoutUtils.computeInsetsRight(margin, base);
-		final double needed = flowBox.getFloatFitLineExtent(cParams.flow, lineSize)
-				+ frame.getBorderLineExtent(cParams.flow) + (LayoutUtils.isNone(start) ? 0 : Math.max(0, start))
-				+ (LayoutUtils.isNone(end) ? 0 : Math.max(0, end));
-		return LayoutUtils.compare(needed, band.extent()) <= 0;
+		return LayoutUtils.compare(this.placedLineExtent(flowBox, cParams, band), band.extent()) <= 0;
 	}
 
 	/**

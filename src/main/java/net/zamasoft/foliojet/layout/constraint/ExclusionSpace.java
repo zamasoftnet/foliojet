@@ -286,7 +286,8 @@ public final class ExclusionSpace {
 
 	/**
 	 * {@link #findBoundAvoidance(double, double, double, double, ClearMode)} for a box whose line-direction start is
-	 * {@code lineStart} (the coordinate the float exclusions use).
+	 * {@code lineStart} (the coordinate the float exclusions use). {@code xMarginStart} of the result is the offset
+	 * from {@code lineStart} to where the box clears the start-side floats.
 	 */
 	public BoundAvoidance findBoundAvoidance(final double pageStart, final double lineStart, final double lineSize,
 			final double lineStop, final double marginAdjust, final ClearMode clear) {
@@ -323,16 +324,19 @@ public final class ExclusionSpace {
 				// roughly 630 pt left navigation plus a width:100% table moved the whole body to page 2).
 				// Chrome places them together at the top if the float right edge (178 px) and table left edge
 				// (193 px) do not interfere (observed). If they do not fit, move down as before.
-				if (LayoutUtils.compare(lineEnd - exclusion.lineSpan().end(), lineSize) < 0) {
+				// The room is counted from where the box starts, and the result is an offset from there (2026-12-24):
+				// it was the float's end in the line's own coordinate, added as a margin, so a block image in a
+				// container 50px in stood 50px too far right beside a left float
+				final double start = Math.max(lineStart + xMarginStart, exclusion.lineSpan().end());
+				if (LayoutUtils.compare(lineEnd - start, lineSize) < 0) {
 					return new BoundAvoidance(exclusion, pageEnd, xMarginStart, lineEnd);
 				}
-				xMarginStart = Math.max(xMarginStart, exclusion.lineSpan().end());
+				xMarginStart = start - lineStart;
 				break;
 			case END:
 				// Room from where the box starts (2026-12-09, real-site round 27, moonblink.info: a table in a box
 				// with a 180px left margin was measured from 0, "fitted" beside a right float and ran under it)
-				if (LayoutUtils.compare(exclusion.lineSpan().start() - Math.max(lineStart, xMarginStart),
-						lineSize) < 0) {
+				if (LayoutUtils.compare(exclusion.lineSpan().start() - (lineStart + xMarginStart), lineSize) < 0) {
 					lineEnd = lineStop;
 					return new BoundAvoidance(exclusion, pageEnd, xMarginStart, lineEnd);
 				}

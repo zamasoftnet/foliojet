@@ -46,8 +46,7 @@ final class GeneratedContentResolver {
 					break;
 				}
 			}
-			final String str = CounterStyles.of(this.ua).format(number, counterStyle);
-			return str != null ? str : "";
+			return CounterStyles.of(this.ua).text(number, counterStyle);
 		} else if (part instanceof CountersValue counters) {
 			final String name = counters.getName();
 			final String delim = counters.getDelimiter();
@@ -62,10 +61,7 @@ final class GeneratedContentResolver {
 						buff.append(delim);
 					}
 					first = false;
-					final String str = CounterStyles.of(this.ua).format(scope.get(name), counterStyle);
-					if (str != null) {
-						buff.append(str);
-					}
+					buff.append(CounterStyles.of(this.ua).text(scope.get(name), counterStyle));
 				}
 			}
 			return buff.toString();

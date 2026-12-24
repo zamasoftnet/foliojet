@@ -4,6 +4,7 @@ import java.awt.Shape;
 import java.awt.geom.Arc2D;
 import java.awt.geom.GeneralPath;
 import java.awt.geom.Line2D;
+import java.awt.geom.Path2D;
 import java.awt.geom.Rectangle2D;
 import java.awt.geom.RoundRectangle2D;
 import java.util.ArrayList;
@@ -272,7 +273,8 @@ public class BorderRenderer {
 		}
 	}
 
-	protected void drawRect(GC gc, Border border, Radius radius, double x, double y, double width, double height)
+	/** Draws four equal sides of a box with square corners as one stroked rectangle. */
+	protected void drawRect(GC gc, Border border, double x, double y, double width, double height)
 			throws GraphicsException {
 		final short style = border.style;
 		final double w = border.width;
@@ -299,36 +301,11 @@ public class BorderRenderer {
 			}
 			gc.setStrokePaint(color);
 			if (style == Border.DOUBLE) {
-				{
-					final Shape shape;
-					if (radius.hr == 0 && radius.vr == 0) {
-						shape = new Rectangle2D.Double(w / 6.0 + x, w / 6.0 + y, width - w / 3.0, height - w / 3.0);
-					} else {
-						shape = new RoundRectangle2D.Double(w / 6.0 + x, w / 6.0 + y, width - w / 3.0, height - w / 3.0,
-								radius.hr * 2 - w / 6.0, radius.vr * 2 - w / 6.0);
-					}
-					gc.draw(shape);
-				}
-				{
-					final Shape shape;
-					if (radius.hr == 0 && radius.vr == 0) {
-						shape = new Rectangle2D.Double(w * 5.0 / 6.0 + x, w * 5.0 / 6.0 + y, width - w * 5.0 / 3.0,
-								height - w * 5.0 / 3.0);
-					} else {
-						shape = new RoundRectangle2D.Double(w * 5.0 / 6.0 + x, w * 5.0 / 6.0 + y, width - w * 5.0 / 3.0,
-								height - w * 5.0 / 3.0, radius.hr * 2 - w * 5.0 / 6.0, radius.vr * 2 - w * 5.0 / 6.0);
-					}
-					gc.draw(shape);
-				}
+				gc.draw(new Rectangle2D.Double(w / 6.0 + x, w / 6.0 + y, width - w / 3.0, height - w / 3.0));
+				gc.draw(new Rectangle2D.Double(w * 5.0 / 6.0 + x, w * 5.0 / 6.0 + y, width - w * 5.0 / 3.0,
+						height - w * 5.0 / 3.0));
 			} else {
-				final Shape shape;
-				if (radius.hr == 0 && radius.vr == 0) {
-					shape = new Rectangle2D.Double(w / 2.0 + x, w / 2.0 + y, width - w, height - w);
-				} else {
-					shape = new RoundRectangle2D.Double(w / 2.0 + x, w / 2.0 + y, width - w, height - w,
-							radius.hr * 2 - w / 2.0, radius.vr * 2 - w / 2.0);
-				}
-				gc.draw(shape);
+				gc.draw(new Rectangle2D.Double(w / 2.0 + x, w / 2.0 + y, width - w, height - w));
 			}
 		}
 	}
@@ -687,106 +664,6 @@ public class BorderRenderer {
 		}
 	}
 
-	private void drawArc(GC gc, Border border, double x, double y, double w, double h, double start, double extent) {
-		switch (border.style) {
-		case Border.SOLID:
-			gc.setStrokePaint(border.color);
-			setStroke(gc, border.width, BorderRenderer.STROKE_SOLID);
-			break;
-
-		case Border.DASHED:
-			gc.setStrokePaint(border.color);
-			setStroke(gc, border.width, BorderRenderer.STROKE_DASHED);
-			break;
-
-		case Border.DOTTED:
-			gc.setStrokePaint(border.color);
-			setStroke(gc, border.width, BorderRenderer.STROKE_DOTTED);
-			break;
-
-		case Border.DOUBLE:
-			gc.setStrokePaint(border.color);
-			gc.setLineWidth(border.width / 3.0); {
-			final Arc2D arc = new Arc2D.Double(x - border.width / 3.0, y - border.width / 3.0,
-					w + border.width * 2 / 3.0, h + border.width * 2 / 3.0, start - 1, extent + 2, Arc2D.OPEN);
-			gc.draw(arc);
-		} {
-			final Arc2D arc = new Arc2D.Double(x + border.width / 3.0, y + border.width / 3.0,
-					w - border.width * 2 / 3.0, h - border.width * 2 / 3.0, start - 1, extent + 2, Arc2D.OPEN);
-			gc.draw(arc);
-		}
-			return;
-
-		case Border.RIDGE:
-			gc.setLineWidth(border.width / 2.0); {
-			if (start >= 45 && start <= 180) {
-				gc.setStrokePaint(this.brighter(border.color));
-			} else {
-				gc.setStrokePaint(this.darker(border.color));
-			}
-			final Arc2D arc = new Arc2D.Double(x - border.width / 4.0, y - border.width / 4.0, w + border.width / 2.0,
-					h + border.width / 2.0, start - 1, extent + 2, Arc2D.OPEN);
-			gc.draw(arc);
-		} {
-			if (start >= 45 && start <= 180) {
-				gc.setStrokePaint(this.darker(border.color));
-			} else {
-				gc.setStrokePaint(this.brighter(border.color));
-			}
-			final Arc2D arc = new Arc2D.Double(x + border.width / 4.0, y + border.width / 4.0, w - border.width / 2.0,
-					h - border.width / 2.0, start - 1, extent + 2, Arc2D.OPEN);
-			gc.draw(arc);
-		}
-			return;
-
-		case Border.GROOVE:
-			gc.setLineWidth(border.width / 2.0); {
-			if (start >= 45 && start <= 180) {
-				gc.setStrokePaint(this.darker(border.color));
-			} else {
-				gc.setStrokePaint(this.brighter(border.color));
-			}
-			final Arc2D arc = new Arc2D.Double(x - border.width / 4.0, y - border.width / 4.0, w + border.width / 2.0,
-					h + border.width / 2.0, start - 1, extent + 2, Arc2D.OPEN);
-			gc.draw(arc);
-		} {
-			if (start >= 45 && start <= 180) {
-				gc.setStrokePaint(this.brighter(border.color));
-			} else {
-				gc.setStrokePaint(this.darker(border.color));
-			}
-			final Arc2D arc = new Arc2D.Double(x + border.width / 4.0, y + border.width / 4.0, w - border.width / 2.0,
-					h - border.width / 2.0, start - 1, extent + 2, Arc2D.OPEN);
-			gc.draw(arc);
-		}
-			return;
-
-		case Border.OUTSET:
-			if (start >= 45 && start <= 180) {
-				gc.setStrokePaint(this.brighter(border.color));
-			} else {
-				gc.setStrokePaint(this.darker(border.color));
-			}
-			gc.setLineWidth(border.width);
-			break;
-
-		case Border.INSET:
-			if (start >= 45 && start <= 180) {
-				gc.setStrokePaint(this.darker(border.color));
-			} else {
-				gc.setStrokePaint(this.brighter(border.color));
-			}
-			gc.setLineWidth(border.width);
-			break;
-
-		default:
-			gc.setLineWidth(border.width);
-			break;
-		}
-		final Arc2D arc = new Arc2D.Double(x, y, w, h, start - 1, extent + 2, Arc2D.OPEN);
-		gc.draw(arc);
-	}
-
 	/**
 	 * Draws a horizontal line.
 	 *
@@ -899,6 +776,31 @@ public class BorderRenderer {
 	}
 
 	/**
+	 * The curve of {@code box}, which lies inside the {@code w} by {@code h} border box of {@code border} at the given
+	 * distances from its edges: the padding edge at the border widths, the content edge at the border widths plus the
+	 * padding. CSS Backgrounds 3 §5.2: its radii are those of the border edge less the distances, on each axis, and a
+	 * corner where that leaves nothing is square. Returns {@code box} itself when all corners are square.
+	 */
+	public Shape getInnerShape(RectBorder border, double w, double h, Rectangle2D box, double top, double right,
+			double bottom, double left) {
+		final Radius[] used = Radius.fit(w, h, border.getTopLeft().resolve(w, h), border.getTopRight().resolve(w, h),
+				border.getBottomLeft().resolve(w, h), border.getBottomRight().resolve(w, h));
+		final Radius topLeft = innerRadius(used[0], left, top), topRight = innerRadius(used[1], right, top);
+		final Radius bottomLeft = innerRadius(used[2], left, bottom), bottomRight = innerRadius(used[3], right, bottom);
+		if (topLeft == Radius.ZERO_RADIUS && topRight == Radius.ZERO_RADIUS && bottomLeft == Radius.ZERO_RADIUS
+				&& bottomRight == Radius.ZERO_RADIUS) {
+			return box;
+		}
+		return this.getRoundedShape(box.getX(), box.getY(), box.getWidth(), box.getHeight(), topLeft, topRight,
+				bottomLeft, bottomRight);
+	}
+
+	private static Radius innerRadius(final Radius outer, final double horizontal, final double vertical) {
+		final double hr = outer.hr - horizontal, vr = outer.vr - vertical;
+		return hr > 0 && vr > 0 ? Radius.create(hr, vr) : Radius.ZERO_RADIUS;
+	}
+
+	/**
 	 * Returns a rectangle shape with resolved corner radii. Extracted so box-shadow/outline can
 	 * expand or shrink the border box using the same corner construction (2026-08-29).
 	 * Radii must contain no unresolved percentage components.
@@ -1007,25 +909,20 @@ public class BorderRenderer {
 		// Resolve border-radius percentages here, after box dimensions are finalized, and shrink them to fit
 		final Radius[] used = Radius.fit(w, h, border.getTopLeft().resolve(w, h), border.getTopRight().resolve(w, h),
 				border.getBottomLeft().resolve(w, h), border.getBottomRight().resolve(w, h));
-		final Radius topLeft = used[0], topRight = used[1], bottomLeft = used[2], bottomRight = used[3];
-
-		final double topLeftHr = topLeft.hr;
-		final double topLeftVr = topLeft.vr;
-		final double topRightHr = topRight.hr;
-		final double topRightVr = topRight.vr;
-		final double bottomLeftHr = bottomLeft.hr;
-		final double bottomLeftVr = bottomLeft.vr;
-		final double bottomRightHr = bottomRight.hr;
-		final double bottomRightVr = bottomRight.vr;
+		for (final Radius radius : used) {
+			if (radius.hr > 0 && radius.vr > 0) {
+				this.drawRoundedBorder(gc, border, used, x, y, w, h);
+				return;
+			}
+		}
 
 		if (left.isVisible()) {
 			// Check whether all border styles are identical
 			if (left.style == Border.SOLID || left.style == Border.DOTTED || left.style == Border.DASHED
 					|| left.style == Border.DOUBLE) {
-				if (left.equals(top) && left.equals(right) && left.equals(bottom) && topLeft.equals(topRight)
-						&& topLeft.equals(bottomLeft) && topLeft.equals(bottomRight)) {
+				if (left.equals(top) && left.equals(right) && left.equals(bottom)) {
 					// If all are identical, simply draw a rectangle
-					this.drawRect(gc, left, topLeft, x, y, w, h);
+					this.drawRect(gc, left, x, y, w, h);
 					return;
 				}
 			}
@@ -1033,89 +930,253 @@ public class BorderRenderer {
 			if (left.style >= Border.DOUBLE) {
 				// Left border
 				try (final var gcState = gc.begin()) {
-					final boolean tr = (topLeftHr != 0 || topLeftVr != 0);
-					final boolean br = (bottomLeftHr != 0 || bottomLeftVr != 0);
-					if (tr) {
-						drawArc(gc, left, x + left.width / 2, y + top.width / 2, topLeftHr * 2, topLeftVr * 2, 135, 45);
-					}
-					if (br) {
-						drawArc(gc, left, x + left.width / 2, y + h - bottomLeftVr * 2 - bottom.width / 2, bottomLeftHr * 2,
-								bottomLeftVr * 2, 180, 45);
-					}
-
 					if (left.width > 1) {
-						this.clipLeftTrapezium(gc, left, tr ? 0 : top.width, br ? 0 : bottom.width, x,
-								y + (tr ? top.width / 2 : 0) + topLeftVr,
-								h - (tr ? top.width / 2 : 0) - (br ? bottom.width / 2 : 0) - topLeftVr - bottomLeftVr);
+						this.clipLeftTrapezium(gc, left, top.width, bottom.width, x, y, h);
 					}
-					this.drawLeftBorder(gc, this, border, x, y + topLeftVr, w, h - topLeftVr - bottomLeftVr);
+					this.drawLeftBorder(gc, this, border, x, y, w, h);
 				}
 			}
 		}
 		if (top.isVisible() && top.style >= Border.DOUBLE) {
 			// Top border
 			try (final var gcState = gc.begin()) {
-				final boolean lr = (topLeftHr != 0 || topLeftVr != 0);
-				final boolean rr = (topRightHr != 0 || topRightVr != 0);
-				if (lr) {
-					drawArc(gc, top, x + left.width / 2, y + top.width / 2, topLeftHr * 2, topLeftVr * 2, 90, 45);
-				}
-				if (rr) {
-					drawArc(gc, top, x + w - topRightHr * 2 - right.width / 2, y + top.width / 2, topRightHr * 2,
-							topRightVr * 2, 45, 45);
-				}
-
 				if (top.width > 1) {
-					this.clipTopTrapezium(gc, top, lr ? 0 : left.width, rr ? 0 : right.width,
-							x + (lr ? left.width / 2 : 0) + topLeftHr, y,
-							w - (lr ? left.width / 2 : 0) - (rr ? right.width / 2 : 0) - topLeftHr - topRightHr);
+					this.clipTopTrapezium(gc, top, left.width, right.width, x, y, w);
 				}
-				this.drawTopBorder(gc, this, border, x + topLeftHr, y, w - topLeftHr - topRightHr, h);
+				this.drawTopBorder(gc, this, border, x, y, w, h);
 			}
 		}
 		if (right.isVisible() && right.style >= Border.DOUBLE) {
 			// Right border
 			try (final var gcState = gc.begin()) {
-				final boolean tr = (topRightHr != 0 || topRightVr != 0);
-				final boolean br = (bottomRightHr != 0 || bottomRightVr != 0);
-				if (tr) {
-					drawArc(gc, right, x + w - topRightHr * 2 - right.width / 2, y + top.width / 2, topRightHr * 2,
-							topRightVr * 2, 0, 45);
-				}
-				if (br) {
-					drawArc(gc, right, x + w - bottomRightHr * 2 - right.width / 2,
-							y + h - bottomRightVr * 2 - bottom.width / 2, bottomRightHr * 2, bottomRightVr * 2, 315, 45);
-				}
-
 				if (right.width > 1) {
-					this.clipRightTrapezium(gc, right, tr ? 0 : top.width, br ? 0 : bottom.width, x + w,
-							y + (tr ? top.width / 2 : 0) + topRightVr,
-							h - (tr ? top.width / 2 : 0) - (br ? bottom.width / 2 : 0) - topRightVr - bottomRightVr);
+					this.clipRightTrapezium(gc, right, top.width, bottom.width, x + w, y, h);
 				}
-				this.drawRightBorder(gc, this, border, x, y + topRightVr, w, h - topRightVr - bottomRightVr);
+				this.drawRightBorder(gc, this, border, x, y, w, h);
 			}
 		}
 		if (bottom.isVisible() && bottom.style >= Border.DOUBLE) {
 			// Bottom border
 			try (final var gcState = gc.begin()) {
-				final boolean lr = (bottomLeftHr != 0 || bottomLeftVr != 0);
-				final boolean rr = (bottomRightHr != 0 || bottomRightVr != 0);
-				if (lr) {
-					drawArc(gc, bottom, x + left.width / 2, y + h - bottomLeftVr * 2 - bottom.width / 2, bottomLeftHr * 2,
-							bottomLeftVr * 2, 225, 45);
-				}
-				if (rr) {
-					drawArc(gc, bottom, x + w - bottomRightHr * 2 - right.width / 2,
-							y + h - bottomRightVr * 2 - bottom.width / 2, bottomRightHr * 2, bottomRightVr * 2, 270, 45);
-				}
-
 				if (bottom.width > 1) {
-					this.clipBottomTrapezium(gc, bottom, lr ? 0 : left.width, rr ? 0 : right.width,
-							x + (lr ? left.width / 2 : 0) + bottomLeftHr, y + h,
-							w - (lr ? left.width / 2 : 0) - (rr ? right.width / 2 : 0) - bottomLeftHr - bottomRightHr);
+					this.clipBottomTrapezium(gc, bottom, left.width, right.width, x, y + h, w);
 				}
-				this.drawBottomBorder(gc, this, border, x + bottomLeftHr, y, w - bottomLeftHr - bottomRightHr, h);
+				this.drawBottomBorder(gc, this, border, x, y, w, h);
 			}
+		}
+	}
+
+	/**
+	 * The edges of a border with rounded corners. CSS Backgrounds 3 §5.2: border-radius is the curve of the border
+	 * edge; the padding edge has those radii less the border widths, on each axis, and is square where nothing is
+	 * left. An edge between the two takes the same share of the widths.
+	 *
+	 * @param radii the used radii of the top left, top right, bottom left and bottom right corners
+	 */
+	private record RoundedEdges(double x, double y, double w, double h, Radius[] radii, double top, double right,
+			double bottom, double left) {
+		/** The radii of the edge at {@code f} of the way from the border edge (0) to the padding edge (1). */
+		private Radius[] radiiAt(final double f) {
+			final double t = this.top * f, r = this.right * f, b = this.bottom * f, l = this.left * f;
+			return Radius.fit(this.w - l - r, this.h - t - b, innerRadius(this.radii[0], l, t),
+					innerRadius(this.radii[1], r, t), innerRadius(this.radii[2], l, b),
+					innerRadius(this.radii[3], r, b));
+		}
+
+		/** Adds the edge at {@code f} to a path; false where the box has no room for it. */
+		private boolean append(final Path2D path, final double f, final boolean clockwise) {
+			final double ex = this.x + this.left * f, ey = this.y + this.top * f;
+			final double ew = this.w - (this.left + this.right) * f, eh = this.h - (this.top + this.bottom) * f;
+			if (ew <= 0 || eh <= 0) {
+				return false;
+			}
+			final Radius[] radii = this.radiiAt(f);
+			// Corners in the order of the radii; around the box that is 0, 1, 3, 2
+			boolean first = true;
+			for (final int corner : clockwise ? new int[] { 0, 1, 3, 2 } : new int[] { 0, 2, 3, 1 }) {
+				final boolean atRight = (corner & 1) != 0, atBottom = corner >= 2;
+				final double hr = radii[corner].hr, vr = radii[corner].vr;
+				final double cx = atRight ? ex + ew : ex, cy = atBottom ? ey + eh : ey;
+				if (hr <= 0 || vr <= 0) {
+					if (first) {
+						path.moveTo(cx, cy);
+					} else {
+						path.lineTo(cx, cy);
+					}
+				} else {
+					// The quarter of the ellipse in this corner starts at 90, 0, 180 and 270 degrees
+					final double from = (atBottom ? 180 : 90) + (atRight ? (atBottom ? 90 : -90) : 0);
+					path.append(new Arc2D.Double(atRight ? cx - hr * 2 : cx, atBottom ? cy - vr * 2 : cy, hr * 2,
+							vr * 2, clockwise ? from + 90 : from, clockwise ? -90 : 90, Arc2D.OPEN), !first);
+				}
+				first = false;
+			}
+			path.closePath();
+			return true;
+		}
+
+		/** The edge at {@code f}, or null where the box has no room for it. */
+		Shape edge(final double f) {
+			final Path2D.Double path = new Path2D.Double();
+			return this.append(path, f, true) ? path : null;
+		}
+
+		/**
+		 * The band between two edges, or null where the box has no room for it. The edges run in opposite directions:
+		 * where a side has no width they coincide, and a renderer that sums signed coverage then cancels them
+		 * instead of leaving a hairline.
+		 */
+		Shape band(final double from, final double to) {
+			final Path2D.Double path = new Path2D.Double();
+			if (!this.append(path, from, true)) {
+				return null;
+			}
+			this.append(path, to, false);
+			return path;
+		}
+
+		/**
+		 * Adds the part of the box where one side (0 top, 1 right, 2 bottom, 3 left) is painted. Sides meet on the line
+		 * from the corner of the border box through the corner of the padding box, as at square corners
+		 * ({@link BorderRenderer#clipTopTrapezium}); past that corner the line goes on to the chord of the padding
+		 * edge's curve, so that the part covers the border inside the curve (as Chrome does).
+		 */
+		void appendSide(final Path2D path, final int side) {
+			final Radius[] inner = this.radiiAt(1);
+			final double[] a = this.joint(new int[] { 0, 1, 3, 2 }[side], inner);
+			final double[] b = this.joint(new int[] { 1, 3, 2, 0 }[side], inner);
+			path.moveTo(a[0], a[1]);
+			path.lineTo(a[2], a[3]);
+			path.lineTo(b[2], b[3]);
+			path.lineTo(b[0], b[1]);
+			path.closePath();
+		}
+
+		/** The line on which the two sides at a corner meet: the corner of the border box, then the inner end. */
+		private double[] joint(final int corner, final Radius[] inner) {
+			final boolean atRight = (corner & 1) != 0, atBottom = corner >= 2;
+			final double hw = atRight ? this.right : this.left, vw = atBottom ? this.bottom : this.top;
+			final double hr = inner[corner].hr, vr = inner[corner].vr;
+			double k = 1;
+			if (hr > 0 && vr > 0 && (hw > 0 || vw > 0)) {
+				k += 1 / (hw / hr + vw / vr);
+			}
+			final double cx = atRight ? this.x + this.w : this.x, cy = atBottom ? this.y + this.h : this.y;
+			return new double[] { cx, cy, cx + (atRight ? -hw : hw) * k, cy + (atBottom ? -vw : vw) * k };
+		}
+	}
+
+	/**
+	 * Draws the borders of a box that has a rounded corner: each side is its part of the band between the border edge
+	 * and the padding edge ({@link RoundedEdges}), filled, or stroked along the middle of the band and clipped to it
+	 * for dashes and dots. Sides that are painted alike are painted in one piece.
+	 *
+	 * <p>
+	 * 2026-12-24: until then the corners were stroked arcs. Their centre line had the radius of the border edge
+	 * (four equal sides: that radius less a quarter of the width, {@code 2r - w/2} for the diameter where
+	 * {@code 2r - w} was meant), so the border stood out past the curve of the background by up to a quarter of its
+	 * width and the background showed outside it; a corner between a wide and a narrow side, which has no single
+	 * stroke width, came out in two pieces of different width.
+	 * </p>
+	 */
+	private void drawRoundedBorder(final GC gc, final RectBorder border, final Radius[] radii, final double x,
+			final double y, final double w, final double h) throws GraphicsException {
+		if (w <= 0 || h <= 0) {
+			return;
+		}
+		final Border[] sides = { border.getTop(), border.getRight(), border.getBottom(), border.getLeft() };
+		final RoundedEdges edges = new RoundedEdges(x, y, w, h, radii, sides[0].width, sides[1].width, sides[2].width,
+				sides[3].width);
+		final boolean[] done = new boolean[4];
+		for (int i = 0; i < 4; ++i) {
+			final Border side = sides[i];
+			if (done[i] || !side.isVisible() || side.style < Border.DOUBLE) {
+				continue;
+			}
+			// Top and left are lit the other way than bottom and right (ridge, groove, inset, outset)
+			final boolean lit = i == 0 || i == 3;
+			final Path2D.Double area = new Path2D.Double();
+			int count = 0;
+			for (int j = i; j < 4; ++j) {
+				if (!done[j] && sides[j].isVisible() && paintedAlike(side, lit, sides[j], j == 0 || j == 3)) {
+					edges.appendSide(area, j);
+					done[j] = true;
+					++count;
+				}
+			}
+			try (final var gcState = gc.begin()) {
+				if (count < 4) {
+					gc.clip(area);
+				}
+				switch (side.style) {
+				case Border.DOUBLE:
+					fillBand(gc, edges, 0, 1 / 3.0, side.color);
+					fillBand(gc, edges, 2 / 3.0, 1, side.color);
+					break;
+
+				case Border.DASHED:
+				case Border.DOTTED:
+					final Shape middle = edges.edge(0.5);
+					if (middle != null) {
+						gc.clip(edges.band(0, 1));
+						gc.setStrokePaint(side.color);
+						setStroke(gc, side.width,
+								side.style == Border.DASHED ? BorderRenderer.STROKE_DASHED : BorderRenderer.STROKE_DOTTED);
+						// The dashes are as long as their own side is wide, and reach across the band where it widens
+						// towards a wider side
+						gc.setLineWidth(Math.max(Math.max(sides[0].width, sides[1].width),
+								Math.max(sides[2].width, sides[3].width)));
+						gc.draw(middle);
+					}
+					break;
+
+				case Border.RIDGE:
+				case Border.GROOVE:
+					final boolean brightOutside = (side.style == Border.RIDGE) == lit;
+					fillBand(gc, edges, 0, 0.5, brightOutside ? this.brighter(side.color) : this.darker(side.color));
+					fillBand(gc, edges, 0.5, 1, brightOutside ? this.darker(side.color) : this.brighter(side.color));
+					break;
+
+				case Border.OUTSET:
+				case Border.INSET:
+					fillBand(gc, edges, 0, 1, (side.style == Border.OUTSET) == lit ? this.brighter(side.color)
+							: this.darker(side.color));
+					break;
+
+				default:
+					fillBand(gc, edges, 0, 1, side.color);
+					break;
+				}
+			}
+		}
+	}
+
+	private static void fillBand(final GC gc, final RoundedEdges edges, final double from, final double to,
+			final Color color) throws GraphicsException {
+		final Shape band = edges.band(from, to);
+		if (band != null) {
+			gc.setFillPaint(color);
+			gc.fill(band);
+		}
+	}
+
+	/** Whether two sides of a rounded border get the same paint, so that one piece does for both. */
+	private static boolean paintedAlike(final Border a, final boolean aLit, final Border b, final boolean bLit) {
+		if (a.style != b.style || !a.color.equals(b.color)) {
+			return false;
+		}
+		switch (a.style) {
+		case Border.DASHED:
+		case Border.DOTTED:
+			// The dashes are as long as the side is wide
+			return a.width == b.width;
+		case Border.RIDGE:
+		case Border.GROOVE:
+		case Border.OUTSET:
+		case Border.INSET:
+			return aLit == bLit;
+		default:
+			return true;
 		}
 	}
 

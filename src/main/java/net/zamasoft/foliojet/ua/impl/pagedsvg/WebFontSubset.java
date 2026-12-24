@@ -493,7 +493,6 @@ final class WebFontSubset {
 		@Override public Shape getShapeByGID(final int i) { return shapes.get(i); }
 		@Override public byte[] getCharString(final int i) { return null; }
 		@Override public int getGlyphCount() { return shapes.size(); }
-		@Override public int getCharCount() { return shapes.size(); }
 		@Override public FontSource getFontSource() { return source; }
 		@Override public int toGID(final int c) { return c >= FIRST_PUA ? c - FIRST_PUA + 1 : 0; }
 		@Override public short getAdvance(final int gid) { return FontSource.DEFAULT_UNITS_PER_EM; }

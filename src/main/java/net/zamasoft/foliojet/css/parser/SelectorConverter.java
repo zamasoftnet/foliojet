@@ -128,6 +128,26 @@ public final class SelectorConverter {
 		}
 	}
 
+	/**
+	 * The argument of {@code :lang()}: one identifier (2026-12-24). A quoted string, a comma list and an empty
+	 * argument make the selector invalid, as in Chrome 160, so the whole rule goes ({@code :not(:lang("en"))} applied
+	 * to every element). Selectors 4 allows them; no rule is lost that Chrome applies.
+	 */
+	private static String langRange(final String param) throws CSSException {
+		final String range = param.trim();
+		if (!IDENT.matcher(range).matches()) {
+			throw new CSSException(":lang() takes one identifier: " + param);
+		}
+		return unescapeCssIdent(range);
+	}
+
+	private static final String ESCAPE = "\\\\(?:[0-9a-fA-F]{1,6}\\s?|[^\\n\\r\\f0-9a-fA-F])";
+
+	/** An identifier as it is written (CSS Syntax 3 §4.3.11), escapes not yet decoded. */
+	private static final java.util.regex.Pattern IDENT = java.util.regex.Pattern
+			.compile("(?:--|-?(?:[a-zA-Z_\\x{80}-\\x{10FFFF}]|" + ESCAPE + "))(?:[-\\w\\x{80}-\\x{10FFFF}]|" + ESCAPE
+					+ ")*");
+
 	private static void requireValidPseudoElement(final String name) throws CSSException {
 		final String bare = name.toLowerCase(Locale.ROOT);
 		if (bare.startsWith("-webkit-")) {
@@ -316,7 +336,7 @@ public final class SelectorConverter {
 				name = name.substring(name.startsWith("::") ? 2 : 1, name.length() - 1);
 				String param = function.getParameterExpression().getAsCSSString(WRITER_SETTINGS, 0);
 				if (name.equalsIgnoreCase("lang")) {
-					conditions.add(new ValueCondition(ConditionType.LANG_CONDITION, param));
+					conditions.add(new ValueCondition(ConditionType.LANG_CONDITION, langRange(param)));
 				} else if (name.equalsIgnoreCase("dir")) {
 					conditions.add(new ValueCondition(ConditionType.DIR_CONDITION, param.trim()));
 				} else {

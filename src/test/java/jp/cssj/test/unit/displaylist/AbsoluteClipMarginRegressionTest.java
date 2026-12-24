@@ -85,7 +85,10 @@ public class AbsoluteClipMarginRegressionTest extends TestCase {
 	}
 
 	public void testReplacedBottom() throws Exception {
-		checkReplaced("bottom:-100pt;margin-top:30pt", 1, 160);
+		// The border box is placed by bottom and the height alone: its top is 200 + 100 - 80 = 220, and the margin box
+		// starts 30 above it. Until 2026-12-24 the margin moved the image up as well (160), which a block with the
+		// same declarations never did (testBottom) and Chrome does not do.
+		checkReplaced("bottom:-100pt;margin-top:30pt", 1, 190);
 	}
 
 	private static void checkClipped(List<String> pages, String label) {

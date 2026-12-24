@@ -379,7 +379,9 @@ public final class Tokens {
 	/**
 	 * Decodes CSS escapes (CSS Syntax's "escaped code point"). Hex escapes have at most six
 	 * digits and consume one following whitespace delimiter; zero, surrogates, and out-of-range
-	 * values become U+FFFD. For other characters, simply remove {@code \}.
+	 * values become U+FFFD. For other characters, simply remove {@code \}. An escaped newline (LF, CR LF, CR, FF)
+	 * continues a string on the next line and stands for nothing (2026-12-24: it was kept, and
+	 * {@code content: "A\<newline>B"} printed A and B on two lines).
 	 *
 	 * <p>
 	 * Single definition for strings, identifiers, and selectors (2026-10-04: three copies
@@ -404,7 +406,12 @@ public final class Tokens {
 				++end;
 			}
 			if (end == i + 1) {
-				buf.append(s.charAt(++i));
+				final char escaped = s.charAt(++i);
+				if (escaped == '\r' && i + 1 < len && s.charAt(i + 1) == '\n') {
+					++i;
+				} else if (escaped != '\n' && escaped != '\r' && escaped != '\f') {
+					buf.append(escaped);
+				}
 				continue;
 			}
 			final int codePoint = Integer.parseInt(s.substring(i + 1, end), 16);

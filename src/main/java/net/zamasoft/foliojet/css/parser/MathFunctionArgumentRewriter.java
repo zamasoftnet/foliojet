@@ -286,11 +286,8 @@ public final class MathFunctionArgumentRewriter {
 			return end < 0 ? n : end + 2;
 		}
 		if (c == '"' || c == '\'') {
-			int j = i + 1;
-			while (j < n && css.charAt(j) != c && css.charAt(j) != '\n') {
-				j += css.charAt(j) == '\\' ? 2 : 1;
-			}
-			return Math.min(n, j + 1);
+			// The package's string scanner: an escaped CR LF continues the string (2026-12-24: the copy here ended it at the LF)
+			return AtRulePreludeRewriter.stringEnd(css, i);
 		}
 		if (c == '\\') {
 			return Math.min(n, i + 2);

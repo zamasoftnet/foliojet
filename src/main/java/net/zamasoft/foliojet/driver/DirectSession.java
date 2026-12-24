@@ -379,7 +379,7 @@ public class DirectSession extends AbstractCTISession
 				}
 				if (!scripts.isEmpty()) {
 					// scriptsOf is space-separated. Remove duplicates when grouping.
-					for (final String script : scripts.split("\s+")) {
+					for (final String script : scripts.split("\\s+")) {
 						if (!script.isEmpty()) {
 							family.scripts().add(script);
 						}
@@ -687,16 +687,11 @@ public class DirectSession extends AbstractCTISession
 
 	public void transcode(URI uri) throws IOException, TranscoderException {
 		this.prepareTranscode(uri);
-		final Source source;
 		try {
-			source = this.resolveMainDocument(uri);
-		} catch (final TranscoderException e) {
-			// Discard the prepared UA. Keeping it made the next conversion skip prepareTranscode and run without resetting
-			// default properties, retrieval permissions, or the abort flag (2026-10-04).
+			this.transcodeResolved(uri, this.resolveMainDocument(uri));
+		} finally {
 			this.discardUserAgent();
-			throw e;
 		}
-		this.transcodeResolved(uri, source);
 	}
 
 	/** Retrieves the main document. If retrieval fails, aborts with a message for the user. */
@@ -763,7 +758,7 @@ public class DirectSession extends AbstractCTISession
 					throw this.serverSideDocumentError(MessageCodes.ERROR_UNREACHABLE_SERVERSIDE_DOCUMENT, uri, e);
 				}
 			}
-			this.transcode(xsource);
+			this.convert(xsource);
 		} finally {
 			if (progressIn != null) {
 				try {
@@ -803,7 +798,6 @@ public class DirectSession extends AbstractCTISession
 	}
 
 	public OutputStream transcode(final SourceMetadata metaSource) throws IOException {
-		this.prepareTranscode(metaSource.getURI());
 		PipedOutputStream out = new PipedOutputStream() {
 			public void close() throws IOException {
 				super.close();
@@ -814,6 +808,8 @@ public class DirectSession extends AbstractCTISession
 		// reading XHTML/Markdown/image bodies as HTML and, for image output, trying to read the body as an image.
 		final String inputType = metaSource.getMimeType() == null ? "text/html" : metaSource.getMimeType();
 		final PipedInputStream in = new PipedInputStream(out, PIPE_BUFFER_SIZE);
+		// Prepared last, so that the thread, which discards the UA on every exit, is all that follows.
+		this.prepareTranscode(metaSource.getURI());
 		this.pipeOut = out;
 		this.pipeException = null;
 		this.pipeThread = Thread.ofVirtual().name("foliojet-direct-session").start(() -> {
@@ -826,13 +822,15 @@ public class DirectSession extends AbstractCTISession
 					xin = new BufferedInputStream(new ProgressInputStream(in, DirectSession.this.progressListener));
 				}
 				Source source = new StreamSource(metaSource.getURI(), xin, inputType, metaSource.getEncoding());
-				DirectSession.this.transcode(source);
+				DirectSession.this.convert(source);
 			} catch (IOException e) {
 				DirectSession.this.pipeException = e;
 			} catch (RuntimeException e) {
 				// Pass unchecked exceptions to flush() as failures too (until 2026-10-04, they died with the thread
 				// and success was reported).
 				DirectSession.this.pipeException = new IOException(e);
+			} finally {
+				DirectSession.this.discardUserAgent();
 			}
 		});
 		return out;
@@ -877,8 +875,20 @@ public class DirectSession extends AbstractCTISession
 	}
 
 	public void transcode(Source source) throws IOException, TranscoderException {
+		this.prepareTranscode(source.getURI());
+		try {
+			this.convert(source);
+		} finally {
+			this.discardUserAgent();
+		}
+	}
+
+	/**
+	 * Converts a document with the prepared UA. Every public {@code transcode} prepares the UA
+	 * ({@link #prepareTranscode}), comes here, and discards the UA when it is left ({@link #discardUserAgent}).
+	 */
+	private void convert(Source source) throws IOException, TranscoderException {
 		URI uri = source.getURI();
-		this.prepareTranscode(uri);
 
 		// UA setup.
 		this.ua.setSourceResolver(this.resolver);
@@ -979,11 +989,21 @@ public class DirectSession extends AbstractCTISession
 			throw failure(code, mes, t);
 		} finally {
 			this.processingDeadlineNanos = 0;
-			this.discardUserAgent();
 		}
 	}
 
-	/** Cleans up and detaches the UA unless this is continuous conversion. */
+	/**
+	 * Cleans up and detaches the UA unless this is continuous conversion. The one way a conversion ends: every public
+	 * {@code transcode} comes here on every exit, also on a failure before the conversion itself (the main document
+	 * is refused, not found, or cannot be opened for the progress count; fonts cannot be loaded).
+	 *
+	 * <p>
+	 * A prepared UA that stays makes the next conversion of the session skip {@link #prepareTranscode} and run with
+	 * this one's output type, resolver setup and abort flag (2026-10-04 for a main document that is not resolved;
+	 * 2026-12-24 for the other exits: after a document that resolved but could not be opened, the next conversion
+	 * wrote a PDF although output.type was image/png).
+	 * </p>
+	 */
 	private void discardUserAgent() {
 		if (!this.continuous && this.ua != null) {
 			this.ua.dispose();

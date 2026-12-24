@@ -825,8 +825,7 @@ public abstract class AbstractContainerBox extends AbstractBox
 		}
 		if (clipPath != null) {
 			// clip-path (2026-08-22): resolve the shape using the reference box's actual size.
-			final Rectangle2D.Double ref = this.clipPathReferenceRect(clipPath.referenceBox, x, y);
-			final Shape shape = clipPath.resolve(ref.x, ref.y, ref.width, ref.height);
+			final Shape shape = ClipShapes.clipPath(clipPath, this.frame, x, y, this.width, this.height);
 			newClip = newClip == null ? shape : ClipShapes.intersect(newClip, shape);
 		}
 		final Shape result = ClipShapes.intersect(ClipShapes.toPage(newClip, transform), clip);
@@ -884,36 +883,8 @@ public abstract class AbstractContainerBox extends AbstractBox
 	 */
 	protected final Shape clipWithClipPath(final Shape clip, final AffineTransform transform, final double x,
 			final double y) {
-		final net.zamasoft.foliojet.layout.box.params.ClipPathShape clipPath = this.getBlockParams().clipPath;
-		if (clipPath == null) {
-			return clip;
-		}
-		final Rectangle2D.Double ref = this.clipPathReferenceRect(clipPath.referenceBox, x, y);
-		final Shape shape = clipPath.resolve(ref.x, ref.y, ref.width, ref.height);
-		return ClipShapes.intersect(ClipShapes.toPage(shape, transform), clip);
-	}
-
-	/** The {@code clip-path} reference-box rectangle (physical coordinates). */
-	private Rectangle2D.Double clipPathReferenceRect(
-			final net.zamasoft.foliojet.layout.box.params.ClipPathShape.ReferenceBox box, final double x,
-			final double y) {
-		final double ml = this.frame.margin.left, mt = this.frame.margin.top;
-		final double bl = this.frame.frame.border.getLeft().width, bt = this.frame.frame.border.getTop().width;
-		final double pl = this.frame.padding.left, pt = this.frame.padding.top;
-		return switch (box) {
-		case MARGIN_BOX -> new Rectangle2D.Double(x, y,
-				this.width + this.frame.padding.getFrameWidth() + this.frame.frame.border.getFrameWidth()
-						+ this.frame.margin.getFrameWidth(),
-				this.height + this.frame.padding.getFrameHeight() + this.frame.frame.border.getFrameHeight()
-						+ this.frame.margin.getFrameHeight());
-		case BORDER_BOX -> new Rectangle2D.Double(x + ml, y + mt,
-				this.width + this.frame.padding.getFrameWidth() + this.frame.frame.border.getFrameWidth(),
-				this.height + this.frame.padding.getFrameHeight() + this.frame.frame.border.getFrameHeight());
-		case PADDING_BOX -> new Rectangle2D.Double(x + ml + bl, y + mt + bt,
-				this.width + this.frame.padding.getFrameWidth(),
-				this.height + this.frame.padding.getFrameHeight());
-		case CONTENT_BOX -> new Rectangle2D.Double(x + ml + bl + pl, y + mt + bt + pt, this.width, this.height);
-		};
+		return ClipShapes.clipPath(clip, this.getBlockParams().clipPath, this.frame, transform, x, y, this.width,
+				this.height);
 	}
 
 	protected abstract AbstractContainerBox splitPage(Container container, double pageLimit, boolean columnSpanning);

@@ -160,6 +160,15 @@ public enum LogicalSide {
 		return min == KeywordValue.AUTO ? floor : min;
 	}
 
+	/**
+	 * Whether the min-width (or min-height) the cascade gives is {@code auto}: declared so, initial, or inherited from
+	 * such a parent. A flex item then has its automatic minimum size. Asked of the property, not of {@link #minSize},
+	 * which a clamp() width raises.
+	 */
+	public static boolean minSizeIsAuto(final CSSStyle style, final boolean height) {
+		return resolve(style, height ? 1 : 0, Sizes.MIN, Sizes.LOGICAL_MIN, SIZES) == AbsoluteLengthValue.AUTO_MIN_SIZE;
+	}
+
 	/** {@code max-width}/{@code max-height} and {@code max-inline-size}/{@code max-block-size} ({@link #size}). */
 	public static Value maxSize(final CSSStyle style, final boolean height) {
 		return sizeOrMaximum(style, height ? 1 : 0, true);

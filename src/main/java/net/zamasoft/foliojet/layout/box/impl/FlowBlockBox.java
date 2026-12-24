@@ -65,6 +65,13 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 	protected Align resolvedAlign;
 
 	/**
+	 * The line size a table needs beside floats, set by its builder on the wrapper it is about to open (NaN: none):
+	 * the table's specified size with its margins, or its min-content size. {@code BlockBuilder.startFlowBlock} takes
+	 * it. A wrapper opened again (a continuation, a restyle) has its size fixed, and is judged by that size.
+	 */
+	private double tableFitLine = Double.NaN;
+
+	/**
 	 * Whether this box continues a fragment broken on an earlier page (made by {@link #fragmentRecipe}). The streamed
 	 * flex basis applies to the head only: a continuation's remaining minimum can be the same interned zero dimension as
 	 * the params', which the identity check took for a head (2026-10-08).
@@ -148,6 +155,18 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 		super(params, size, minSize, frame, container);
 		this.pos = pos;
 		this.resolvedAlign = pos.align;
+	}
+
+	/** Sets the line size the table of this wrapper needs beside floats (see {@link #tableFitLine}). */
+	public final void requestTableFit(final double lineSize) {
+		this.tableFitLine = lineSize;
+	}
+
+	/** Takes the line size requested by {@link #requestTableFit}: NaN without one, and from the second call on. */
+	public final double takeTableFit() {
+		final double lineSize = this.tableFitLine;
+		this.tableFitLine = Double.NaN;
+		return lineSize;
 	}
 
 	/**
@@ -310,6 +329,12 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 		// Table
 		BlockBuilder builder = (BlockBuilder) layoutStack;
 		containerBox = builder.getFlow(builder.getFlowCount() - 2).box;
+		// The table is aligned in the room the floats left its wrapper (2026-12-24): aligned in the whole line, a table
+		// beside a left float went back under it
+		final net.zamasoft.foliojet.layout.builder.LayoutContext.Flow own = builder.getFlow(builder.getFlowCount() - 1);
+		final boolean beside = !LayoutUtils.isNone(own.bandExtent);
+		final double room = beside ? own.bandExtent : containerBox.getLineSize();
+		final double roomAfter = beside ? containerBox.getLineSize() - own.bandOffset - room : 0;
 
 		Align align = this.resolvedAlign;
 		final boolean containerVertical = containerBox.getBlockParams().flow.isVertical();
@@ -331,7 +356,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 					}
 				}
 			}
-			final double remainder = containerBox.getLineSize() - this.height;
+			final double remainder = room - this.height;
 			// A table longer than its containing block aligns to the start, as in horizontal writing below (2026-10-27:
 			// vertical writing centered it, so margin: auto put its top above the paper; found by the sweep's mirror check)
 			if (remainder < 0) {
@@ -350,6 +375,10 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 				this.frame.margin.top = this.frame.margin.bottom = remainder / 2;
 				break;
 			}
+			if (beside) {
+				this.frame.margin.top += own.bandOffset;
+				this.frame.margin.bottom += roomAfter;
+			}
 			// Fix the width
 			this.size = Dimension.create(0, this.height, LengthType.AUTO, LengthType.ABSOLUTE);
 		} else {
@@ -363,7 +392,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 					align = left && right ? Align.CENTER : left ? Align.END : Align.START;
 				}
 			}
-			final double remainder = containerBox.getLineSize() - this.width;
+			final double remainder = room - this.width;
 			// **Align boxes wider than their containing block to the start** (2026-08-03).
 			//
 			// CSS 2.1 §10.3.3: if the width is specified and the total exceeds the containing block,
@@ -388,6 +417,10 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 			case Align.CENTER:
 				this.frame.margin.left = this.frame.margin.right = remainder / 2;
 				break;
+			}
+			if (beside) {
+				this.frame.margin.left += own.bandOffset;
+				this.frame.margin.right += roomAfter;
 			}
 			// Fix the width
 			this.size = Dimension.create(this.width, 0, LengthType.ABSOLUTE, LengthType.AUTO);
@@ -695,25 +728,6 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 	}
 
 	/**
-	 * The content extent the box would have with its line size resolved against {@code lineSize}, the containing
-	 * block's, to decide whether a percentage-sized box fits beside floats (2026-12-07, round 18, ltn-tw: footer links
-	 * beside a full-width float became a clipped one-character column). The used frame and size stay as they are:
-	 * calculateSize would also consume the one-shot restyle dimensions.
-	 */
-	public final double getFloatFitLineExtent(final WritingMode flow, final double lineSize) {
-		final double used = this.getInnerLineExtent(flow);
-		final boolean vertical = flow.isVertical();
-		double extent = this.lineMinMaxToContent(LayoutUtils.computeDimensionLine(this.size, flow, lineSize), vertical);
-		final double max = LayoutUtils.computeDimensionLine(this.params.maxSize, flow, lineSize);
-		if (!LayoutUtils.isNone(max)) {
-			extent = Math.min(extent, this.lineMinMaxToContent(max, vertical));
-		}
-		final double min = LayoutUtils.computeDimensionLine(this.minSize, flow, lineSize);
-		extent = Math.max(extent, this.lineMinMaxToContent(min, vertical));
-		return Math.max(used, extent);
-	}
-
-	/**
 	 * Whether a percentage min/max-height applies (2026-11-02): against a container of definite height, not one without a
 	 * basis (height: 66pt; max-height: 90% in a parent of auto height came out 0 high and what followed ran over it,
 	 * Chrome 66). The box's own height may be auto (2026-12-12, as Chrome: the scroll wrapper of a table with a sticky
@@ -725,7 +739,20 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 		return containerBox instanceof PageBox ? this.isSpecifiedPageSize() : hasPercentageBase(containerBox);
 	}
 
-	public void calculateSize(LayoutStack layoutStack, double xmargin, double lineSize) {
+	/** Sizes the box in a line of {@code lineSize}, which is also what its percentages refer to. */
+	public final void calculateSize(final LayoutStack layoutStack, final double xmargin, final double lineSize) {
+		this.calculateSize(layoutStack, xmargin, lineSize, lineSize);
+	}
+
+	/**
+	 * Sizes the box in {@code lineSize} of room in its container's line, {@code xmargin} from the line's start.
+	 * Percentages refer to {@code percentBase}, the containing block's line size: beside floats the room is smaller,
+	 * and an auto size fills the room while width: 50% stays half the containing block (CSS 2.1 §10.2; 2026-12-24.
+	 * Percentages were of the room: width: 50% beside a float 100pt wide in 300pt came out 100pt, Chrome 150pt, and
+	 * margin-left: 10% was counted from the float's room, which put the box 7pt into the float once the margin lay
+	 * under the float).
+	 */
+	public void calculateSize(LayoutStack layoutStack, double xmargin, double lineSize, final double percentBase) {
 		final AbstractContainerBox containerBox = layoutStack.getFlowBox();
 		LayoutUtils.recordRelativeOffsetBase(this, containerBox);
 		final BlockParams cParams = containerBox.getBlockParams();
@@ -735,7 +762,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 		final boolean neutralLineFill = containerBox instanceof FlexItemBox item && item.isNeutralLineFill();
 		// The neutral wrapper is not the element's containing block: its padding and margins resolve against the flex
 		// container, as the flex algorithm counts them (2026-10-11)
-		final double insetBase = FlexItemBox.elementInsetBase(containerBox, lineSize);
+		final double insetBase = FlexItemBox.elementInsetBase(containerBox, percentBase);
 		final LengthType pageType = this.size.getPageType(this.params.flow);
 		this.specifiedPageAxis = pageType == LengthType.ABSOLUTE
 				|| (pageType.needsReference() && hasPercentageBase(containerBox));
@@ -765,7 +792,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 			marginLeft = amargin.left;
 			marginRight = amargin.right;
 			this.height = neutralLineFill ? LayoutUtils.NONE
-					: LayoutUtils.computeDimensionHeight(this.size, lineSize);
+					: LayoutUtils.computeDimensionHeight(this.size, percentBase);
 			if (this.params.boxSizing == BoxSizingMode.BORDER_BOX && !LayoutUtils.isNone(this.height)) {
 				this.height -= this.frame.getBorderHeight();
 			}
@@ -842,7 +869,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 					// resolved again here against the wrapper, a percentage counted twice (2026-10-10: max-width:
 					// calc(100% - 115px) left 31.96pt of quarto-book's 118.21pt logo; Chrome 118.2).
 					maxHeight = neutralLineFill ? LayoutUtils.NONE
-							: LayoutUtils.computeDimensionHeight(this.params.maxSize, lineSize);
+							: LayoutUtils.computeDimensionHeight(this.params.maxSize, percentBase);
 					if (LayoutUtils.isNone(maxHeight)) {
 						maxHeight = Double.MAX_VALUE;
 					} else {
@@ -858,7 +885,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 					state = 1;
 				case 1:
 					minHeight = neutralLineFill ? 0
-							: this.lineMinMaxToContent(LayoutUtils.computeDimensionHeight(this.minSize, lineSize), true);
+							: this.lineMinMaxToContent(LayoutUtils.computeDimensionHeight(this.minSize, percentBase), true);
 					if (this.height < minHeight) {
 						this.height = minHeight;
 						// Resolve the margins again for the new size (see the horizontal branch)
@@ -1007,7 +1034,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 			marginTop = amargin.top;
 			marginBottom = amargin.bottom;
 			this.width = neutralLineFill ? LayoutUtils.NONE
-					: LayoutUtils.computeDimensionWidth(this.size, lineSize);
+					: LayoutUtils.computeDimensionWidth(this.size, percentBase);
 			if (this.params.boxSizing == BoxSizingMode.BORDER_BOX && !LayoutUtils.isNone(this.width)) {
 				this.width -= this.frame.getBorderWidth();
 			}
@@ -1099,7 +1126,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 				case 0:
 					// A neutral wrapper took the line-axis min and max sizes (see the vertical branch)
 					maxWidth = neutralLineFill ? LayoutUtils.NONE
-							: LayoutUtils.computeDimensionWidth(this.params.maxSize, lineSize);
+							: LayoutUtils.computeDimensionWidth(this.params.maxSize, percentBase);
 					if (LayoutUtils.isNone(maxWidth)) {
 						maxWidth = Double.MAX_VALUE;
 					} else {
@@ -1120,7 +1147,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 					state = 1;
 				case 1:
 					minWidth = neutralLineFill ? 0
-							: this.lineMinMaxToContent(LayoutUtils.computeDimensionWidth(this.minSize, lineSize), false);
+							: this.lineMinMaxToContent(LayoutUtils.computeDimensionWidth(this.minSize, percentBase), false);
 					if (this.width < minWidth) {
 						this.width = minWidth;
 						// Resolve the margins again for the new size, as for max-width (2026-10-27: the loop ended with

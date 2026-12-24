@@ -204,6 +204,32 @@ public class IncrementalTableBuilder implements TableBuilder {
 		return RowLayoutEngine.rowSpec(rowBox.getInnerTableParams()).size();
 	}
 
+	/**
+	 * The table's specified line size clamped by its min and max sizes, with its margins (the specified size is the
+	 * border box and the margins are outside it, as in RetainedTableBuilder: the frame taken off later holds the margins
+	 * too; 2026-12-13, page-break sweep: width: 100pt with margin-left: 20pt came out 80pt, its first column narrower
+	 * than its word, against Chrome's 100pt); NONE for an auto size. The table's frame must be calculated.
+	 */
+	private double specifiedLineSize(final double lineSize) {
+		final TableParams params = this.tableBox.getTableParams();
+		final boolean auto = (this.vertical ? params.size.getHeightType() : params.size.getWidthType()) == LengthType.AUTO;
+		double size = this.vertical ? LayoutUtils.computeDimensionHeight(params.size, lineSize)
+				: LayoutUtils.computeDimensionWidth(params.size, lineSize);
+		final double min = this.vertical ? LayoutUtils.computeDimensionHeight(params.minSize, lineSize)
+				: LayoutUtils.computeDimensionWidth(params.minSize, lineSize);
+		size = Math.max(min, size);
+		final double max = this.vertical ? LayoutUtils.computeDimensionHeight(params.maxSize, lineSize)
+				: LayoutUtils.computeDimensionWidth(params.maxSize, lineSize);
+		if (!LayoutUtils.isNone(max) && !LayoutUtils.isNone(size)) {
+			size = Math.min(max, size);
+		}
+		if (!auto) {
+			size += this.vertical ? this.tableBox.getFrame().margin.getFrameHeight()
+					: this.tableBox.getFrame().margin.getFrameWidth();
+		}
+		return size;
+	}
+
 	private void firstLayout() {
 		// Start layout
 		final TableParams tableParams = this.tableBox.getTableParams();
@@ -214,42 +240,11 @@ public class IncrementalTableBuilder implements TableBuilder {
 		// Calculate the frame with container width set to zero.
 		this.tableBox.calculateFrame(containerBox.getLineSize());
 
-		final BlockParams flowParams = flowBox.getBlockParams();
 		final double lineSize = containerBox.getLineSize();
-		final double tableFrame, lineBorderSpacing;
-		double tableInnerSize;
-		if (this.vertical) {
-			tableFrame = this.tableBox.getFrame().getFrameHeight();
-			lineBorderSpacing = tableParams.borderSpacingV;
-			tableInnerSize = LayoutUtils.computeDimensionHeight(flowParams.size, lineSize);
-			assert !LayoutUtils.isNone(tableInnerSize);
-			double minWidth = LayoutUtils.computeDimensionHeight(flowParams.minSize, lineSize);
-			tableInnerSize = Math.max(minWidth, tableInnerSize);
-			double maxWidth = LayoutUtils.computeDimensionHeight(flowParams.maxSize, lineSize);
-			if (!LayoutUtils.isNone(maxWidth) && !LayoutUtils.isNone(tableInnerSize)) {
-				tableInnerSize = Math.min(maxWidth, tableInnerSize);
-			}
-			if (flowParams.size.getHeightType() != LengthType.AUTO) {
-				// The specified size is the border box: the margins are outside it (see the horizontal branch)
-				tableInnerSize += this.tableBox.getFrame().margin.getFrameHeight();
-			}
-		} else {
-			tableFrame = this.tableBox.getFrame().getFrameWidth();
-			lineBorderSpacing = tableParams.borderSpacingH;
-			tableInnerSize = LayoutUtils.computeDimensionWidth(flowParams.size, lineSize);
-			double minWidth = LayoutUtils.computeDimensionWidth(flowParams.minSize, lineSize);
-			tableInnerSize = Math.max(minWidth, tableInnerSize);
-			double maxWidth = LayoutUtils.computeDimensionWidth(flowParams.maxSize, lineSize);
-			if (!LayoutUtils.isNone(maxWidth) && !LayoutUtils.isNone(tableInnerSize)) {
-				tableInnerSize = Math.min(maxWidth, tableInnerSize);
-			}
-			if (flowParams.size.getWidthType() != LengthType.AUTO) {
-				// The specified width is the border box and the margins are outside it, as in RetainedTableBuilder: the
-				// frame taken off below holds the margins too (2026-12-13, page-break sweep: width: 100pt with
-				// margin-left: 20pt came out 80pt, its first column narrower than its word, against Chrome's 100pt).
-				tableInnerSize += this.tableBox.getFrame().margin.getFrameWidth();
-			}
-		}
+		final double tableFrame = this.vertical ? this.tableBox.getFrame().getFrameHeight()
+				: this.tableBox.getFrame().getFrameWidth();
+		final double lineBorderSpacing = this.vertical ? tableParams.borderSpacingV : tableParams.borderSpacingH;
+		double tableInnerSize = this.specifiedLineSize(lineSize);
 		if (LayoutUtils.isNone(tableInnerSize)) {
 			tableInnerSize = flowBox.getLineSize();
 		}
@@ -1044,6 +1039,12 @@ public class IncrementalTableBuilder implements TableBuilder {
 		assert this.tableBox.getBlockBox().getPos().getType() == PosType.FLOW;
 		FlowBlockBox flowBox = (FlowBlockBox) this.tableBox.getBlockBox();
 		this.builder = builder;
+		// Beside floats the table needs its specified size; the columns of a fixed layout follow whatever an auto width
+		// gets
+		final double lineSize = builder.getFlowBox().getLineSize();
+		this.tableBox.calculateFrame(lineSize);
+		final double specified = this.specifiedLineSize(lineSize);
+		flowBox.requestTableFit(LayoutUtils.isNone(specified) ? 0 : specified);
 		this.builder.startFlowBlock(flowBox);
 		this.pageSize = 0;
 	}

@@ -489,6 +489,40 @@ public class Drawer {
 		return i;
 	}
 
+	/**
+	 * A step of a walk over the display list: entering a context ({@code paint} false), or painting the commands
+	 * {@code [from, to)} of one.
+	 */
+	private record Slice(Drawer drawer, boolean paint, int from, int to) {
+		static Slice enter(final Drawer drawer) {
+			return new Slice(drawer, false, 0, 0);
+		}
+	}
+
+	/**
+	 * The steps of this context in the order to push them on a work stack, so that they pop in paint order: own
+	 * decoration, negative children, own content, the other children. Every walk takes the order from here, so that the
+	 * dump and the text planning cannot disagree with the drawing.
+	 */
+	private List<Slice> paintOrderReversed() {
+		if (this.stackingContexts == null) {
+			return List.of(new Slice(this, true, 0, this.paintCount()));
+		}
+		final List<StackingContextEntry> sorted = this.sortedContexts();
+		final int split = firstNonNegative(sorted);
+		final int deco = this.decorationSplit();
+		final List<Slice> slices = new ArrayList<>(sorted.size() + 2);
+		for (int i = sorted.size() - 1; i >= split; --i) {
+			slices.add(Slice.enter(sorted.get(i).drawer));
+		}
+		slices.add(new Slice(this, true, deco, this.paintCount()));
+		for (int i = split - 1; i >= 0; --i) {
+			slices.add(Slice.enter(sorted.get(i).drawer));
+		}
+		slices.add(new Slice(this, true, 0, deco));
+		return slices;
+	}
+
 	public void draw(GC gc) throws GraphicsException {
 		this.draw(gc, Double.NaN, Double.NaN);
 	}
@@ -500,11 +534,11 @@ public class Drawer {
 		record GroupFrame(GC outer, FilterScope scope, Drawer owner, float opacity,
 				FilterPlacement placement, StructureRef structRef, boolean artifact) {
 		}
-		record Step(Drawer drawer, GroupFrame end, boolean paint, int from, int to) {
+		record Step(Slice slice, GroupFrame end) {
 		}
 		final Map<Long, LineTextScope> lineScopes = this.prepareLineTextScopes(gc, pageWidth, pageHeight);
 		final Deque<Step> work = new ArrayDeque<>();
-		work.push(new Step(this, null, false, 0, 0));
+		work.push(new Step(Slice.enter(this), null));
 		GC current = gc;
 		try {
 			while (!work.isEmpty()) {
@@ -543,10 +577,11 @@ public class Drawer {
 					continue;
 				}
 
-				final Drawer drawer = step.drawer;
-				if (step.paint) {
+				final Slice slice = step.slice;
+				final Drawer drawer = slice.drawer;
+				if (slice.paint) {
 					if (drawer.paintCommands != null) {
-						for (int i = step.from; i < Math.min(step.to, drawer.paintCommands.size()); ++i) {
+						for (int i = slice.from; i < Math.min(slice.to, drawer.paintCommands.size()); ++i) {
 							final PaintCommand command = drawer.paintCommands.get(i);
 							command.draw(command.drawable instanceof PageOutputDrawable ? gc : current, lineScopes);
 						}
@@ -574,23 +609,11 @@ public class Drawer {
 					final float opacity = enclosing.remainingOpacity(grouped.opacity());
 					final GroupFrame frame = new GroupFrame(outer, scope, drawer, opacity, placement,
 							structRef, drawer.artifact);
-					work.push(new Step(null, frame, false, 0, 0));
+					work.push(new Step(null, frame));
 					current = scope;
 				}
-				if (drawer.stackingContexts != null) {
-					final List<StackingContextEntry> sorted = drawer.sortedContexts();
-					final int split = firstNonNegative(sorted);
-					final int deco = drawer.decorationSplit();
-					for (int i = sorted.size() - 1; i >= split; --i) {
-						work.push(new Step(sorted.get(i).drawer, null, false, 0, 0));
-					}
-					work.push(new Step(drawer, null, true, deco, drawer.paintCount()));
-					for (int i = split - 1; i >= 0; --i) {
-						work.push(new Step(sorted.get(i).drawer, null, false, 0, 0));
-					}
-					work.push(new Step(drawer, null, true, 0, deco));
-				} else {
-					work.push(new Step(drawer, null, true, 0, drawer.paintCount()));
+				for (final Slice next : drawer.paintOrderReversed()) {
+					work.push(new Step(next, null));
 				}
 			}
 		} finally {
@@ -607,27 +630,27 @@ public class Drawer {
 	 */
 	private Map<Long, LineTextScope> prepareLineTextScopes(final GC gc, final double pageWidth,
 			final double pageHeight) {
-		record PlanStep(Drawer drawer, Object stream, boolean rasterized, FilterScope.Grouped grouped, boolean paint, int from,
-				int to) {
+		record PlanStep(Slice slice, Object stream, boolean rasterized, FilterScope.Grouped grouped) {
 		}
 		final Map<Long, LinePlan> plans = new LinkedHashMap<>();
 		final Deque<PlanStep> work = new ArrayDeque<>();
-		work.push(new PlanStep(this, DelegatingGC.unwrap(gc), false, FilterScope.grouped(gc), false, 0, 0));
+		work.push(new PlanStep(Slice.enter(this), DelegatingGC.unwrap(gc), false, FilterScope.grouped(gc)));
 		int textPosition = 0;
 		while (!work.isEmpty()) {
 			final PlanStep step = work.pop();
-			final Drawer drawer = step.drawer;
+			final Slice slice = step.slice;
+			final Drawer drawer = slice.drawer;
 			Object stream = step.stream;
 			boolean rasterized = step.rasterized;
 			FilterScope.Grouped grouped = step.grouped;
-			if (!step.paint && drawer.groupsEffects(gc, pageWidth, pageHeight, grouped)) {
+			if (!slice.paint && drawer.groupsEffects(gc, pageWidth, pageHeight, grouped)) {
 				stream = drawer;
 				// PDF keeps blend and opacity alone as a vector Form with searchable text (2026-12-20).
 				rasterized |= gc.rasterizesGroupEffects() && drawer.filter.needsGroup();
 				grouped = drawer.enterGroup(grouped);
 			}
-			if (step.paint && drawer.paintCommands != null) {
-				for (int i = step.from; i < Math.min(step.to, drawer.paintCommands.size()); ++i) {
+			if (slice.paint && drawer.paintCommands != null) {
+				for (int i = slice.from; i < Math.min(slice.to, drawer.paintCommands.size()); ++i) {
 					final PaintCommand command = drawer.paintCommands.get(i);
 					if (!(command.drawable instanceof LogicalTextDrawable text)) {
 						continue;
@@ -643,20 +666,10 @@ public class Drawer {
 							.add(position, commandStream, rasterized);
 				}
 			}
-			if (!step.paint && drawer.stackingContexts != null) {
-				final List<StackingContextEntry> sorted = drawer.sortedContexts();
-				final int split = firstNonNegative(sorted);
-				final int deco = drawer.decorationSplit();
-				for (int i = sorted.size() - 1; i >= split; --i) {
-					work.push(new PlanStep(sorted.get(i).drawer, stream, rasterized, grouped, false, 0, 0));
+			if (!slice.paint) {
+				for (final Slice next : drawer.paintOrderReversed()) {
+					work.push(new PlanStep(next, stream, rasterized, grouped));
 				}
-				work.push(new PlanStep(drawer, stream, rasterized, grouped, true, deco, drawer.paintCount()));
-				for (int i = split - 1; i >= 0; --i) {
-					work.push(new PlanStep(sorted.get(i).drawer, stream, rasterized, grouped, false, 0, 0));
-				}
-				work.push(new PlanStep(drawer, stream, rasterized, grouped, true, 0, deco));
-			} else if (!step.paint) {
-				work.push(new PlanStep(drawer, stream, rasterized, grouped, true, 0, drawer.paintCount()));
 			}
 		}
 		final Map<Long, LineTextScope> scopes = new LinkedHashMap<>();
@@ -712,14 +725,15 @@ public class Drawer {
 		final Map<Long, String> visualText = this.collectLogicalVisualText();
 		final Set<Long> dumpedLines = new java.util.HashSet<>();
 		// Iterative preorder traversal, as in draw(). Only indentation follows the hierarchy.
-		record DumpStep(Drawer drawer, String indent, boolean paint, int from, int to) {
+		record DumpStep(Slice slice, String indent) {
 		}
 		final Deque<DumpStep> work = new ArrayDeque<>();
-		work.push(new DumpStep(this, indent, false, 0, 0));
+		work.push(new DumpStep(Slice.enter(this), indent));
 		while (!work.isEmpty()) {
 			final DumpStep step = work.pop();
-			final Drawer drawer = step.drawer;
-			if (!step.paint) {
+			final Slice slice = step.slice;
+			final Drawer drawer = slice.drawer;
+			if (!slice.paint) {
 				sb.append(step.indent).append("drawer z=").append(drawer.z);
 				if (drawer.filter != null && !drawer.filter.isNone()) {
 					sb.append(" filter=[").append(drawer.filter.declared).append(']');
@@ -730,8 +744,8 @@ public class Drawer {
 				}
 				sb.append('\n');
 			}
-			if (step.paint && drawer.paintCommands != null) {
-				for (int i = step.from; i < Math.min(step.to, drawer.paintCommands.size()); ++i) {
+			if (slice.paint && drawer.paintCommands != null) {
+				for (int i = slice.from; i < Math.min(slice.to, drawer.paintCommands.size()); ++i) {
 					final PaintCommand command = drawer.paintCommands.get(i);
 					if (!command.artifact && command.drawable instanceof LogicalTextDrawable text
 							&& text.getLogicalLineEmission() != null) {
@@ -757,35 +771,23 @@ public class Drawer {
 							.append(command.drawable.describeClip()).append('\n');
 				}
 			}
-			if (!step.paint && drawer.stackingContexts != null) {
-				final List<StackingContextEntry> sorted = drawer.sortedContexts();
-				final int split = firstNonNegative(sorted);
-				final int deco = drawer.decorationSplit();
-				for (int i = sorted.size() - 1; i >= split; --i) {
-					work.push(new DumpStep(sorted.get(i).drawer, step.indent + "  ", false, 0, 0));
+			if (!slice.paint) {
+				for (final Slice next : drawer.paintOrderReversed()) {
+					work.push(new DumpStep(next, next.paint ? step.indent : step.indent + "  "));
 				}
-				work.push(new DumpStep(drawer, step.indent, true, deco, drawer.paintCount()));
-				for (int i = split - 1; i >= 0; --i) {
-					work.push(new DumpStep(sorted.get(i).drawer, step.indent + "  ", false, 0, 0));
-				}
-				work.push(new DumpStep(drawer, step.indent, true, 0, deco));
-			} else if (!step.paint) {
-				work.push(new DumpStep(drawer, step.indent, true, 0, drawer.paintCount()));
 			}
 		}
 	}
 
 	private Map<Long, String> collectLogicalVisualText() {
 		final Map<Long, String> text = new LinkedHashMap<>();
-		record CollectStep(Drawer drawer, boolean paint, int from, int to) {
-		}
-		final Deque<CollectStep> work = new ArrayDeque<>();
-		work.push(new CollectStep(this, false, 0, 0));
+		final Deque<Slice> work = new ArrayDeque<>();
+		work.push(Slice.enter(this));
 		while (!work.isEmpty()) {
-			final CollectStep step = work.pop();
-			final Drawer drawer = step.drawer;
-			if (step.paint && drawer.paintCommands != null) {
-				for (int i = step.from; i < Math.min(step.to, drawer.paintCommands.size()); ++i) {
+			final Slice slice = work.pop();
+			final Drawer drawer = slice.drawer;
+			if (slice.paint && drawer.paintCommands != null) {
+				for (int i = slice.from; i < Math.min(slice.to, drawer.paintCommands.size()); ++i) {
 					final PaintCommand command = drawer.paintCommands.get(i);
 					if (!command.artifact && command.drawable instanceof LogicalTextDrawable logical
 							&& logical.getLogicalLineEmission() != null) {
@@ -793,20 +795,8 @@ public class Drawer {
 					}
 				}
 			}
-			if (!step.paint && drawer.stackingContexts != null) {
-				final List<StackingContextEntry> sorted = drawer.sortedContexts();
-				final int split = firstNonNegative(sorted);
-				final int deco = drawer.decorationSplit();
-				for (int i = sorted.size() - 1; i >= split; --i) {
-					work.push(new CollectStep(sorted.get(i).drawer, false, 0, 0));
-				}
-				work.push(new CollectStep(drawer, true, deco, drawer.paintCount()));
-				for (int i = split - 1; i >= 0; --i) {
-					work.push(new CollectStep(sorted.get(i).drawer, false, 0, 0));
-				}
-				work.push(new CollectStep(drawer, true, 0, deco));
-			} else if (!step.paint) {
-				work.push(new CollectStep(drawer, true, 0, drawer.paintCount()));
+			if (!slice.paint) {
+				drawer.paintOrderReversed().forEach(work::push);
 			}
 		}
 		return text;

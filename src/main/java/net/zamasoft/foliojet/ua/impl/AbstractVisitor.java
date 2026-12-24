@@ -602,7 +602,9 @@ public abstract class AbstractVisitor implements Visitor {
 					}
 					this.ua.message(MessageCodes.INFO_HEADING_TITLE, title == null ? "" : title);
 
-					for (int j = state.sectionLevel - level; j >= 0 && state.sectionDepth > 0; --j) {
+					// A heading ends the open sections of its own level and deeper; it goes under the nearest one of a
+					// lower level, however many levels lie between them (h3 after h1 is its child, as in Chrome's outline)
+					while (!state.openLevels.isEmpty() && state.openLevels.peekLast() >= level) {
 						// End of heading
 						if (this.bookmarks) {
 							this.endBookmark();
@@ -610,8 +612,7 @@ public abstract class AbstractVisitor implements Visitor {
 						if (pageRef != null) {
 							pageRef.endSection();
 						}
-						--state.sectionDepth;
-						--state.sectionLevel;
+						state.openLevels.pollLast();
 						state.openElements.pollLast();
 					}
 
@@ -642,8 +643,7 @@ public abstract class AbstractVisitor implements Visitor {
 						}
 					}
 
-					++state.sectionDepth;
-					state.sectionLevel = level;
+					state.openLevels.addLast(level);
 					state.openElements.addLast(ce.elementKey());
 				} catch (NumberFormatException e) {
 					this.ua.message(MessageCodes.WARN_BAD_HEADER, header);

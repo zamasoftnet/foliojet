@@ -387,8 +387,10 @@ final class IntrinsicMeasurer {
 				final double bb = flowParams.boxSizing == net.zamasoft.foliojet.layout.box.params.BoxSizingMode.BORDER_BOX
 						? flowBox.getFrame().getBorderLineExtent(selfFlow)
 						: 0;
+				// With its margins, as the cap above and the flow's own size (2026-12-24): left out, a block of
+				// min-width: 100px; margin: 0 20px made a min-content cell 100px wide and stuck out of it by 20px
 				final double outer = this.lineFrame + (Math.max(0, minSpec.getLineLength(selfFlow) - bb)
-						+ flowBox.getFrame().getBorderLineExtent(selfFlow)) * this.columnCount;
+						+ flowBox.getFrame().getFrameLineExtent(selfFlow)) * this.columnCount;
 				this.minLineSize = Math.max(this.minLineSize, outer);
 			}
 		}
@@ -403,38 +405,56 @@ final class IntrinsicMeasurer {
 	}
 
 	/**
-	 * Line-axis min-content contribution of replaced elements (2026-08-08). For replaced
-	 * elements with a percentage line-axis size (cyclic percentage), contribute 0 instead
+	 * Line-axis min-content contribution of a replaced element, its frame included (2026-08-08). For replaced
+	 * elements with a percentage line-axis size (cyclic percentage), the content contributes 0 instead
 	 * of the resolved value (from natural dimensions), following css-sizing's cyclic %
 	 * handling and Chrome. Previously, a large width:100% image raised the minimum to its
 	 * natural width, preventing a flex container item from shrinking and pushing its adjacent
 	 * fixed-width flex-shrink:0 sidebar off the sheet (the real bug in the breaking-news section
-	 * on the asahi.com home page). calc(absolute + %) contributes only the absolute component.
+	 * on the asahi.com home page).
 	 *
 	 * <p>
 	 * <b>Handle cyclic % in max sizes the same way</b> (2026-08-10). Even with auto size,
-	 * a % limit such as max-width:100% lets the element shrink to its container, so its min
-	 * contribution is 0 (for MIXED, clamp to the absolute component as the upper bound).
+	 * a % limit such as max-width:100% lets the element shrink to its container, so its content
+	 * contributes 0.
 	 * Previously, the value resolved from natural dimensions raised min, allowing a fit-content
 	 * container (a reference illustration page in a vertical-writing book = an orthogonal block)
 	 * to override the paper width limit and overflow the sheet.
+	 * </p>
+	 *
+	 * <p>
+	 * calc() with a percentage counts as a percentage, as in Chrome (2026-12-24; its absolute component used to
+	 * count). What does not shrink stays: see {@link #shrunkLine}.
+	 * </p>
+	 *
+	 * @param usedLine the used line extent of the box with its frame
 	 */
-	private static double lineMinContribution(final double usedLine,
-			final LengthType lineType, final double lineSpecAbsolute,
-			final LengthType maxLineType, final double maxLineSpecAbsolute) {
-		if (lineType == LengthType.RELATIVE) {
-			return 0;
-		}
-		if (lineType == LengthType.MIXED) {
-			return Math.max(0, lineSpecAbsolute);
-		}
-		if (maxLineType == LengthType.RELATIVE) {
-			return 0;
-		}
-		if (maxLineType == LengthType.MIXED) {
-			return Math.min(usedLine, Math.max(0, maxLineSpecAbsolute));
+	private static double lineMinContribution(final AbstractReplacedBox box, final WritingMode flow,
+			final double usedLine) {
+		final net.zamasoft.foliojet.layout.box.params.ReplacedParams params = box.getReplacedParams();
+		if (params.size.getLineType(flow).needsReference() || params.maxSize.getLineType(flow).needsReference()) {
+			return shrunkLine(box, flow);
 		}
 		return usedLine;
+	}
+
+	/**
+	 * The line extent of a replaced element that shrinks with its container: its margins, borders and padding, and
+	 * its absolute min-width (2026-12-24). It counted as 0 with them: an image of width: 50%; min-width: 30px;
+	 * margin: 0 20px made a min-content cell 0 wide and stuck out of it by 70px, and alone in a min-content grid column
+	 * it was not drawn at all (Chrome makes both 70px wide).
+	 */
+	private static double shrunkLine(final AbstractReplacedBox box, final WritingMode flow) {
+		final net.zamasoft.foliojet.layout.box.params.ReplacedParams params = box.getReplacedParams();
+		final net.zamasoft.foliojet.layout.part.AbsoluteRectFrame frame = box.getFrame();
+		double content = 0;
+		if (params.minSize.getLineType(flow) == LengthType.ABSOLUTE) {
+			content = Math.max(0, params.minSize.getLineLength(flow)
+					- (params.boxSizing == net.zamasoft.foliojet.layout.box.params.BoxSizingMode.BORDER_BOX
+							? frame.getBorderLineExtent(flow)
+							: 0));
+		}
+		return frame.getFrameLineExtent(flow) + content;
 	}
 
 	void bound(final AbstractReplacedBox replacedBox) {
@@ -448,31 +468,14 @@ final class IntrinsicMeasurer {
 			this.clearFloatPage(pos.clear);
 			LayoutUtils.calculateReplacedSize(this.builder, replacedBox);
 
-			double minLineAxis, maxLineAxis = 0, minPageAxis;
 			BlockParams params = containerBox.getBlockParams();
 			// The maximum is the used size with its frame, as the minimum (2026-10-10). An absolute size used to count as
 			// specified, without the frame and past its max-width: a negative margin did not take room off (Material UI's
 			// chip came out wider than its content) and a width: 100pt; max-width: 50pt image made an absolutely
 			// positioned box or a table cell 100pt wide where it takes 50pt.
-			if (params.flow.isVertical()) {
-				// Vertical writing
-				minLineAxis = lineMinContribution(replacedBox.getHeight(),
-						replacedBox.getReplacedParams().size.getHeightType(),
-						replacedBox.getReplacedParams().size.getHeight(),
-						replacedBox.getReplacedParams().maxSize.getHeightType(),
-						replacedBox.getReplacedParams().maxSize.getHeight());
-				minPageAxis = replacedBox.getWidth();
-				maxLineAxis = replacedBox.getHeight();
-			} else {
-				// Horizontal writing
-				minLineAxis = lineMinContribution(replacedBox.getWidth(),
-						replacedBox.getReplacedParams().size.getWidthType(),
-						replacedBox.getReplacedParams().size.getWidth(),
-						replacedBox.getReplacedParams().maxSize.getWidthType(),
-						replacedBox.getReplacedParams().maxSize.getWidth());
-				minPageAxis = replacedBox.getHeight();
-				maxLineAxis = replacedBox.getWidth();
-			}
+			double maxLineAxis = replacedBox.getLineExtent(params.flow);
+			double minLineAxis = lineMinContribution(replacedBox, params.flow, maxLineAxis);
+			double minPageAxis = replacedBox.getPageExtent(params.flow);
 			final net.zamasoft.foliojet.layout.box.params.ReplacedParams rp = replacedBox.getReplacedParams();
 			if (rp.image != null && rp.image.getIntrinsic() == net.zamasoft.pdfg2d.gc.image.Image.Intrinsic.RATIO
 					&& rp.size.getWidthType() == LengthType.AUTO && rp.size.getHeightType() == LengthType.AUTO) {
@@ -480,10 +483,8 @@ final class IntrinsicMeasurer {
 				// size it reports (an SVG's viewBox) is no min-content (2026-12-09, real-site round 34: prusa3d.com's
 				// viewBox-only Font Awesome house of 576 inside a breadcrumb's flex item kept the item 432pt wide, and
 				// the overflow: hidden list cut the crumbs after it; FlexBuilder already did so for a direct item). Only one
-				// with a ratio fits its container (AbstractReplacedBox); an absolute min-width stays.
-				minLineAxis = rp.minSize.getLineType(params.flow) == LengthType.ABSOLUTE
-						? Math.min(minLineAxis, Math.max(0, rp.minSize.getLineLength(params.flow)))
-						: 0;
+				// with a ratio fits its container (AbstractReplacedBox); an absolute min-width stays, and its frame.
+				minLineAxis = shrunkLine(replacedBox, params.flow);
 			}
 			this.stackLine();
 			this.stackedPage += minPageAxis;
@@ -516,64 +517,19 @@ final class IntrinsicMeasurer {
 
 			// Count the float exclusion area (advance) using used sizes; treat % as 0 only for
 			// the minLineSize contribution (the usedLineAxis/minLineAxis distinction below).
-			double minLineAxis, minPageAxis, maxLineAxis = 0;
-			final double usedLineAxis;
+			// The maximum is the used size too, as for one in the flow (2026-12-24): an absolute size counted as
+			// specified, past its max-width, and a float of width: 100px; max-width: 50px made a cell 100px wide.
 			BlockParams params = containerBox.getBlockParams();
-			if (params.flow.isVertical()) {
-				// Vertical writing
-				usedLineAxis = replacedBox.getHeight();
-				minLineAxis = lineMinContribution(usedLineAxis,
-						replacedBox.getReplacedParams().size.getHeightType(),
-						replacedBox.getReplacedParams().size.getHeight(),
-						replacedBox.getReplacedParams().maxSize.getHeightType(),
-						replacedBox.getReplacedParams().maxSize.getHeight());
-				minPageAxis = replacedBox.getWidth();
-				if (replacedBox.getReplacedParams().size.getHeightType() == LengthType.ABSOLUTE) {
-					maxLineAxis = replacedBox.getReplacedParams().size.getHeight();
-				}
-			} else {
-				// Horizontal writing
-				usedLineAxis = replacedBox.getWidth();
-				minLineAxis = lineMinContribution(usedLineAxis,
-						replacedBox.getReplacedParams().size.getWidthType(),
-						replacedBox.getReplacedParams().size.getWidth(),
-						replacedBox.getReplacedParams().maxSize.getWidthType(),
-						replacedBox.getReplacedParams().maxSize.getWidth());
-				minPageAxis = replacedBox.getHeight();
-				if (replacedBox.getReplacedParams().size.getWidthType() == LengthType.ABSOLUTE) {
-					maxLineAxis = replacedBox.getReplacedParams().size.getWidth();
-				}
-			}
+			final double usedLineAxis = replacedBox.getLineExtent(params.flow);
+			final double minLineAxis = lineMinContribution(replacedBox, params.flow, usedLineAxis);
+			final double minPageAxis = replacedBox.getPageExtent(params.flow);
 			assert !LayoutUtils.isNone(minLineAxis);
-			if (minLineAxis > this.minLineSize) {
-				this.minLineSize = minLineAxis;
-			}
+			this.floatMinLine(minLineAxis);
 			if (minPageAxis > this.minPageSize) {
 				this.minPageSize = minPageAxis;
 			}
 			this.floatPage(minPageAxis);
-
-			switch (floatingBox.getFloatPos().floating) {
-			case FloatSide.START: {
-				this.maxStartFloatAdvance += usedLineAxis;
-			}
-				break;
-			case FloatSide.END: {
-				this.maxEndFloatAdvance += usedLineAxis;
-			}
-				break;
-			default:
-				throw new IllegalStateException();
-			}
-			double xmaxLineAxis = this.maxStartFloatAdvance + this.maxEndFloatAdvance;
-			if (xmaxLineAxis > maxLineAxis) {
-				maxLineAxis = xmaxLineAxis;
-			}
-			maxLineAxis *= this.columnCount;
-			maxLineAxis += this.lineFrame + this.floatFrame;
-			if (maxLineAxis > this.maxLineSize) {
-				this.maxLineSize = maxLineAxis;
-			}
+			this.addFloatMaxLine(usedLineAxis, floatingBox.getFloatPos().floating);
 		}
 			break;
 
@@ -695,7 +651,7 @@ final class IntrinsicMeasurer {
 			// taken as the widest of them, a floated list of menu items of display: table, 110px each, made the float
 			// holding them one item wide, and the menu ran down the page in one column.
 			this.columnInflated |= tableSizes.columnInflated();
-			this.minLineSize = Math.max(this.minLineSize, tableSizes.minContent() * this.columnCount + this.lineFrame);
+			this.floatMinLine(tableSizes.minContent());
 			this.addFloatMaxLine(tableSizes.maxContent(), ((FloatPos) pos).floating);
 			return;
 		}
@@ -807,11 +763,17 @@ final class IntrinsicMeasurer {
 			}
 		}
 		assert !LayoutUtils.isNone(maxLineAxis);
-		if (minLineAxis > this.minLineSize) {
-			this.minLineSize = minLineAxis;
-		}
-
+		this.floatMinLine(minLineAxis);
 		this.addFloatMaxLine(maxLineAxis, floatingBox.getFloatPos().floating);
+	}
+
+	/**
+	 * A float's min-content line extent, inside the frames of the flows around it and in every column, as the content
+	 * in the flow and a floated table (2026-12-24): taken bare, a 100px float in a block of padding: 0 20px made a
+	 * min-content cell 100px wide where it needs 140px, and the float stuck out of the cell by 20px.
+	 */
+	private void floatMinLine(final double minLineAxis) {
+		this.minLineSize = Math.max(this.minLineSize, minLineAxis * this.columnCount + this.lineFrame);
 	}
 
 	/** Adds a float's max-content line extent beside the floats on its side before it (a float or a floated table). */
@@ -978,6 +940,8 @@ final class IntrinsicMeasurer {
 				// Image
 				final AbstractReplacedBox box = (AbstractReplacedBox) inlineQuad.getBox();
 				this.keepSpaces();
+				// Its used size with its frame, as for one in the flow or floated (2026-12-24): an absolute size past
+				// its max-width counted as specified, and width: 100px; max-width: 50px made a cell 100px wide
 				maxAdvance = quad.getAdvance();
 				assert LayoutUtils.isDrawable(maxAdvance) : "置換要素の未確定な行寸法が固有寸法へ混入しました: advance="
 							+ maxAdvance + ", width=" + box.getWidth() + ", height=" + box.getHeight()
@@ -987,32 +951,8 @@ final class IntrinsicMeasurer {
 							+ box.getReplacedParams().minSize + ", maxSize=" + box.getReplacedParams().maxSize
 							+ ", intrinsic=" + box.getReplacedParams().image.getWidth() + "x"
 							+ box.getReplacedParams().image.getHeight();
-				minAdvance = 0;
-				if (cParams.flow.isVertical()) {
-					// Vertical writing
-					if (!box.getReplacedParams().size.getHeightType().needsReference()
-							&& !box.getReplacedParams().maxSize.getHeightType().needsReference()) {
-						minAdvance = maxAdvance;
-					}
-					if (box.getReplacedParams().size.getHeightType() == LengthType.ABSOLUTE) {
-						if(box.getReplacedParams().size.getHeight() > maxAdvance) {
-							maxAdvance = box.getReplacedParams().size.getHeight();
-						}
-					}
-					pageSize = box.getWidth();
-				} else {
-					// Horizontal writing
-					if (!box.getReplacedParams().size.getWidthType().needsReference()
-							&& !box.getReplacedParams().maxSize.getWidthType().needsReference()) {
-						minAdvance = maxAdvance;
-					}
-					if (box.getReplacedParams().size.getWidthType() == LengthType.ABSOLUTE) {
-						if(box.getReplacedParams().size.getWidth() > maxAdvance) {
-							maxAdvance = box.getReplacedParams().size.getWidth();
-						}
-					}
-					pageSize = box.getHeight();
-				}
+				minAdvance = lineMinContribution(box, cParams.flow, maxAdvance);
+				pageSize = box.getPageExtent(cParams.flow);
 			} else if (quad instanceof InlineBlockQuad) {
 				this.keepSpaces();
 				// Inline block

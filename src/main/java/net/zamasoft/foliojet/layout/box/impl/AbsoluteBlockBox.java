@@ -196,7 +196,7 @@ public class AbsoluteBlockBox extends AbstractBlockBox implements IAbsoluteBox {
 				(vertical ? margin.getBottomType() : margin.getRightType()) == LengthType.AUTO, //
 				this.frame.getFrameLineExtent(flow), //
 				minLineAxis, maxLineAxis, //
-				!vertical && this.params.direction == net.zamasoft.foliojet.layout.box.params.AbstractTextParams.DIRECTION_RTL));
+				AbsoluteSizing.Axis.of(containerBox.getParams(), !vertical)));
 		// Cross-axis (page-axis) margins: leave auto unresolved (NONE).
 		final double crossStart = (vertical ? margin.getLeftType() : margin.getTopType()) == LengthType.AUTO
 				? LayoutUtils.NONE
@@ -403,7 +403,7 @@ public class AbsoluteBlockBox extends AbstractBlockBox implements IAbsoluteBox {
 	}
 
 	/** Page-axis size and position (CSS2.1 10.6.4). {@code contentSize} is the actual content size. */
-	private AbsoluteSizing.PageResult resolvePageAxis(final IFramedBox containerBox, final double contentSize) {
+	private AbsoluteSizing.Result resolvePageAxis(final IFramedBox containerBox, final double contentSize) {
 		final double cWidth = containerBox.getInnerWidth() + containerBox.getFrame().padding.getFrameWidth();
 		final double cHeight = containerBox.getInnerHeight() + containerBox.getFrame().padding.getFrameHeight();
 		final AbsolutePos pos = this.getAbsolutePos();
@@ -438,7 +438,8 @@ public class AbsoluteBlockBox extends AbstractBlockBox implements IAbsoluteBox {
 				vertical ? margin.right : margin.bottom, //
 				contentSize, //
 				vertical ? border.getFrameWidth() + padding.getFrameWidth()
-						: border.getFrameHeight() + padding.getFrameHeight()));
+						: border.getFrameHeight() + padding.getFrameHeight(), //
+				AbsoluteSizing.Axis.of(containerBox.getParams(), vertical)));
 	}
 
 	/** A size the author gave, less the border and padding it counts with border-box; none stays none. */
@@ -456,7 +457,7 @@ public class AbsoluteBlockBox extends AbstractBlockBox implements IAbsoluteBox {
 		final AbsoluteInsets margin = this.frame.margin;
 		final boolean vertical = this.params.flow.isVertical();
 		// Actual content size (faithfully preserves the old formula: equivalent to width in vertical writing).
-		final AbsoluteSizing.PageResult result = this.resolvePageAxis(containerBox,
+		final AbsoluteSizing.Result result = this.resolvePageAxis(containerBox,
 				vertical ? this.getWidth() - this.frame.getFrameWidth() : this.height);
 
 		double size = result.size();

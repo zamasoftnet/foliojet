@@ -611,13 +611,19 @@ public class DocumentBuilder implements TableBuilderHost {
 	/** Closes an open anonymous item (for direct text). Does not apply to element items. */
 	private void closeAnonymousItem(final net.zamasoft.foliojet.layout.builder.ItemCoordinator c) {
 		if (c.hasOpenItem() && !c.hasOpenElementItem()) {
-			this.endContainer();
-			final ContainerBuilderEntry entry = this.endContainerBuilder();
-			try {
-				c.itemClosed();
-			} finally {
-				this.finishTranslateBlockScope(entry);
-			}
+			this.closeItem(c, false);
+		}
+	}
+
+	/** Ends the builder of an open item and tells its coordinator; the item's scope is closed in any case. */
+	private void closeItem(final net.zamasoft.foliojet.layout.builder.ItemCoordinator c,
+			final boolean includeClosingEvent) {
+		this.endContainer();
+		final ContainerBuilderEntry entry = this.endContainerBuilder(includeClosingEvent);
+		try {
+			c.itemClosed();
+		} finally {
+			this.finishTranslateBlockScope(entry);
 		}
 	}
 
@@ -763,13 +769,7 @@ public class DocumentBuilder implements TableBuilderHost {
 
 	/** Closes one element item (shared by the one-shot path and post-child-endBox processing). */
 	private void endCoordinatorElementItem(final net.zamasoft.foliojet.layout.builder.ItemCoordinator c) {
-		this.endContainer();
-		final ContainerBuilderEntry entry = this.endContainerBuilder(true);
-		try {
-			c.itemClosed();
-		} finally {
-			this.finishTranslateBlockScope(entry);
-		}
+		this.closeItem(c, true);
 	}
 
 	/**
@@ -1352,9 +1352,7 @@ public class DocumentBuilder implements TableBuilderHost {
 						final TwoPassBlockBuilder stfBuilder = (TwoPassBlockBuilder) entry.builder;
 						inlineBlockBox.shrinkToFit(parentBuilder,
 								this.shrinkToFitSizes(inlineBlockBox, stfBuilder, parentBuilder), false);
-						final BlockBuilder inlineBlockBuilder = new BlockBuilder(this.pageContextBuilder(), inlineBlockBox);
-						stfBuilder.bind(inlineBlockBuilder, this.replayIntent);
-						inlineBlockBuilder.close();
+						this.bindBody(inlineBlockBox, stfBuilder, this.replayIntent);
 					}
 					this.containerBuilder().getStyledTextUnitizer().addInlineBlock(inlineBlockBox);
 				} finally {
@@ -1369,26 +1367,14 @@ public class DocumentBuilder implements TableBuilderHost {
 			// constructed, so close the item instead of using the normal endFlowBlock.
 			final GridBuilder gridItemHost = this.gridItemEndingAt(box);
 			if (gridItemHost != null) {
-				this.endContainer();
-				final ContainerBuilderEntry entry = this.endContainerBuilder();
-				try {
-					gridItemHost.itemClosed();
-				} finally {
-					this.finishTranslateBlockScope(entry);
-				}
+				this.closeItem(gridItemHost, false);
 				this.startContainer();
 				this.restoreInlines(box.getParams());
 				break;
 			}
 			final FlexBuilder flexItemHost = this.flexItemEndingAt(box);
 			if (flexItemHost != null) {
-				this.endContainer();
-				final ContainerBuilderEntry entry = this.endContainerBuilder();
-				try {
-					flexItemHost.itemClosed();
-				} finally {
-					this.finishTranslateBlockScope(entry);
-				}
+				this.closeItem(flexItemHost, false);
 				this.startContainer();
 				this.restoreInlines(box.getParams());
 				break;
@@ -1438,9 +1424,7 @@ public class DocumentBuilder implements TableBuilderHost {
 								contentBuilder.bind(root, this.replayIntent);
 								root.endFlowBlock();
 							} else {
-								final BlockBuilder bindBuilder = new BlockBuilder(this.pageContextBuilder(), blockBox);
-								contentBuilder.bind(bindBuilder, this.replayIntent);
-								bindBuilder.close();
+								this.bindBody(blockBox, contentBuilder, this.replayIntent);
 								parentBuilder.addBound(blockBox);
 							}
 						} else {
@@ -1481,170 +1465,13 @@ public class DocumentBuilder implements TableBuilderHost {
 				}
 				final Builder parentBuilder = this.containerBuilder().builder;
 				if (box.getPos() instanceof net.zamasoft.foliojet.layout.box.params.PageFloatPos pageFloatPos) {
-					// Page floats (2026-08-02): separate from the body text through the same path
-					// as footnotes and pass to the page ledger. In contexts without a ledger
-					// (scratch measurement or replay), place nowhere, preserving measurement equivalence.
-					final FloatBlockBox pageFloatBox = (FloatBlockBox) entry.builder.getRootBox();
-					if (parentBuilder.isTwoPass() || this.replayIntent == ReplayIntent.MEASURE) {
-						// In a TwoPass body, defer in a dedicated record and pass to the page ledger only once at bind.
-						// In scratch, discard it without contributing to measurement because it is an out-of-page element.
-						if (!parentBuilder.isTwoPass() && entry.builder instanceof TwoPassBlockBuilder body) {
-							body.completeScratchHost();
-						}
-						break;
-					}
-					if (entry.builder.isTwoPass()) {
-						final TwoPassBlockBuilder contentBuilder = (TwoPassBlockBuilder) entry.builder;
-						// column-span: all takes the multicol's line length for its containing block (2026-11-15,
-						// a reported book layout): width: 100% was a column wide
-						final double host = net.zamasoft.foliojet.layout.builder.impl.BlockBuilder
-								.spanningPageFloatLine(parentBuilder, pageFloatBox);
-						pageFloatBox.shrinkToFit(parentBuilder, this.shrinkToFitSizes(pageFloatBox, contentBuilder,
-								sizes -> pageFloatBox.shrinkToFit(parentBuilder, sizes, false, host, false)), false, host,
-								false);
-						final BlockBuilder pageFloatBuilder = new BlockBuilder(this.pageContextBuilder(), pageFloatBox);
-						// Do not consume during disposable measurement, for the same reason as floats and footnotes.
-						contentBuilder.bind(pageFloatBuilder, this.replayIntent);
-						pageFloatBuilder.close();
-					}
-					this.finishTranslateBlockScope(entry);
-					if (this.pageContext() instanceof RootBuilder root) {
-						// The line its width resolved against: a float as wide has no text of that block beside it, and
-						// the float goes where that block's content starts (2026-12-04, a reported book layout)
-						final double spanned = net.zamasoft.foliojet.layout.builder.impl.BlockBuilder
-								.spanningPageFloatLine(parentBuilder, pageFloatBox);
-						final AbstractContainerBox containing = parentBuilder.getFlowBox();
-						pageFloatBox.noteContainingLine(parentBuilder == root ? root.pageFloatLineStart() : Double.NaN,
-								!LayoutUtils.isNone(spanned) ? spanned
-										: containing.getBlockParams().flow.isVertical() == pageFloatBox.getBlockParams().flow
-												.isVertical() ? containing.getLineSize() : Double.NaN);
-						root.addPageFloat(pageFloatBox, pageFloatPos.top);
-					}
-					break;
-				}
-				if (box.getPos() instanceof net.zamasoft.foliojet.layout.box.params.PageMarginNotePos notePos) {
-					// Parallel notes in JLREQ 4.2.7. Build with the same separate builder as page floats,
-					// then pass to the note area outside the type area near the current body-text position.
-					this.notePageMarginNoteInGrids();
-					final FloatBlockBox noteBox = (FloatBlockBox) entry.builder.getRootBox();
-					if (parentBuilder.isTwoPass() || this.replayIntent == ReplayIntent.MEASURE) {
-						if (!parentBuilder.isTwoPass() && entry.builder instanceof TwoPassBlockBuilder body) {
-							body.completeScratchHost();
-						}
-						break;
-					}
-					if (entry.builder.isTwoPass()) {
-						final TwoPassBlockBuilder contentBuilder = (TwoPassBlockBuilder) entry.builder;
-						noteBox.shrinkToFit(parentBuilder, this.shrinkToFitSizes(noteBox, contentBuilder, parentBuilder),
-								false);
-						final BlockBuilder noteBuilder = new BlockBuilder(this.pageContextBuilder(), noteBox);
-						contentBuilder.bind(noteBuilder, this.replayIntent);
-						noteBuilder.close();
-					}
-					this.finishTranslateBlockScope(entry);
-					if (this.pageContext() instanceof RootBuilder root) {
-						root.addPageMarginNote(noteBox, notePos.start);
-					}
-					break;
-				}
-				if (box.getPos() instanceof net.zamasoft.foliojet.layout.box.params.FootnotePos) {
-					// Footnotes (2026-07-31): keep the footnote body out of the parent's flow (only the synthesized
-					// ::footnote-call remains at the call position). Pass the completed body box
-					// to the page-footnote ledger (RootBuilder) for drawing
-					// in the page-bottom area. Contexts without RootBuilder at the root, such as
-					// scratch measurement/replay, have no ledger and place it nowhere (the body
-					// is out of flow, so measurement is equivalent; two-pass seal→bind remain
-					// paired normally, leaving no orphaned leases).
-					final FloatBlockBox noteBox = (FloatBlockBox) entry.builder.getRootBox();
-					if (this.replayIntent == ReplayIntent.MEASURE
-							&& this.pageGenerator instanceof MeasurePageGenerator measure && measure.isFootnoteProbe()) {
-						// Inside a TwoPass parent, complete the body during that parent's MEASURE replay.
-						if (!parentBuilder.isTwoPass()) {
-							if (entry.builder instanceof TwoPassBlockBuilder contentBuilder) {
-								// The same line length as the production pass below, or the probe reserves for notes
-								// of another width (2026-10-15).
-								noteBox.shrinkToFit(parentBuilder, contentBuilder.intrinsicSizesMeasured(), false,
-										this.pageContext() instanceof RootBuilder probeRoot
-												? probeRoot.getFootnoteLineSize(parentBuilder,
-														RootBuilder.footnoteColumnOwner(parentBuilder),
-														noteBox.getBlockParams().flow)
-												: LayoutUtils.NONE);
-								final BlockBuilder noteBuilder = new BlockBuilder(this.pageContextBuilder(), noteBox);
-								contentBuilder.bind(noteBuilder, ReplayIntent.MEASURE);
-								noteBuilder.close();
-							}
-							measure.measureFootnote(noteBox);
-							if (this.pageContext() instanceof RootBuilder root) {
-								root.addFootnote(noteBox, parentBuilder, RootBuilder.footnoteColumnOwner(parentBuilder));
-							}
-						}
-						break;
-					}
-					if (parentBuilder.isTwoPass() || this.replayIntent == ReplayIntent.MEASURE) {
-						// As with PageFloatPos, defer separate placement until the parent's actual layout.
-						if (!parentBuilder.isTwoPass() && entry.builder instanceof TwoPassBlockBuilder body) {
-							body.completeScratchHost();
-						}
-						break;
-					}
-					final AbstractContainerBox footnoteOwner = RootBuilder.footnoteColumnOwner(parentBuilder);
-					if (entry.builder.isTwoPass()) {
-						final TwoPassBlockBuilder contentBuilder = (TwoPassBlockBuilder) entry.builder;
-						final double hostLineSize = this.pageContext() instanceof RootBuilder root
-								? root.getFootnoteLineSize(parentBuilder, footnoteOwner, noteBox.getBlockParams().flow)
-								: LayoutUtils.NONE;
-						if (LayoutUtils.isNone(hostLineSize)) {
-							noteBox.shrinkToFit(parentBuilder, this.shrinkToFitSizes(noteBox, contentBuilder, parentBuilder),
-									false);
-						} else {
-							noteBox.shrinkToFit(parentBuilder, this.shrinkToFitSizes(noteBox, contentBuilder,
-									sizes -> noteBox.shrinkToFit(parentBuilder, sizes, false, hostLineSize)), false, hostLineSize);
-						}
-						final BlockBuilder noteBuilder = new BlockBuilder(this.pageContextBuilder(), noteBox);
-						// Do not consume during disposable measurement, for the same reason as floats.
-						contentBuilder.bind(noteBuilder, this.replayIntent);
-						noteBuilder.close();
-					}
-					this.finishTranslateBlockScope(entry);
-					if (this.pageContext() instanceof RootBuilder root) {
-						root.addFootnote(noteBox, parentBuilder, footnoteOwner);
-					}
-					break;
-				}
-				if (!parentBuilder.isTwoPass()) {
-					final BlockBuilder boundBuilder = (BlockBuilder) parentBuilder;
-					final FloatBlockBox floatBox = (FloatBlockBox) entry.builder.getRootBox();
-					if (entry.builder.isTwoPass()) {
-						// Build.
-						final TwoPassBlockBuilder contentBuilder = (TwoPassBlockBuilder) entry.builder;
-						floatBox.shrinkToFit(parentBuilder, this.shrinkToFitSizes(floatBox, contentBuilder, parentBuilder),
-								false);
-						final BlockBuilder floatBuilder = new BlockBuilder(this.pageContextBuilder(), floatBox);
-						// **Do not consume the body during disposable measurement** (2026-08-03).
-						// An actual bind here closes the usage right, leaving it empty for the later
-						// actual layout (content loss; see TwoPassBlockBuilder.bind's Javadoc).
-						contentBuilder.bind(floatBuilder, this.replayIntent);
-						floatBuilder.close();
-					}
-					final FloatPos pos = (FloatPos) box.getPos();
-					final boolean pageBreak = (this.pageMode == 0 && ((pos.pageBreakBefore != PageBreakMode.AUTO
-							&& pos.pageBreakBefore != PageBreakMode.AVOID)
-							|| (pos.pageBreakAfter != PageBreakMode.AUTO
-									&& pos.pageBreakAfter != PageBreakMode.AVOID)));
-					if (pageBreak) {
-						this.closeInlines(box.getParams());
-						this.endContainer();
-					}
-					boundBuilder.addBound(floatBox);
-					if (pageBreak) {
-						this.startContainer();
-						this.restoreInlines(box.getParams());
-					}
-				} else if (entry.builder.isTwoPass()) {
-					// Inside an STF context.
-					TwoPassBlockBuilder stfBuilder = (TwoPassBlockBuilder) parentBuilder;
-					TwoPassBlockBuilder contentBuilder = (TwoPassBlockBuilder) entry.builder;
-					stfBuilder.fitFloating(contentBuilder);
+					this.endPageFloat(entry, parentBuilder, pageFloatPos);
+				} else if (box.getPos() instanceof net.zamasoft.foliojet.layout.box.params.PageMarginNotePos notePos) {
+					this.endPageMarginNote(entry, parentBuilder, notePos);
+				} else if (box.getPos() instanceof net.zamasoft.foliojet.layout.box.params.FootnotePos) {
+					this.endFootnote(entry, parentBuilder);
+				} else {
+					this.endFloat(box, entry, parentBuilder);
 				}
 			} finally {
 				this.finishTranslateBlockScope(entry);
@@ -1737,6 +1564,190 @@ public class DocumentBuilder implements TableBuilderHost {
 		}
 	}
 
+	/**
+	 * Page floats (2026-08-02): separate from the body text through the same path
+	 * as footnotes and pass to the page ledger. In contexts without a ledger
+	 * (scratch measurement or replay), place nowhere, preserving measurement equivalence.
+	 */
+	private void endPageFloat(final ContainerBuilderEntry entry, final Builder parentBuilder,
+			final net.zamasoft.foliojet.layout.box.params.PageFloatPos pageFloatPos) {
+		final FloatBlockBox pageFloatBox = (FloatBlockBox) entry.builder.getRootBox();
+		if (this.leftToParentLayout(entry, parentBuilder)) {
+			return;
+		}
+		if (entry.builder.isTwoPass()) {
+			final TwoPassBlockBuilder contentBuilder = (TwoPassBlockBuilder) entry.builder;
+			// column-span: all takes the multicol's line length for its containing block (2026-11-15,
+			// a reported book layout): width: 100% was a column wide
+			final double host = net.zamasoft.foliojet.layout.builder.impl.BlockBuilder
+					.spanningPageFloatLine(parentBuilder, pageFloatBox);
+			pageFloatBox.shrinkToFit(parentBuilder, this.shrinkToFitSizes(pageFloatBox, contentBuilder,
+					sizes -> pageFloatBox.shrinkToFit(parentBuilder, sizes, false, host, false)), false, host,
+					false);
+			// Do not consume during disposable measurement, for the same reason as floats and footnotes.
+			this.bindBody(pageFloatBox, contentBuilder, this.replayIntent);
+		}
+		this.finishTranslateBlockScope(entry);
+		if (this.pageContext() instanceof RootBuilder root) {
+			// The line its width resolved against: a float as wide has no text of that block beside it, and
+			// the float goes where that block's content starts (2026-12-04, a reported book layout)
+			final double spanned = net.zamasoft.foliojet.layout.builder.impl.BlockBuilder
+					.spanningPageFloatLine(parentBuilder, pageFloatBox);
+			final AbstractContainerBox containing = parentBuilder.getFlowBox();
+			pageFloatBox.noteContainingLine(parentBuilder == root ? root.pageFloatLineStart() : Double.NaN,
+					!LayoutUtils.isNone(spanned) ? spanned
+							: containing.getBlockParams().flow.isVertical() == pageFloatBox.getBlockParams().flow
+									.isVertical() ? containing.getLineSize() : Double.NaN);
+			root.addPageFloat(pageFloatBox, pageFloatPos.top);
+		}
+	}
+
+	/**
+	 * Parallel notes in JLREQ 4.2.7. Build with the same separate builder as page floats,
+	 * then pass to the note area outside the type area near the current body-text position.
+	 */
+	private void endPageMarginNote(final ContainerBuilderEntry entry, final Builder parentBuilder,
+			final net.zamasoft.foliojet.layout.box.params.PageMarginNotePos notePos) {
+		this.notePageMarginNoteInGrids();
+		final FloatBlockBox noteBox = (FloatBlockBox) entry.builder.getRootBox();
+		if (this.leftToParentLayout(entry, parentBuilder)) {
+			return;
+		}
+		if (entry.builder.isTwoPass()) {
+			final TwoPassBlockBuilder contentBuilder = (TwoPassBlockBuilder) entry.builder;
+			noteBox.shrinkToFit(parentBuilder, this.shrinkToFitSizes(noteBox, contentBuilder, parentBuilder),
+					false);
+			this.bindBody(noteBox, contentBuilder, this.replayIntent);
+		}
+		this.finishTranslateBlockScope(entry);
+		if (this.pageContext() instanceof RootBuilder root) {
+			root.addPageMarginNote(noteBox, notePos.start);
+		}
+	}
+
+	/**
+	 * Footnotes (2026-07-31): keep the footnote body out of the parent's flow (only the synthesized
+	 * ::footnote-call remains at the call position). Pass the completed body box
+	 * to the page-footnote ledger (RootBuilder) for drawing
+	 * in the page-bottom area. Contexts without RootBuilder at the root, such as
+	 * scratch measurement/replay, have no ledger and place it nowhere (the body
+	 * is out of flow, so measurement is equivalent; two-pass seal→bind remain
+	 * paired normally, leaving no orphaned leases).
+	 */
+	private void endFootnote(final ContainerBuilderEntry entry, final Builder parentBuilder) {
+		final FloatBlockBox noteBox = (FloatBlockBox) entry.builder.getRootBox();
+		if (this.replayIntent == ReplayIntent.MEASURE
+				&& this.pageGenerator instanceof MeasurePageGenerator measure && measure.isFootnoteProbe()) {
+			// Inside a TwoPass parent, complete the body during that parent's MEASURE replay.
+			if (!parentBuilder.isTwoPass()) {
+				if (entry.builder instanceof TwoPassBlockBuilder contentBuilder) {
+					// The same line length as the production pass below, or the probe reserves for notes
+					// of another width (2026-10-15).
+					noteBox.shrinkToFit(parentBuilder, contentBuilder.intrinsicSizesMeasured(), false,
+							this.pageContext() instanceof RootBuilder probeRoot
+									? probeRoot.getFootnoteLineSize(parentBuilder,
+											RootBuilder.footnoteColumnOwner(parentBuilder),
+											noteBox.getBlockParams().flow)
+									: LayoutUtils.NONE);
+					this.bindBody(noteBox, contentBuilder, ReplayIntent.MEASURE);
+				}
+				measure.measureFootnote(noteBox);
+				if (this.pageContext() instanceof RootBuilder root) {
+					root.addFootnote(noteBox, parentBuilder, RootBuilder.footnoteColumnOwner(parentBuilder));
+				}
+			}
+			return;
+		}
+		if (this.leftToParentLayout(entry, parentBuilder)) {
+			return;
+		}
+		final AbstractContainerBox footnoteOwner = RootBuilder.footnoteColumnOwner(parentBuilder);
+		if (entry.builder.isTwoPass()) {
+			final TwoPassBlockBuilder contentBuilder = (TwoPassBlockBuilder) entry.builder;
+			final double hostLineSize = this.pageContext() instanceof RootBuilder root
+					? root.getFootnoteLineSize(parentBuilder, footnoteOwner, noteBox.getBlockParams().flow)
+					: LayoutUtils.NONE;
+			if (LayoutUtils.isNone(hostLineSize)) {
+				noteBox.shrinkToFit(parentBuilder, this.shrinkToFitSizes(noteBox, contentBuilder, parentBuilder),
+						false);
+			} else {
+				noteBox.shrinkToFit(parentBuilder, this.shrinkToFitSizes(noteBox, contentBuilder,
+						sizes -> noteBox.shrinkToFit(parentBuilder, sizes, false, hostLineSize)), false, hostLineSize);
+			}
+			// Do not consume during disposable measurement, for the same reason as floats.
+			this.bindBody(noteBox, contentBuilder, this.replayIntent);
+		}
+		this.finishTranslateBlockScope(entry);
+		if (this.pageContext() instanceof RootBuilder root) {
+			root.addFootnote(noteBox, parentBuilder, footnoteOwner);
+		}
+	}
+
+	/** A float in the flow: bound and given to the parent, or measured with a shrink-to-fit parent. */
+	private void endFloat(final IBox box, final ContainerBuilderEntry entry, final Builder parentBuilder) {
+		if (!parentBuilder.isTwoPass()) {
+			final BlockBuilder boundBuilder = (BlockBuilder) parentBuilder;
+			final FloatBlockBox floatBox = (FloatBlockBox) entry.builder.getRootBox();
+			if (entry.builder.isTwoPass()) {
+				// Build.
+				final TwoPassBlockBuilder contentBuilder = (TwoPassBlockBuilder) entry.builder;
+				floatBox.shrinkToFit(parentBuilder, this.shrinkToFitSizes(floatBox, contentBuilder, parentBuilder),
+						false);
+				// **Do not consume the body during disposable measurement** (2026-08-03).
+				// An actual bind here closes the usage right, leaving it empty for the later
+				// actual layout (content loss; see TwoPassBlockBuilder.bind's Javadoc).
+				this.bindBody(floatBox, contentBuilder, this.replayIntent);
+			}
+			final FloatPos pos = (FloatPos) box.getPos();
+			final boolean pageBreak = this.floatForcesBreak(pos);
+			if (pageBreak) {
+				this.closeInlines(box.getParams());
+				this.endContainer();
+			}
+			boundBuilder.addBound(floatBox);
+			if (pageBreak) {
+				this.startContainer();
+				this.restoreInlines(box.getParams());
+			}
+		} else if (entry.builder.isTwoPass()) {
+			// Inside an STF context.
+			TwoPassBlockBuilder stfBuilder = (TwoPassBlockBuilder) parentBuilder;
+			TwoPassBlockBuilder contentBuilder = (TwoPassBlockBuilder) entry.builder;
+			stfBuilder.fitFloating(contentBuilder);
+		}
+	}
+
+	/**
+	 * Whether a page float, margin note or footnote that ends here is left to its parent's actual layout, the scratch
+	 * host of its body closed.
+	 */
+	private boolean leftToParentLayout(final ContainerBuilderEntry entry, final Builder parentBuilder) {
+		if (parentBuilder.isTwoPass() || this.replayIntent == ReplayIntent.MEASURE) {
+			// In a TwoPass body, defer in a dedicated record and pass to the page ledger only once at bind.
+			// In scratch, discard it without contributing to measurement because it is an out-of-page element.
+			if (!parentBuilder.isTwoPass() && entry.builder instanceof TwoPassBlockBuilder body) {
+				body.completeScratchHost();
+			}
+			return true;
+		}
+		return false;
+	}
+
+	/** Whether a float asks for a page break before or after it, which only the plain paged mode honours. */
+	private boolean floatForcesBreak(final FloatPos pos) {
+		return this.pageMode == 0 && ((pos.pageBreakBefore != PageBreakMode.AUTO
+				&& pos.pageBreakBefore != PageBreakMode.AVOID)
+				|| (pos.pageBreakAfter != PageBreakMode.AUTO && pos.pageBreakAfter != PageBreakMode.AVOID));
+	}
+
+	/** Lays the recorded body out in {@code box}, with a builder of its own that is closed afterwards. */
+	private void bindBody(final AbstractContainerBox box, final TwoPassBlockBuilder content,
+			final ReplayIntent intent) {
+		final BlockBuilder builder = new BlockBuilder(this.pageContextBuilder(), box);
+		content.bind(builder, intent);
+		builder.close();
+	}
+
 	public void addReplacedBox(AbstractReplacedBox replacedBox) {
 		this.requireNotDiscarded();
 		this.requirePage();
@@ -1798,9 +1809,7 @@ public class DocumentBuilder implements TableBuilderHost {
 			// Float.
 			final Builder context = this.containerBuilder().builder;
 			final FloatPos pos = (FloatPos) replacedBox.getPos();
-			boolean pageBreak = (this.pageMode == 0 && ((pos.pageBreakBefore != PageBreakMode.AUTO
-					&& pos.pageBreakBefore != PageBreakMode.AVOID)
-					|| (pos.pageBreakAfter != PageBreakMode.AUTO && pos.pageBreakAfter != PageBreakMode.AVOID)));
+			boolean pageBreak = this.floatForcesBreak(pos);
 			if (pageBreak) {
 				this.closeInlines(replacedBox.getParams());
 				this.endContainer();
@@ -1993,9 +2002,7 @@ public class DocumentBuilder implements TableBuilderHost {
 			return measured;
 		}
 		shrink.accept(measured);
-		final BlockBuilder trial = new BlockBuilder(this.pageContextBuilder(), box);
-		content.bind(trial, ReplayIntent.MEASURE);
-		trial.close();
+		this.bindBody(box, content, ReplayIntent.MEASURE);
 		final double extent = box.orthogonalContentLineExtent();
 		box.resetContentForRelayout();
 		if (!(extent > 0)) {

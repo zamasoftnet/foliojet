@@ -20,7 +20,9 @@ public class FontSizeTest extends AbstractTestCase {
 	public boolean check_a(IBox box, int pageNumber, double x, double y) {
 		if (box.getType() == BoxType.INLINE) {
 			System.out.println(box.getHeight());
-			assertEquals(14.4, box.getHeight(), 0.05);
+			// size="+1" is legacy size 4, which is the keyword large: 18px = 13.5pt (HTML "rules for parsing a legacy
+			// font size"; measured in Chrome). Until 2026-12-24 large was 1.2 times medium, 14.4pt.
+			assertEquals(13.5, box.getHeight(), 0.05);
 			return true;
 		}
 		return false;

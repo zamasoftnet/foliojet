@@ -5,6 +5,10 @@ import java.awt.geom.AffineTransform;
 import java.awt.geom.Area;
 import java.awt.geom.Rectangle2D;
 
+import net.zamasoft.foliojet.layout.box.params.ClipPathShape;
+import net.zamasoft.foliojet.layout.box.params.RectBorder;
+import net.zamasoft.foliojet.layout.part.AbsoluteRectFrame;
+
 /**
  * The clips a box hands down to its content (2026-12-05).
  *
@@ -61,5 +65,45 @@ public final class ClipShapes {
 		final Area area = new Area(a);
 		area.intersect(new Area(b));
 		return area;
+	}
+
+	/**
+	 * A box's {@code clip-path} in the box's layout space: the shape resolved against its reference box. The margin
+	 * box starts at {@code x, y}, the content box has the size {@code contentWidth, contentHeight}, and the frame gives
+	 * the boxes between the two. One routine for blocks and replaced elements (2026-12-24: the copy for replaced
+	 * elements took the content size for the margin box's, so an image with padding or a border lost its right and
+	 * bottom sides).
+	 */
+	public static Shape clipPath(final ClipPathShape clipPath, final AbsoluteRectFrame frame, final double x,
+			final double y, final double contentWidth, final double contentHeight) {
+		final RectBorder border = frame.frame.border;
+		final double ml = frame.margin.left, mt = frame.margin.top;
+		final double bl = border.getLeft().width, bt = border.getTop().width;
+		final double pl = frame.padding.left, pt = frame.padding.top;
+		final double paddingWidth = contentWidth + frame.padding.getFrameWidth();
+		final double paddingHeight = contentHeight + frame.padding.getFrameHeight();
+		final double borderWidth = paddingWidth + border.getFrameWidth();
+		final double borderHeight = paddingHeight + border.getFrameHeight();
+		return switch (clipPath.referenceBox) {
+		case MARGIN_BOX -> clipPath.resolve(x, y, borderWidth + frame.margin.getFrameWidth(),
+				borderHeight + frame.margin.getFrameHeight());
+		case BORDER_BOX -> clipPath.resolve(x + ml, y + mt, borderWidth, borderHeight);
+		case PADDING_BOX -> clipPath.resolve(x + ml + bl, y + mt + bt, paddingWidth, paddingHeight);
+		case CONTENT_BOX -> clipPath.resolve(x + ml + bl + pl, y + mt + bt + pt, contentWidth, contentHeight);
+		};
+	}
+
+	/**
+	 * The clip a box with a {@code clip-path} draws itself and its content in: its shape ({@link #clipPath(ClipPathShape,
+	 * AbsoluteRectFrame, double, double, double, double)}) mapped to the page's space by {@code transform} and
+	 * intersected with the clip it was given. Without a {@code clip-path} (null) the clip is returned as it is.
+	 */
+	public static Shape clipPath(final Shape clip, final ClipPathShape clipPath, final AbsoluteRectFrame frame,
+			final AffineTransform transform, final double x, final double y, final double contentWidth,
+			final double contentHeight) {
+		if (clipPath == null) {
+			return clip;
+		}
+		return intersect(toPage(clipPath(clipPath, frame, x, y, contentWidth, contentHeight), transform), clip);
 	}
 }

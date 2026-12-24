@@ -13,7 +13,7 @@ import net.zamasoft.foliojet.css.impl.property.box.Display;
 import net.zamasoft.foliojet.css.impl.property.box.Inset;
 import net.zamasoft.foliojet.css.impl.property.box.Margin;
 import net.zamasoft.foliojet.css.impl.property.box.MaxWidth;
-import net.zamasoft.foliojet.css.impl.property.box.MinInlineSize;
+import net.zamasoft.foliojet.css.impl.property.box.LogicalSide;
 import net.zamasoft.foliojet.css.impl.property.box.MinWidth;
 import net.zamasoft.foliojet.css.impl.property.box.Overflow;
 import net.zamasoft.foliojet.css.impl.property.box.Padding;
@@ -358,12 +358,10 @@ final class ContainerSizeEstimate {
 				|| FlexFactor.get(item, FlexFactor.SHRINK) != 0) {
 			return null;
 		}
-		// An omitted min-width reads as zero too. Its automatic minimum can widen the item
+		// The automatic minimum of min-width: auto (omitted or not) can widen the item
 		// (2026-12-19, real-site round 72, sensicomfort.com).
-		final boolean declared = item.isDeclared(MinWidth.INFO) || item.isDeclared(MinInlineSize.INFO);
 		// As in layout (FlexBuilder): a scroll container has no automatic minimum, and overflow: clip keeps it
-		if ((!declared || MinWidth.get(item) == AbsoluteLengthValue.AUTO_MIN_SIZE)
-				&& !Overflow.get(item).isScrollContainer()) {
+		if (LogicalSide.minSizeIsAuto(item, false) && !Overflow.get(item).isScrollContainer()) {
 			return null;
 		}
 		final FlexBasisValue basis = FlexBasisProperty.get(item);

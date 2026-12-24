@@ -33,4 +33,15 @@ public class CssEscapeTest extends TestCase {
 		assertEquals("plain", Tokens.unescape("plain"));
 		assertEquals("end\\", Tokens.unescape("end\\"));
 	}
+
+	/** A backslash before a newline continues a string on the next line: both go (2026-12-24). */
+	public void testEscapedNewlineStandsForNothing() {
+		assertEquals("AB", Tokens.unescape("A\\\nB"));
+		assertEquals("AB", Tokens.unescape("A\\\r\nB"));
+		assertEquals("AB", Tokens.unescape("A\\\rB"));
+		assertEquals("AB", Tokens.unescape("A\\\fB"));
+		// only the escaped one: the newline after it, and \A, are newlines
+		assertEquals("A\nB", Tokens.unescape("A\\\n\nB"));
+		assertEquals("A\nB", Tokens.unescape("A\\A B"));
+	}
 }

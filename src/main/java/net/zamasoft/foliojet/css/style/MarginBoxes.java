@@ -421,9 +421,9 @@ final class MarginBoxes {
 				switch (v) {
 				case StringValue str -> text.append(str.getString());
 				case CounterValue counter -> text
-						.append(CounterStyles.of(ua).format(counterValue(ua, counter.getName()), counter.getStyle()));
+						.append(CounterStyles.of(ua).text(counterValue(ua, counter.getName()), counter.getStyle()));
 				case CountersValue counters -> text.append(
-						CounterStyles.of(ua).format(counterValue(ua, counters.getName()), counters.getStyle()));
+						CounterStyles.of(ua).text(counterValue(ua, counters.getName()), counters.getStyle()));
 				case StringFunctionValue sf -> {
 					final PageAssignmentState.Resolution<String> result = ua.getPassContext().getStringState()
 							.resolve(sf.getName(), sf.getMode());

@@ -29,7 +29,8 @@
 # 2026-12-07 実サイト 17 陣の直し(位置指定の z-index: auto を原文の順で描く・頁の地を負の z の子より先に描く ほか)で、022-NEST p1 の範囲側 digest を更新。HEAD の直列化と並べて描画命令は同じ集合で順序だけの変化と確認。旧経路の digest は凍結のまま。
 # 2026-12-07 実サイト 19 陣の直し(slice の背景画像の座標を続きの断片へ持ち越すため AbsoluteRectFrame に欄 backgroundSlice を足した)で、例外の 4 頁の範囲側 digest を更新。null の欄が直列化に 1 行増えただけで、その欄を書かない形で回すと全 4 シャードの差は asahi・yahoo の 7 頁(slice の背景の効果、画像で確認)だけだった。旧経路の digest は凍結のまま。
 # 2026-12-14 測る陣 6 の直し(割れた箱の影を切れ目で切るため RectFrame に欄 cutSides を足した。全部の frame の直列化に cutSides=0 が増え、1,559 頁の digest が変わった)で、例外の 4 頁の範囲側 digest を更新。cutSides=0 を外した直列化では 3080-MODERN-CSS/gradients.html p1(多層背景の層ごとの大きさ)以外の全頁が元の digest と一致するのを確かめた。旧経路の digest は凍結のまま。
-fuzz-repro/vertical-table-first-cell-reading-order.html	2	LEGACY_STRUT_REUSE	945399d8f7ce34204f16c67c1a89e65ded9f62ce6981c61ea74f3702c2eaf4d9	f0d7da3419c30e243950cf3a869746ae8ac79f7bb2165f868520c826d08ee3e3
-fuzz-repro/vertical-table-first-cell-reading-order.html	3	LEGACY_STRUT_REUSE	74031c2ff4c07d429b72de2c23ab09d8098f726003f617416d6cc3850f47275d	794eeb1e02a527c8821019e7cfc901ddc115a9e859beba537e0fcee6cd849cf2
+# 2026-12-24 float の横の表の直し(float を避ける箱の margin を float の端に足さない)で、vertical-table-first-cell-reading-order の p2・p3 の範囲側 digest を更新。float を避ける箱が親の margin の 4pt だけ float へ寄った。ほかの描画命令は同じ。
+fuzz-repro/vertical-table-first-cell-reading-order.html	2	LEGACY_STRUT_REUSE	945399d8f7ce34204f16c67c1a89e65ded9f62ce6981c61ea74f3702c2eaf4d9	be2ce21eb2b51786ed599fa9877ac81710a5f367e29310f3e35ea77cae4bc40e
+fuzz-repro/vertical-table-first-cell-reading-order.html	3	LEGACY_STRUT_REUSE	74031c2ff4c07d429b72de2c23ab09d8098f726003f617416d6cc3850f47275d	528d2bb4bdf2ddf0c6a89c4740d812b4e02e252a091233651b95d909b86d6e17
 fuzz-repro/vertical-table-first-cell-reading-order.html	4	LEGACY_STRUT_REUSE	2dd61fae06837e58ae0dfa44371acf69f67e3b38cf5cb7929e0ac1b7cd9985cc	e92b0874802dd019c1d3ccafee3f5ca9f703c85dbcfc6e97c69dc9c5d95f1498
 imageTest/legacy/0110-absolute/022-NEST.html	1	LEGACY_STATIC_ABSOLUTE_ORDER	f831403be50a008a1e11f3a28df9b7c700aef1129f64b8d0f2f978577c4dadc7	16b37d511eb01db1365de5c2dfe993009719aad4d1c4ad0a2acfa5e75355b6fb

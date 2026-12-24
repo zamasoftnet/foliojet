@@ -20,6 +20,12 @@ import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
  * 2026-12-07, round 18, ltn-tw: percentage-width footer links beside a full-width float became
  * a clipped one-character column. Measure a painted child filling the BFC's content line extent,
  * so the display-list frame does not include the BFC's float offset or its margins.
+ *
+ * <p>
+ * 2026-12-24: a percentage is of the containing block for the used size as well, not only for the fit, and the float
+ * pushes the border box, so a margin may lie under the float. The numbers are Chrome's (it was the room beside the
+ * float for the size, and the margin box for the fit).
+ * </p>
  */
 public class PercentageBfcBesideFloatTest extends TestCase {
 	private static final Pattern FRAME = Pattern
@@ -36,9 +42,9 @@ public class PercentageBfcBesideFloatTest extends TestCase {
 		check("horizontal-tb", "flex", "left", 300, "auto", "", 0, 40, 300);
 	}
 
-	public void testPercentageThatFitsKeepsItsBandBasedUsedWidth() throws Exception {
-		check("horizontal-tb", "flow-root", "left", 100, "50%", "", 100, 0, 100);
-		check("horizontal-tb", "flex", "right", 100, "50%", "", 0, 0, 100);
+	public void testPercentageThatFitsIsOfTheContainingBlock() throws Exception {
+		check("horizontal-tb", "flow-root", "left", 100, "50%", "", 100, 0, 150);
+		check("horizontal-tb", "flex", "right", 100, "50%", "", 0, 0, 150);
 	}
 
 	public void testPartlyOccupiedBandStillUsesContainingBlockForFit() throws Exception {
@@ -46,26 +52,33 @@ public class PercentageBfcBesideFloatTest extends TestCase {
 		check("horizontal-tb", "flex", "right", 100, "75%", "", 0, 40, 225);
 	}
 
-	public void testPositiveMarginCountsButFloatOffsetDoesNot() throws Exception {
-		check("horizontal-tb", "flow-root", "left", 100, "60%", "margin-left:30pt", 30, 40, 180);
-		check("horizontal-tb", "flow-root", "left", 100, "50%", "margin-left:20pt", 120, 0, 100);
-		// A percentage margin also refers to the containing block: 180pt + 30pt does not fit the 200pt band.
-		check("horizontal-tb", "flow-root", "left", 100, "60%", "margin-left:10%", 30, 40, 180);
+	public void testMarginLiesUnderTheFloat() throws Exception {
+		check("horizontal-tb", "flow-root", "left", 100, "60%", "margin-left:30pt", 100, 0, 180);
+		check("horizontal-tb", "flow-root", "left", 100, "50%", "margin-left:20pt", 100, 0, 150);
+		// A percentage margin also refers to the containing block: 30pt, under the float
+		check("horizontal-tb", "flow-root", "left", 100, "60%", "margin-left:10%", 100, 0, 180);
+		// A margin longer than the float counts from the line's start
+		check("horizontal-tb", "flow-root", "left", 100, "50%", "margin-left:120pt", 120, 0, 150);
+		// ... also when the box then runs past the line's end: the float is not in its way, so going below it would
+		// not help
+		check("horizontal-tb", "flow-root", "left", 100, "60%", "margin-left:130pt", 130, 0, 180);
+		// An end margin that does not fit is given up, as without a float (CSS 2.1 §10.3.3)
+		check("horizontal-tb", "flow-root", "left", 100, "60%", "margin-right:30pt", 100, 0, 180);
 	}
 
 	public void testAutoMarginsCanGiveUpFreeSpaceWithoutMovingTheBox() throws Exception {
-		check("horizontal-tb", "flow-root", "left", 100, "50%", "margin:0 auto", 150, 0, 100);
-		check("horizontal-tb", "flow-root", "left", 100, "60%", "margin-right:auto", 100, 0, 120);
+		check("horizontal-tb", "flow-root", "left", 100, "50%", "margin:0 auto", 125, 0, 150);
+		check("horizontal-tb", "flow-root", "left", 100, "60%", "margin-right:auto", 100, 0, 180);
 	}
 
 	public void testRtlAlignmentCanGiveUpFreeSpaceWithoutMovingTheBox() throws Exception {
-		check("horizontal-tb", "flow-root", "left", 100, "50%", "", 200, 0, 100, true);
+		check("horizontal-tb", "flow-root", "left", 100, "50%", "", 150, 0, 150, true);
 	}
 
 	public void testBoxSizingAndMaximumStillConstrainTheFitSize() throws Exception {
 		check("horizontal-tb", "flow-root", "left", 100, "60%", "padding:0 15pt", 15, 40, 180);
 		check("horizontal-tb", "flow-root", "left", 100, "60%",
-				"padding:0 15pt;box-sizing:border-box", 115, 0, 90);
+				"padding:0 15pt;box-sizing:border-box", 115, 0, 150);
 		check("horizontal-tb", "flow-root", "left", 100, "100%", "max-width:150pt", 100, 0, 150);
 	}
 
@@ -76,8 +89,9 @@ public class PercentageBfcBesideFloatTest extends TestCase {
 	public void testVerticalWritingChecksHeightAlongTheParentsLineAxis() throws Exception {
 		for (final String mode : new String[] { "vertical-rl", "vertical-lr" }) {
 			check(mode, "flow-root", "left", 300, "100%", "", 0, 40, 300);
-			check(mode, "flow-root", "left", 100, "50%", "", 100, 0, 100);
-			check(mode, "flow-root", "left", 100, "60%", "margin-top:30pt", 30, 40, 180);
+			check(mode, "flow-root", "left", 100, "50%", "", 100, 0, 150);
+			check(mode, "flow-root", "left", 100, "60%", "margin-top:30pt", 100, 0, 180);
+			check(mode, "flow-root", "left", 100, "60%", "margin-top:130pt", 130, 0, 180);
 		}
 	}
 

@@ -1,7 +1,6 @@
 package net.zamasoft.foliojet.layout.box;
 
 import net.zamasoft.foliojet.layout.box.params.BoxSizingMode;
-import net.zamasoft.foliojet.layout.box.params.ClipPathShape;
 
 import java.awt.Shape;
 import java.awt.geom.AffineTransform;
@@ -667,9 +666,19 @@ public abstract class AbstractReplacedBox extends AbstractBox {
 				try (final var gcState = gc.begin()) {
 					/* NoAndroid begin */
 					if (this.frame.frame.border.isRounded()) {
-						Shape shape = BorderRenderer.INSTANCE.getBorderShape(this.frame.frame.border, x, y, width,
-								height);
-						gc.clip(shape);
+						// 2026-12-24: the content edge, whose radii are the border's less the border widths and the
+						// padding. The border's own radii on the content box cut the corners of a framed image
+						final var border = this.frame.frame.border;
+						final double inTop = border.getTop().width + this.frame.padding.top;
+						final double inRight = border.getRight().width + this.frame.padding.right;
+						final double inBottom = border.getBottom().width + this.frame.padding.bottom;
+						final double inLeft = border.getLeft().width + this.frame.padding.left;
+						final Rectangle2D content = new Rectangle2D.Double(x, y, width, height);
+						final Shape shape = BorderRenderer.INSTANCE.getInnerShape(border, width + inLeft + inRight,
+								height + inTop + inBottom, content, inTop, inRight, inBottom, inLeft);
+						if (shape != content) {
+							gc.clip(shape);
+						}
 					}
 					/* NoAndroid end */
 					if (overflows) {
@@ -765,45 +774,6 @@ public abstract class AbstractReplacedBox extends AbstractBox {
 		// ignore
 	}
 
-	/**
-	 * The clip combined with {@code clip-path} (2026-08-29). Replaced elements do not go through
-	 * {@link net.zamasoft.foliojet.layout.box.AbstractContainerBox}, so apply the same rule here:
-	 * resolve the shape using the actual reference-box dimensions and intersect it with the existing clip.
-	 * Clip the background, frame, and image of {@code <img>} together (css-masking-1). The shape is mapped to the
-	 * page's space by {@code transform} (2026-12-05, {@link net.zamasoft.foliojet.layout.util.ClipShapes}).
-	 */
-	private Shape clipWithClipPath(final Shape clip, final AffineTransform transform, final double x,
-			final double y) {
-		final ClipPathShape clipPath = this.params.clipPath;
-		if (clipPath == null) {
-			return clip;
-		}
-		final double ml = this.frame.margin.left, mt = this.frame.margin.top;
-		final double bl = this.frame.frame.border.getLeft().width, bt = this.frame.frame.border.getTop().width;
-		final double pl = this.frame.padding.left, pt = this.frame.padding.top;
-		final double mw = this.frame.margin.getFrameWidth(), mh = this.frame.margin.getFrameHeight();
-		final double bw = this.frame.frame.border.getFrameWidth(), bh = this.frame.frame.border.getFrameHeight();
-		final double pw = this.frame.padding.getFrameWidth(), ph = this.frame.padding.getFrameHeight();
-		// A replaced element's width/height are the actual margin-box dimensions (innerDraw subtracts the frame
-		// to get the content box). Subtract the appropriate amount for each reference box.
-		final Rectangle2D.Double ref = switch (clipPath.referenceBox) {
-		case MARGIN_BOX -> new Rectangle2D.Double(x, y, this.width, this.height);
-		case BORDER_BOX -> new Rectangle2D.Double(x + ml, y + mt, this.width - mw, this.height - mh);
-		case PADDING_BOX -> new Rectangle2D.Double(x + ml + bl, y + mt + bt, this.width - mw - bw,
-				this.height - mh - bh);
-		case CONTENT_BOX -> new Rectangle2D.Double(x + ml + bl + pl, y + mt + bt + pt, this.width - mw - bw - pw,
-				this.height - mh - bh - ph);
-		};
-		final Shape shape = net.zamasoft.foliojet.layout.util.ClipShapes
-				.toPage(clipPath.resolve(ref.x, ref.y, ref.width, ref.height), transform);
-		if (clip == null) {
-			return shape;
-		}
-		final java.awt.geom.Area area = new java.awt.geom.Area(shape);
-		area.intersect(new java.awt.geom.Area(clip));
-		return area;
-	}
-
 	public final void pushDrawSteps(PageBox pageBox, Drawer drawer, Visitor visitor, Shape clip,
 			AffineTransform transform, double contextX, double contextY, double x, double y,
 			java.util.Deque<DrawStep> worklist) {
@@ -837,7 +807,10 @@ public abstract class AbstractReplacedBox extends AbstractBox {
 			// text attaches to the figure rather than the enclosing block.
 			// No-op for non-image replaced content and when untagged.
 			final int structCount = pageBox.beginStruct(drawer, this.params.element, x, y);
-			clip = this.clipWithClipPath(clip, transform, x, y);
+			// clip-path clips the background, frame, and image of an img together (css-masking-1), by the rule
+			// blocks follow (2026-08-29: replaced elements do not go through AbstractContainerBox).
+			clip = net.zamasoft.foliojet.layout.util.ClipShapes.clipPath(clip, this.params.clipPath, this.frame,
+					transform, x, y, this.width, this.height);
 			Image image = this.params.image;
 			if (image instanceof net.zamasoft.foliojet.layout.box.content.BoxTextImage text) {
 				// Text of the element, at the box's own size: not scaled with the box (2026-12-14, alko.fi)

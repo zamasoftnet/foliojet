@@ -9,7 +9,7 @@ import com.helger.css.reader.CSSReaderSettings;
 import com.helger.css.reader.errorhandler.DoNothingCSSParseErrorHandler;
 
 import junit.framework.TestCase;
-import net.zamasoft.foliojet.css.impl.property.shorthand.OutlineShorthand;
+import net.zamasoft.foliojet.css.impl.property.shorthand.BorderSideShorthand;
 import net.zamasoft.foliojet.css.property.PropertyException;
 import net.zamasoft.foliojet.css.token.CssToken;
 import net.zamasoft.foliojet.css.token.TokenStream;
@@ -112,7 +112,7 @@ public class BoxShadowTest extends TestCase {
 	}
 
 	private static String outline(final String value) throws PropertyException {
-		return ((OutlineShorthand) OutlineShorthand.INFO).parse(tokens("outline: " + value), null, null, false).toString();
+		return BorderSideShorthand.OUTLINE.parse(tokens("outline: " + value), null, null, false).toString();
 	}
 
 	public void testOutlineShorthand() throws Exception {

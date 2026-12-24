@@ -6,9 +6,11 @@ import net.zamasoft.foliojet.layout.box.IFramedBox;
 import net.zamasoft.foliojet.layout.box.params.LengthType;
 import net.zamasoft.foliojet.layout.box.params.AbsolutePos;
 import net.zamasoft.foliojet.layout.box.params.Insets;
+import net.zamasoft.foliojet.layout.box.params.Params;
 import net.zamasoft.foliojet.layout.box.params.Pos;
 import net.zamasoft.foliojet.layout.box.params.ReplacedParams;
 import net.zamasoft.foliojet.layout.part.AbsoluteInsets;
+import net.zamasoft.foliojet.layout.sizing.AbsoluteSizing;
 import net.zamasoft.foliojet.layout.util.LayoutUtils;
 
 /**
@@ -40,90 +42,41 @@ public class AbsoluteReplacedBox extends AbstractReplacedBox implements IAbsolut
 		double cWidth = containerBox.getInnerWidth() + containerBox.getFrame().padding.getFrameWidth();
 		double cHeight = containerBox.getInnerHeight() + containerBox.getFrame().padding.getFrameHeight();
 
+		final Params container = containerBox.getParams();
+		final AbsoluteSizing.Axis horizontalAxis = AbsoluteSizing.Axis.of(container, true);
+		final AbsoluteSizing.Axis verticalAxis = AbsoluteSizing.Axis.of(container, false);
+
+		// Percentages of the margins and padding are of the containing block's size along its own lines
+		// (2026-12-24: they kept what the line of the static position gave when the box was registered).
+		this.calculateFrame(horizontalAxis.block() ? cHeight : cWidth);
 		this.calculateSize(cWidth, cHeight, cWidth, cHeight);
 		Insets margin = this.frame.frame.margin;
 		AbsoluteInsets amargin = this.frame.margin;
 
-		// Horizontal writing
-		double left = LayoutUtils.computeInsetsLeft(this.pos.location, cWidth);
-		double right = LayoutUtils.computeInsetsRight(this.pos.location, cWidth);
-		double marginLeft = margin.getLeftType() == LengthType.AUTO ? LayoutUtils.NONE : amargin.left;
-		double marginRight = margin.getRightType() == LengthType.AUTO ? LayoutUtils.NONE : amargin.right;
-		if (!LayoutUtils.isNone(left) && !LayoutUtils.isNone(right)) {
-			if (LayoutUtils.isNone(marginLeft) && LayoutUtils.isNone(marginRight)) {
-				marginLeft = marginRight = (cWidth - left - right - this.width - this.frame.getFrameWidth()) / 2.0;
-			}
-			if (LayoutUtils.isNone(marginLeft) && !LayoutUtils.isNone(marginRight)) {
-				marginLeft = cWidth - left - right - this.width - this.frame.getFrameWidth();
-			}
-			if (!LayoutUtils.isNone(marginLeft) && LayoutUtils.isNone(marginRight)) {
-				marginRight = cWidth - left - right - this.width - this.frame.getFrameWidth();
-			} else {
-				// Over-constrained
-				right = 0;
-				// right = lineWidth - left - width - marginLeft
-				// - marginRight - aframe.getFrameWidth();
-			}
-		} else {
-			if (LayoutUtils.isNone(marginLeft)) {
-				marginLeft = 0;
-			}
-			if (LayoutUtils.isNone(marginRight)) {
-				marginRight = 0;
-			}
-			if (LayoutUtils.isNone(left) && LayoutUtils.isNone(right)) {
-				left = right = 0;
-			} else if (LayoutUtils.isNone(right)) {
-				right = cWidth - left - this.width - this.frame.getFrameWidth();
-			} else {
-				left = cWidth - right - this.width - this.frame.getFrameWidth();
-			}
-		}
-		this.offsetX = left;
-		this.frame.margin.left = marginLeft;
-		this.frame.margin.right = marginRight;
-		assert !LayoutUtils.isNone(marginRight);
-		assert !LayoutUtils.isNone(marginLeft);
+		//
+		// ■ Calculate the position and the auto margins: the rule of AbsoluteBlockBox for a size already known
+		// (2026-12-24: the copy here counted margin-top twice from bottom, centred a box too wide for two auto
+		// margins and always kept the left and top insets of an over-constrained box).
+		//
+		final AbsoluteSizing.Result horizontal = AbsoluteSizing.place(cWidth, this.width,
+				LayoutUtils.computeInsetsLeft(this.pos.location, cWidth),
+				LayoutUtils.computeInsetsRight(this.pos.location, cWidth),
+				margin.getLeftType() == LengthType.AUTO ? LayoutUtils.NONE : amargin.left,
+				margin.getRightType() == LengthType.AUTO ? LayoutUtils.NONE : amargin.right,
+				this.frame.getBorderWidth(), horizontalAxis);
+		this.offsetX = horizontal.insetStart();
+		amargin.left = horizontal.marginStart();
+		amargin.right = horizontal.marginEnd();
 
-		double top = LayoutUtils.computeInsetsTop(this.pos.location, cHeight);
-		double bottom = LayoutUtils.computeInsetsBottom(this.pos.location, cHeight);
-		double marginTop = margin.getTopType() == LengthType.AUTO ? LayoutUtils.NONE : amargin.top;
-		double marginBottom = margin.getBottomType() == LengthType.AUTO ? LayoutUtils.NONE : amargin.bottom;
-		if (!LayoutUtils.isNone(top) && !LayoutUtils.isNone(bottom)) {
-			if (LayoutUtils.isNone(marginTop) && LayoutUtils.isNone(marginBottom)) {
-				marginTop = marginBottom = (cHeight - top - bottom - this.height - this.frame.getFrameHeight()) / 2.0;
-			}
-			if (LayoutUtils.isNone(marginTop) && !LayoutUtils.isNone(marginBottom)) {
-				marginTop = cHeight - top - bottom - this.height - this.frame.getFrameHeight();
-			}
-			if (!LayoutUtils.isNone(marginTop) && LayoutUtils.isNone(marginBottom)) {
-				marginBottom = cHeight - top - bottom - this.height - this.frame.getFrameHeight();
-			} else {
-				// Over-constrained
-				bottom = 0;
-				// bottom = pageHeight - top - height - marginTop
-				// - marginBottom - padding.getFrameHeight();
-			}
-		} else {
-			if (LayoutUtils.isNone(marginTop)) {
-				marginTop = 0;
-			}
-			if (LayoutUtils.isNone(marginBottom)) {
-				marginBottom = 0;
-			}
-			if (LayoutUtils.isNone(top) && LayoutUtils.isNone(bottom)) {
-				top = bottom = 0;
-			} else if (LayoutUtils.isNone(top)) {
-				top = cHeight - bottom - this.height - marginTop - this.frame.getFrameHeight();
-			} else {
-				bottom = cHeight - top - this.height - marginTop - this.frame.getFrameHeight();
-			}
-		}
-		this.offsetY = top;
-		this.frame.margin.top = marginTop;
-		this.frame.margin.bottom = marginBottom;
-		assert !LayoutUtils.isNone(marginTop);
-		assert !LayoutUtils.isNone(marginBottom);
+		final AbsoluteSizing.Result vertical = AbsoluteSizing.place(cHeight, this.height,
+				LayoutUtils.computeInsetsTop(this.pos.location, cHeight),
+				LayoutUtils.computeInsetsBottom(this.pos.location, cHeight),
+				margin.getTopType() == LengthType.AUTO ? LayoutUtils.NONE : amargin.top,
+				margin.getBottomType() == LengthType.AUTO ? LayoutUtils.NONE : amargin.bottom,
+				this.frame.getBorderHeight(), verticalAxis);
+		this.offsetY = vertical.insetStart();
+		amargin.top = vertical.marginStart();
+		amargin.bottom = vertical.marginEnd();
 
 		assert !LayoutUtils.isNone(this.width);
 		assert !LayoutUtils.isNone(this.height);

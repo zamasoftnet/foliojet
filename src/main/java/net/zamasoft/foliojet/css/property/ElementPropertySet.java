@@ -84,7 +84,6 @@ import net.zamasoft.foliojet.css.impl.property.column.ColumnCount;
 import net.zamasoft.foliojet.css.impl.property.column.ColumnFill;
 import net.zamasoft.foliojet.css.impl.property.column.ColumnGap;
 import net.zamasoft.foliojet.css.impl.property.column.ColumnRuleColor;
-import net.zamasoft.foliojet.css.impl.property.shorthand.ColumnRuleShorthand;
 import net.zamasoft.foliojet.css.impl.property.column.ColumnRuleStyle;
 import net.zamasoft.foliojet.css.impl.property.column.ColumnRuleWidth;
 import net.zamasoft.foliojet.css.impl.property.column.ColumnSpan;
@@ -125,11 +124,8 @@ import net.zamasoft.foliojet.css.impl.property.internal.CSSJHtmlTableBorder;
 import net.zamasoft.foliojet.css.impl.property.internal.CSSJInternalImage;
 import net.zamasoft.foliojet.css.impl.property.internal.CSSJInternalLink;
 import net.zamasoft.foliojet.css.impl.property.shorthand.BackgroundShorthand;
-import net.zamasoft.foliojet.css.impl.property.shorthand.BorderBottomShorthand;
-import net.zamasoft.foliojet.css.impl.property.shorthand.BorderLeftShorthand;
-import net.zamasoft.foliojet.css.impl.property.shorthand.BorderRightShorthand;
 import net.zamasoft.foliojet.css.impl.property.shorthand.BorderShorthand;
-import net.zamasoft.foliojet.css.impl.property.shorthand.BorderTopShorthand;
+import net.zamasoft.foliojet.css.impl.property.shorthand.BorderSideShorthand;
 import net.zamasoft.foliojet.css.impl.property.shorthand.FontShorthand;
 import net.zamasoft.foliojet.css.impl.property.shorthand.ListStyleShorthand;
 import net.zamasoft.foliojet.css.impl.property.shorthand.OverflowShorthand;
@@ -406,10 +402,10 @@ public final class ElementPropertySet extends PropertySet {
 		// shorthand
 		put(BorderShorthand.INFO);
 		put(net.zamasoft.foliojet.css.impl.property.shorthand.FontSynthesisShorthand.INFO);
-		put(BorderTopShorthand.INFO);
-		put(BorderLeftShorthand.INFO);
-		put(BorderRightShorthand.INFO);
-		put(BorderBottomShorthand.INFO);
+		put(BorderSideShorthand.TOP);
+		put(BorderSideShorthand.LEFT);
+		put(BorderSideShorthand.RIGHT);
+		put(BorderSideShorthand.BOTTOM);
 		put(BoxSidesShorthand.BORDER_COLOR);
 		put(BoxSidesShorthand.BORDER_STYLE);
 		put(BoxSidesShorthand.BORDER_WIDTH);
@@ -487,7 +483,7 @@ public final class ElementPropertySet extends PropertySet {
 		reg(ColumnRuleWidth.INFO);
 		reg(ColumnFill.INFO);
 		reg(ColumnSpan.INFO);
-		put(ColumnRuleShorthand.INFO);
+		put(BorderSideShorthand.COLUMN_RULE);
 		put(ColumnsShorthand.INFO);
 		reg(net.zamasoft.foliojet.css.impl.property.image.ImageOrientation.INFO);
 		reg(TextEmphasisStyle.INFO);
@@ -517,7 +513,7 @@ public final class ElementPropertySet extends PropertySet {
 		reg(net.zamasoft.foliojet.css.impl.property.border.OutlineStyle.INFO);
 		reg(net.zamasoft.foliojet.css.impl.property.border.OutlineColor.INFO);
 		reg(net.zamasoft.foliojet.css.impl.property.border.OutlineOffset.INFO);
-		put(net.zamasoft.foliojet.css.impl.property.shorthand.OutlineShorthand.INFO);
+		put(BorderSideShorthand.OUTLINE);
 		put(TextEmphasisShorthand.INFO);
 		put(TextCombineShorthand.INFO);
 		reg(Transform.INFO);
@@ -580,7 +576,7 @@ public final class ElementPropertySet extends PropertySet {
 			alias(prefix + "column-rule-width", ColumnRuleWidth.INFO);
 			alias(prefix + "column-fill", ColumnFill.INFO);
 			alias(prefix + "column-span", ColumnSpan.INFO);
-			alias(prefix + "column-rule", ColumnRuleShorthand.INFO);
+			alias(prefix + "column-rule", BorderSideShorthand.COLUMN_RULE);
 			alias(prefix + "columns", ColumnsShorthand.INFO);
 			// Legacy -webkit-column-break-* preceded break-*. The value sets are identical.
 			alias(prefix + "column-break-before", PageBreakBefore.INFO);
@@ -601,7 +597,7 @@ public final class ElementPropertySet extends PropertySet {
 		put(net.zamasoft.foliojet.css.impl.property.shorthand.AllShorthand.INFO);
 		// Logical border shorthands such as border-inline-start (2026-08-29)
 		for (final net.zamasoft.foliojet.css.property.ShorthandPropertyInfo info : //
-				net.zamasoft.foliojet.css.impl.property.shorthand.LogicalBorderShorthand.all()) {
+				BorderSideShorthand.logical()) {
 			put(info);
 		}
 		// Shorthands for both logical borders, such as border-block / border-inline (2026-08-30)
@@ -671,7 +667,7 @@ public final class ElementPropertySet extends PropertySet {
 		alias("-epub-column-rule-width", ColumnRuleWidth.INFO);
 		alias("-epub-column-fill", ColumnFill.INFO);
 		alias("-epub-column-span", ColumnSpan.INFO);
-		alias("-epub-column-rule", ColumnRuleShorthand.INFO);
+		alias("-epub-column-rule", BorderSideShorthand.COLUMN_RULE);
 		alias("-epub-columns", ColumnsShorthand.INFO);
 		// The rest of the EPUB 3 prefixed names (2026-10-08). Without -epub-text-orientation the Electronic Book
 		// Publishing Association template's .upright left characters sideways in vertical writing.

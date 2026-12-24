@@ -168,16 +168,26 @@ final class GridItemContent {
 		// the bind builder's root. Without this, the takeover item's
 		// height declaration is lost entirely (observed: height:20mm became the content height of 2.7 mm).
 		// Before the content, whose percentages resolve against it (as FlexItemContent.bind).
+		// The sizes are on the box-sizing scale, a length as a percentage (2026-12-24: the border and padding were left
+		// in a length, so an item of height: 100px; padding: 20px; box-sizing: border-box was 140px high and pushed
+		// what followed the grid down; FlexItemContent.bind takes them off both)
+		final double borderBox = params.boxSizing == BoxSizingMode.BORDER_BOX
+				? this.itemBox.getFrame().getBorderPageExtent(params.flow) : 0;
 		if (percent) {
 			final double page = areaBase.getPageLength(params.flow);
-			final double frame = params.boxSizing == BoxSizingMode.BORDER_BOX
-					? this.itemBox.getFrame().getBorderPageExtent(params.flow) : 0;
-			this.itemBox.applyResolvedPageLimits(LayoutUtils.pageLimit(params.minSize, params.flow, page, Double.NaN) - frame,
-					LayoutUtils.pageLimit(params.maxSize, params.flow, page, Double.NaN) - frame);
-			this.itemBox.applySpecifiedPageAxis(Math.max(0, LayoutUtils.pageLimit(params.size, params.flow, page, 0) - frame));
+			this.itemBox.applyResolvedPageLimits(LayoutUtils.pageLimit(params.minSize, params.flow, page, Double.NaN) - borderBox,
+					LayoutUtils.pageLimit(params.maxSize, params.flow, page, Double.NaN) - borderBox);
+			this.itemBox.applySpecifiedPageAxis(Math.max(0, LayoutUtils.pageLimit(params.size, params.flow, page, 0) - borderBox));
 			this.itemBox.capPageAxisAtCurrentSize();
 		} else if (pageType == LengthType.ABSOLUTE) {
-			this.itemBox.applySpecifiedPageAxis(Math.max(0, params.size.getPageLength(params.flow)));
+			this.itemBox.applySpecifiedPageAxis(Math.max(0, params.size.getPageLength(params.flow) - borderBox));
+			// An item that clips keeps its specified size, as a flex item does (FlexItemContent.bind, 2026-12-08, and
+			// one of opacity 0, 2026-12-20): it grew to its content, and the clip with it (2026-12-24: a 100px item of
+			// overflow: hidden showed all of its 150px content and pushed what followed the grid down; Chrome keeps
+			// the 100px)
+			if (params.overflowClipsPageAxis() || params.subtreeOpacityZero) {
+				this.itemBox.capPageAxisAtCurrentSize();
+			}
 		} else if (pageType == LengthType.AUTO && stretch && areaBase.getPageType(params.flow) == LengthType.ABSOLUTE) {
 			// Stretched in an area whose rows are known before the items (fixed, or percentages of a definite grid), its
 			// size is definite before its content (CSS Grid §6.2; 2026-12-11, PageDefinite: columns that fill in turn,

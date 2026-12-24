@@ -48,11 +48,8 @@ public final class PlaceholderSelectorRewriter {
 				continue;
 			}
 			if (c == '"' || c == '\'') {
-				int j = i + 1;
-				while (j < n && css.charAt(j) != c && css.charAt(j) != '\n') {
-					j += css.charAt(j) == '\\' ? 2 : 1;
-				}
-				final int stop = Math.min(n, j + 1);
+				// The package's string scanner: an escaped CR LF continues the string (2026-12-24: the copy here ended it at the LF)
+				final int stop = AtRulePreludeRewriter.stringEnd(css, i);
 				out.append(css, i, stop);
 				i = stop;
 				continue;
@@ -67,7 +64,9 @@ public final class PlaceholderSelectorRewriter {
 				for (final String[] rewrite : REWRITES) {
 					final String from = rewrite[0];
 					final int end = i + from.length();
-					if (lower.startsWith(from, i) && (end >= n || !isNameChar(css.charAt(end)))
+					// 2026-12-24: compared in the stylesheet itself. The offsets of a lower-cased copy are others
+					// after a character whose lower case is longer (U+0130), and the selector was not rewritten.
+					if (css.regionMatches(true, i, from, 0, from.length()) && (end >= n || !isNameChar(css.charAt(end)))
 							&& (i == 0 || css.charAt(i - 1) != ':')) {
 						out.append(rewrite[1]);
 						i = end;

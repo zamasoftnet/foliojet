@@ -10,11 +10,8 @@ import net.zamasoft.foliojet.css.impl.property.content.CounterReset;
 import net.zamasoft.foliojet.css.impl.property.background.BackgroundSize;
 import net.zamasoft.foliojet.css.impl.property.shorthand.BoxSidesShorthand;
 import net.zamasoft.foliojet.css.impl.property.shorthand.BackgroundShorthand;
-import net.zamasoft.foliojet.css.impl.property.shorthand.BorderBottomShorthand;
-import net.zamasoft.foliojet.css.impl.property.shorthand.BorderLeftShorthand;
-import net.zamasoft.foliojet.css.impl.property.shorthand.BorderRightShorthand;
 import net.zamasoft.foliojet.css.impl.property.shorthand.BorderShorthand;
-import net.zamasoft.foliojet.css.impl.property.shorthand.BorderTopShorthand;
+import net.zamasoft.foliojet.css.impl.property.shorthand.BorderSideShorthand;
 import net.zamasoft.foliojet.css.impl.property.border.BorderWidth;
 import net.zamasoft.foliojet.css.impl.property.border.BorderStyle;
 import net.zamasoft.foliojet.css.impl.property.box.Padding;
@@ -32,8 +29,8 @@ public final class PagePropertySet extends PropertySet {
 
 	private PagePropertySet() {
 		put(BoxSidesShorthand.MARGIN, Margin.TOP, Margin.LEFT, Margin.RIGHT, Margin.BOTTOM);
-		put(BorderShorthand.INFO, BorderTopShorthand.INFO, BorderLeftShorthand.INFO, BorderRightShorthand.INFO,
-				BorderBottomShorthand.INFO);
+		put(BorderShorthand.INFO, BorderSideShorthand.TOP, BorderSideShorthand.LEFT, BorderSideShorthand.RIGHT,
+				BorderSideShorthand.BOTTOM);
 		put(BoxSidesShorthand.BORDER_COLOR, BorderColor.TOP, BorderColor.LEFT, BorderColor.RIGHT,
 				BorderColor.BOTTOM);
 		put(BoxSidesShorthand.BORDER_STYLE, BorderStyle.TOP, BorderStyle.LEFT, BorderStyle.RIGHT,

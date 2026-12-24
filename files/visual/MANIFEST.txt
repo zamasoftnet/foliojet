@@ -4,7 +4,7 @@
 #   xfail=true         既知差分として比較は実行するがビルド失敗にしない(2026-07-24の再基準化以降 0件)
 #   source=...         変換入力のパス(既定は先頭の論理パス)
 #   password=...       暗号化PDFを開くユーザーパスワード
-#   maxDiffRatio=0.01  許容する差分ピクセル率(既定 0.02)
+#   maxDiffRatio=0.01  許容する差分ピクセル率(割合。既定 0.0002 = 0.02%)
 #   @file              別マニフェストを読み込む
 
 0040-overflow/absolute-in-hidden.html

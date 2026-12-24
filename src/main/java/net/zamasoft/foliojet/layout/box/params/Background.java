@@ -286,13 +286,19 @@ public class Background {
 			case BORDER_BOX:
 				shape = BorderRenderer.INSTANCE.getBorderShape(border, x, y, width, height);
 				break;
+			// 2026-12-24: inside a rounded border the padding box and the content box have curves of their own; as
+			// rectangles their corners stood out past a border that is thin, translucent or dashed
 			case PADDING_BOX:
-				shape = new Rectangle2D.Double(x + pbLeft, y + pbTop, width - pbLeft - pbRight,
-						height - pbTop - pbBottom);
+				shape = BorderRenderer.INSTANCE.getInnerShape(border, width, height, new Rectangle2D.Double(x + pbLeft,
+						y + pbTop, width - pbLeft - pbRight, height - pbTop - pbBottom), pbTop, pbRight, pbBottom,
+						pbLeft);
 				break;
 			case CONTENT_BOX:
-				shape = new Rectangle2D.Double(x + pbLeft + ppLeft, y + pbTop + ppTop,
-						width - pbLeft - pbRight - ppLeft - ppRight, height - pbTop - pbBottom - ppTop - ppBottom);
+				shape = BorderRenderer.INSTANCE.getInnerShape(border, width, height,
+						new Rectangle2D.Double(x + pbLeft + ppLeft, y + pbTop + ppTop,
+								width - pbLeft - pbRight - ppLeft - ppRight,
+								height - pbTop - pbBottom - ppTop - ppBottom),
+						pbTop + ppTop, pbRight + ppRight, pbBottom + ppBottom, pbLeft + ppLeft);
 				break;
 			default:
 				throw new IllegalStateException(Byte.toString(this.backgroundClip));

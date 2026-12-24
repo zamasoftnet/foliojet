@@ -257,7 +257,11 @@ public final class MeasuredIntrinsics {
 	 * treat percentages and auto as 0 for intrinsic measurement).
 	 */
 	private static double specifiedLineMargins(final AbstractContainerBox block, final WritingMode flow) {
-		final net.zamasoft.foliojet.layout.box.params.Insets margin = block.getBlockParams().frame.margin;
+		return specifiedLineMargins(block.getBlockParams().frame.margin, flow);
+	}
+
+	private static double specifiedLineMargins(final net.zamasoft.foliojet.layout.box.params.Insets margin,
+			final WritingMode flow) {
 		final net.zamasoft.foliojet.layout.box.params.LengthType abs = net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE;
 		if (flow.isVertical()) {
 			return (margin.getTopType() == abs ? margin.getTop() : 0)
@@ -342,6 +346,24 @@ public final class MeasuredIntrinsics {
 		default:
 			// Use actual sizes for replaced elements and the like (their percentages were resolved as auto, or
 			// against 0, during the measurement: LayoutUtils.calculateReplacedSize).
+			if (box instanceof net.zamasoft.foliojet.layout.box.AbstractReplacedBox replaced) {
+				// With the specified margins, as for a block above (2026-12-24): the scratch page took the used end
+				// margin away, and a float holding a block image of width: 100px; margin: 0 20px came out 120px wide
+				// where Chrome makes it 140px (and as wide as the page with margin: 0 auto).
+				final net.zamasoft.foliojet.layout.box.params.ReplacedParams rp = replaced.getReplacedParams();
+				final double border = replaced.getFrame().getBorderLineExtent(flow);
+				double inner = vertical ? replaced.getInnerHeight() : replaced.getInnerWidth();
+				if (!maxContent && (rp.size.getLineType(flow).needsReference()
+						|| rp.maxSize.getLineType(flow).needsReference())) {
+					// It shrinks with its container, down to its absolute min-width, as IntrinsicMeasurer counts it:
+					// calc() with a percentage too, which the scratch page resolved against 0, keeping its absolute
+					// component (Chrome counts it as a percentage).
+					inner = rp.minSize.getLineType(flow) != LengthType.ABSOLUTE ? 0
+							: Math.max(0, rp.minSize.getLineLength(flow)
+									- (rp.boxSizing == BoxSizingMode.BORDER_BOX ? border : 0));
+				}
+				return specifiedLineMargins(rp.frame.margin, flow) + inner + border;
+			}
 			return vertical ? box.getHeight() : box.getWidth();
 		}
 	}

@@ -976,6 +976,26 @@ public class StyleContext {
 		}
 	}
 
+	/**
+	 * Whether a language is the range of {@code :lang()} or begins with it and a hyphen, in any case (Selectors 3,
+	 * and what Chrome does): {@code en} takes en and en-US, {@code en-US} takes en-US and en-US-x-a but not en,
+	 * {@code zh-Hant} takes zh-Hant-TW. 2026-12-24: only the primary subtag was compared with the whole range, so
+	 * {@code :lang(en-US)}, {@code :lang(zh-Hant)} and {@code :lang(pt-BR)} never held.
+	 */
+	private static boolean langMatches(final java.util.Locale lang, final String range) {
+		if (lang == null) {
+			return false;
+		}
+		String tag = lang.toLanguageTag();
+		if (tag.equals("und")) {
+			// Not a BCP 47 tag: CSSProcessor kept the attribute as the language
+			tag = lang.getLanguage();
+		}
+		final int length = range.length();
+		return length > 0 && tag.regionMatches(true, 0, range, 0, length)
+				&& (tag.length() == length || tag.charAt(length) == '-');
+	}
+
 	private static boolean evaluateCondition(Condition condition, List<CSSElement> path, SelectorFacts facts) {
 		CSSElement ce = path.get(path.size() - 1);
 		switch (condition.getConditionType()) {
@@ -1062,14 +1082,8 @@ public class StyleContext {
 		}
 
 		// Language condition
-		case LANG_CONDITION: {
-			String value = condition.getValue();
-			if (ce.lang == null) {
-				return false;
-			}
-			String lang = ce.lang.getLanguage();
-			return lang.equalsIgnoreCase(value);
-		}
+		case LANG_CONDITION:
+			return langMatches(ce.lang, condition.getValue());
 
 		// Directionality condition (:dir())
 		case DIR_CONDITION: {

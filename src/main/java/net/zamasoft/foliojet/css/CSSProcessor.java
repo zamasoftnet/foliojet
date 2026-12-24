@@ -746,8 +746,14 @@ public class CSSProcessor implements XMLHandler {
 		// ID
 		String id = XHTML.getAttr(atts, XHTML.ID_ATTR.lName);
 
-		// Language
-		String lang = XHTML.getAttr(atts, XHTML.LANG_ATTR.lName);
+		// Language. 2026-12-24: xml:lang of an XML document, which was not read; it wins over lang. In text/html it
+		// has no effect (HTML, "the lang and xml:lang attributes"; measured in Chrome), though the parser reports it
+		// in the XML namespace there too.
+		String lang = this.ua.getDocumentContext().isHtmlDocument() ? null
+				: atts.getValue(javax.xml.XMLConstants.XML_NS_URI, XHTML.LANG_ATTR.lName);
+		if (lang == null) {
+			lang = XHTML.getAttr(atts, XHTML.LANG_ATTR.lName);
+		}
 		if (lang != null) {
 			lang = lang.trim().toLowerCase(java.util.Locale.ROOT);
 		}

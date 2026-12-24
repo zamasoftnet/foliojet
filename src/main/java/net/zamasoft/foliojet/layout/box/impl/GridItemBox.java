@@ -169,14 +169,14 @@ public class GridItemBox extends FlowBlockBox {
 	 */
 	@Override
 	public void calculateSize(final net.zamasoft.foliojet.layout.builder.LayoutStack layoutStack,
-			final double xmargin, final double lineSize) {
+			final double xmargin, final double lineSize, final double percentBase) {
 		final boolean vertical = this.getBlockParams().flow.isVertical();
 		final double inner = vertical ? this.height : this.width;
 		final double track = this.hasRestyleLineExtent()
 				|| net.zamasoft.foliojet.layout.util.LayoutUtils.isNone(inner) || !(inner >= 0)
 						?net.zamasoft.foliojet.layout.util.LayoutUtils.NONE
 				: inner + (vertical ? this.frame.getFrameHeight() : this.frame.getFrameWidth());
-		super.calculateSize(layoutStack, xmargin, lineSize);
+		super.calculateSize(layoutStack, xmargin, lineSize, percentBase);
 		if (net.zamasoft.foliojet.layout.util.LayoutUtils.isNone(track)) {
 			return;
 		}

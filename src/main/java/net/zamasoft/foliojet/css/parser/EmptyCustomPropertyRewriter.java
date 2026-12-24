@@ -52,11 +52,8 @@ public final class EmptyCustomPropertyRewriter {
 				final int end = css.indexOf("*/", i + 2);
 				i = end < 0 ? n : end + 2;
 			} else if (c == '"' || c == '\'') {
-				int j = i + 1;
-				while (j < n && css.charAt(j) != c && css.charAt(j) != '\n') {
-					j += css.charAt(j) == '\\' ? 2 : 1;
-				}
-				i = Math.min(n, j + 1);
+				// The package's string scanner: an escaped CR LF continues the string (2026-12-24: the copy here ended it at the LF)
+				i = AtRulePreludeRewriter.stringEnd(css, i);
 			} else if (c == '\\') {
 				i = Math.min(n, i + 2);
 			} else if ((c == 'v' || c == 'V') && css.regionMatches(true, i, "var(", 0, 4)

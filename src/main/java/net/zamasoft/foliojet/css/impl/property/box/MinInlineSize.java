@@ -26,7 +26,9 @@ public final class MinInlineSize extends AbstractPrimitivePropertyInfo {
 	}
 
 	public Value getDefault(CSSStyle style) {
-		return AbsoluteLengthValue.ZERO;
+		// 2026-12-24: the initial value is auto, so initial, unset and all: unset give a flex item its automatic
+		// minimum back as an authored auto does (it is 0 in normal flow like ZERO).
+		return AbsoluteLengthValue.AUTO_MIN_SIZE;
 	}
 
 	public boolean isInherited() {

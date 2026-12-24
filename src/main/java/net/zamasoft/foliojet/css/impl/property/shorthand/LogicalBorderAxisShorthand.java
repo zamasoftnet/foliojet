@@ -29,7 +29,7 @@ import net.zamasoft.foliojet.ua.UserAgent;
  * </ul>
  *
  * <p>
- * Single-side {@link LogicalBorderShorthand} ({@code border-block-start}, etc.) and longhands
+ * Single-side {@link BorderSideShorthand} ({@code border-block-start}, etc.) and longhands
  * ({@code border-inline-start-width}, etc.) already exist; this only distributes values to them.
  * Only the both-sides shorthands were missing (found in the MDN Baseline inventory on 2026-08-30).
  * </p>
@@ -135,30 +135,13 @@ public final class LogicalBorderAxisShorthand extends AbstractShorthandPropertyI
 	/** {@code border-block: 1px solid red} form. Distributes the same values to both sides. */
 	private void parseBorder(final TokenStream tokens, final UserAgent ua, final Primitives primitives)
 			throws PropertyException {
-		Value width = null, style = null, color = null;
-		while (tokens.hasNext()) {
-			final CssToken lu = tokens.next();
-			if (width == null && (width = BorderValueUtils.toBorderWidth(ua, lu)) != null) {
-				continue;
-			}
-			if (style == null && (style = BorderValueUtils.toBorderStyle(lu)) != null) {
-				continue;
-			}
-			if (color == null) {
-				color = ColorValueUtils.isTransparent(lu) ? KeywordValue.TRANSPARENT
-						: ColorValueUtils.toColorOrCurrent(ua, lu);
-				if (color != null) {
-					continue;
-				}
-			}
-			throw new PropertyException();
-		}
-		primitives.set(this.startWidth, width);
-		primitives.set(this.startStyle, style);
-		primitives.set(this.startColor, color);
-		primitives.set(this.endWidth, width);
-		primitives.set(this.endStyle, style);
-		primitives.set(this.endColor, color);
+		final BorderSideShorthand.Line line = BorderSideShorthand.parseLine(tokens, ua, false);
+		primitives.set(this.startWidth, line.width());
+		primitives.set(this.startStyle, line.style());
+		primitives.set(this.startColor, line.color());
+		primitives.set(this.endWidth, line.width());
+		primitives.set(this.endStyle, line.style());
+		primitives.set(this.endColor, line.color());
 	}
 
 	/** Reads one value of an individual form ({@code -width}/{@code -style}/{@code -color}). */

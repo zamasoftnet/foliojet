@@ -348,6 +348,9 @@ public final class FontValueUtils {
 				return AbsoluteLengthValue.create(ua, ua.getFontSize(AbsoluteFontSize.X_LARGE));
 			case "xx-large":
 				return AbsoluteLengthValue.create(ua, ua.getFontSize(AbsoluteFontSize.XX_LARGE));
+			case "xxx-large":
+				// CSS Fonts 4, the size of <font size="7"> (2026-12-24: the declaration was dropped)
+				return AbsoluteLengthValue.create(ua, ua.getFontSize(AbsoluteFontSize.XXX_LARGE));
 			}
 			return null;
 		}

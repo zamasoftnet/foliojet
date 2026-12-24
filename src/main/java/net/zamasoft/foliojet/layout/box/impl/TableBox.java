@@ -146,6 +146,11 @@ public class TableBox extends AbstractBox implements IPageBreakableBox, IFlowBox
 			//
 			// ■ Calculate padding
 			//
+			// The outer half of the border spacing stands in for the table's padding (the cells carry the other half).
+			// The table's own padding is not applied (Chrome applies it in this model). Applying it was tried on
+			// 2026-12-24 and taken back: on a short page it left no room for a row between a repeated header and
+			// footer, and a table in that state is not cut, so the rest of it fell off the page (13 pages became 2 in
+			// imageTest/legacy/table/1_F-S/test-padding-10-long-1.html). That state has to be handled first.
 			LayoutUtils.computePaddings(this.frame.padding, this.params.frame.padding, lineSize);
 			this.frame.padding.top = params.borderSpacingV / 2.0;
 			this.frame.padding.right = params.borderSpacingH / 2.0;
@@ -467,8 +472,12 @@ public class TableBox extends AbstractBox implements IPageBreakableBox, IFlowBox
 		if (this.params.frame.background.isVisible()) {
 			Drawable drawable = new BackgroundBorderDrawable(pageBox, clip, this.params.opacity, transform,
 					this.params.frame.background, this.params.frame.border, this.params.frame.padding,
-					this.getWidth() - this.frame.getFrameWidth(), this.getHeight() - this.frame.getFrameHeight()).withBlendMode(this.params.blendMode).withFilter(this.params.filter);
-			drawer.visitDrawable(drawable, xx, yy);
+					this.getWidth() - this.frame.margin.getFrameWidth(),
+					this.getHeight() - this.frame.margin.getFrameHeight()).withBlendMode(this.params.blendMode)
+					.withFilter(this.params.filter);
+			// The background fills the border box (2026-12-24). It filled the content box, which left the outer half
+			// of the border spacing and the ground of a dashed border unpainted.
+			drawer.visitDrawable(drawable, x + this.frame.margin.left, y + this.frame.margin.top);
 		}
 
 		// The frames/floats passes still use recursion (a separate task; see RELIABILITY-PLAN.md).

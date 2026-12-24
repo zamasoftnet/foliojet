@@ -288,8 +288,7 @@ public final class TemplateExpander {
 	}
 
 	private String format(final int value, final short style) {
-		final String text = CounterStyles.of(this.ua).format(value, style);
-		return text == null ? "" : text;
+		return CounterStyles.of(this.ua).text(value, style);
 	}
 
 	private String join(final List<Integer> values, final String separator, final short style) {

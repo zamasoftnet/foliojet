@@ -2,13 +2,16 @@ package net.zamasoft.foliojet.ua;
 
 public class SectionState {
 	/**
-	 * Level of the section being processed (numeric part of H1~H6).
+	 * Levels of the open sections (numeric part of H1~H6, or bookmark-level), innermost last. Their number is the depth
+	 * of the section being processed (e.g., H3 under H1 has depth 2).
+	 *
+	 * <p>
+	 * 2026-12-24: kept per open section, since levels can be skipped. With only the innermost level and the depth, a
+	 * heading closed one section per level between that level and its own, counting the levels that were never opened:
+	 * after h1, h3 an h2 closed the h1 as well and became a top-level bookmark.
+	 * </p>
 	 */
-	public int sectionLevel = 1;
-	/**
-	 * Depth of the section being processed (e.g., H3 under H1 has depth 2).
-	 */
-	public int sectionDepth = 0;
+	public final java.util.ArrayDeque<Integer> openLevels = new java.util.ArrayDeque<>();
 
 	/**
 	 * Number of sections processed.

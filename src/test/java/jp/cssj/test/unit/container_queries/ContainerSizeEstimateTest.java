@@ -83,6 +83,9 @@ public class ContainerSizeEstimateTest extends TestCase {
 		assertEquals("no", slide("flex: 0 0 100%", "(width >= 0pt)"));
 		// overflow: clip is not a scroll container and keeps the automatic minimum (codex review, 2026-12-19)
 		assertEquals("no", slide("flex: 0 0 100%; overflow: clip", "(width >= 0pt)"));
+		// initial and unset are auto (2026-12-24: they counted as a declared 0)
+		assertEquals("no", slide("flex: 0 0 100%; min-width: 0; min-width: initial", "(width >= 0pt)"));
+		assertEquals("no", slide("flex: 0 0 100%; min-width: 0; min-inline-size: unset", "(width >= 0pt)"));
 	}
 
 	public void testOtherAxisScrollContainerRowSlide() throws Exception {
