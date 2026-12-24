@@ -18,7 +18,6 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
-import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.IdentityHashMap;
@@ -52,14 +51,17 @@ import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
 import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
- * Two-pass digest parity: verify range-side digests and accepted exception-ledger values for the entire fixed manifest.
+ * Two-pass digest parity: verify range-side digests for the entire fixed manifest.
  * {@code -Dfoliojet.twopassDigest=regenerate} generates candidates only.
- * A human updates the manifest/digests/exception ledger after reviewing the diff.
- * Even regenerate verifies the exception ledger against the range side and does not update legacySha256.
+ * A human updates the manifest/digests after reviewing the diff.
  *
  * <p>In WSL, run {@code ./gradlew test --tests '*TwoPassDigestParity*' --rerun-tasks -i}.
  * Store dumps in java.io.tmpdir and delete them per document. Compare page bytes without normalization,
- * and calculate SHA-256 from those same bytes. Exceptions never waive page-count differences.</p>
+ * and calculate SHA-256 from those same bytes.</p>
+ *
+ * <p>There was a second ledger, {@code exceptions.tsv}: the pages on which the legacy path had differed from the range
+ * path, with both digests. The legacy path was deleted on 2026-09-08, and from then on the ledger only repeated the
+ * range digests that {@code digests.tsv} holds for the same pages. Removed on 2026-12-24.</p>
  *
  * <p><b>{@value #SHARDS} shards</b> (2026-10-05). Running all cases in one class took 170 seconds, leaving this
  * class alone running for the final two minutes of the suite. Partition by document name hash: this class
@@ -86,21 +88,16 @@ public final class TwoPassDigestParityTest extends TestCase {
 	private static final String BOOTSTRAP = "# bootstrap: generate on first run";
 	private static final String MANIFEST_HEADER = "# docPath\tsourcePath\tpassCount\tmimeType\tinput/output property=value ...";
 	private static final String DIGEST_HEADER = "# docPath\tpage\trangeSha256";
-	private static final String EXCEPTION_HEADER = "# docPath\tpage\treason\tlegacySha256\trangeSha256";
 	private static final Comparator<PageKey> PAGE_ORDER = Comparator.comparing(PageKey::doc).thenComparingInt(PageKey::page);
-
-	private enum Reason { LEGACY_STRUT_REUSE, LEGACY_STATIC_ABSOLUTE_ORDER }
 
 	static record CorpusInput(String source, int passCount, String mimeType, Map<String, String> properties) { }
 	private record PageKey(String doc, int page) { }
-	private record ExceptionEntry(Reason reason, String legacy, String range) { }
 	private record Table(boolean bootstrap, List<String[]> rows) { }
 
 	private static final class Report {
 		final List<String> failures = new ArrayList<>();
 		final List<String> drift = new ArrayList<>();
-		final Map<Reason, Set<String>> accepted = new EnumMap<>(Reason.class);
-		int candidates, converted, pages, acceptedPages, missing, externalMissing;
+		int candidates, converted, pages, missing, externalMissing;
 		boolean manifestWritten, digestsWritten;
 
 		void fail(final String message) {
@@ -192,9 +189,7 @@ public final class TwoPassDigestParityTest extends TestCase {
 		final Map<PageKey, String> baseline = readDigests(digestTable);
 		final boolean writeDigests = regenerate || digestTable.bootstrap();
 		if (shard == 0 && !regenerate && digestTable.bootstrap()) report.fail("digests 未反映。regenerate の候補をレビューして反映する");
-		final Map<PageKey, ExceptionEntry> exceptions = readExceptions(readTable(DATA_DIR.resolve("exceptions.tsv")));
 		final Map<PageKey, String> actual = new TreeMap<>(PAGE_ORDER);
-		final Set<PageKey> visitedExceptions = new HashSet<>();
 		if (!writeDigests) {
 			final Set<String> baselineDocs = new TreeSet<>();
 			baseline.keySet().forEach(key -> baselineDocs.add(key.doc()));
@@ -222,8 +217,7 @@ public final class TwoPassDigestParityTest extends TestCase {
 				final long retainedBefore = net.zamasoft.foliojet.layout.RetainedTextLimit.HIGH_WATER.get();
 				try (final Rendered range = render(entry.getValue())) {
 					keepDump(doc, range.pages());
-					compareDocument(doc, range.pages(), baseline, writeDigests || added.containsKey(doc), exceptions,
-							visitedExceptions, actual, report);
+					compareDocument(doc, range.pages(), baseline, writeDigests || added.containsKey(doc), actual, report);
 					++report.converted;
 					final long retainedAfter = net.zamasoft.foliojet.layout.RetainedTextLimit.HIGH_WATER.get();
 					if (retainedAfter > retainedBefore) {
@@ -237,14 +231,6 @@ public final class TwoPassDigestParityTest extends TestCase {
 				if (report.candidates % 50 == 0) {
 					System.err.println("[D7] processed=" + report.candidates + "/" + manifest.size() + " elapsed=" + elapsed(started));
 				}
-			}
-		}
-		for (final PageKey key : exceptions.keySet()) {
-			if (!regenerate && shardOf(key.doc()) != shard) {
-				continue;
-			}
-			if (!visitedExceptions.contains(key)) {
-				report.fail(key + " 例外台帳の文書/頁を観測できない(削除・頁消失・変換失敗)");
 			}
 		}
 		if (report.candidates == 0) report.fail("変換対象が0件");
@@ -269,13 +255,13 @@ public final class TwoPassDigestParityTest extends TestCase {
 				Files.writeString(REPORT_DIR.resolve("manifest.added." + shard + ".tsv"), lines, StandardCharsets.UTF_8);
 			}
 		}
-		final String summary = summary(report, exceptions, manifest.size(), mode, started);
+		final String summary = summary(report, manifest.size(), mode, started);
 		Files.writeString(REPORT_DIR.resolve(summaryName(shard)), summary, StandardCharsets.UTF_8);
 	}
 
 	private static void compareDocument(final String doc, final List<Path> pages,
-			final Map<PageKey, String> baseline, final boolean writeDigests, final Map<PageKey, ExceptionEntry> exceptions,
-			final Set<PageKey> visited, final Map<PageKey, String> actual, final Report report) throws Exception {
+			final Map<PageKey, String> baseline, final boolean writeDigests, final Map<PageKey, String> actual,
+			final Report report) throws Exception {
 		for (int page = 1; page <= pages.size(); ++page) {
 			final PageKey key = new PageKey(doc, page);
 			final String digest = sha256(Files.readAllBytes(pages.get(page - 1)));
@@ -283,14 +269,6 @@ public final class TwoPassDigestParityTest extends TestCase {
 			actual.put(key, digest);
 			if (!writeDigests && !digest.equals(baseline.get(key))) {
 				report.fail(key + " RANGE_DIGEST expected=" + baseline.get(key) + " actual=" + digest);
-			}
-			final ExceptionEntry exception = exceptions.get(key);
-			if (exception != null) {
-				visited.add(key);
-				// Freeze legacySha256 as historical evidence. Verify only the accepted range side.
-				if (!exception.range().equals(digest)) report.fail(key + " 登録済み範囲digestから変化");
-				++report.acceptedPages;
-				report.accepted.computeIfAbsent(exception.reason(), unused -> new TreeSet<>()).add(doc);
 			}
 		}
 		if (!writeDigests) {
@@ -384,9 +362,7 @@ public final class TwoPassDigestParityTest extends TestCase {
 			require(eq > 0, "imageTest option に = がない: " + fields[i]);
 			options.put(fields[i].substring(0, eq), fields[i].substring(eq + 1));
 		}
-		if (!"true".equals(options.get("skip"))) {
-			documents.put("imageTest/" + fields[0], input(root.resolve(options.getOrDefault("source", fields[0])), 1, options));
-		}
+		documents.put("imageTest/" + fields[0], input(root.resolve(options.getOrDefault("source", fields[0])), 1, options));
 	}
 
 	private static CorpusInput input(final Path source, final int passCount, final Map<String, String> options) {
@@ -1255,19 +1231,6 @@ public final class TwoPassDigestParityTest extends TestCase {
 		return digests;
 	}
 
-	private static Map<PageKey, ExceptionEntry> readExceptions(final Table table) {
-		require(!table.bootstrap(), "例外台帳は自動生成しない");
-		final Map<PageKey, ExceptionEntry> exceptions = new TreeMap<>(PAGE_ORDER);
-		for (final String[] row : table.rows()) {
-			require(row.length == 5, "exceptions は5列");
-			final PageKey key = pageKey(row);
-			final ExceptionEntry entry = new ExceptionEntry(Reason.valueOf(row[2]), digest(row[3]), digest(row[4]));
-			require(!entry.legacy().equals(entry.range()), "一致する digest の例外登録: " + key);
-			require(exceptions.putIfAbsent(key, entry) == null, "例外重複: " + key);
-		}
-		return exceptions;
-	}
-
 	private static PageKey pageKey(final String[] row) {
 		require(!row[0].isBlank(), "文書名が空");
 		return new PageKey(row[0], positive(row[1]));
@@ -1305,7 +1268,7 @@ public final class TwoPassDigestParityTest extends TestCase {
 	private static void writeDigests(final Map<PageKey, String> digests, final String name) throws IOException {
 		final StringBuilder text = new StringBuilder("# TwoPass D7 range digests v2; UTF-8, escaped TSV\n" + DIGEST_HEADER + "\n");
 		text.append("# page は1起点・連続。頁数は文書ごとの行数。SHA-256 は D7-drawable-v1 の UTF-8/LF byte から計算。\n");
-		text.append("# レビュー後に manifest/digests/例外台帳を同時に反映。legacySha256 は履歴証拠として凍結済み。\n");
+		text.append("# レビュー後に manifest/digests を同時に反映。\n");
 		digests.forEach((key, digest) -> text.append(tsv(key.doc(), Integer.toString(key.page()), digest)).append('\n'));
 		Files.writeString(REPORT_DIR.resolve(name), text, StandardCharsets.UTF_8);
 	}
@@ -1332,34 +1295,10 @@ public final class TwoPassDigestParityTest extends TestCase {
 		return result.toString();
 	}
 
-	/** Before running all cases, verify that each ledger allowance is limited to one exactly matching page. */
-	public void testExceptionRules() throws Exception {
-		final String legacy = sha256("legacy".getBytes(StandardCharsets.UTF_8));
-		final String range = sha256("range".getBytes(StandardCharsets.UTF_8));
-		final String changed = sha256("changed".getBytes(StandardCharsets.UTF_8));
-
-		for (final Reason reason : Reason.values()) {
-			final String row = tsv("doc.html", "1", reason.name(), legacy, range);
-			final Map<PageKey, ExceptionEntry> ledger = readExceptions(parseTable(List.of(row)));
-			final ExceptionEntry entry = ledger.get(new PageKey("doc.html", 1));
-			assertEquals(legacy, entry.legacy());
-			assertEquals(range, entry.range());
-			assertFalse(changed.equals(entry.range()));
-			assertNull(ledger.get(new PageKey("doc.html", 2)));
-			assertNull(ledger.get(new PageKey("other.html", 1)));
-
-			assertInvalid(() -> readExceptions(parseTable(List.of(row, row))));
-		}
-		assertInvalid(() -> readExceptions(parseTable(List.of(tsv("doc.html", "1", "ABSOLUTE", legacy, range)))));
-		assertInvalid(() -> readExceptions(parseTable(List.of(tsv("doc.html", "1", "LEGACY_STRUT_REUSE", range, range)))));
-		assertInvalid(() -> readExceptions(parseTable(List.of(tsv("doc.html", "1", "LEGACY_STRUT_REUSE", "-", range)))));
-	}
-
 	public void testManifestConditionsAndRoundTrip() {
 		final Map<String, CorpusInput> documents = new TreeMap<>();
 		addImageTestEntry(documents, Path.of("files/visual"), "logical.html source=source.xhtml password=fixture-password"
 				+ " input.default-stylesheet=style.css#fragment output.pdf.meta.title=a=b input.property-pi=false");
-		addImageTestEntry(documents, Path.of("files/visual"), "skipped.html skip=true");
 		assertEquals(1, documents.size());
 		final CorpusInput input = documents.get("imageTest/logical.html");
 		assertEquals("files/visual/source.xhtml", input.source());
@@ -1734,28 +1673,17 @@ public final class TwoPassDigestParityTest extends TestCase {
 		}
 	}
 
-	private static String summary(final Report report, final Map<PageKey, ExceptionEntry> exceptions,
-			final int manifestSize, final String mode, final long started) {
+	private static String summary(final Report report, final int manifestSize, final String mode, final long started) {
 		final StringBuilder md = new StringBuilder("# TwoPass range digest (D7)\n\n");
 		md.append("mode: ").append(mode).append(" / elapsed: ").append(elapsed(started)).append("\n\n")
 				.append("manifest: ").append(manifestSize).append(" 文書 / 変換・比較完了: ").append(report.converted)
 				.append('/').append(report.candidates).append(" / 入力不在: ").append(report.missing)
 				.append("(うちリポジトリ外: ").append(report.externalMissing).append(')')
 				.append(" / 範囲側頁数: ").append(report.pages).append("\n\n")
-				.append("履歴台帳の範囲側照合: ").append(report.acceptedPages)
-				.append(" 頁 / 失敗: ").append(report.failures.size()).append("\n\n")
+				.append("失敗: ").append(report.failures.size()).append("\n\n")
 				.append("manifest 候補生成: ").append(report.manifestWritten).append(" / digests 候補生成: ").append(report.digestsWritten)
-				.append("。基準と例外台帳は自動更新しない。\n\n")
-				.append("| 理由 | 登録文書数 | 今回照合できた文書数 |\n|---|---:|---:|\n");
-		for (final Reason reason : Reason.values()) {
-			final long registered = exceptions.entrySet().stream().filter(entry -> entry.getValue().reason() == reason)
-					.map(entry -> entry.getKey().doc()).distinct().count();
-			final int accepted = report.accepted.getOrDefault(reason, Set.of()).size();
-			md.append("| ").append(reason).append(" | ").append(registered).append(" | ").append(accepted).append(" |\n");
-			System.err.println("[D7] " + reason + " registeredDocuments=" + registered + " matchedDocuments=" + accepted);
-		}
-		md.append("\n文書数は理由ごとに重複排除。同じ文書に複数理由があれば各理由に数える。頁数不一致は免除しない。\n")
-				.append("\n通常実行は保存条件を使う。削除・入力不在・追加・条件の変化は失敗(追加は accept-digests.py --add で台帳へ)。regenerate は候補だけを生成する。\n")
+				.append("。基準は自動更新しない。\n");
+		md.append("\n通常実行は保存条件を使う。削除・入力不在・追加・条件の変化は失敗(追加は accept-digests.py --add で台帳へ)。regenerate は候補だけを生成する。\n")
 				.append("\nGradle の総時間 timeout は未設定。noProgressSeconds=120 は個々の変換の進捗停止検出。\n");
 		if (!report.drift.isEmpty()) {
 			md.append("\n## manifest 差分\n\n");

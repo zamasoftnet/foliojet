@@ -1,7 +1,7 @@
 # TwoPass D7 range digests v2; UTF-8, escaped TSV
 # docPath	page	rangeSha256
 # page は1起点・連続。頁数は文書ごとの行数。SHA-256 は D7-drawable-v1 の UTF-8/LF byte から計算。
-# レビュー後に manifest/digests/例外台帳を同時に反映。legacySha256 は履歴証拠として凍結済み。
+# レビュー後に manifest/digests を同時に反映。
 0010-link/absolute.html	1	71a23c2f121f6616e600b7bd7a8124ddb0027c05288f88dd908de79cf25ab7e9
 0010-link/absolute.html	2	ba3f7cf5036f6bf4f1c484d82ca4676549f1eb9955c1faad72db9853078211d3
 0010-link/relative.html	1	71a23c2f121f6616e600b7bd7a8124ddb0027c05288f88dd908de79cf25ab7e9

@@ -107,9 +107,6 @@ public class FloatSplitCommitSmokeTest extends TestCase {
 					options.put(parts[i].substring(0, eq), parts[i].substring(eq + 1));
 				}
 			}
-			if ("true".equals(options.get("skip"))) {
-				continue;
-			}
 			out.add(options.getOrDefault("source", parts[0]));
 		}
 	}

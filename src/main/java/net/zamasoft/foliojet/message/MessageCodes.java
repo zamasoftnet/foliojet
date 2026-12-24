@@ -12,7 +12,6 @@ public interface MessageCodes {
 	public static final short INFO_ANNOTATION = 0x1804;
 	public static final short INFO_TITLE = 0x1805;
 	public static final short INFO_PAGE_HEIGHT = 0x1806;
-	public static final short INFO_PLUGIN = 0x18FF;
 
 	public static final short WARN_BAD_CSS_SYNTAX = 0x2801;
 	public static final short WARN_UNSUPPORTED_CSS_PROPERTY = 0x2802;
@@ -40,7 +39,6 @@ public interface MessageCodes {
 	public static final short WARN_BLOCKED_RESOURCE = 0x2814;
 	public static final short WARN_BAD_CSS_ARGMENTS = 0x2816;
 	public static final short WARN_BAD_INLINE_CSS = 0x2817;
-	public static final short WARN_UNSUPPORTED_IO_PROPERTY = 0x2818;
 	public static final short WARN_MISSING_PROFILE = 0x281C;
 	public static final short WARN_UNSUPPORTED_ENCODING = 0x281D;
 	public static final short WARN_MISSING_FONT_FILE = 0x281E;
@@ -150,5 +148,4 @@ public interface MessageCodes {
 	public static final short ERROR_PLUGIN = 0x38FF;
 
 	public static final short FATAL_XSLT_FATAL = 0x4801;
-	public static final short FATAL_PLUGIN = 0x48FF;
 }
