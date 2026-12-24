@@ -203,7 +203,7 @@ final class PageSequence {
 		}
 
 		// Maximum page count
-		this.maxPageNumber = UAProps.OUTPUT_PAGE_LIMIT.getInteger(ua);
+		this.maxPageNumber = ua.getPageLimit();
 	}
 
 	CSSElement getPageElement() {

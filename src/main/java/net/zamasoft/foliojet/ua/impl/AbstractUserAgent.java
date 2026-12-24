@@ -28,6 +28,7 @@ import net.zamasoft.foliojet.ua.impl.image.RasterImageLoader;
 import net.zamasoft.foliojet.ua.PassContext;
 import net.zamasoft.foliojet.ua.UAContext;
 import net.zamasoft.foliojet.ua.UserAgent;
+import net.zamasoft.foliojet.ua.props.OutputPageLimitAbort;
 import net.zamasoft.foliojet.ua.props.UAProps;
 import net.zamasoft.foliojet.plugin.PluginRegistry;
 import net.zamasoft.zstream.resolver.Source;
@@ -764,6 +765,14 @@ public abstract class AbstractUserAgent implements UserAgent {
 
 	private PrepareMode currentMode = PrepareMode.DOCUMENT;
 
+	/**
+	 * Whether the pass only counts. The first document of a middle pass that the application runs
+	 * ({@code processing.middle-pass}) is prepared with MIDDLE_PASS and the ones that follow it with DOCUMENT: they are
+	 * of the same pass (2026-12-24: they were laid out as if for the output, into a writer whose bytes go nowhere, and
+	 * a page limit ended the run in the pass that counts).
+	 */
+	private boolean measurePass;
+
 	public void prepare(PrepareMode mode) {
 		// Switching passes is progress. Carrying over elapsed time from the preceding pass
 		// (especially STRUCTURE_SCAN, which emits no pages) makes the first abort point in the next pass
@@ -774,6 +783,7 @@ public abstract class AbstractUserAgent implements UserAgent {
 		final boolean afterConversion = this.currentMode == PrepareMode.DOCUMENT
 				|| this.currentMode == PrepareMode.LAST_PASS;
 		this.currentMode = mode;
+		this.measurePass = mode == PrepareMode.MIDDLE_PASS || this.measurePass && mode == PrepareMode.DOCUMENT;
 		this.fontMagnification = -1;
 		this.pixelsPerInch = -1;
 		this.pixelToUnit = null;
@@ -841,7 +851,23 @@ public abstract class AbstractUserAgent implements UserAgent {
 	}
 
 	public boolean isMeasurePass() {
-		return this.currentMode == PrepareMode.MIDDLE_PASS;
+		return this.measurePass;
+	}
+
+	/**
+	 * The limit is on the pages of the output. When the pages before it are kept ({@code output.page-limit.abort} is
+	 * normal), a measure pass goes on to the end of the document (2026-12-24): it stopped at the limit and the
+	 * conversion with it, before the pass that makes the output, so there was no output at all. The page numbers of
+	 * the pages past the limit, for {@code target-counter()} and {@code counter(pages)}, are what the pass is run for.
+	 * The operator's limit holds in every pass.
+	 */
+	@Override
+	public int getPageLimit() {
+		if (this.isMeasurePass() && UAProps.OUTPUT_PAGE_LIMIT_ABORT.get(this) == OutputPageLimitAbort.NORMAL) {
+			return UAProps.OUTPUT_PAGE_LIMIT
+					.getInteger(this.operatorLimits.clamp(UAProps.OUTPUT_PAGE_LIMIT.getName(), "-1"), this);
+		}
+		return UAProps.OUTPUT_PAGE_LIMIT.getInteger(this);
 	}
 
 	public boolean isStructureScanPass() {

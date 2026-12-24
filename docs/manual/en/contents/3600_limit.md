@@ -168,8 +168,18 @@ When the page count limit is exceeded, you can choose to output the pages produc
 Set <span class="ioprop">output.page-limit.abort</span> to "normal" to output the pages produced so far.
 Set it to "force" to discard the result. The default is "force".
 
-However, when you use [two or more passes](#style-multipass), the result is discarded if the page limit is reached on any pass except the final one.
-Also, when you output the result as images (rather than PDF), pages produced so far are output in either case (on the final pass).
+When you output the result as images (rather than PDF), pages produced so far are output in either case.
+
+When you use [two or more passes](#style-multipass), the limit applies to the pages of the final pass, which outputs the result.
+If you set "normal", the passes before it process the document to the end.
+The pages that are output therefore contain the correct numbers of pages that are not output, and the correct total page count.
+If you set "force", processing is interrupted and the result is discarded as soon as an earlier pass reaches the limit.
+To limit the time taken by the passes that process the document to the end,
+set <span class="ioprop">processing.time-limit</span>.
+A page count in the [operator limits](#prog-operator-limits) applies to every pass.
+If an earlier pass reaches the operator limit, no result is output.
+
+When you output an EPUB as page-split SVG, pages are counted separately for each document in the EPUB.
 
 ### <a id="prog-size-limit">Limiting data size</a>
 

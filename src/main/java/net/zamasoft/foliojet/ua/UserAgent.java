@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.util.Map;
 
 import net.zamasoft.foliojet.message.MessageHandler;
+import net.zamasoft.foliojet.ua.props.UAProps;
 import net.zamasoft.zstream.resolver.Source;
 import net.zamasoft.zstream.resolver.SourceResolver;
 import net.zamasoft.pdfg2d.gc.image.Image;
@@ -118,6 +119,11 @@ public interface UserAgent extends SourceResolver, MessageHandler, DeviceStyle, 
 	}
 
 	public boolean isMeasurePass();
+
+	/** Returns how many pages the current pass may make, {@code output.page-limit}; negative when unlimited. */
+	public default int getPageLimit() {
+		return UAProps.OUTPUT_PAGE_LIMIT.getInteger(this);
+	}
 
 	/**
 	 * Returns whether the current pass is STRUCTURE_SCAN (lightweight preliminary scan

@@ -65,6 +65,160 @@ public class LimitIoPropertyTest extends TestCase {
 		assertEquals("2ページ出ること", 2, pageCount(pdf));
 	}
 
+	/** Three pages; the first names the page of the last, and each its number and the number of all. */
+	private static final String REFERENCES = "<html><head><style>@page{size:200pt 200pt;margin:20pt;"
+			+ "@bottom-center{content:counter(page) ' of ' counter(pages)}}p+p{page-break-before:always}"
+			+ "a::after{content:target-counter('#c',page)}</style></head><body><p>see <a></a></p><p>B</p>"
+			+ "<p id='c'>C</p></body></html>";
+
+	/**
+	 * The page limit is on the output: with {@code abort=normal} a pass that only counts goes on past it, so that the
+	 * pages that are kept name the pages that are not (2026-12-24: the first pass stopped at the limit and the
+	 * conversion with it, and there was no output).
+	 */
+	public void testPageLimitWithTwoPasses() throws Exception {
+		for (final String passes : new String[] { "2", "3" }) {
+			final RetainedResult result = this.convertRetained(REFERENCES, 0, "output.page-limit", "1",
+					"output.page-limit.abort", "normal", "processing.pass-count", passes);
+			assertNull(result.failure());
+			assertEquals(1, result.pages());
+			assertEquals("the limit is reported once, by the pass that makes the output", 1,
+					java.util.Collections.frequency(result.messages(), MessageCodes.ERROR_OUT_OF_PAGE_LIMIT));
+			try (var pdf = Loader.loadPDF(result.pdf())) {
+				final String text = new PDFTextStripper().getText(pdf);
+				assertTrue(text, text.contains("see 3"));
+				assertTrue(text, text.contains("1 of 3"));
+			}
+		}
+	}
+
+	/** The same for the other outputs; the preview of the MCP server is a PNG image with a page limit. */
+	public void testPageLimitWithTwoPassesInImages() throws Exception {
+		for (final String type : new String[] { "image/png", "image/svg+xml" }) {
+			final RetainedResult result = this.convertRetained(REFERENCES, 0, "output.type", type, "output.page-limit",
+					"1", "output.page-limit.abort", "normal", "processing.pass-count", "2");
+			assertNull(type, result.failure());
+			assertTrue(type, result.pdf().length > 0);
+		}
+	}
+
+	/** A book laid out to Paged SVG runs the passes of each item itself: the first page names the last of the book. */
+	public void testPageLimitWithTwoPassesInBooks() throws Exception {
+		final String style = "<style>@page{size:200pt 200pt;margin:20pt}p+p{page-break-before:always}"
+				+ "a::after{content:target-counter(attr(href),page)}</style>";
+		final byte[] zip = new EpubBooks()
+				.item("a", "a.xhtml", EpubBooks.xhtml("a", style, "<p>see <a href=\"b.xhtml#c\"></a></p><p>B</p>"))
+				.item("b", "b.xhtml", EpubBooks.xhtml("b", style, "<p>D</p><p id=\"c\">E</p>"))
+				.convert("output.type", "application/vnd.copper.paged-svg+zip", "output.page-limit", "1",
+						"output.page-limit.abort", "normal", "processing.pass-count", "2")
+				.first();
+		final List<String> pages = new ArrayList<>();
+		try (var in = new java.util.zip.ZipInputStream(new ByteArrayInputStream(zip))) {
+			for (var entry = in.getNextEntry(); entry != null; entry = in.getNextEntry()) {
+				if (entry.getName().endsWith(".svg")) {
+					pages.add(new String(in.readAllBytes(), StandardCharsets.UTF_8).replaceAll("<[^>]*>", " ")
+							.replaceAll("\\s+", " ").trim());
+				}
+			}
+		}
+		assertEquals(pages.toString(), 1, pages.size());
+		assertTrue(pages.toString(), pages.get(0).contains("see 4"));
+	}
+
+	/** With {@code abort=force} nothing is kept: the conversion ends in the pass that reaches the limit first. */
+	public void testForcedPageLimitWithTwoPasses() throws Exception {
+		final RetainedResult result = this.convertRetained(REFERENCES, 0, "output.page-limit", "1",
+				"processing.pass-count", "2");
+		assertNotNull(result.failure());
+		assertEquals(0, result.pages());
+		assertEquals("one page of the first pass", 1,
+				java.util.Collections.frequency(result.messages(), MessageCodes.INFO_PAGE_NUMBER));
+	}
+
+	/**
+	 * The same rule when the client runs the passes itself ({@code processing.middle-pass}), for one document and for
+	 * two in one output, where each names the last page of the other. The last pass keeps a field for the number
+	 * until the target is laid out; the limit ends the pass before that, and the number is the one of the pass before.
+	 */
+	public void testPageLimitWithPassesOfTheClient() throws Exception {
+		try (var pdf = Loader.loadPDF(this.convertInPassesOfTheClient("application/pdf", "1", "a.html"))) {
+			assertEquals(1, pdf.getNumberOfPages());
+			final String text = new PDFTextStripper().getText(pdf);
+			assertTrue(text, text.contains("see 3"));
+			assertTrue(text, text.contains("1 of 3"));
+		}
+		for (final String limit : new String[] { "1", "4" }) {
+			try (var pdf = Loader.loadPDF(
+					this.convertInPassesOfTheClient("application/pdf", limit, "a.html", "b.html"))) {
+				assertEquals(Integer.parseInt(limit), pdf.getNumberOfPages());
+				final String text = new PDFTextStripper().getText(pdf);
+				assertTrue(text, text.contains("see 6"));
+				assertTrue(text, text.contains("1 of 6"));
+				assertEquals(text, "4".equals(limit), text.contains("see 3"));
+			}
+		}
+	}
+
+	/** Image and SVG pages wait for the number: with the limit they are the same as without it. */
+	public void testPageLimitWithPassesOfTheClientInImages() throws Exception {
+		for (final String type : new String[] { "image/png", "image/svg+xml" }) {
+			final byte[] unlimited = this.convertInPassesOfTheClient(type, "-1", "a.html");
+			assertTrue(type, unlimited.length > 0);
+			assertTrue(type,
+					java.util.Arrays.equals(unlimited, this.convertInPassesOfTheClient(type, "1", "a.html")));
+		}
+	}
+
+	/**
+	 * The number of the pass before is the last resort: where the last pass reaches the target, its number is written,
+	 * also when the document has grown since it was counted.
+	 */
+	public void testLastPassOfTheClientNumbersItsOwnPages() throws Exception {
+		this.lastPassInsert = "<p>new</p>";
+		try (var pdf = Loader.loadPDF(this.convertInPassesOfTheClient("application/pdf", "-1", "a.html"))) {
+			assertEquals(4, pdf.getNumberOfPages());
+			final String text = new PDFTextStripper().getText(pdf);
+			assertTrue(text, text.contains("see 4"));
+		}
+	}
+
+	/** The last pass knows the numbers of the pass before: no warning that a reference has no effect. */
+	public void testReferencesInPassesOfTheClientAreNotWarned() throws Exception {
+		assertTrue(this.convertInPassesOfTheClient("image/svg+xml", "-1", "a.html").length > 0);
+		assertFalse(this.messages.contains(MessageCodes.WARN_INEFFECTIVE_CSS_COMBINATION));
+	}
+
+	/** Put before the last page of the documents in the last pass of {@link #convertInPassesOfTheClient}. */
+	private String lastPassInsert = "";
+
+	/** Lays the documents out twice into one output. The reference of each is to the last page of the next. */
+	private byte[] convertInPassesOfTheClient(final String type, final String limit, final String... documents)
+			throws Exception {
+		final ByteArrayOutputStream stream = new ByteArrayOutputStream();
+		this.messages.clear();
+		try (final DirectSession session = (DirectSession) new DirectDriver().getSession(COPPER_URI, null)) {
+			session.setMessageHandler((code, args, message) -> this.messages.add(code));
+			session.setResults(new SingleResult(new StreamFragmentedOutput(stream)));
+			session.setContinuous(true);
+			session.property("output.type", type);
+			session.property("output.page-limit", limit);
+			session.property("output.page-limit.abort", "normal");
+			for (final String middle : new String[] { "true", "false" }) {
+				session.property("processing.middle-pass", middle);
+				for (int i = 0; i < documents.length; ++i) {
+					final String document = REFERENCES
+							.replace("'#c'", "'" + documents[(i + 1) % documents.length] + "#c'")
+							.replace("<p id=", ("true".equals(middle) ? "" : this.lastPassInsert) + "<p id=");
+					CTISessionHelper.transcodeStream(session,
+							new ByteArrayInputStream(document.getBytes(StandardCharsets.UTF_8)),
+							TWO_PAGES.toURI().resolve(documents[i]), "text/html", "UTF-8");
+				}
+			}
+			session.join();
+		}
+		return stream.toByteArray();
+	}
+
 	/** {@code output.size-limit}: abort at the output-size limit. */
 	public void testSizeLimit() throws Exception {
 		this.convert(TWO_PAGES, props("output.size-limit", "100"));

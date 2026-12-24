@@ -169,7 +169,7 @@ public final class TargetCounterSlotImage
 			}
 			if (unwrapApproximation(gc) instanceof PDFGC pdf) {
 				pdf.drawDeferredForm(this.getWidth(), this.getHeight(), form -> {
-					final String later = this.resolve();
+					final String later = this.resolveAtEnd();
 					if (later == null) {
 						// No target exists. Leave the slot empty, as in two-pass mode.
 						return null;
@@ -181,7 +181,10 @@ public final class TargetCounterSlotImage
 			}
 			// A drawing target that cannot be written later, such as inside a rasterizing filter. When drawing
 			// deferred pages at document end (page-split SVG), no target was ever found, so stay silent (as in PDF).
-			if (!this.ua.getUAContext().isDrawingHeldPages()) {
+			final String known = this.resolveAtEnd();
+			if (known != null) {
+				this.paint(gc, known);
+			} else if (!this.ua.getUAContext().isDrawingHeldPages()) {
 				this.report("2822.target-counter-unresolved");
 			}
 		}
@@ -203,9 +206,21 @@ public final class TargetCounterSlotImage
 	 * (an intermediate pass in continuous conversion), because they are not final.
 	 */
 	private String resolve() {
+		return this.resolve(0);
+	}
+
+	/**
+	 * The value when no other will come: the previous pass's when this pass has not reached the target. A page limit
+	 * ends the pass that makes the output before the target; the pass before went on to it (2026-12-24: empty).
+	 */
+	private String resolveAtEnd() {
+		return this.resolve(1);
+	}
+
+	private String resolve(final int passesBack) {
 		final PageRef pageRef = this.ua.getUAContext().getPageRef();
 		final PageRef.Fragment fragment = pageRef.getFragment(this.uri);
-		if (fragment == null || fragment.generation != pageRef.getGeneration()) {
+		if (fragment == null || fragment.generation < pageRef.getGeneration() - passesBack) {
 			return null;
 		}
 		return CounterStyles.of(this.ua).format(fragment.getCounterValue(this.counter), this.numberStyleType);

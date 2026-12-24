@@ -103,6 +103,27 @@ public class MeasurePassOutputTest extends TestCase {
 		assertEquals(7.0, metrics.getHeight(), 0.0);
 	}
 
+	/** Every document of a middle pass is only counted, not the first alone (2026-12-24). */
+	public void testContinuousMiddlePassOfTwoDocumentsMakesNoPages() throws Exception {
+		final CountingPDFUserAgent ua = new CountingPDFUserAgent();
+		final ByteArrayOutputStream out = new ByteArrayOutputStream();
+		final DirectSession session = newSession(ua, single(out), "application/pdf");
+		try {
+			session.setContinuous(true);
+			for (final String middle : new String[] { "true", "false" }) {
+				session.property("processing.middle-pass", middle);
+				transcodeStream(session, HTML, "text/html");
+				transcodeStream(session, HTML, "text/html");
+				assertEquals("true".equals(middle) ? 0 : 2, ua.pageCalls);
+			}
+			session.join();
+		} finally {
+			session.close();
+		}
+		assertFalse(ua.writerSeenInNonOutputPass);
+		assertTrue(out.size() > 0);
+	}
+
 	public void testContinuousMiddleThenLastRestoresOutput() throws Exception {
 		final CountingPDFUserAgent ua = new CountingPDFUserAgent();
 		final ByteArrayOutputStream out = new ByteArrayOutputStream();

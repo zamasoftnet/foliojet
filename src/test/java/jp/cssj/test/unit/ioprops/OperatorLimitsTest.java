@@ -149,6 +149,24 @@ public class OperatorLimitsTest extends TestCase {
 		});
 	}
 
+	/**
+	 * A pass that only counts goes on past the client's page limit, not past the operator's: it makes as many pages as
+	 * the server allows, however many passes are asked for (2026-12-24).
+	 */
+	public void testOperatorPageLimitHoldsInEveryPass() throws Exception {
+		final Map<String, String> client = props("output.page-limit", "1", "output.page-limit.abort", "normal",
+				"processing.pass-count", "2");
+		this.withLimits("output.page-limit=2\n", () -> {
+			final byte[] pdf = this.convert(THREE_PAGES, client);
+			assertEquals("the counting pass ends the conversion at the operator's limit", 0, pageCount(pdf));
+			assertEquals(2, java.util.Collections.frequency(this.codes, MessageCodes.INFO_PAGE_NUMBER));
+		});
+		this.withLimits("output.page-limit=3\n", () -> {
+			assertEquals(1, pageCount(this.convert(THREE_PAGES, client)));
+			assertFalse(this.failed);
+		});
+	}
+
 	/** Document processing instructions cannot relax limits either (limits are applied when reading properties). */
 	public void testProcessingInstructionCannotLoosen() throws Exception {
 		this.withLimits("output.page-limit=1\n", () -> {
