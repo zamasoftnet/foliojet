@@ -582,7 +582,11 @@ You can use the following inside margin boxes.
 - Strings in `content`, `counter()` and `counters()` (page-level counters,
 	namely `page`, `pages`, and those created in `@page` with `counter-*`),
 	and `string()` (below)
-- Fonts, colors, `text-align`, and `vertical-align` (top, middle, bottom)
+- In `content`: images with `url()`, quotation marks (`open-quote` etc.), `leader()`, `attr()` (it reads the attributes of
+	the root element), and `target-counter()`, `target-counters()`, and `target-text()`
+	([page references](#style-page-references))
+- Fonts, colors, the text properties such as indentation and conversion to capitals, `text-align`,
+	`vertical-align` (top, middle, bottom), and `visibility`
 - `margin`, `border`, `padding`, and `background`
 - `width` and `height` (when given as lengths)
 - `writing-mode` and `text-orientation` (vertical running headers; [see below](#style-vertical-side-boxes))
@@ -608,8 +612,24 @@ For example, a round page-number badge:
 
 Percentages and `auto` keep drawing the box across its area.
 
-The following are not supported: images with `url()`, quotation marks, `attr()`,
-`-cssj-page-ref()`, and `leader()`.
+You can also write the text properties (`font`, `line-height`, `color`, `letter-spacing`, `word-spacing`, `text-align`,
+`text-indent`, `text-transform`, `white-space`, `direction`, `visibility`, and `quotes`) directly in `@page`. All margin
+boxes inherit them, and what a box declares itself takes precedence. Declarations on the document's `html` and `body` do
+not reach the margin boxes.
+
+```css
+@page {
+	font: 9pt sans-serif;
+	@top-left { content: string(chapter); }
+	@bottom-right { content: counter(page); font-weight: bold; }
+}
+```
+
+The boxes on one side of the page share its width. A center box takes the width of its content, and the boxes beside it
+take half of the rest each. Without a center box, a box with a `width` keeps that width and the other takes the rest.
+When the contents do not fit side by side, short boxes keep their line and only the long ones wrap.
+
+`-cssj-page-ref()` is not supported.
 
 #### <a id="style-running-heading">Running headers</a>
 

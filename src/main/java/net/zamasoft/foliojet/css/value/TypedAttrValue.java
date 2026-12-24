@@ -58,6 +58,8 @@ public final class TypedAttrValue implements QuantityValue, PaintValue {
 	private final Value fallback;
 	/** For lengths and percentages, whether the receiving property takes negative ones (margins and insets do). */
 	private final boolean negative;
+	/** What to give in place of the attribute's value while it resolves ({@link #guarding}), or null. */
+	private final Value guarded;
 
 	/**
 	 * @param kind     the type of the values the receiving property takes
@@ -66,15 +68,33 @@ public final class TypedAttrValue implements QuantityValue, PaintValue {
 	 * @param negative for lengths and percentages, whether the receiving property takes negative ones
 	 */
 	public static TypedAttrValue create(String name, Kind kind, Unit unit, Value fallback, boolean negative) {
-		return new TypedAttrValue(name, kind, unit, fallback, negative);
+		return new TypedAttrValue(name, kind, unit, fallback, negative, null);
 	}
 
-	private TypedAttrValue(String name, Kind kind, Unit unit, Value fallback, boolean negative) {
+	private TypedAttrValue(String name, Kind kind, Unit unit, Value fallback, boolean negative, Value guarded) {
 		this.name = name;
 		this.kind = kind;
 		this.unit = unit;
 		this.fallback = fallback;
 		this.negative = negative;
+		this.guarded = guarded;
+	}
+
+	/**
+	 * The value of another longhand of the shorthand this {@code attr()} is written in: {@code value} where this
+	 * {@code attr()} resolves, nothing where it does not.
+	 *
+	 * <p>
+	 * 2026-12-24: a declaration that is invalid at computed-value time is invalid as a whole (CSS Values 5).
+	 * {@code border-top: attr(data-w px) solid red} on an element without the attribute draws nothing in Chrome;
+	 * with the width alone unset it was a solid red line of medium width.
+	 * </p>
+	 *
+	 * @param value the longhand's value in the declaration; null (a part left out) stays null
+	 */
+	public Value guarding(final Value value) {
+		return value == null ? null
+				: new TypedAttrValue(this.name, this.kind, this.unit, this.fallback, this.negative, value);
 	}
 
 	/**
@@ -83,6 +103,11 @@ public final class TypedAttrValue implements QuantityValue, PaintValue {
 	 * the property behaves as {@code unset}).
 	 */
 	public Value resolve(CSSStyle style) {
+		final Value value = this.attribute(style);
+		return value == null || this.guarded == null ? value : this.guarded;
+	}
+
+	private Value attribute(CSSStyle style) {
 		final CSSElement ce = style.getCSSElement();
 		final String raw = ce == null || ce.atts == null ? null : ce.atts.getValue(this.name);
 		if (raw != null) {

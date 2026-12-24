@@ -358,14 +358,19 @@ final class ContainerSizeEstimate {
 				|| FlexFactor.get(item, FlexFactor.SHRINK) != 0) {
 			return null;
 		}
+		final FlexBasisValue basis = FlexBasisProperty.get(item);
+		final Value width = Width.get(item);
 		// The automatic minimum of min-width: auto (omitted or not) can widen the item
 		// (2026-12-19, real-site round 72, sensicomfort.com).
-		// As in layout (FlexBuilder): a scroll container has no automatic minimum, and overflow: clip keeps it
-		if (LogicalSide.minSizeIsAuto(item, false) && !Overflow.get(item).isScrollContainer()) {
+		// As in layout (FlexBuilder): a scroll container has no automatic minimum, and overflow: clip keeps it.
+		// 2026-12-24: it is at most the item's own width (css-flexbox-1 §4.5, the smaller of the content size and
+		// the specified size), so a basis that is that width stands. Without this no query of a container with
+		// flex: none; width: 300px held unless it also had min-width: 0.
+		if (LogicalSide.minSizeIsAuto(item, false) && !Overflow.get(item).isScrollContainer()
+				&& !(basis.isAuto() && width != KeywordValue.AUTO)) {
 			return null;
 		}
-		final FlexBasisValue basis = FlexBasisProperty.get(item);
-		return basis.isAuto() ? Width.get(item) : basis.getSize();
+		return basis.isAuto() ? width : basis.getSize();
 	}
 
 	/** The style of the box an element's box is in: its parent's, past display: contents. */

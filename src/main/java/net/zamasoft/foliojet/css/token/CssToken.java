@@ -76,6 +76,12 @@ public sealed interface CssToken {
 		}
 
 		public String toString() {
+			if (this.is("calc")) {
+				final String written = infix(this.args);
+				if (written != null) {
+					return "calc(" + written + ")";
+				}
+			}
 			StringBuilder buff = new StringBuilder(this.name).append('(');
 			for (int i = 0; i < this.args.size(); ++i) {
 				if (i > 0) {
@@ -84,6 +90,38 @@ public sealed interface CssToken {
 				buff.append(this.args.get(i));
 			}
 			return buff.append(')').toString();
+		}
+
+		/**
+		 * The expression of a calc() in the order it is written (2026-12-24). The arguments are in postfix order
+		 * (Tokens.convertCalc) and were printed so in the warning for a rejected value: {@code Invalid value
+		 * "calc(10.0% 1.0px +) solid"}. Parentheses are put where the order of the operations needs them.
+		 *
+		 * @return null if the arguments are not one postfix expression
+		 */
+		private static String infix(final List<CssToken> postfix) {
+			// level: 0 a sum, 1 a product, 2 a single term
+			record Term(String text, int level) {
+				String within(final int level, final boolean alsoEqual) {
+					return this.level < level || alsoEqual && this.level == level ? "(" + this.text + ")" : this.text;
+				}
+			}
+			final java.util.ArrayDeque<Term> stack = new java.util.ArrayDeque<Term>();
+			for (final CssToken token : postfix) {
+				if (!(token instanceof Op op)) {
+					stack.push(new Term(token.toString(), 2));
+					continue;
+				}
+				if (op == Op.COMMA || stack.size() < 2) {
+					return null;
+				}
+				final Term right = stack.pop(), left = stack.pop();
+				final int level = op == Op.PLUS || op == Op.MINUS ? 0 : 1;
+				// a - (b - c) and a / (b / c) keep their parentheses
+				stack.push(new Term(left.within(level, false) + " " + op + " "
+						+ right.within(level, op == Op.MINUS || op == Op.SLASH), level));
+			}
+			return stack.size() == 1 ? stack.pop().text() : null;
 		}
 	}
 

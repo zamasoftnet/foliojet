@@ -581,7 +581,10 @@ CSS標準の`target-counter()`で十進のページ番号を出すだけなら�
 - `content`の文字列、`counter()`・`counters()`(ページレベルのカウンタ、
 	すなわち`page`・`pages`と`@page`の`counter-*`で作ったもの)、
 	`string()`(下記)
-- フォント、色、`text-align`、`vertical-align`(top、middle、bottom)
+- `content`の`url()`による画像、引用符(`open-quote`など)、`leader()`、`attr()`(ルート要素の属性を読みます)、
+	`target-counter()`・`target-counters()`・`target-text()`([ページの参照](#style-page-references))
+- フォント、色、字下げや大文字への変換などの文字のプロパティ、`text-align`、`vertical-align`(top、middle、bottom)、
+	`visibility`
 - `margin`、`border`、`padding`、`background`
 - `width`・`height`(長さで指定したとき)
 - `writing-mode`と`text-orientation`(縦書きの柱。[下記](#style-vertical-side-boxes))
@@ -607,8 +610,23 @@ CSS標準の`target-counter()`で十進のページ番号を出すだけなら�
 
 百分率と`auto`は従来どおり、領域の大きさで描きます。
 
-次のものには対応していません。`url()`による画像、引用符、`attr()`、
-`-cssj-page-ref()`、`leader()`です。
+文字のプロパティ(`font`、`line-height`、`color`、`letter-spacing`、`word-spacing`、`text-align`、`text-indent`、
+`text-transform`、`white-space`、`direction`、`visibility`、`quotes`)は`@page`に直接書くこともでき、すべての
+マージンボックスが継承します。ボックスごとの指定が優先します。文書の`html`・`body`の指定は届きません。
+
+```css
+@page {
+	font: 9pt sans-serif;
+	@top-left { content: string(chapter); }
+	@bottom-right { content: counter(page); font-weight: bold; }
+}
+```
+
+同じ辺のボックスは幅を分け合います。中央のボックスは内容の幅を取り、両隣が残りを半分ずつ取ります。
+中央のボックスがないときは、`width`を指定したボックスがその幅を、もう一方が残りを取ります。
+並べて入らないときは、短いボックスは1行のまま残り、長いボックスだけが折り返します。
+
+`-cssj-page-ref()`には対応していません。
 
 #### <a id="style-running-heading">柱(ランニングヘッダー)</a>
 

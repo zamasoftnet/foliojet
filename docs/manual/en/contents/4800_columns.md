@@ -271,3 +271,4 @@ You can use the column keyword to force a column break. The page keyword is also
 
 For example, specifying <span class="cssdecl">page-break-after: column;</span>
 causes a column break if the current column is not the last. It causes a page break if the current column is the last and a page break is possible, or if there is no multi-column layout.
+In the last column of a multi-column box with a specified height it causes neither; the content continues in that column.

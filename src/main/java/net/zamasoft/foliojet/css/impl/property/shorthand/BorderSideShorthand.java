@@ -117,7 +117,7 @@ public final class BorderSideShorthand extends AbstractShorthandPropertyInfo {
 		while (tokens.hasNext()) {
 			final CssToken lu = tokens.next();
 			if (width == null) {
-				width = BorderValueUtils.toBorderWidth(ua, lu);
+				width = BorderValueUtils.toLineWidth(ua, lu);
 				if (width != null) {
 					continue;
 				}
@@ -141,6 +141,11 @@ public final class BorderSideShorthand extends AbstractShorthandPropertyInfo {
 				}
 			}
 			throw new PropertyException();
+		}
+		if (width instanceof net.zamasoft.foliojet.css.value.TypedAttrValue attr) {
+			// The style and the color stand and fall with the attr() of the width
+			style = attr.guarding(style);
+			color = attr.guarding(color);
 		}
 		return new Line(width, style, color);
 	}

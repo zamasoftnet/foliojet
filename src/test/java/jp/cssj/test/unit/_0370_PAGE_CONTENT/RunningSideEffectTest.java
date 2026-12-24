@@ -350,11 +350,20 @@ public final class RunningSideEffectTest extends TestCase {
 			assertNotNull(item.getProperty(), property);
 			declaration.addProperty(property);
 		}
+		// 2026-12-24: a box is a child of the page context and its text is mapped as a block's is
+		final Class<?> mapperType = Class.forName("net.zamasoft.foliojet.css.style.BoxStyleMapper");
+		final var mapper = mapperType.getDeclaredConstructor(net.zamasoft.foliojet.ua.UserAgent.class,
+				net.zamasoft.foliojet.css.StyleContext.class);
+		mapper.setAccessible(true);
 		final var create = Class.forName("net.zamasoft.foliojet.css.style.MarginBoxes$Box").getDeclaredMethod("create",
-				net.zamasoft.foliojet.ua.UserAgent.class, net.zamasoft.foliojet.css.MarginBoxName.class,
-				net.zamasoft.foliojet.css.Declaration.class, RunningRenderer.class);
+				net.zamasoft.foliojet.ua.UserAgent.class, mapperType, net.zamasoft.foliojet.css.CSSStyle.class,
+				net.zamasoft.foliojet.css.MarginBoxName.class, net.zamasoft.foliojet.css.Declaration.class,
+				RunningRenderer.class);
 		create.setAccessible(true);
-		final Object box = create.invoke(null, ua, net.zamasoft.foliojet.css.MarginBoxName.TOP_CENTER, declaration,
+		final Object box = create.invoke(null, ua, mapper.newInstance(ua, null),
+				net.zamasoft.foliojet.css.CSSStyle.getCSSStyle(ua, null,
+						net.zamasoft.foliojet.css.CSSElement.PAGE_SINGLE_FIRST),
+				net.zamasoft.foliojet.css.MarginBoxName.TOP_CENTER, declaration,
 				new RunningRenderer(ua, new PageValueSnapshot(ua, ua.getPassContext().getPageSide(), null)));
 		assertNotNull(box);
 		return box;

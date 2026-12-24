@@ -316,8 +316,25 @@ final class PageSequence {
 		return this.pendingPageName;
 	}
 
-	private CSSStyle pageStyle(final CSSElement element, final String name) {
-		Declaration declaration = this.styleContext.nextPage(element, name);
+	/**
+	 * The style of the page context.
+	 *
+	 * <p>
+	 * 2026-12-24: the page-margin boxes inherit from it. It took only box properties, and a margin box began from
+	 * the initial values: {@code @page { font: 12px serif }} was "unsupported" and the margin boxes kept 16px.
+	 * </p>
+	 *
+	 * <p>
+	 * It does not inherit from the root element, except custom properties. css-page-3 and Chrome have it inherit
+	 * everything, the writing mode too: the folios of a vertical book ({@code html { writing-mode: vertical-rl }})
+	 * would lie on their side unless every margin box said {@code horizontal-tb}, and the book templates here count
+	 * on horizontal ones.
+	 * </p>
+	 *
+	 * @param blank as for {@link StyleContext#pageMarginBoxes(CSSElement, String, boolean)}
+	 */
+	private CSSStyle pageStyle(final CSSElement element, final String name, final boolean blank) {
+		Declaration declaration = this.styleContext.pageContext(element, name, blank);
 		CSSStyle pageStyle = CSSStyle.getCSSStyle(this.ua, null, element);
 		pageStyle.setCustomPropertyFallback(this.ua.getDocumentContext().getRootStyle());
 
@@ -421,7 +438,7 @@ final class PageSequence {
 				ahead + this.ua.getPassContext().getPagesBefore(), 0, null) : this.position(ahead, name));
 		final CSSStyle style;
 		try {
-			style = this.pageStyle(element, name);
+			style = this.pageStyle(element, name, false);
 		} finally {
 			this.styleContext.setPagePosition(this.currentPosition);
 		}
@@ -481,7 +498,7 @@ final class PageSequence {
 		// The number this page gets below (a discarded page gives it back)
 		this.currentPosition = this.position(this.pageNumber + 1, this.pageName);
 		this.styleContext.setPagePosition(this.currentPosition);
-		CSSStyle pageStyle = this.pageStyle(this.pageElement, this.pageName);
+		CSSStyle pageStyle = this.pageStyle(this.pageElement, this.pageName, false);
 
 		// Reset page counters
 		Value[] resets = CounterReset.get(pageStyle);
@@ -809,7 +826,8 @@ final class PageSequence {
 			final boolean blank = pageBox.isForcedBreakOrigin() && !pageBox.paintsAnything();
 			// Again at drawing: the body may have named the group after the page began
 			this.styleContext.setPagePosition(this.currentPosition = this.position(this.pageNumber, this.pageName));
-			MarginBoxes.draw(this.ua, this.styleContext, this.pageElement, this.pageName, pageBox, drawer, visitor, running,
+			MarginBoxes.draw(this.ua, this.styleContext, this.pageElement, this.pageName,
+					() -> this.pageStyle(this.pageElement, this.pageName, blank), pageBox, drawer, visitor, running,
 					blank);
 
 		}

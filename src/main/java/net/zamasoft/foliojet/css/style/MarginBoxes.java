@@ -1,10 +1,14 @@
 package net.zamasoft.foliojet.css.style;
 
 import java.awt.geom.AffineTransform;
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import java.util.function.DoubleSupplier;
+import java.util.function.Supplier;
 
 import net.zamasoft.foliojet.css.CSSElement;
 import net.zamasoft.foliojet.css.CSSStyle;
@@ -12,8 +16,14 @@ import net.zamasoft.foliojet.css.Declaration;
 import net.zamasoft.foliojet.css.MarginBoxName;
 import net.zamasoft.foliojet.css.StyleContext;
 import net.zamasoft.foliojet.css.counterstyle.CounterStyles;
+import net.zamasoft.foliojet.css.value.AttrValue;
 import net.zamasoft.foliojet.css.value.CounterValue;
 import net.zamasoft.foliojet.css.value.CountersValue;
+import net.zamasoft.foliojet.css.value.QuoteValue;
+import net.zamasoft.foliojet.css.value.QuotesValue;
+import net.zamasoft.foliojet.css.value.TargetCounterValue;
+import net.zamasoft.foliojet.css.value.TargetTextValue;
+import net.zamasoft.foliojet.css.value.URIValue;
 import net.zamasoft.foliojet.css.value.StringFunctionValue;
 import net.zamasoft.foliojet.css.value.ElementFunctionValue;
 import net.zamasoft.foliojet.ua.PageAssignmentState;
@@ -21,6 +31,7 @@ import net.zamasoft.foliojet.css.value.StringValue;
 import net.zamasoft.foliojet.css.value.TextAlignValue;
 import net.zamasoft.foliojet.css.value.Value;
 import net.zamasoft.foliojet.css.value.VerticalAlignValue;
+import net.zamasoft.foliojet.css.value.VisibilityValue;
 import net.zamasoft.foliojet.css.util.BoxValueUtils;
 import net.zamasoft.foliojet.css.impl.property.box.BoxSizing;
 import net.zamasoft.foliojet.css.impl.property.box.LogicalSide;
@@ -30,21 +41,17 @@ import net.zamasoft.foliojet.css.value.AbsoluteLengthValue;
 import net.zamasoft.foliojet.css.value.KeywordValue;
 import net.zamasoft.foliojet.css.impl.property.box.Side;
 import net.zamasoft.foliojet.css.impl.property.box.VerticalAlign;
+import net.zamasoft.foliojet.css.impl.property.box.Visibility;
 import net.zamasoft.foliojet.css.impl.property.content.Content;
-import net.zamasoft.foliojet.css.impl.property.text.Direction;
-import net.zamasoft.foliojet.css.impl.property.text.LetterSpacing;
-import net.zamasoft.foliojet.css.impl.property.font.LineHeight;
+import net.zamasoft.foliojet.css.impl.property.content.Quotes;
 import net.zamasoft.foliojet.css.impl.property.text.TextAlign;
-import net.zamasoft.foliojet.css.impl.property.text.TextAlignLast;
 import net.zamasoft.foliojet.css.impl.property.text.TextFillColor;
-import net.zamasoft.foliojet.css.impl.property.text.UnicodeBidi;
-import net.zamasoft.foliojet.css.impl.property.text.WhiteSpace;
-import net.zamasoft.foliojet.css.impl.property.text.WordSpacing;
-import net.zamasoft.foliojet.css.lang.LanguageProfileBundle;
 import net.zamasoft.foliojet.layout.DocumentBuilder;
 import net.zamasoft.foliojet.layout.MeasurePageGenerator;
 import net.zamasoft.foliojet.layout.box.impl.FlowBlockBox;
+import net.zamasoft.foliojet.layout.box.impl.InlineReplacedBox;
 import net.zamasoft.foliojet.layout.box.impl.PageBox;
+import net.zamasoft.foliojet.layout.box.impl.TargetCounterSlotImage;
 import net.zamasoft.foliojet.layout.box.AbstractContainerBox;
 import net.zamasoft.foliojet.layout.box.content.Container;
 import net.zamasoft.foliojet.layout.box.params.BlockParams;
@@ -54,6 +61,8 @@ import net.zamasoft.foliojet.layout.box.params.Insets;
 import net.zamasoft.foliojet.layout.box.params.LengthType;
 import net.zamasoft.foliojet.layout.box.params.CellAlign;
 import net.zamasoft.foliojet.layout.box.params.FlowPos;
+import net.zamasoft.foliojet.layout.box.params.InlinePos;
+import net.zamasoft.foliojet.layout.box.params.ReplacedParams;
 import net.zamasoft.foliojet.layout.box.params.RectFrame;
 import net.zamasoft.foliojet.layout.box.params.TypesettingMode;
 import net.zamasoft.foliojet.layout.box.params.WritingMode;
@@ -61,10 +70,14 @@ import net.zamasoft.foliojet.layout.draw.Drawer;
 import net.zamasoft.foliojet.layout.part.AbsoluteInsets;
 import net.zamasoft.foliojet.layout.sizing.MeasuredIntrinsics;
 import net.zamasoft.foliojet.layout.visitor.Visitor;
+import net.zamasoft.foliojet.message.MessageCodes;
 import net.zamasoft.foliojet.ua.CounterScope;
+import net.zamasoft.foliojet.ua.ImageLoadDiagnostics;
+import net.zamasoft.foliojet.ua.PageRef;
 import net.zamasoft.foliojet.ua.UserAgent;
 import net.zamasoft.foliojet.ua.props.UAProps;
 import net.zamasoft.foliojet.css.style.running.RunningRenderer;
+import net.zamasoft.pdfg2d.gc.image.Image;
 import net.zamasoft.pdfg2d.gc.text.TextRole;
 
 /**
@@ -77,13 +90,15 @@ import net.zamasoft.pdfg2d.gc.text.TextRole;
  * </p>
  *
  * <p>
- * Currently supports: content strings; counter()/counters() (page-level counters:
- * page/pages and those from @page counter-*); string() (GCPM, reads PageAssignmentState);
- * fonts, color, text-align, vertical-align (top/middle/bottom), margin/border/padding/background.
+ * Content: strings; counter()/counters() (page-level counters: page/pages and those from @page counter-*);
+ * string() and element() (GCPM); and since 2026-12-24 what {@code ::before} takes: url() images, quotes, leader(),
+ * attr() (of the root element, as in Chrome), target-counter()/target-counters()/target-text() (under the flow's
+ * conditions). They were dropped without a message. A box is a block whose style inherits from the page context
+ * (PageSequence.pageStyle: the {@code @page} rules, not the root element), mapped as any block's text is;
+ * vertical-align (top/middle/bottom) and margin/border/padding/background are the box's own.
  * Vertical writing (writing-mode) since 2026-09-06: vertical-align controls top/bottom alignment,
  * the group of lines is centered in the band, and the background fills the region
- * (matching Vivliostyle observations). Unsupported (FINE log): url() images, quotes,
- * attr(), page-ref. Width distribution uses the basic css-page-3 §7.3 form
+ * (matching Vivliostyle observations). Width distribution uses the basic css-page-3 §7.3 form
  * (center takes precedence; otherwise proportional to max-content).
  * Absolute {@code width}/{@code height} (2026-10-15) size the box inside its region and put it
  * against the page area, as Vivliostyle does: center boxes stay centered, auto margins center the box.
@@ -92,8 +107,6 @@ import net.zamasoft.pdfg2d.gc.text.TextRole;
  * @author MIYABE Tatsuhiko
  */
 final class MarginBoxes {
-	private static final Logger LOG = Logger.getLogger(MarginBoxes.class.getName());
-
 	/** A sufficiently large dimension for max-content measurement. */
 	private static final double INFINITE = 1e6;
 
@@ -107,22 +120,25 @@ final class MarginBoxes {
 	 * @param ua           user agent
 	 * @param styleContext style context (obtains margin box declarations)
 	 * @param pageElement  current page pseudo-element (:left/:right/:first)
+	 * @param pageContext  makes the style of the page context, the parent of the boxes' styles
 	 * @param pageBox      finalized page
 	 * @param drawer       drawing destination (coordinates originate at the page content area)
 	 * @param visitor      visitor
 	 * @param blank        whether this is an empty page caused by a forced page break ({@code @page :blank})
 	 */
 	static void draw(final UserAgent ua, final StyleContext styleContext, final CSSElement pageElement,
-			final String pageName, final PageBox pageBox, final Drawer drawer, final Visitor visitor,
-			final RunningRenderer running, final boolean blank) {
+			final String pageName, final Supplier<CSSStyle> pageContext, final PageBox pageBox, final Drawer drawer,
+			final Visitor visitor, final RunningRenderer running, final boolean blank) {
 		final Map<MarginBoxName, Declaration> declarations = styleContext.pageMarginBoxes(pageElement, pageName,
 				blank);
 		if (declarations.isEmpty()) {
 			return;
 		}
+		final CSSStyle context = pageContext.get();
+		final BoxStyleMapper mapper = new BoxStyleMapper(ua, styleContext);
 		final Map<MarginBoxName, Box> boxes = new EnumMap<MarginBoxName, Box>(MarginBoxName.class);
 		for (final Map.Entry<MarginBoxName, Declaration> e : declarations.entrySet()) {
-			final Box box = Box.create(ua, e.getKey(), e.getValue(), running);
+			final Box box = Box.create(ua, mapper, context, e.getKey(), e.getValue(), running);
 			if (box != null) {
 				boxes.put(e.getKey(), box);
 			}
@@ -173,23 +189,11 @@ final class MarginBoxes {
 		if (left == null && center == null && right == null) {
 			return;
 		}
-		if (center != null) {
-			final double cw = Math.min(center.preferredOuterWidth(ua), w);
-			final double side = (w - cw) / 2;
-			place(ua, left, x, y, side, h, 0, crossY(left, ay), drawer, visitor);
-			place(ua, center, x + side, y, cw, h, 0.5, crossY(center, ay), drawer, visitor);
-			place(ua, right, x + w - side, y, side, h, 1, crossY(right, ay), drawer, visitor);
-		} else if (left != null && right != null) {
-			final double pl = left.preferredOuterWidth(ua);
-			final double pr = right.preferredOuterWidth(ua);
-			final double lw = (pl + pr) <= 0 ? w / 2 : Math.min(w * pl / (pl + pr), w);
-			place(ua, left, x, y, lw, h, 0, crossY(left, ay), drawer, visitor);
-			place(ua, right, x + lw, y, w - lw, h, 1, crossY(right, ay), drawer, visitor);
-		} else if (left != null) {
-			place(ua, left, x, y, w, h, 0, crossY(left, ay), drawer, visitor);
-		} else {
-			place(ua, right, x, y, w, h, 1, crossY(right, ay), drawer, visitor);
-		}
+		final double[] widths = shares(left == null ? null : left.widths(ua), center == null ? null : center.widths(ua),
+				right == null ? null : right.widths(ua), w);
+		place(ua, left, x, y, widths[0], h, 0, crossY(left, ay), drawer, visitor);
+		place(ua, center, x + (w - widths[1]) / 2, y, widths[1], h, 0.5, crossY(center, ay), drawer, visitor);
+		place(ua, right, x + w - widths[2], y, widths[2], h, 1, crossY(right, ay), drawer, visitor);
 	}
 
 	/**
@@ -204,23 +208,89 @@ final class MarginBoxes {
 		if (top == null && middle == null && bottom == null) {
 			return;
 		}
-		if (middle != null) {
-			final double ch = Math.min(middle.preferredOuterHeight(ua, w, h), h);
-			final double side = (h - ch) / 2;
-			place(ua, top, x, y, w, side, crossX(top, ax), 0, drawer, visitor);
-			place(ua, middle, x, y + side, w, ch, crossX(middle, ax), 0.5, drawer, visitor);
-			place(ua, bottom, x, y + h - side, w, side, crossX(bottom, ax), 1, drawer, visitor);
-		} else if (top != null && bottom != null) {
-			final double pt = top.preferredOuterHeight(ua, w, h);
-			final double pb = bottom.preferredOuterHeight(ua, w, h);
-			final double th = (pt + pb) <= 0 ? h / 2 : Math.min(h * pt / (pt + pb), h);
-			place(ua, top, x, y, w, th, crossX(top, ax), 0, drawer, visitor);
-			place(ua, bottom, x, y + th, w, h - th, crossX(bottom, ax), 1, drawer, visitor);
-		} else if (top != null) {
-			place(ua, top, x, y, w, h, crossX(top, ax), 0, drawer, visitor);
-		} else {
-			place(ua, bottom, x, y, w, h, crossX(bottom, ax), 1, drawer, visitor);
+		final double[] heights = shares(top == null ? null : top.heights(ua, w, h),
+				middle == null ? null : middle.heights(ua, w, h), bottom == null ? null : bottom.heights(ua, w, h), h);
+		place(ua, top, x, y, w, heights[0], crossX(top, ax), 0, drawer, visitor);
+		place(ua, middle, x, y + (h - heights[1]) / 2, w, heights[1], crossX(middle, ax), 0.5, drawer, visitor);
+		place(ua, bottom, x, y + h - heights[2], w, heights[2], crossX(bottom, ax), 1, drawer, visitor);
+	}
+
+	/**
+	 * What a box takes along its edge, margins, border and padding included.
+	 *
+	 * @param explicit  its width (height in a side column) when one is specified, infinite when auto
+	 * @param preferred the size of its content on one line
+	 * @param minimum   the least it can be drawn in: its longest word, or the lines of a side box
+	 * @param em        its font size, the space to the text of a longer box that wraps beside it
+	 */
+	private record Sizes(double explicit, DoubleSupplier preferred, DoubleSupplier minimum, double em) {
+	}
+
+	/**
+	 * The shares of the three boxes of an edge (css-page-3 §7.3): a middle box takes the size of its content and the
+	 * boxes beside it half of the rest each; without one a box of explicit size keeps it and the other takes the rest,
+	 * and two auto boxes share in proportion to their content; a box alone takes the edge.
+	 *
+	 * <p>
+	 * Where the contents do not fit side by side, the edge is cut into one part more than it has boxes (2026-12-24). A
+	 * box that needs no more than a part keeps its line, and the longer ones wrap one em away from it: they have a part
+	 * each, and share the rest in proportion to what they lack. A middle box as long as the edge, or an explicit size
+	 * as large, left the others nothing, and the page number beside a long title was not in the PDF at all. This
+	 * differs from css-page-3 and Chrome, which shrink every box in proportion: the page number would wrap too. No
+	 * share is less than its box can be drawn in, and shares may overlap for that.
+	 * </p>
+	 *
+	 * @return the sizes of the first box, from the start of the edge, of the middle box, and of the last, at its end
+	 */
+	private static double[] shares(final Sizes first, final Sizes middle, final Sizes last, final double total) {
+		if (middle == null && (first == null || last == null)) {
+			return new double[] { total, 0, total };
 		}
+		final double firstLeast = least(first, total), lastLeast = least(last, total);
+		if (middle != null) {
+			double size = preferred(middle);
+			if (size + 2 * Math.max(preferred(first), preferred(last)) > total) {
+				// the boxes beside it are as wide as each other: one of two parts
+				size = share(size, 2 * Math.max(preferredApart(first), preferredApart(last)), total / 4, total / 2, total);
+				size = Math.max(Math.min(size, total - 2 * Math.max(firstLeast, lastLeast)), least(middle, total));
+			}
+			final double rest = (total - size) / 2;
+			return new double[] { Math.max(rest, firstLeast), size, Math.max(rest, lastLeast) };
+		}
+		double share;
+		if (Double.isFinite(first.explicit)) {
+			share = first.explicit;
+		} else if (Double.isFinite(last.explicit)) {
+			share = total - last.explicit;
+		} else {
+			final double a = preferred(first), b = preferred(last);
+			if (a + b <= total) {
+				share = a + b <= 0 ? total / 2 : total * a / (a + b);
+				return new double[] { share, 0, total - share };
+			}
+			share = share(preferredApart(first), preferredApart(last), total / 3, total / 3, total);
+		}
+		share = Math.max(Math.min(share, total - lastLeast), firstLeast);
+		return new double[] { share, 0, Math.max(total - share, lastLeast) };
+	}
+
+	/** The share of {@code a}, which does not fit beside {@code b}: its part, and the rest by what each still lacks. */
+	private static double share(final double a, final double b, final double partOfA, final double partOfB,
+			final double total) {
+		final double sureA = Math.min(a, partOfA), sureB = Math.min(b, partOfB);
+		return sureA + (total - sureA - sureB) * (a - sureA) / (a - sureA + b - sureB);
+	}
+
+	private static double preferred(final Sizes sizes) {
+		return sizes == null ? 0 : sizes.preferred.getAsDouble();
+	}
+
+	private static double preferredApart(final Sizes sizes) {
+		return sizes == null ? 0 : preferred(sizes) + sizes.em;
+	}
+
+	private static double least(final Sizes sizes, final double total) {
+		return sizes == null ? 0 : Math.min(sizes.minimum.getAsDouble(), total);
 	}
 
 	/** Places a corner box against the page area's corner; auto margins center it on that axis. */
@@ -352,13 +422,40 @@ final class MarginBoxes {
 		return params.direction == net.zamasoft.foliojet.layout.box.params.AbstractTextParams.DIRECTION_RTL;
 	}
 
+	/** One piece of a margin box's content, in order: text, an inline image or number field, or a leader. */
+	private sealed interface Part {
+		/** Feeds the piece into the box being laid out. */
+		void layout(DocumentBuilder doc);
+	}
+
+	private record Text(String text) implements Part {
+		public void layout(final DocumentBuilder doc) {
+			final char[] ch = this.text.toCharArray();
+			doc.characters(-1, ch, 0, ch.length, false);
+		}
+	}
+
+	private record Replaced(ReplacedParams params) implements Part {
+		public void layout(final DocumentBuilder doc) {
+			// Laid out more than once (measurement, placement): a box each time, as for text
+			doc.addReplacedBox(new InlineReplacedBox(this.params, new InlinePos()));
+		}
+	}
+
+	private record Leader(String pattern) implements Part {
+		public void layout(final DocumentBuilder doc) {
+			// Its box asks for the whole edge, and gets what the boxes beside it leave (see shares)
+			doc.addLeader(this.pattern);
+		}
+	}
+
 	/**
-	 * The composed result for one margin box (style + content text).
+	 * The composed result for one margin box (style + content).
 	 */
 	private static final class Box {
 		final BlockParams params;
 
-		final String text;
+		final List<Part> parts;
 		final RunningRenderer.Content running;
 
 		final CellAlign verticalAlign;
@@ -369,11 +466,11 @@ final class MarginBoxes {
 		/** Whether both margins on the axis are auto (the box then centers in its region). */
 		boolean autoMarginX, autoMarginY;
 
-		private double preferredWidth = -1;
+		private double preferredWidth = -1, minimumWidth = -1;
 
-		private Box(BlockParams params, String text, CellAlign verticalAlign, RunningRenderer.Content running) {
+		private Box(BlockParams params, List<Part> parts, CellAlign verticalAlign, RunningRenderer.Content running) {
 			this.params = params;
-			this.text = text;
+			this.parts = parts;
 			this.verticalAlign = verticalAlign;
 			this.running = running;
 		}
@@ -386,25 +483,37 @@ final class MarginBoxes {
 			return this.outerHeight;
 		}
 
-		/** The explicit outer width, or the max-content width when width is auto. */
-		double preferredOuterWidth(final UserAgent ua) {
-			return Double.isFinite(this.outerWidth) ? this.outerWidth : this.preferredWidth(ua);
+		/** What the box takes of a top or bottom band. */
+		Sizes widths(final UserAgent ua) {
+			final double em = this.params.fontStyle.getSize();
+			return Double.isFinite(this.outerWidth)
+					? new Sizes(this.outerWidth, this::outerWidth, this::outerWidth, em)
+					: new Sizes(this.outerWidth, () -> this.preferredWidth(ua), () -> this.minimumWidth(ua), em);
 		}
 
-		/** The explicit outer height, or the content height when height is auto. */
-		double preferredOuterHeight(final UserAgent ua, final double width, final double availableHeight) {
-			return Double.isFinite(this.outerHeight) ? this.outerHeight
-					: this.preferredHeight(ua, width, availableHeight);
+		/**
+		 * What the box takes of a side column of the given width: vertical lines can be cut, horizontal ones keep their
+		 * height.
+		 */
+		Sizes heights(final UserAgent ua, final double width, final double availableHeight) {
+			final double em = this.params.fontStyle.getSize();
+			if (Double.isFinite(this.outerHeight)) {
+				return new Sizes(this.outerHeight, this::outerHeight, this::outerHeight, em);
+			}
+			final DoubleSupplier height = () -> this.preferredHeight(ua, width, availableHeight);
+			return new Sizes(this.outerHeight, height,
+					this.params.flow.isVertical() ? () -> this.preferredHeight(ua, width, 0) : height, em);
 		}
 
 		/**
 		 * Composes a box from declarations. Returns null if no content is generated.
 		 */
-		static Box create(final UserAgent ua, final MarginBoxName name, final Declaration declaration,
-				final RunningRenderer renderer) {
-			final CSSStyle style = CSSStyle.getCSSStyle(ua, null, CSSElement.BEFORE);
-			// Allow variables declared on the root element to be referenced (var())
-			style.setCustomPropertyFallback(ua.getDocumentContext().getRootStyle());
+		static Box create(final UserAgent ua, final BoxStyleMapper mapper, final CSSStyle context,
+				final MarginBoxName name, final Declaration declaration, final RunningRenderer renderer) {
+			// 2026-12-24: a child of the page context, so font, color and the other inherited properties come from
+			// @page (the style had no parent: always the initial 16px black serif, and font-size: 2em was 32px
+			// whatever the page said). var() reaches the root element through the page context's fallback.
+			final CSSStyle style = CSSStyle.getCSSStyle(ua, context, CSSElement.BEFORE);
 			// UA defaults for each box position (equivalent to css-page-3 Appendix A).
 			// Set before applyProperties so declarations can override them.
 			style.set(TextAlign.INFO, defaultTextAlign(name));
@@ -415,20 +524,31 @@ final class MarginBoxes {
 			if (contents == null) {
 				return null;
 			}
-			final StringBuilder text = new StringBuilder();
+			// 2026-12-24: the text properties of any block (text-transform, text-indent, text-decoration, text-shadow,
+			// ... were not carried: a hand-written list of nine fields). Of the properties of the box itself only
+			// visibility applies: opacity, transform, filter, blend mode, zoom and z-index do nothing on a margin
+			// box (as before, and as in Chrome).
+			final BlockParams params = new BlockParams();
+			params.element = style.getCSSElement();
+			mapper.setupText(params, style);
+			mapper.setupLine(params, style);
+			if (Visibility.get(style) != VisibilityValue.VISIBLE) {
+				params.opacity = 0f;
+			}
+			final Parts parts = new Parts(ua, style, params);
 			RunningRenderer.Content running = null;
 			for (final Value v : contents) {
 				switch (v) {
-				case StringValue str -> text.append(str.getString());
-				case CounterValue counter -> text
-						.append(CounterStyles.of(ua).text(counterValue(ua, counter.getName()), counter.getStyle()));
-				case CountersValue counters -> text.append(
-						CounterStyles.of(ua).text(counterValue(ua, counters.getName()), counters.getStyle()));
+				case StringValue str -> parts.text(str.getString());
+				case CounterValue counter -> parts
+						.text(CounterStyles.of(ua).text(counterValue(ua, counter.getName()), counter.getStyle()));
+				case CountersValue counters -> parts
+						.text(CounterStyles.of(ua).text(counterValue(ua, counters.getName()), counters.getStyle()));
 				case StringFunctionValue sf -> {
 					final PageAssignmentState.Resolution<String> result = ua.getPassContext().getStringState()
 							.resolve(sf.getName(), sf.getMode());
 					if (result.presence() == PageAssignmentState.Presence.VALUE) {
-						text.append(result.value());
+						parts.text(result.value());
 					}
 				}
 				case ElementFunctionValue element -> {
@@ -437,43 +557,35 @@ final class MarginBoxes {
 						return null;
 					}
 				}
-				default -> LOG.log(Level.FINE, "マージンボックスで未対応のcontent値: {0}", v);
+				case QuoteValue quote -> parts.quote(quote);
+				case AttrValue attr -> {
+					final String value = parts.attr(attr.getName(), "attr(" + attr.getName() + ")");
+					if (value != null) {
+						parts.text(value);
+					}
+				}
+				case URIValue uri -> parts.image(uri.getURI());
+				case TargetCounterValue target -> parts.targetCounter(target);
+				case TargetTextValue target -> parts.targetText(target);
+				case net.zamasoft.foliojet.css.value.LeaderValue leader -> parts.add(new Leader(leader.getPattern()));
+				default -> throw new IllegalStateException(String.valueOf(v));
 				}
 			}
 
-			final BlockParams params = new BlockParams();
-			params.element = style.getCSSElement();
 			params.frame = RectFrame.create(
 					BoxValueUtils.toInsets(Margin.get(style, Side.TOP), Margin.get(style, Side.RIGHT),
 							Margin.get(style, Side.BOTTOM), Margin.get(style, Side.LEFT)),
 					BoxStyleMapper.createRectBorder(style), BoxStyleMapper.createBackground(style),
 					BoxValueUtils.toInsets(Padding.get(style, Side.TOP), Padding.get(style, Side.RIGHT),
 							Padding.get(style, Side.BOTTOM), Padding.get(style, Side.LEFT)));
-			params.color = TextFillColor.get(style);
-			params.fontStyle = style.getFontStyle();
-			params.fontManager = ua.getFontManager();
-			params.lineBreakRules = LanguageProfileBundle.getLanguageProfile(style.getCSSElement().lang)
-					.getTextBreakingRules(style);
-			params.direction = Direction.get(style);
-			params.unicodeBidi = UnicodeBidi.get(style);
-			params.bidiSemanticAlias = UAProps.OUTPUT_PDF_BIDI_ACTUAL_TEXT.getBoolean(ua);
-			params.flow = net.zamasoft.foliojet.css.impl.property.text.BlockFlow.get(style);
-			params.writingModeVariant = net.zamasoft.foliojet.css.impl.property.text.WritingModeVariant.get(style);
 			if (params.flow.isVertical()) {
 				// place() uses vertical-align for inline-axis (top/bottom) alignment in vertical writing.
 				// The mini-page line length is exactly the band height, so setting center here
 				// would move a vertical-align: top running header to the vertical center.
 				params.textAlign = net.zamasoft.foliojet.layout.box.params.AbstractLineParams.TEXT_ALIGN_START;
 				params.textAlignLast = net.zamasoft.foliojet.layout.box.params.AbstractLineParams.TEXT_ALIGN_START;
-			} else {
-				params.textAlign = TextAlign.get(style);
-				params.textAlignLast = TextAlignLast.get(style);
 			}
-			params.lineHeight = LineHeight.get(style);
-			params.whiteSpace = WhiteSpace.get(style);
-			params.letterSpacing = LetterSpacing.get(style);
-			params.wordSpacing = WordSpacing.get(style);
-			final Box box = new Box(params, text.toString(), VerticalAlign.getForTableCell(style), running);
+			final Box box = new Box(params, parts.list(), VerticalAlign.getForTableCell(style), running);
 			// Absolute width/height only; percentages and keywords stay auto. So does a size whose padding or margin on
 			// that axis is a percentage (it resolves against the box itself here) or whose outer size is not positive.
 			final RectFrame frame = params.frame;
@@ -510,12 +622,23 @@ final class MarginBoxes {
 		 */
 		double preferredWidth(final UserAgent ua) {
 			if (this.preferredWidth < 0) {
-				final PageBox wide = this.layout(ua, INFINITE, INFINITE);
-				this.preferredWidth = wide == null ? 0 : this.params.flow.isVertical()
-						? wide.getContainer().getContentSize()
-						: MeasuredIntrinsics.usedLineExtent(wide.getContainer(), this.params.flow);
+				this.preferredWidth = this.measureWidth(ua, INFINITE);
 			}
 			return this.preferredWidth;
+		}
+
+		/** Measures the width of the longest piece that cannot be cut (caches the result). */
+		double minimumWidth(final UserAgent ua) {
+			if (this.minimumWidth < 0) {
+				this.minimumWidth = this.params.flow.isVertical() ? this.preferredWidth(ua) : this.measureWidth(ua, 0);
+			}
+			return this.minimumWidth;
+		}
+
+		private double measureWidth(final UserAgent ua, final double available) {
+			final PageBox box = this.layout(ua, available, INFINITE, false);
+			return box == null ? 0 : this.params.flow.isVertical() ? box.getContainer().getContentSize()
+					: MeasuredIntrinsics.usedLineExtent(box.getContainer(), this.params.flow);
 		}
 
 		/**
@@ -525,17 +648,10 @@ final class MarginBoxes {
 		 * For horizontal writing, uses infinite height to obtain the natural height.
 		 */
 		double preferredHeight(final UserAgent ua, final double width, final double availableHeight) {
-			final PageBox mini = this.layout(ua, width, this.params.flow.isVertical() ? availableHeight : INFINITE);
+			final PageBox mini = this.layout(ua, width, this.params.flow.isVertical() ? availableHeight : INFINITE, false);
 			return mini == null ? 0 : this.params.flow.isVertical()
 					? MeasuredIntrinsics.usedLineExtent(mini.getContainer(), this.params.flow)
 					: mini.getContainer().getContentSize();
-		}
-
-		/**
-		 * Lays out the content in an isolated mini-layout.
-		 */
-		PageBox layout(final UserAgent ua, final double width, final double height) {
-			return this.layout(ua, width, height, false);
 		}
 
 		/**
@@ -563,13 +679,180 @@ final class MarginBoxes {
 			final DocumentBuilder doc = new DocumentBuilder(pg);
 			doc.setPageMode(DocumentBuilder.PAGE_MODE_NO_BREAK);
 			doc.startBox(new FlowBlockBox(this.params, new FlowPos()));
-			if (!this.text.isEmpty()) {
-				final char[] ch = this.text.toCharArray();
-				doc.characters(-1, ch, 0, ch.length, true);
+			for (final Part part : this.parts) {
+				part.layout(doc);
 			}
 			doc.endBox();
 			doc.end();
 			return pg.getLastPage();
+		}
+
+		/**
+		 * The content of one margin box as it is evaluated: the rules of {@code ::before} (StyleEventMachine), with the
+		 * root element as the element {@code attr()} reads.
+		 */
+		private static final class Parts {
+			private final UserAgent ua;
+			private final CSSStyle style;
+			private final BlockParams block;
+			private final List<Part> parts = new ArrayList<Part>();
+			private final StringBuilder text = new StringBuilder();
+			private int quoteLevel = 0;
+
+			Parts(final UserAgent ua, final CSSStyle style, final BlockParams block) {
+				this.ua = ua;
+				this.style = style;
+				this.block = block;
+			}
+
+			void text(final String text) {
+				this.text.append(text);
+			}
+
+			void add(final Part part) {
+				if (this.text.length() > 0) {
+					this.parts.add(new Text(this.text.toString()));
+					this.text.setLength(0);
+				}
+				if (part != null) {
+					this.parts.add(part);
+				}
+			}
+
+			List<Part> list() {
+				this.add(null);
+				return this.parts;
+			}
+
+			/** An image or number field in the line: of the box's properties it takes visibility. */
+			private void replaced(final Image image) {
+				final ReplacedParams params = new ReplacedParams();
+				params.element = this.block.element;
+				params.opacity = this.block.opacity;
+				params.image = image;
+				this.add(new Replaced(params));
+			}
+
+			void image(final URI uri) {
+				// The boxes are made anew for every page: an image that could not be read is not asked for again
+				final java.util.Set<String> reported = this.ua.getUAContext().getReportedIneffectiveCombinationDetails();
+				final String unreadable = "page-margin box/" + uri;
+				if (reported.contains(unreadable)) {
+					return;
+				}
+				final Image image = ImageLoadDiagnostics.load(this.ua, uri,
+						(resolvedUri, source) -> this.ua.getImage(source));
+				if (image != null) {
+					this.replaced(image);
+				} else {
+					reported.add(unreadable);
+				}
+			}
+
+			void quote(final QuoteValue quote) {
+				final boolean open = quote.getQuote() == QuoteValue.OPEN_QUOTE
+						|| quote.getQuote() == QuoteValue.NO_OPEN_QUOTE;
+				if (!open) {
+					if (this.quoteLevel == 0) {
+						return;
+					}
+					--this.quoteLevel;
+				}
+				final Value[] quotes = Quotes.get(this.style);
+				if (quotes != null && (quote.getQuote() == QuoteValue.OPEN_QUOTE
+						|| quote.getQuote() == QuoteValue.CLOSE_QUOTE)) {
+					final QuotesValue pair = (QuotesValue) quotes[Math.min(this.quoteLevel, quotes.length - 1)];
+					this.text(open ? pair.getOpen() : pair.getClose());
+				}
+				if (open) {
+					++this.quoteLevel;
+				}
+			}
+
+			/**
+			 * The root element's attribute, as in Chrome: a margin box has no element of its own. An attribute the
+			 * root element lacks is reported once per document: the author meant some element of the document.
+			 */
+			String attr(final String name, final String what) {
+				final CSSStyle root = this.ua.getDocumentContext().getRootStyle();
+				final CSSElement element = root == null ? null : root.getCSSElement();
+				final String value = element == null || element.atts == null ? null : element.atts.getValue(name);
+				if (value == null) {
+					this.warn(what, net.zamasoft.foliojet.message.MessageCodeUtils.detail("2823.margin-box-attr"));
+				}
+				return value;
+			}
+
+			private void warn(final String what, final String detail) {
+				if (this.ua.getUAContext().getReportedIneffectiveCombinationDetails().add(what + "/" + detail)) {
+					this.ua.message(MessageCodes.WARN_INEFFECTIVE_CSS_COMBINATION, what, detail);
+				}
+			}
+
+			private URI target(final byte type, final String ref, final String what) throws URISyntaxException {
+				if (type == TargetCounterValue.ATTR && this.attr(ref, what + "(attr(" + ref + "))") == null) {
+					return null;
+				}
+				final CSSStyle root = this.ua.getDocumentContext().getRootStyle();
+				final String target = GeneratedContentResolver.targetRef(type, ref,
+						root == null ? null : root.getCSSElement());
+				return target == null ? null : PageRef.targetURI(this.ua.getDocumentContext().getEncoding(),
+						this.ua.getDocumentContext().getBaseURI(), target);
+			}
+
+			/**
+			 * {@code target-counter()} and {@code target-counters()} under the flow's conditions
+			 * (StyleEventMachine.pageRef): a fixed-width field in a one-pass PDF, the previous pass's number when
+			 * the document is laid out more than once, a warning otherwise.
+			 */
+			void targetCounter(final TargetCounterValue target) {
+				final boolean slot = GeneratedContentResolver.targetCounterSlot(this.ua, target, this.style);
+				if (!slot && !UAProps.PROCESSING_PAGE_REFERENCES.getBoolean(this.ua)
+						&& !PageRef.laidOutMoreThanOnce(this.ua)) {
+					GeneratedContentResolver.warnPageReferencesDisabled(this.ua);
+				}
+				try {
+					final URI uri = this.target(target.getType(), target.getRef(), "target-counter");
+					if (uri == null) {
+						return;
+					}
+					if (slot) {
+						this.replaced(new TargetCounterSlotImage(this.ua, uri, target.getCounter(),
+								target.getNumberStyleType(), this.style.getFontStyle(), TextFillColor.get(this.style)));
+						return;
+					}
+					final String separator = target.getSeparator();
+					final List<Integer> numbers = this.ua.getUAContext().getPageRef().counterView(this.ua.isLastPass())
+							.counters(uri, target.getCounter(), separator != null);
+					final StringBuilder text = new StringBuilder();
+					for (final int number : separator == null ? numbers : numbers.stream().distinct().toList()) {
+						if (text.length() > 0) {
+							text.append(separator);
+						}
+						text.append(CounterStyles.of(this.ua).text(number, target.getNumberStyleType()));
+					}
+					this.text(text.toString());
+				} catch (final URISyntaxException e) {
+					this.ua.message(MessageCodes.WARN_BAD_LINK_URI, e.getMessage());
+				}
+			}
+
+			/** {@code target-text()} under the flow's conditions (StyleEventMachine.targetText). */
+			void targetText(final TargetTextValue target) {
+				if (!UAProps.PROCESSING_PAGE_REFERENCES.getBoolean(this.ua)) {
+					GeneratedContentResolver.warnPageReferencesDisabled(this.ua);
+				}
+				try {
+					final URI uri = this.target(target.getType(), target.getRef(), "target-text");
+					final PageRef.Fragment fragment = uri == null ? null
+							: this.ua.getUAContext().getPageRef().getFragment(uri);
+					if (fragment != null && fragment.text != null) {
+						this.text(fragment.text);
+					}
+				} catch (final URISyntaxException e) {
+					this.ua.message(MessageCodes.WARN_BAD_LINK_URI, e.getMessage());
+				}
+			}
 		}
 
 		private static int counterValue(final UserAgent ua, final String name) {

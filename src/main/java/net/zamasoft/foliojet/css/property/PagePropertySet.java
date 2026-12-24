@@ -7,6 +7,23 @@ import net.zamasoft.foliojet.css.impl.property.background.BackgroundPosition;
 import net.zamasoft.foliojet.css.impl.property.background.BackgroundRepeat;
 import net.zamasoft.foliojet.css.impl.property.content.CounterIncrement;
 import net.zamasoft.foliojet.css.impl.property.content.CounterReset;
+import net.zamasoft.foliojet.css.impl.property.content.Quotes;
+import net.zamasoft.foliojet.css.impl.property.font.CSSFontFamily;
+import net.zamasoft.foliojet.css.impl.property.font.CSSFontStyle;
+import net.zamasoft.foliojet.css.impl.property.font.FontSize;
+import net.zamasoft.foliojet.css.impl.property.font.FontVariant;
+import net.zamasoft.foliojet.css.impl.property.font.FontWeight;
+import net.zamasoft.foliojet.css.impl.property.font.LineHeight;
+import net.zamasoft.foliojet.css.impl.property.shorthand.FontShorthand;
+import net.zamasoft.foliojet.css.impl.property.text.CSSColor;
+import net.zamasoft.foliojet.css.impl.property.text.Direction;
+import net.zamasoft.foliojet.css.impl.property.text.LetterSpacing;
+import net.zamasoft.foliojet.css.impl.property.text.TextAlign;
+import net.zamasoft.foliojet.css.impl.property.text.TextIndent;
+import net.zamasoft.foliojet.css.impl.property.text.TextTransform;
+import net.zamasoft.foliojet.css.impl.property.text.WhiteSpace;
+import net.zamasoft.foliojet.css.impl.property.text.WordSpacing;
+import net.zamasoft.foliojet.css.impl.property.box.Visibility;
 import net.zamasoft.foliojet.css.impl.property.background.BackgroundSize;
 import net.zamasoft.foliojet.css.impl.property.shorthand.BoxSidesShorthand;
 import net.zamasoft.foliojet.css.impl.property.shorthand.BackgroundShorthand;
@@ -42,6 +59,12 @@ public final class PagePropertySet extends PropertySet {
 		put(BackgroundShorthand.INFO, BackgroundColor.INFO, BackgroundImage.INFO, BackgroundRepeat.INFO,
 				BackgroundAttachment.INFO, BackgroundPosition.INFO_X);
 		put(CounterIncrement.INFO, CounterReset.INFO);
+		// 2026-12-24: the inherited properties of the page context (css-page-3, page properties), which the page-margin boxes
+		// inherit, as in Chrome 160. They were all "unsupported" here: only a margin box's own rule could set them.
+		put(CSSColor.INFO, Direction.INFO, Visibility.INFO, Quotes.INFO);
+		put(FontShorthand.INFO, CSSFontFamily.INFO, FontSize.INFO, CSSFontStyle.INFO, FontVariant.INFO, FontWeight.INFO,
+				LineHeight.INFO);
+		put(LetterSpacing.INFO, WordSpacing.INFO, TextAlign.INFO, TextIndent.INFO, TextTransform.INFO, WhiteSpace.INFO);
 		put(BackgroundSize.INFO_WIDTH);
 		// Page size, marks and bleed
 		put(PageSize.INFO);

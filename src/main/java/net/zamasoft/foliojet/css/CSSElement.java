@@ -146,6 +146,23 @@ public class CSSElement implements StructureElement {
 	public final Locale lang;
 
 	/**
+	 * The language that {@code :lang()} compares (2026-12-24): the nearest {@code lang} attribute as it is written
+	 * when that is a well-formed language tag, empty when it is not (such an element matches no {@code :lang()}, as
+	 * in Chrome), null without one. {@link #lang} is Java's reading of it, which renames ({@code iw} to {@code he},
+	 * {@code zh-cmn-Hans} to {@code cmn-Hans}) and accepts what is not a tag: {@code :lang(iw)} did not hold on
+	 * {@code lang="iw"}, and {@code :lang(en)} held on {@code lang=" en-GB "}. Set by CSSProcessor.
+	 */
+	String langTag;
+
+	private static final java.util.regex.Pattern LANGUAGE_TAG = java.util.regex.Pattern
+			.compile("[A-Za-z]{1,8}(-[A-Za-z0-9]{1,8})*");
+
+	/** The value of {@link #langTag} for an element with a language attribute. */
+	static String languageTag(final String attribute) {
+		return LANGUAGE_TAG.matcher(attribute).matches() ? attribute : "";
+	}
+
+	/**
 	 * Directionality for :dir() ("ltr" / "rtl" / null=unspecified). Inherited through
 	 * the document tree from the dir attribute. Determining the first strong directional character
 	 * for dir="auto" requires lookahead, so it is outside the 1P policy and falls through to the inherited value.

@@ -117,8 +117,10 @@ public class Content extends AbstractPrimitivePropertyInfo {
 					values.add(parseAttr(func.argStream()));
 				} else if (func.is("-cssj-page-ref")) {
 					values.add(parsePageRef(func.argStream(), ua));
+					noteTargetCounter(ua);
 				} else if (func.is("target-counter")) {
 					values.add(parseTargetCounter(func.argStream(), ua));
+					noteTargetCounter(ua);
 				} else if (func.is("target-counters")) {
 					values.add(parseTargetCounters(func.argStream(), ua));
 				} else if (func.is("target-text")) {
@@ -335,6 +337,22 @@ public class Content extends AbstractPrimitivePropertyInfo {
 			return new TargetRef(TargetCounterValue.ATTR, ref);
 		} else {
 			throw new PropertyException("IDが必要です");
+		}
+	}
+
+	/**
+	 * The number may be laid out as a field written later (TargetCounterSlotImage): an output that cannot write
+	 * into a finished page (images, page-split SVG) records its pages from here on.
+	 *
+	 * <p>
+	 * 2026-12-24: the field alone was too late a sign when it is made as a page is drawn, in a page-margin box or a
+	 * running element; that page had begun unrecorded. The grammar is also parsed without a user agent
+	 * (LeaderParserTest).
+	 * </p>
+	 */
+	private static void noteTargetCounter(final UserAgent ua) {
+		if (ua != null) {
+			ua.getUAContext().noteTargetCounterSlot();
 		}
 	}
 

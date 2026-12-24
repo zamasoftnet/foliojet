@@ -11,7 +11,6 @@ import net.zamasoft.foliojet.css.token.TokenStream;
 import net.zamasoft.foliojet.css.util.BorderValueUtils;
 import net.zamasoft.foliojet.css.util.ValueUtils;
 import net.zamasoft.foliojet.css.value.AbsoluteLengthValue;
-import net.zamasoft.foliojet.css.value.LengthValue;
 import net.zamasoft.foliojet.css.value.Value;
 import net.zamasoft.foliojet.ua.BorderWidthKeyword;
 import net.zamasoft.foliojet.ua.UserAgent;
@@ -47,7 +46,7 @@ public class OutlineWidth extends AbstractPrimitivePropertyInfo {
 
 	public Value parseValue(TokenStream tokens, UserAgent ua, URI uri) throws PropertyException {
 		final CssToken lu = tokens.next();
-		final LengthValue value = BorderValueUtils.toBorderWidth(ua, lu);
+		final Value value = BorderValueUtils.toLineWidth(ua, lu);
 		if (value == null) {
 			throw new PropertyException();
 		}

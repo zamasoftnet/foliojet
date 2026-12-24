@@ -754,6 +754,7 @@ public class CSSProcessor implements XMLHandler {
 		if (lang == null) {
 			lang = XHTML.getAttr(atts, XHTML.LANG_ATTR.lName);
 		}
+		final String langAttribute = lang;
 		if (lang != null) {
 			lang = lang.trim().toLowerCase(java.util.Locale.ROOT);
 		}
@@ -840,6 +841,8 @@ public class CSSProcessor implements XMLHandler {
 				this.precedingElement, start.position.offset, start.key, this.siblings);
 		// Class and id selectors ignore case in quirks mode only (the DOCTYPE has been read: see StandardsModeFilter)
 		ce.quirks = this.ua.getDocumentContext().isQuirks();
+		ce.langTag = langAttribute != null ? CSSElement.languageTag(langAttribute)
+				: parentStyle == null ? null : parentStyle.getCSSElement().langTag;
 		Siblings.keepBounded(ce);
 		ce.opened(this.contentCount, knownEmpty);
 		this.precedingElement = null;

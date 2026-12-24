@@ -18,8 +18,10 @@ Therefore, <span class="cssprop">page-break-after</span>, <span class="cssprop">
 are ignored when specified in these locations. As a result of these rules, as long as a table has a row group,
 some part of a row group is always displayed regardless of where a page break occurs. A table consisting only of a header or footer never appears.
 
-If the parts listed above exceed the page height, the table overflows the bottom of the page.
-For an appropriate layout, the combined height of the table caption, header, and footer should therefore be sufficiently small relative to the page height.
+On a page where the header and footer would leave no room for a row, the footer is omitted, and if that is not enough, the header too.
+They are repeated again on the next page that has room, and the footer always appears after the last row.
+A header or footer taller than a page is not repeated; it is split across pages where it stands. So is a caption taller than a page.
+For an appropriate layout, the combined height of the table caption, header, and footer should be sufficiently small relative to the page height.
 
 ### Applying page-break-XXX
 

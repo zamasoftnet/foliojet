@@ -66,10 +66,11 @@ public class StyleContext {
 	 *
 	 * @param page     page pseudo-element (first/left/right pseudo-classes)
 	 * @param pageName current page name (null=unnamed)
+	 * @param blank    as for {@link #pageMarginBoxes(CSSElement, String, boolean)}
 	 */
-	public Declaration nextPage(CSSElement page, String pageName) {
+	public Declaration pageContext(CSSElement page, String pageName, boolean blank) {
 		final Declaration result = new Declaration();
-		for (final PageRule rule : this.matchingPageRules(page, pageName, false)) {
+		for (final PageRule rule : this.matchingPageRules(page, pageName, blank)) {
 			result.merge(rule.declaration);
 		}
 		return result;
@@ -77,7 +78,7 @@ public class StyleContext {
 
 	/**
 	 * Returns margin box declarations that apply to the page
-	 * (the merge order matches {@link #nextPage(CSSElement, String)}).
+	 * (the merge order matches {@link #pageContext(CSSElement, String, boolean)}).
 	 */
 	public Map<MarginBoxName, Declaration> pageMarginBoxes(CSSElement page) {
 		return this.pageMarginBoxes(page, null);
@@ -981,19 +982,22 @@ public class StyleContext {
 	 * and what Chrome does): {@code en} takes en and en-US, {@code en-US} takes en-US and en-US-x-a but not en,
 	 * {@code zh-Hant} takes zh-Hant-TW. 2026-12-24: only the primary subtag was compared with the whole range, so
 	 * {@code :lang(en-US)}, {@code :lang(zh-Hant)} and {@code :lang(pt-BR)} never held.
+	 *
+	 * @param tag {@link CSSElement#langTag}: the attribute as written (it was Java's canonical tag: lang="iw" was
+	 *            "he"), in ASCII, so case is ignored in ASCII only ({@code :lang(\212A o)}, a Kelvin sign, is not ko)
 	 */
-	private static boolean langMatches(final java.util.Locale lang, final String range) {
-		if (lang == null) {
+	private static boolean langMatches(final String tag, final String range) {
+		final int length = range.length();
+		if (tag == null || length == 0 || tag.length() < length || tag.length() > length && tag.charAt(length) != '-') {
 			return false;
 		}
-		String tag = lang.toLanguageTag();
-		if (tag.equals("und")) {
-			// Not a BCP 47 tag: CSSProcessor kept the attribute as the language
-			tag = lang.getLanguage();
+		for (int i = 0; i < length; ++i) {
+			final char a = tag.charAt(i), b = range.charAt(i);
+			if (a != b && (b > 'z' || Character.toLowerCase(a) != Character.toLowerCase(b))) {
+				return false;
+			}
 		}
-		final int length = range.length();
-		return length > 0 && tag.regionMatches(true, 0, range, 0, length)
-				&& (tag.length() == length || tag.charAt(length) == '-');
+		return true;
 	}
 
 	private static boolean evaluateCondition(Condition condition, List<CSSElement> path, SelectorFacts facts) {
@@ -1083,12 +1087,14 @@ public class StyleContext {
 
 		// Language condition
 		case LANG_CONDITION:
-			return langMatches(ce.lang, condition.getValue());
+			return langMatches(ce.langTag, condition.getValue());
 
 		// Directionality condition (:dir())
 		case DIR_CONDITION: {
 			String value = condition.getValue();
-			return ce.dir != null && ce.dir.equalsIgnoreCase(value);
+			// 2026-12-24: without a dir attribute on the element or above it the direction is ltr, as in Chrome
+			// (:dir(ltr) held nowhere in such a document, and :not(:dir(ltr)) everywhere)
+			return value.equalsIgnoreCase(ce.dir != null ? ce.dir : "ltr");
 		}
 
 		// An+B condition (:nth-child() / :nth-of-type())

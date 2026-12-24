@@ -2,4 +2,4 @@ drawer z=0
   x=595.28 y=2.00 text logical="A " visual=" A"
   x=0.00 y=24.80 Text["B" asc=6.40 desc=1.60]
   x=595.28 y=35.60 text logical="C " visual=" C"
-  x=0.00 y=58.60 Text["D" asc=8.00 desc=2.00]
+  x=0.00 y=58.40 Text["D" asc=6.40 desc=1.60]

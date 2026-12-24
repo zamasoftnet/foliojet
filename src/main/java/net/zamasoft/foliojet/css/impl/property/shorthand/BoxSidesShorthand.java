@@ -53,7 +53,7 @@ public final class BoxSidesShorthand extends AbstractShorthandPropertyInfo {
 	public static final ShorthandPropertyInfo PADDING = new BoxSidesShorthand("padding", Padding.TOP, Padding.RIGHT,
 			Padding.BOTTOM, Padding.LEFT, BoxValueUtils::toPositiveLength);
 	public static final ShorthandPropertyInfo BORDER_WIDTH = new BoxSidesShorthand("border-width", BorderWidth.TOP,
-			BorderWidth.RIGHT, BorderWidth.BOTTOM, BorderWidth.LEFT, BorderValueUtils::toBorderWidth);
+			BorderWidth.RIGHT, BorderWidth.BOTTOM, BorderWidth.LEFT, BorderValueUtils::toLineWidth);
 	public static final ShorthandPropertyInfo BORDER_STYLE = new BoxSidesShorthand("border-style", BorderStyle.TOP,
 			BorderStyle.RIGHT, BorderStyle.BOTTOM, BorderStyle.LEFT, (ua, token) -> BorderValueUtils.toBorderStyle(token));
 	public static final ShorthandPropertyInfo BORDER_COLOR = new BoxSidesShorthand("border-color", BorderColor.TOP,

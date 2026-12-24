@@ -855,7 +855,7 @@ final class StyleEventMachine {
 						if (str.length() > 0) {
 							char[] ch = str.toCharArray();
 							this.checkMarker();
-							this.sink.characters(-1, ch, 0, ch.length, true);
+							this.sink.characters(-1, ch, 0, ch.length, false);
 						}
 					}
 						break;
@@ -906,7 +906,7 @@ final class StyleEventMachine {
 								if (!first && delim != null && delim.length() > 0) {
 									char[] ch = delim.toCharArray();
 									this.checkMarker();
-									this.sink.characters(-1, ch, 0, ch.length, true);
+									this.sink.characters(-1, ch, 0, ch.length, false);
 								}
 								first = false;
 								final int number = scope.get(name);
@@ -928,7 +928,7 @@ final class StyleEventMachine {
 								if (str.length() > 0) {
 									char[] ch = str.toCharArray();
 									this.checkMarker();
-									this.sink.characters(-1, ch, 0, ch.length, true);
+									this.sink.characters(-1, ch, 0, ch.length, false);
 								}
 							}
 							++this.quoteLevel;
@@ -944,7 +944,7 @@ final class StyleEventMachine {
 									if (str.length() > 0) {
 										char[] ch = str.toCharArray();
 										this.checkMarker();
-										this.sink.characters(-1, ch, 0, ch.length, true);
+										this.sink.characters(-1, ch, 0, ch.length, false);
 									}
 								}
 							}
@@ -976,7 +976,7 @@ final class StyleEventMachine {
 							if (str != null && str.length() > 0) {
 								char[] ch = str.toCharArray();
 								this.checkMarker();
-								this.sink.characters(-1, ch, 0, ch.length, true);
+								this.sink.characters(-1, ch, 0, ch.length, false);
 							}
 						}
 					}
@@ -989,7 +989,7 @@ final class StyleEventMachine {
 						if (str != null && str.length() > 0) {
 							char[] ch = str.toCharArray();
 							this.checkMarker();
-							this.sink.characters(-1, ch, 0, ch.length, true);
+							this.sink.characters(-1, ch, 0, ch.length, false);
 						}
 					}
 						break;
@@ -1116,7 +1116,7 @@ final class StyleEventMachine {
 			char[] ch = str.toCharArray();
 			this.checkMarker();
 			// Counter
-			this.sink.characters(-1, ch, 0, ch.length, true);
+			this.sink.characters(-1, ch, 0, ch.length, false);
 		} else {
 			final ReplacedParams rparams = new ReplacedParams();
 			this.mapper.setupParams(rparams, style);
@@ -1143,31 +1143,9 @@ final class StyleEventMachine {
 		}
 	}
 
-	/**
-	 * Warn about disabled page references once per document: in the output pass only, so a document laid out in
-	 * two or more passes is warned once (2026-10-08).
-	 */
-	private boolean warnedPageReferencesDisabled = false;
-
-	/**
-	 * Reports use of {@code target-counter()}, etc. while page references
-	 * ({@code processing.page-references}) are disabled (2026-10-04). Previously this
-	 * silently became empty, leaving page numbers absent from the output table of contents.
-	 */
-	private void warnPageReferencesDisabled() {
-		if (this.ua.isMeasurePass() || this.ua.isStructureScanPass()) {
-			return;
-		}
-		if (!this.warnedPageReferencesDisabled) {
-			this.warnedPageReferencesDisabled = true;
-			this.ua.message(MessageCodes.WARN_INEFFECTIVE_CSS_COMBINATION, "target-counter()",
-					net.zamasoft.foliojet.message.MessageCodeUtils.detail("2823.page-references"));
-		}
-	}
-
 	private void targetText(TargetTextValue targetText, String ref) {
 		if (!net.zamasoft.foliojet.ua.props.UAProps.PROCESSING_PAGE_REFERENCES.getBoolean(this.ua)) {
-			this.warnPageReferencesDisabled();
+			GeneratedContentResolver.warnPageReferencesDisabled(this.ua);
 		}
 		PageRef pageRef = this.ua.getUAContext().getPageRef();
 		if (pageRef == null) {
@@ -1187,45 +1165,19 @@ final class StyleEventMachine {
 			char[] ch = frag.text.toCharArray();
 			this.checkMarker();
 			// Target text
-			this.sink.characters(-1, ch, 0, ch.length, true);
+			this.sink.characters(-1, ch, 0, ch.length, false);
 		} catch (URISyntaxException e) {
 			this.ua.message(MessageCodes.WARN_BAD_LINK_URI, e.getMessage());
 		}
 	}
 
-	/**
-	 * Whether {@code target-counter()} can be laid out as a fixed-width field in a
-	 * one-pass PDF (2026-10-04, docs/design/one-pass-target-counter-design.md).
-	 * The initial version supports only decimal numbers, horizontal writing, and use
-	 * outside running header capture.
-	 */
-	private boolean targetCounterSlot(final TargetCounterValue pageRefFunc, final CSSStyle style) {
-		if (pageRefFunc.getSeparator() != null || this.runningCapture.isCapturing()) {
-			return false;
-		}
-		final short type = pageRefFunc.getNumberStyleType();
-		if (type != net.zamasoft.foliojet.css.value.ListStyleTypeValue.DECIMAL
-				&& type != net.zamasoft.foliojet.css.value.ListStyleTypeValue.DECIMAL_LEADING_ZERO) {
-			return false;
-		}
-		if (!net.zamasoft.foliojet.layout.box.impl.TargetCounterSlotImage.available(this.ua)) {
-			return false;
-		}
-		// Exclude vertical writing. Tate-chu-yoko (text-combine-upright) elements have a
-		// horizontal direction themselves, so check ancestors too.
-		for (CSSStyle s = style; s != null; s = s.getParentStyle()) {
-			if (BlockFlow.get(s).isVertical()) {
-				return false;
-			}
-		}
-		return true;
-	}
-
 	private void pageRef(TargetCounterValue pageRefFunc, String ref, CSSStyle style) {
-		final boolean slot = this.targetCounterSlot(pageRefFunc, style);
+		// A running element's content is kept unevaluated and laid out by TemplateExpander on each page
+		final boolean slot = !this.runningCapture.isCapturing()
+				&& GeneratedContentResolver.targetCounterSlot(this.ua, pageRefFunc, style);
 		if (!slot && !net.zamasoft.foliojet.ua.props.UAProps.PROCESSING_PAGE_REFERENCES.getBoolean(this.ua)
 				&& !PageRef.laidOutMoreThanOnce(this.ua)) {
-			this.warnPageReferencesDisabled();
+			GeneratedContentResolver.warnPageReferencesDisabled(this.ua);
 		}
 		PageRef pageRef = this.ua.getUAContext().getPageRef();
 		if (pageRef == null) {
@@ -1290,7 +1242,7 @@ final class StyleEventMachine {
 			}
 			this.checkMarker();
 			// Page reference
-			this.sink.characters(-1, ch, 0, ch.length, true);
+			this.sink.characters(-1, ch, 0, ch.length, false);
 		} catch (URISyntaxException e) {
 			this.ua.message(MessageCodes.WARN_BAD_LINK_URI, e.getMessage());
 		}
@@ -1694,7 +1646,7 @@ final class StyleEventMachine {
 				if (!text.isEmpty()) {
 					final char[] chars = text.toCharArray();
 					this.checkMarker();
-					this.sink.characters(-1, chars, 0, chars.length, true);
+					this.sink.characters(-1, chars, 0, chars.length, false);
 				}
 				this.endStyle();
 				this.styleContext.endElement();
@@ -1767,6 +1719,14 @@ final class StyleEventMachine {
 					afterDeclaration.applyProperties(afterStyle);
 					net.zamasoft.foliojet.css.impl.property.animation.AnimationEndState.apply(afterStyle,
 							this.styleContext.styleSheet);
+				}
+				if (br) {
+					// 2026-12-24: a line feed in generated content is white space that white-space decides on, as in
+					// Chrome (content: "A\A B" broke the line in every mode). The line feed of <br> breaks whatever
+					// white-space the author gives ::after (CSS 2.1 Appendix D: br:before { content: "\A";
+					// white-space: pre-line }), an important one included, so it is set last.
+					afterStyle.set(WhiteSpace.INFO, net.zamasoft.foliojet.css.value.WhiteSpaceValue.PRE_LINE_VALUE,
+							CSSStyle.MODE_IMPORTANT);
 				}
 				if (HTMLStyle.placeholder(ce) != null) {
 					// The field's ::placeholder styles the ::after that shows it (2026-11-28), resolved like ::marker;

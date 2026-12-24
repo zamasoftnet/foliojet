@@ -169,6 +169,11 @@ public final class RunningCapture {
 			if (declaration != null) {
 				declaration.applyProperties(style);
 			}
+			if (br) {
+				// The line feed of <br> breaks in every white-space mode (2026-12-24, as StyleEventMachine)
+				style.set(net.zamasoft.foliojet.css.impl.property.text.WhiteSpace.INFO,
+						net.zamasoft.foliojet.css.value.WhiteSpaceValue.PRE_LINE_VALUE, CSSStyle.MODE_IMPORTANT);
+			}
 			if (Display.get(style) != DisplayValue.NONE && !this.hasElementContent(style)) {
 				// Use the same entry point as normal children; register running pseudo-elements independently too.
 				this.start(style);

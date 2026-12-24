@@ -22,6 +22,18 @@ public final class BorderValueUtils {
 	}
 
 	/**
+	 * Converts the width of a line, as a shorthand or a longhand takes it, to a value: a &lt;border-width&gt; or an
+	 * {@code attr()} of a length. 2026-12-24: {@code border-top-width: attr(data-w px)} was read and
+	 * {@code border-top: attr(data-w px) solid}, {@code border}, {@code border-width}, the logical ones,
+	 * {@code outline} and {@code column-rule} were rejected as a whole; Chrome reads them all.
+	 */
+	public static Value toLineWidth(UserAgent ua, CssToken token) {
+		final Value attr = AttrValueUtils.toTypedAttr(ua, token,
+				net.zamasoft.foliojet.css.value.TypedAttrValue.Kind.LENGTH);
+		return attr != null ? attr : toBorderWidth(ua, token);
+	}
+
+	/**
 	 * Converts &lt;border-width&gt; to a value.
 	 */
 	public static LengthValue toBorderWidth(UserAgent ua, CssToken token) {

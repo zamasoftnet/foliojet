@@ -26,8 +26,10 @@ import net.zamasoft.foliojet.css.impl.property.box.Display;
 import net.zamasoft.foliojet.css.impl.property.content.Content;
 import net.zamasoft.foliojet.css.impl.property.content.Quotes;
 import net.zamasoft.foliojet.css.impl.property.internal.CSSJInternalImage;
+import net.zamasoft.foliojet.css.impl.property.text.TextFillColor;
 import net.zamasoft.foliojet.css.property.ElementPropertySet;
 import net.zamasoft.foliojet.css.property.PrimitivePropertyInfo;
+import net.zamasoft.foliojet.css.style.GeneratedContentResolver;
 import net.zamasoft.foliojet.css.style.StyleBoxEmitter;
 import net.zamasoft.foliojet.css.value.AbsoluteLengthValue;
 import net.zamasoft.foliojet.css.value.AttrValue;
@@ -44,12 +46,16 @@ import net.zamasoft.foliojet.css.value.RunningPositionValue;
 import net.zamasoft.foliojet.css.value.StringFunctionValue;
 import net.zamasoft.foliojet.css.value.StringValue;
 import net.zamasoft.foliojet.css.value.TargetCounterValue;
+import net.zamasoft.foliojet.css.value.TargetTextValue;
 import net.zamasoft.foliojet.css.value.URIValue;
 import net.zamasoft.foliojet.css.value.Value;
 import net.zamasoft.foliojet.css.value.ext.CSSJFontPolicyValue;
+import net.zamasoft.foliojet.layout.box.impl.TargetCounterSlotImage;
 import net.zamasoft.foliojet.layout.segment.SegmentEvent;
 import net.zamasoft.foliojet.message.MessageCodes;
+import net.zamasoft.foliojet.ua.PageRef;
 import net.zamasoft.foliojet.ua.UserAgent;
+import net.zamasoft.foliojet.ua.props.UAProps;
 import net.zamasoft.pdfg2d.gc.font.FontFamily;
 import net.zamasoft.pdfg2d.gc.font.FontFamilyList;
 import net.zamasoft.pdfg2d.gc.font.FontPolicyList;
@@ -115,7 +121,7 @@ public final class TemplateExpander {
 					}
 					final String imageText = CSSJInternalImage.getText(style);
 					if (!replaced && imageText != null) {
-						replay.text(imageText, true);
+						replay.text(imageText, false);
 					}
 				}
 			}
@@ -241,32 +247,51 @@ public final class TemplateExpander {
 				}
 			}
 			case TargetCounterValue target -> {
-				String ref = target.getType() == TargetCounterValue.ATTR
-						? snapshot.attributes().get(target.getRef()) : target.getRef();
-				if (ref != null) {
-					if (ref.indexOf('#') == -1 && (target.getType() == TargetCounterValue.REF || !"href".equals(target.getRef()))) {
-						ref = "#" + ref;
-					}
-					try {
-						final URI uri = net.zamasoft.zstream.resolver.util.URIHelper.resolve(
-								this.ua.getDocumentContext().getEncoding(), baseURI(snapshot), ref);
-						final List<Integer> numbers = this.page.targetCounters(uri, target.getCounter(), target.getSeparator() != null);
-						if (!numbers.isEmpty()) {
-							text.append(target.getSeparator() == null ? this.format(numbers.get(0), target.getNumberStyleType())
-									: this.join(numbers.stream().distinct().toList(), target.getSeparator(), target.getNumberStyleType()));
-						}
-					} catch (final java.net.URISyntaxException | IllegalArgumentException e) {
-						this.warn("target-counter: " + ref);
-					}
+				final URI uri = this.target(snapshot, target.getType(), target.getRef(), "target-counter");
+				if (uri == null) {
+					break;
+				}
+				// 2026-12-24: the flow's rule (StyleEventMachine.pageRef). A running element took the previous
+				// pass's number only, so in one pass a reference to a later page stayed empty without a message.
+				final CSSStyle parent = replay.getCurrentStyle();
+				if (GeneratedContentResolver.targetCounterSlot(this.ua, target, parent)) {
+					replay.text(text.toString(), false);
+					text.setLength(0);
+					final CSSStyle slot = parent.inheritAnonStyle(CSSElement.ANON);
+					slot.set(Display.INFO, DisplayValue.INLINE_VALUE);
+					CSSJInternalImage.setImage(slot, new TargetCounterSlotImage(this.ua, uri, target.getCounter(),
+							target.getNumberStyleType(), parent.getFontStyle(), TextFillColor.get(parent)));
+					replay.start(slot);
+					replay.end(parent);
+					break;
+				}
+				if (!UAProps.PROCESSING_PAGE_REFERENCES.getBoolean(this.ua) && !PageRef.laidOutMoreThanOnce(this.ua)) {
+					GeneratedContentResolver.warnPageReferencesDisabled(this.ua);
+				}
+				final List<Integer> numbers = this.page.targetCounters(uri, target.getCounter(), target.getSeparator() != null);
+				if (!numbers.isEmpty()) {
+					text.append(target.getSeparator() == null ? this.format(numbers.get(0), target.getNumberStyleType())
+							: this.join(numbers.stream().distinct().toList(), target.getSeparator(), target.getNumberStyleType()));
+				}
+			}
+			case TargetTextValue target -> {
+				// As the flow (StyleEventMachine.targetText); it was "unsupported content" on every page
+				if (!UAProps.PROCESSING_PAGE_REFERENCES.getBoolean(this.ua)) {
+					GeneratedContentResolver.warnPageReferencesDisabled(this.ua);
+				}
+				final URI uri = this.target(snapshot, target.getType(), target.getRef(), "target-text");
+				final PageRef.Fragment fragment = uri == null ? null : this.ua.getUAContext().getPageRef().getFragment(uri);
+				if (fragment != null && fragment.text != null) {
+					text.append(fragment.text);
 				}
 			}
 			case LeaderValue leader -> {
-				replay.text(text.toString(), true);
+				replay.text(text.toString(), false);
 				text.setLength(0);
 				events.add(new SegmentEvent.Leader(leader.getPattern()));
 			}
 			case URIValue uri -> {
-				replay.text(text.toString(), true);
+				replay.text(text.toString(), false);
 				text.setLength(0);
 				final CSSStyle parent = replay.getCurrentStyle();
 				final CSSStyle image = parent.inheritAnonStyle(CSSElement.ANON);
@@ -284,7 +309,25 @@ public final class TemplateExpander {
 			default -> this.warn("unsupported content: " + value);
 			}
 		}
-		replay.text(text.toString(), true);
+		replay.text(text.toString(), false);
+	}
+
+	/** The target of {@code target-counter()} or {@code target-text()}; null without one. */
+	private URI target(final StyleSnapshot snapshot, final byte type, final String name, final String what) {
+		String ref = type == TargetCounterValue.ATTR ? snapshot.attributes().get(name) : name;
+		if (ref == null) {
+			return null;
+		}
+		if (ref.indexOf('#') == -1 && (type == TargetCounterValue.REF || !"href".equals(name))) {
+			ref = "#" + ref;
+		}
+		try {
+			return net.zamasoft.zstream.resolver.util.URIHelper.resolve(this.ua.getDocumentContext().getEncoding(),
+					baseURI(snapshot), ref);
+		} catch (final java.net.URISyntaxException | IllegalArgumentException e) {
+			this.warn(what + ": " + ref);
+			return null;
+		}
 	}
 
 	private String format(final int value, final short style) {

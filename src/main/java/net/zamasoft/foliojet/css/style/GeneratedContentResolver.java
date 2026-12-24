@@ -24,7 +24,7 @@ import net.zamasoft.foliojet.ua.UserAgent;
  *
  * @author MIYABE Tatsuhiko
  */
-final class GeneratedContentResolver {
+public final class GeneratedContentResolver {
 	private final UserAgent ua;
 
 	GeneratedContentResolver(final UserAgent ua) {
@@ -83,11 +83,18 @@ final class GeneratedContentResolver {
 	 * {@code PageRef}. Returns {@code null} if the attribute value is absent.
 	 */
 	static String targetRef(byte type, String ref, CSSStyle style) {
+		return targetRef(type, ref, style.getParentStyle().getCSSElement());
+	}
+
+	/**
+	 * As {@link #targetRef(byte, String, CSSStyle)}, with the element whose attribute {@code attr()} reads: the
+	 * pseudo-element's element in the flow, the root element in a page-margin box ({@code null} if there is none).
+	 */
+	static String targetRef(byte type, String ref, CSSElement parentCe) {
 		switch (type) {
 		case TargetCounterValue.ATTR: {
 			// From an attribute
-			CSSElement parentCe = style.getParentStyle().getCSSElement();
-			if (parentCe.atts == null) {
+			if (parentCe == null || parentCe.atts == null) {
 				return null;
 			}
 			String str = parentCe.atts.getValue(ref);
@@ -111,6 +118,50 @@ final class GeneratedContentResolver {
 		}
 		default:
 			throw new IllegalStateException();
+		}
+	}
+
+	/**
+	 * Whether {@code target-counter()} is laid out as a fixed-width field in a one-pass PDF (2026-10-04,
+	 * docs/design/one-pass-target-counter-design.md): decimal numbers and horizontal writing only. One rule for the
+	 * flow, the page-margin boxes and running elements (2026-12-24; it was the flow's alone, and a reference written
+	 * in a margin box printed nothing in any configuration).
+	 */
+	public static boolean targetCounterSlot(final UserAgent ua, final TargetCounterValue value, final CSSStyle style) {
+		if (value.getSeparator() != null) {
+			return false;
+		}
+		final short type = value.getNumberStyleType();
+		if (type != net.zamasoft.foliojet.css.value.ListStyleTypeValue.DECIMAL
+				&& type != net.zamasoft.foliojet.css.value.ListStyleTypeValue.DECIMAL_LEADING_ZERO) {
+			return false;
+		}
+		if (!net.zamasoft.foliojet.layout.box.impl.TargetCounterSlotImage.available(ua)) {
+			return false;
+		}
+		// Exclude vertical writing. Tate-chu-yoko (text-combine-upright) elements have a
+		// horizontal direction themselves, so check ancestors too.
+		for (CSSStyle s = style; s != null; s = s.getParentStyle()) {
+			if (net.zamasoft.foliojet.css.impl.property.text.BlockFlow.get(s).isVertical()) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Reports use of {@code target-counter()}, etc. while page references ({@code processing.page-references}) are
+	 * disabled (2026-10-04), once per conversion and in the output pass only, so a document laid out in two or more
+	 * passes is warned once (2026-10-08). Previously this silently became empty, leaving page numbers absent from
+	 * the output table of contents.
+	 */
+	public static void warnPageReferencesDisabled(final UserAgent ua) {
+		if (ua.isMeasurePass() || ua.isStructureScanPass()) {
+			return;
+		}
+		if (ua.getUAContext().getReportedIneffectiveCombinationDetails().add("2823.page-references")) {
+			ua.message(net.zamasoft.foliojet.message.MessageCodes.WARN_INEFFECTIVE_CSS_COMBINATION, "target-counter()",
+					net.zamasoft.foliojet.message.MessageCodeUtils.detail("2823.page-references"));
 		}
 	}
 

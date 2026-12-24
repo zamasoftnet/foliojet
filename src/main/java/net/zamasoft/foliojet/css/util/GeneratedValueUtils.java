@@ -257,10 +257,10 @@ public final class GeneratedValueUtils {
 	 * @return
 	 */
 	private static String toRoman(int number) {
-		if (number > 3999) {
-			return "overflow";
-		} else if (number < 1) {
-			return "underflow";
+		if (number > 3999 || number < 1) {
+			// Outside the range of the style: decimal, its fallback (css-counter-styles-3 §6; Chrome). It was the
+			// word "overflow" or "underflow" in the page (2026-12-24).
+			return String.valueOf(number);
 		}
 
 		String numstr = String.valueOf(number);

@@ -151,7 +151,7 @@ public final class LogicalBorderAxisShorthand extends AbstractShorthandPropertyI
 			return null;
 		}
 		return switch (this.aspect) {
-		case WIDTH -> BorderValueUtils.toBorderWidth(ua, lu);
+		case WIDTH -> BorderValueUtils.toLineWidth(ua, lu);
 		case STYLE -> BorderValueUtils.toBorderStyle(lu);
 		case COLOR -> ColorValueUtils.isTransparent(lu) ? KeywordValue.TRANSPARENT
 				: ColorValueUtils.toColorOrCurrent(ua, lu);

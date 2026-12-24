@@ -126,6 +126,13 @@ public final class SelectorConverter {
 		if (!VALID_PSEUDO_CLASSES.contains(bare)) {
 			throw new CSSException("未知の擬似クラスを含むセレクタです: :" + name);
 		}
+		// 2026-12-24: a function without an argument is invalid, as in Chrome, except the two that take a forgiving
+		// selector list. ph-css passes the empty form as a plain name, which became a condition that never holds:
+		// :not(:lang()), :not(:dir()) and :not(:has()) applied to every element.
+		if (paren >= 0 && name.endsWith(")") && name.substring(paren + 1, name.length() - 1).isBlank()
+				&& !bare.equals("is") && !bare.equals("where")) {
+			throw new CSSException("an argument is required: :" + name);
+		}
 	}
 
 	/**
@@ -306,8 +313,12 @@ public final class SelectorConverter {
 			} else if (member instanceof CSSSelectorAttribute) {
 				conditions.add(convertAttribute((CSSSelectorAttribute) member));
 			} else if (member instanceof CSSSelectorMemberNot) {
-				conditions.add(new SelectorListCondition(ConditionType.NOT_CONDITION,
-						convertList(((CSSSelectorMemberNot) member).getAllSelectors())));
+				final List<CSSSelector> notArgs = ((CSSSelectorMemberNot) member).getAllSelectors();
+				if (notArgs.isEmpty()) {
+					// Not a forgiving list (see requireValidPseudoClass, 2026-12-24)
+					throw new CSSException("an argument is required: :not()");
+				}
+				conditions.add(new SelectorListCondition(ConditionType.NOT_CONDITION, convertList(notArgs)));
 			} else if (member instanceof CSSSelectorMemberPseudoIs) {
 				// :is() arguments form a forgiving list: discard only the invalid selector
 				// argument, without invalidating the rule (CSS Selectors 4).
@@ -322,6 +333,10 @@ public final class SelectorConverter {
 						convertForgivingList(((CSSSelectorMemberPseudoWhere) member).getAllSelectors())));
 			} else if (member instanceof CSSSelectorMemberPseudoHas) {
 				List<CSSSelector> hasArgs = ((CSSSelectorMemberPseudoHas) member).getAllSelectors();
+				if (hasArgs.isEmpty()) {
+					// Not a forgiving list (see requireValidPseudoClass, 2026-12-24)
+					throw new CSSException("an argument is required: :has()");
+				}
 				List<Selector> relativeSelectors = new ArrayList<Selector>(hasArgs.size());
 				for (CSSSelector hasArg : hasArgs) {
 					relativeSelectors.add(convert(unwrapHasArgument(hasArg), true));
@@ -335,6 +350,10 @@ public final class SelectorConverter {
 				// The form has a leading colon and a trailing parenthesis, as in ":lang("
 				name = name.substring(name.startsWith("::") ? 2 : 1, name.length() - 1);
 				String param = function.getParameterExpression().getAsCSSString(WRITER_SETTINGS, 0);
+				if (param.isBlank()) {
+					// ":dir( )": see requireValidPseudoClass (2026-12-24)
+					throw new CSSException("an argument is required: :" + name + "()");
+				}
 				if (name.equalsIgnoreCase("lang")) {
 					conditions.add(new ValueCondition(ConditionType.LANG_CONDITION, langRange(param)));
 				} else if (name.equalsIgnoreCase("dir")) {

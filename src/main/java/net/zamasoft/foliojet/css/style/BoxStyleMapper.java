@@ -739,6 +739,14 @@ final class BoxStyleMapper {
 	 */
 	void setupTextParams(AbstractTextParams params, CSSStyle style) {
 		this.setupParams(params, style);
+		this.setupText(params, style);
+	}
+
+	/**
+	 * The text properties alone, without the effects of the box itself ({@link #setupParams}). Split out on
+	 * 2026-12-24 for the page-margin boxes, on which opacity, transform, filter and the like do nothing.
+	 */
+	void setupText(AbstractTextParams params, CSSStyle style) {
 		params.whiteSpace = WhiteSpace.get(style);
 		params.wordWrap = WordWrap.get(style);
 		if (net.zamasoft.foliojet.css.impl.property.text.WordBreak.get(style) == WordBreakValue.BREAK_WORD) {
@@ -876,6 +884,11 @@ final class BoxStyleMapper {
 	 */
 	void setupAbstractLineParams(AbstractLineParams params, CSSStyle style) {
 		this.setupTextParams(params, style);
+		this.setupLine(params, style);
+	}
+
+	/** The properties of a block's lines alone (see {@link #setupText}). */
+	void setupLine(AbstractLineParams params, CSSStyle style) {
 		params.textIndent = TextIndent.get(style);
 		params.textAlign = TextAlign.get(style);
 		params.textAlignLast = TextAlignLast.get(style);
