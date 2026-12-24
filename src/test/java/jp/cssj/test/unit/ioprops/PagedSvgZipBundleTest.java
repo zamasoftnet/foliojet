@@ -66,7 +66,7 @@ public class PagedSvgZipBundleTest extends TestCase {
 		// Pages are referenced by "svg":"pages/0001.svg" and "data":"pages/0001.json",
 		// and resources by "uri":"assets/…".
 		final java.util.regex.Matcher m = java.util.regex.Pattern
-				.compile("\"(?:uri|svg|data)\"\s*:\s*\"((?:pages|assets)/[^\"]+)\"").matcher(manifest);
+				.compile("\"(?:uri|svg|data)\"\\s*:\\s*\"((?:pages|assets)/[^\"]+)\"").matcher(manifest);
 		int checked = 0;
 		while (m.find()) {
 			final String uri = m.group(1);

@@ -231,6 +231,71 @@ public class TableCollapsedBorders {
 	}
 
 	/**
+	 * Takes the header or the footer rows out: a fragment of the table that leaves the repeated group out
+	 * ({@code TableBox.split}, 2026-12-24). The continuation made before keeps them.
+	 */
+	public void dropGroups(final boolean header, final boolean footer) {
+		if (header) {
+			this.headerRowSizes = EMPTY_ROW_SIZES;
+			this.headerVborders = EMPTY_BORDERS;
+			this.headerHborders = EMPTY_BORDERS;
+		}
+		if (footer) {
+			this.footerRowSizes = EMPTY_ROW_SIZES;
+			this.footerVborders = EMPTY_BORDERS;
+			this.footerHborders = EMPTY_BORDERS;
+		}
+	}
+
+	/**
+	 * Makes the header rows the first body rows, or the footer rows the last body rows: a group that does not fit a
+	 * page alone is cut as body rows are ({@code TableBox.split}, 2026-12-24). The rows keep their order, so the
+	 * indexes of rows and rules stay as they are.
+	 */
+	public void groupToBody(final boolean header) {
+		final double[] firstSizes = header ? this.headerRowSizes : this.bodyRowSizes;
+		final double[] lastSizes = header ? this.bodyRowSizes : this.footerRowSizes;
+		final Border[][] firstH = header ? this.headerHborders : this.bodyHborders;
+		final Border[][] lastH = header ? this.bodyHborders : this.footerHborders;
+		final Border[][] firstV = header ? this.headerVborders : this.bodyVborders;
+		final Border[][] lastV = header ? this.bodyVborders : this.footerVborders;
+
+		final double[] sizes = new double[firstSizes.length + lastSizes.length];
+		System.arraycopy(firstSizes, 0, sizes, 0, firstSizes.length);
+		System.arraycopy(lastSizes, 0, sizes, firstSizes.length, lastSizes.length);
+
+		// The rule between the two groups is the stronger of the two that meet there, as in getHBorder
+		final Border[][] hborders = new Border[this.columnSizes.length][sizes.length + 1];
+		for (int col = 0; col < hborders.length; ++col) {
+			final Border[] first = col < firstH.length ? firstH[col] : null;
+			final Border[] last = col < lastH.length ? lastH[col] : null;
+			for (int i = 0; i <= sizes.length; ++i) {
+				Border border = null;
+				if (first != null && i <= firstSizes.length && i < first.length) {
+					border = first[i];
+				}
+				if (last != null && i >= firstSizes.length && i - firstSizes.length < last.length) {
+					border = collapseBorder(border, last[i - firstSizes.length]);
+				}
+				hborders[col][i] = border;
+			}
+		}
+
+		final Border[][] vborders = new Border[sizes.length][];
+		for (int row = 0; row < sizes.length; ++row) {
+			final Border[][] from = row < firstSizes.length ? firstV : lastV;
+			final int index = row < firstSizes.length ? row : row - firstSizes.length;
+			vborders[row] = index < from.length && from[index] != null ? from[index]
+					: new Border[this.columnSizes.length + 1];
+		}
+
+		this.bodyRowSizes = sizes;
+		this.bodyHborders = hborders;
+		this.bodyVborders = vborders;
+		this.dropGroups(header, !header);
+	}
+
+	/**
 	 * Copies the <b>tail</b> of the source sequence for the destination's length.
 	 *
 	 * <p>

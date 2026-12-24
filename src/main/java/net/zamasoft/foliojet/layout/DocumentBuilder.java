@@ -497,7 +497,7 @@ public class DocumentBuilder implements TableBuilderHost {
 				.streamedColumnAlign(builder.getFlowBox(), box.getFlowPos().flexItem);
 		if (align != null
 				&& box.getBlockParams().flow.isVertical() == builder.getFlowBox().getBlockParams().flow.isVertical()) {
-			box.alignInStreamedColumn(align);
+			box.alignAlongLine(align);
 		}
 	}
 
@@ -1699,7 +1699,7 @@ public class DocumentBuilder implements TableBuilderHost {
 				this.bindBody(floatBox, contentBuilder, this.replayIntent);
 			}
 			final FloatPos pos = (FloatPos) box.getPos();
-			final boolean pageBreak = this.floatForcesBreak(pos);
+			final boolean pageBreak = this.floatForcesBreak(pos, boundBuilder);
 			if (pageBreak) {
 				this.closeInlines(box.getParams());
 				this.endContainer();
@@ -1733,11 +1733,32 @@ public class DocumentBuilder implements TableBuilderHost {
 		return false;
 	}
 
-	/** Whether a float asks for a page break before or after it, which only the plain paged mode honours. */
-	private boolean floatForcesBreak(final FloatPos pos) {
-		return this.pageMode == 0 && ((pos.pageBreakBefore != PageBreakMode.AUTO
-				&& pos.pageBreakBefore != PageBreakMode.AVOID)
-				|| (pos.pageBreakAfter != PageBreakMode.AUTO && pos.pageBreakAfter != PageBreakMode.AVOID));
+	/**
+	 * Whether a float asks for a forced break before or after it that can be taken here: the paragraph around the
+	 * float is closed for it, as neither a page nor a column can break inside an open paragraph. Where pages break
+	 * every forced break is taken (a column break outside a multicol is a page break); where they do not, only a
+	 * column break in the columns of a multicol.
+	 *
+	 * <p>
+	 * 2026-12-24: the test was for the plain paged mode alone. Slides take forced page breaks too (they break nowhere
+	 * else): the paragraph stayed open, the break was taken inside it and the conversion stopped ("text builder still
+	 * open at a block boundary", no PDF). With output.auto-height or output.no-page-break a float in a multicol went
+	 * to the next column and left the text that follows it in the paragraph behind.
+	 * </p>
+	 *
+	 * @param builder the builder that the float is added to
+	 */
+	private boolean floatForcesBreak(final FloatPos pos, final Builder builder) {
+		if ((pos.pageBreakBefore == PageBreakMode.AUTO || pos.pageBreakBefore == PageBreakMode.AVOID)
+				&& (pos.pageBreakAfter == PageBreakMode.AUTO || pos.pageBreakAfter == PageBreakMode.AVOID)) {
+			return false;
+		}
+		if ((this.pageMode & (PAGE_MODE_CONTINUOUS | PAGE_MODE_NO_BREAK)) == 0) {
+			return true;
+		}
+		// The columns of a multicol open in the builder, or those that the builder lays out
+		return (pos.pageBreakBefore == PageBreakMode.COLUMN || pos.pageBreakAfter == PageBreakMode.COLUMN)
+				&& (builder.getSpannedMulticolumnBox() != null || builder.getRootBox().getColumnCount() > 1);
 	}
 
 	/** Lays the recorded body out in {@code box}, with a builder of its own that is closed afterwards. */
@@ -1809,7 +1830,7 @@ public class DocumentBuilder implements TableBuilderHost {
 			// Float.
 			final Builder context = this.containerBuilder().builder;
 			final FloatPos pos = (FloatPos) replacedBox.getPos();
-			boolean pageBreak = this.floatForcesBreak(pos);
+			boolean pageBreak = this.floatForcesBreak(pos, context);
 			if (pageBreak) {
 				this.closeInlines(replacedBox.getParams());
 				this.endContainer();

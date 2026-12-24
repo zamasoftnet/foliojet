@@ -70,6 +70,9 @@ public class TableBox extends AbstractBox implements IPageBreakableBox, IFlowBox
 	 */
 	private boolean tableContinuation = false;
 
+	/** Whether a fragment before this one has the footer (the fragments that repeat a footer share the group box). */
+	private boolean footerShown = false;
+
 	protected List<TableRowGroupBox> bodyGroups = null;
 
 	protected TableRowGroupBox footerGroupBox = null;
@@ -308,33 +311,39 @@ public class TableBox extends AbstractBox implements IPageBreakableBox, IFlowBox
 					}
 					continue;
 				}
-				double end = first ? 0 : header;
-				for (int j = 0; j < row.getCellCount(); ++j) {
-					final TableRowBox.Cell cell = row.getCell(j);
-					if (!cell.isSource()) {
-						continue;
-					}
-					final TableCellBox cellBox = cell.getCellBox();
-					final WritingMode cellFlow = cellBox.getBlockParams().flow;
-					if (cellFlow.isVertical() != flow.isVertical()) {
-						end = Math.max(end, (first ? 0 : header) + cellBox.getPageExtent(flow));
-						continue;
-					}
-					final net.zamasoft.foliojet.layout.box.content.Container container = cellBox.getContainer();
-					if (container.hasNonDecorationContent()) {
-						final double unit = container.getCutPoint(0);
-						// Content of one piece takes the end of the cell along: cut after it, the cell would go on in
-						// the next column as its bottom border alone
-						end = Math.max(end, (first ? 0 : header) + cellBox.getFrame().getFramePageStart(cellFlow) + unit
-								+ (LayoutUtils.compare(unit, container.getContentSize()) >= 0
-										? cellBox.getFrame().getFramePageEnd(cellFlow)
-										: 0));
-					}
-				}
-				return top + end + reserve;
+				return top + (first ? 0 : header) + this.firstUnit(row) + reserve;
 			}
 		}
 		return LayoutUtils.NONE;
+	}
+
+	/** How far from its start a row of this table reaches with the first piece of its cells ({@link #firstUnitEnd}). */
+	public final double firstUnit(final TableRowBox row) {
+		final WritingMode flow = this.params.flow;
+		double end = 0;
+		for (int j = 0; j < row.getCellCount(); ++j) {
+			final TableRowBox.Cell cell = row.getCell(j);
+			if (!cell.isSource()) {
+				continue;
+			}
+			final TableCellBox cellBox = cell.getCellBox();
+			final WritingMode cellFlow = cellBox.getBlockParams().flow;
+			if (cellFlow.isVertical() != flow.isVertical()) {
+				end = Math.max(end, cellBox.getPageExtent(flow));
+				continue;
+			}
+			final net.zamasoft.foliojet.layout.box.content.Container container = cellBox.getContainer();
+			if (container.hasNonDecorationContent()) {
+				final double unit = container.getCutPoint(0);
+				// Content of one piece takes the end of the cell along: cut after it, the cell would go on in
+				// the next column as its bottom border alone
+				end = Math.max(end, cellBox.getFrame().getFramePageStart(cellFlow) + unit
+						+ (LayoutUtils.compare(unit, container.getContentSize()) >= 0
+								? cellBox.getFrame().getFramePageEnd(cellFlow)
+								: 0));
+			}
+		}
+		return end;
 	}
 
 	/** The rows and row groups that column balancing keeps whole, and the cells of the others (2026-11-23). */
@@ -756,12 +765,7 @@ public class TableBox extends AbstractBox implements IPageBreakableBox, IFlowBox
 		// assert (flags & IPageBreakableBox.FLAGS_LAST) == 0;
 
 		final boolean vertical = this.params.flow.isVertical();
-		int origBodyRowCount = 0;
-		if (this.borders != null && this.bodyGroups != null) {
-			for (int i = 0; i < this.bodyGroups.size(); ++i) {
-				origBodyRowCount += this.getTableBody(i).getTableRowCount();
-			}
-		}
+		int origBodyRowCount = this.bodyRowCount();
 		if (mode instanceof BreakMode.ForceBreakMode) {
 			// Forced page break between rows
 			TableForceBreakMode force = (TableForceBreakMode) mode;
@@ -799,6 +803,169 @@ public class TableBox extends AbstractBox implements IPageBreakableBox, IFlowBox
 			return new SplitResult.Split(nextTable);
 		}
 
+		if ((flags & IPageBreakableBox.FLAGS_FIRST) == 0) {
+			return this.splitBodies(pageLimit, mode, flags, origBodyRowCount, null, null, null);
+		}
+		// A header or a footer that does not fit a page even alone is not repeated: from here on its rows are body
+		// rows, the first or the last, and are cut as such (2026-12-24: it was kept whole on a page of its own and
+		// its end ran off the page; Chrome does not repeat a group that tall either). Only a header that no fragment
+		// has shown yet, the first fragment's, and a footer that none has: the fragments that repeat a group share
+		// its box, and cutting it would change those already placed.
+		if (this.headerGroupBox != null && !this.tableContinuation && LayoutUtils.compare(
+				this.frame.getFramePageStart(this.params.flow) + this.headerGroupBox.getPageSize(), pageLimit) > 0) {
+			if (this.bodyGroups == null) {
+				this.bodyGroups = new ArrayList<TableRowGroupBox>();
+			}
+			this.bodyGroups.add(0, this.headerGroupBox);
+			this.headerGroupBox = null;
+			if (this.borders != null) {
+				this.borders.groupToBody(true);
+			}
+			origBodyRowCount = this.bodyRowCount();
+		}
+		if (this.footerGroupBox != null && !this.footerShown && LayoutUtils.compare(
+				this.frame.getFramePageStart(this.params.flow) + this.footerGroupBox.getPageSize()
+						+ this.frame.getFramePageEnd(this.params.flow),
+				pageLimit) > 0) {
+			if (this.bodyGroups == null) {
+				this.bodyGroups = new ArrayList<TableRowGroupBox>();
+			}
+			this.bodyGroups.add(this.footerGroupBox);
+			this.footerGroupBox = null;
+			if (this.borders != null) {
+				this.borders.groupToBody(false);
+			}
+			origBodyRowCount = this.bodyRowCount();
+		}
+		// At the start of a page, a footer or a header that leaves no room there for the first piece of the next row
+		// is left out of that page: the footer first, then a header that is a repetition. The header of the table's
+		// first fragment is not a repetition: it takes the page alone and the rows start on the next one
+		// (2026-12-24: with no room, or less than the first line, the whole table was kept and ran off the page with
+		// the rest of its rows: a header of 60px and a footer of 150px on a page of 200px printed 5 of 8 rows, a
+		// header of 220px none; and a row taller than the room pushed the footer off the page. Chrome does not repeat
+		// groups that tall at all). Only when the piece fits a page without it: over a piece taller than a page the
+		// header stays, the page it would take alone buys nothing (the piece runs off the next page the same way,
+		// and without its header).
+		final WritingMode flow = this.params.flow;
+		final boolean hasRows = this.hasRows();
+		final AbsoluteRectFrame frame = this.frame;
+		TableRowGroupBox footer = null, header = null;
+		SplitResult result = null;
+		// A second and a third pass when nothing was cut though the rows run past the page: the first piece fits with
+		// the groups, but they leave no room for a cut after it (it is empty, as in the rest of a cell of a specified
+		// height: the header came back over it and the rows after it were lost). One more group goes then.
+		for (boolean noRoom = false;; noRoom = true) {
+			boolean left = false;
+			if (hasRows && this.footerGroupBox != null
+					&& (noRoom || LayoutUtils.compare(this.firstPieceEnd(), pageLimit) > 0)) {
+				footer = this.footerGroupBox;
+				this.footerGroupBox = null;
+				this.addPageSize(-footer.getPageSize());
+				left = true;
+			}
+			if (this.headerGroupBox != null
+					&& (noRoom ? !left : LayoutUtils.compare(this.firstPieceEnd(), pageLimit) > 0)) {
+				if (this.tableContinuation) {
+					header = this.headerGroupBox;
+					this.headerGroupBox = null;
+					this.addPageSize(-header.getPageSize());
+					this.frame = frame.cutPageStart(flow);
+					left = true;
+				} else if (hasRows && LayoutUtils
+						.compare(this.firstPieceEnd() - this.headerGroupBox.getPageSize(), pageLimit) <= 0) {
+					return this.moveBodies(this.splitTableBox(), 0, origBodyRowCount, frame, null, footer);
+				}
+			}
+			if (noRoom && !left) {
+				break;
+			}
+			result = this.splitBodies(pageLimit, mode, flags, origBodyRowCount, frame, header, footer);
+			if (result instanceof SplitResult.Split || !hasRows || LayoutUtils
+					.compare(flow.isVertical() ? this.getWidth() : this.getHeight(), pageLimit) <= 0) {
+				break;
+			}
+		}
+		if (result instanceof SplitResult.Split || (footer == null && header == null)) {
+			return result;
+		}
+		// Nothing was cut
+		assert result instanceof SplitResult.Keep;
+		if (this.borders != null) {
+			this.borders.dropGroups(header != null, false);
+		}
+		if (footer == null) {
+			return result;
+		}
+		// Every row fits without the footer, which goes on alone: no header is repeated over it
+		final TableBox nextTable = this.splitTableBox();
+		if (nextTable.headerGroupBox != null) {
+			nextTable.addPageSize(-nextTable.headerGroupBox.getPageSize());
+			nextTable.headerGroupBox = null;
+			nextTable.frame = nextTable.frame.cutPageStart(flow);
+		}
+		final SplitResult alone = this.moveBodies(nextTable, this.bodyGroups.size(), origBodyRowCount, frame, null,
+				footer);
+		if (nextTable.borders != null) {
+			nextTable.borders.dropGroups(true, false);
+		}
+		return alone;
+	}
+
+	/** The rows of the body groups, for the collapsed borders. */
+	private int bodyRowCount() {
+		int count = 0;
+		if (this.borders != null && this.bodyGroups != null) {
+			for (int i = 0; i < this.bodyGroups.size(); ++i) {
+				count += this.getTableBody(i).getTableRowCount();
+			}
+		}
+		return count;
+	}
+
+	/** Whether a body group has a row. */
+	private boolean hasRows() {
+		if (this.bodyGroups != null) {
+			for (final TableRowGroupBox group : this.bodyGroups) {
+				if (group.getTableRowCount() > 0) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * How far a fragment at the start of a page must reach to take the first piece of the table
+	 * ({@link #firstUnitEnd}); of a table without rows, its header and footer.
+	 */
+	private double firstPieceEnd() {
+		final double end = this.firstUnitEnd(0);
+		if (!LayoutUtils.isNone(end)) {
+			return end;
+		}
+		final WritingMode flow = this.params.flow;
+		return this.frame.getFramePageStart(flow)
+				+ (this.headerGroupBox != null ? this.headerGroupBox.getPageSize() : 0)
+				+ (this.footerGroupBox != null ? this.footerGroupBox.getPageSize() + this.frame.getFramePageEnd(flow)
+						: 0);
+	}
+
+	private void addPageSize(final double size) {
+		if (this.params.flow.isVertical()) {
+			this.width += size;
+		} else {
+			this.height += size;
+		}
+	}
+
+	/**
+	 * Cuts between or inside the body groups at an automatic break. The header and the footer given are those that
+	 * this fragment left out ({@link #moveBodies}).
+	 */
+	private SplitResult splitBodies(double pageLimit, final BreakMode mode, final byte flags,
+			final int origBodyRowCount, final AbsoluteRectFrame frame, final TableRowGroupBox header,
+			final TableRowGroupBox footer) {
+		final boolean vertical = this.params.flow.isVertical();
 		if (this.bodyGroups == null || this.bodyGroups.isEmpty()) {
 			return this.keepOrMoveWholeTable(flags);
 		}
@@ -897,9 +1064,25 @@ public class TableBox extends AbstractBox implements IPageBreakableBox, IFlowBox
 		if (nextTable == null) {
 			return this.keepOrMoveWholeTable(flags);
 		}
+		return this.moveBodies(nextTable, i, origBodyRowCount, frame, header, footer);
+	}
 
+	/**
+	 * Moves the body groups from the given one on to the continuation, with their part of the columns and borders. A
+	 * header and a footer that this fragment left out go on in the continuation, the header with the frame it keeps.
+	 */
+	private SplitResult moveBodies(final TableBox nextTable, final int from, final int origBodyRowCount,
+			final AbsoluteRectFrame frame, final TableRowGroupBox header, final TableRowGroupBox footer) {
+		final boolean vertical = this.params.flow.isVertical();
+		if (header != null) {
+			nextTable.setTableHeader(header);
+			nextTable.frame = frame;
+		}
+		if (footer != null) {
+			nextTable.setTableFooter(footer);
+		}
 		int remove = 0;
-		for (int j = i; j < this.bodyGroups.size(); ++j) {
+		for (int j = from; j < this.bodyGroups.size(); ++j) {
 			final TableRowGroupBox prevRowGroup = (TableRowGroupBox) this.bodyGroups.get(j);
 			if (vertical) {
 				this.width -= prevRowGroup.getPageSize();
@@ -925,6 +1108,7 @@ public class TableBox extends AbstractBox implements IPageBreakableBox, IFlowBox
 		if (this.borders != null) {
 			// Collapsed borders
 			nextTable.borders = this.borders.splitPageAxis(this, nextTable, origBodyRowCount);
+			this.borders.dropGroups(header != null, footer != null);
 		}
 		return new SplitResult.Split(nextTable);
 	}
@@ -947,6 +1131,7 @@ public class TableBox extends AbstractBox implements IPageBreakableBox, IFlowBox
 		// Tagged PDF (2026-07-30): Headers in continuation fragments are repetitions
 		// (see isRepeatedGroup).
 		nextTable.tableContinuation = true;
+		nextTable.footerShown = this.footerShown || this.footerGroupBox != null;
 		if (vertical) {
 			nextTable.height = this.height;
 		} else {

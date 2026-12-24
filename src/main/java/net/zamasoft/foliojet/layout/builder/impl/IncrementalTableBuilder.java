@@ -824,8 +824,15 @@ public class IncrementalTableBuilder implements TableBuilder {
 		return false;
 	}
 
+	/**
+	 * The repeated header and footer left no room at the start of a page for the first piece of a row: the rest of the
+	 * table is not cut row by row here, where every fragment has them, but when it is whole ({@code TableBox.split},
+	 * which leaves them out of such a page).
+	 */
+	private boolean cutWhole = false;
+
 	private boolean pageBreak(final BreakMode mode, double pageLimit, byte flags) {
-		if (mode instanceof BreakMode.AutoBreakMode && !this.builder.canBreakAutomatically()) {
+		if (mode instanceof BreakMode.AutoBreakMode && (!this.builder.canBreakAutomatically() || this.cutWhole)) {
 			// Slides: the table stays whole and the page grows (2026-10-23).
 			return false;
 		}
@@ -837,6 +844,14 @@ public class IncrementalTableBuilder implements TableBuilder {
 		if ((flags & IPageBreakableBox.FLAGS_FIRST) == 0
 				&& this.tableBox.getTableParams().pageBreakInside == PageBreakMode.AVOID) {
 			// Page breaks prohibited in the table
+			return false;
+		}
+		if (mode instanceof BreakMode.AutoBreakMode && (flags & IPageBreakableBox.FLAGS_FIRST) != 0 && rowCount > 0
+				&& (this.tableBox.getTableHeader() != null || this.tableBox.getTableFooter() != null)
+				&& LayoutUtils.compare(this.tableBox.firstUnit(rowGroupBox.getTableRow(0)), pageLimit) > 0) {
+			// 2026-12-24: cut here, the row was kept with the header and the footer and pushed the footer off the
+			// page, or its own end when it would have fitted without them; with no room at all nothing was cut
+			this.cutWhole = true;
 			return false;
 		}
 		if (!(rowGroupBox.split(pageLimit, mode, flags) instanceof SplitResult.Split(final IPageBreakableBox groupRemainder))) {
@@ -1079,7 +1094,14 @@ public class IncrementalTableBuilder implements TableBuilder {
 		}
 		if (this.columnSizes == null) {
 			this.firstLayout();
-			this.tableBox.setSize(this.tableInnerSize, 0);
+			// An empty table has its line size and no page-axis extent, and in vertical writing the line axis is the
+			// height (2026-12-24: the line size was set as the width in both modes, so an empty table of height: 200px
+			// in a vertical-rl root took 200px of the page axis and drew its border as a flat bar)
+			if (this.vertical) {
+				this.tableBox.setSize(0, this.tableInnerSize);
+			} else {
+				this.tableBox.setSize(this.tableInnerSize, 0);
+			}
 		}
 		this.builder.addIncrementalTable(this.tableBox);
 

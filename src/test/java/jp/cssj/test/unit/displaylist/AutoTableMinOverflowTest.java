@@ -91,13 +91,14 @@ public class AutoTableMinOverflowTest extends TestCase {
 	}
 
 	/**
-	 * Verifies that slight overflow (sum of minima within the allowed 1.1 ratio to available width)
-	 * still compresses to fit the type area. With the same content and a wider type area
-	 * (342 mm, sum of minima/type area≈1.05), measures that column 2 is compressed leftward from
-	 * its minimum position (≈511 pt). This prevents a few points of overflow from clipping text
-	 * at the paper edge (a decision based on measurements of w3c-jlreq).
+	 * A slight overflow (sum of minima within the allowed 1.1 ratio to available width) that the cells' paddings
+	 * cannot take is not compressed (2026-12-24). With the same content and a wider type area (342 mm, sum of
+	 * minima/type area≈1.05) the excess is 52 pt and the paddings give 16 pt: column 2 keeps its minimum position
+	 * (≈525 pt; Chrome the same) and its words start after the words of column 1. Compressed, as until then, column 2
+	 * started at 497 pt, 11 pt before the end of the words of column 1 (508 pt). The compression into the paddings
+	 * is in {@code TableSqueezeIntoPaddingTest}.
 	 */
-	public void testSlightOverflowIsSqueezed() throws Exception {
+	public void testSlightOverflowBeyondThePaddingsIsKept() throws Exception {
 		final ByteArrayOutputStream out = new ByteArrayOutputStream();
 		final DirectSession session = (DirectSession) new DirectDriver().getSession(URI.create("copper:direct:"),
 				null);
@@ -126,22 +127,27 @@ public class AutoTableMinOverflowTest extends TestCase {
 				stripper.setSuppressDuplicateOverlappingText(false);
 				stripper.getText(doc);
 				assertFalse(all.isEmpty());
-				double col2 = Double.NaN, maxRight = 0;
-				// Detect the start of column 2 by the initial "SEC" sequence (compression removes
-				// the gap between columns, so spacing-based detection cannot be used).
+				double col2 = Double.NaN, maxRight = 0, col1End = 0;
+				// Detect the start of column 2 by the initial "SEC" sequence, and the end of column 1 by the
+				// character before it.
 				for (int i = 0; i + 2 < all.size(); ++i) {
 					if ("S".equals(all.get(i).getUnicode()) && "E".equals(all.get(i + 1).getUnicode())
 							&& "C".equals(all.get(i + 2).getUnicode())
 							&& (Double.isNaN(col2) || all.get(i).getXDirAdj() < col2)) {
 						col2 = all.get(i).getXDirAdj();
+						if (i > 0) {
+							col1End = Math.max(col1End, all.get(i - 1).getXDirAdj() + all.get(i - 1).getWidth());
+						}
 					}
 				}
 				for (final TextPosition t : all) {
 					maxRight = Math.max(maxRight, t.getXDirAdj() + t.getWidth());
 				}
 				assertFalse("第2列が見つかりません: page=" + p, Double.isNaN(col2));
-				// Compression: column 2 is placed left of its minimum position (56.7+454≈511 pt).
-				assertTrue("わずかな超過が潰されていません: col2.x=" + col2, col2 < 505);
+				// Column 2 keeps its minimum position, after the words of column 1.
+				assertTrue("column 2 is squeezed below its minimum: col2.x=" + col2, col2 > 520);
+				assertTrue("the words of column 1 run into column 2: col1 end=" + col1End + " col2.x=" + col2,
+						col1End < col2);
 				// All text fits on the page (no overflow).
 				assertTrue("文字が紙の外にあります: right=" + maxRight + " paper=" + paperWidth,
 						maxRight <= paperWidth + 0.5);

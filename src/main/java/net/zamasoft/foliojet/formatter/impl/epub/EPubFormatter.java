@@ -169,6 +169,7 @@ public class EPubFormatter implements MultiDocumentFormatter {
 
 	/** Opens an item by its path. This is the only difference between ZIP and directory input. */
 	private interface EntryOpener {
+		/** The item at {@code path}. The caller closes it when the item is laid out. */
 		Source open(URI path, String mediaType) throws IOException;
 	}
 
@@ -206,10 +207,17 @@ public class EPubFormatter implements MultiDocumentFormatter {
 				ua.setSourceResolver(resolver);
 				this.open(new ResolvedArchiveFile(entries), (path, mediaType) -> {
 					final Source entry = entries.resolve(path);
-					return mediaType == null ? entry : new SourceWrapper(entry) {
+					// Closing the item gives it back to the resolver it came from (2026-12-24: the items of a book
+					// given as a directory were resolved and never released).
+					return new SourceWrapper(entry) {
 						@Override
-						public String getMimeType() {
-							return mediaType;
+						public String getMimeType() throws IOException {
+							return mediaType == null ? super.getMimeType() : mediaType;
+						}
+
+						@Override
+						public void close() {
+							entries.release(entry);
 						}
 					};
 				}, body);
@@ -223,8 +231,11 @@ public class EPubFormatter implements MultiDocumentFormatter {
 				if (copy == null) {
 					epubFile = source.getFile();
 				} else {
-					try (final OutputStream out = new FileOutputStream(copy)) {
-						final InputStream in = source.getInputStream();
+					// Both ends are closed here (2026-12-24). The stream of the source stayed open: a book read with
+					// input.size-limit set, or one that the caller's resolver or a server gives, kept its file or
+					// its connection until the garbage collector came by, and the file could not be deleted.
+					try (final OutputStream out = new FileOutputStream(copy);
+							final InputStream in = source.getInputStream()) {
 						in.transferTo(out);
 					}
 					epubFile = copy;
@@ -674,7 +685,14 @@ public class EPubFormatter implements MultiDocumentFormatter {
 		ua.getPassContext().resetNonPageCounters();
 		final URI path = URIHelper.create("UTF-8", ir.item.fullPath);
 		ua.beginDocument(path);
-		final Source zSource = opener.open(path, ir.item.mediaType);
+		try (final Source zSource = opener.open(path, ir.item.mediaType)) {
+			this.formatItem(ua, ir, zSource, path, spreadBreak, fixedLayout, noViewportReported);
+		}
+	}
+
+	private void formatItem(final UserAgent ua, final ItemRef ir, final Source zSource, final URI path,
+			final String spreadBreak, final boolean fixedLayout, final AtomicBoolean noViewportReported)
+			throws Exception {
 		final String mimeType = zSource.getMimeType();
 		final Source document;
 		final boolean imageItem = mimeType.startsWith("image/");

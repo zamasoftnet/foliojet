@@ -55,6 +55,15 @@ public class GridBox extends FlowBlockBox implements PageAtomicBox, RowSplitBox 
 	// The litres.ru regression case rv3/c3 reserves alignment space even when its only line moves (2026-12-20).
 	private boolean keepsAlignmentSpace;
 
+	/**
+	 * Where the row a split left at the start of this continuation ends, when something other than its items' content
+	 * set the row's extent (a fixed or fr track, or the content of an item whose own height is a percentage of the
+	 * row); NaN otherwise (2026-12-24). The continuation is at least that high. Rows after the remainder row were
+	 * already placed after this end; a grid whose last row was split ended at its items instead, so what followed the
+	 * grid came 40px early and ran over the content that overflowed an item of height: 50% in the rest of its row.
+	 */
+	private double remainderRowEnd = Double.NaN;
+
 	@Override
 	public boolean paintsAnything() {
 		return this.keepsAlignmentSpace || super.paintsAnything();
@@ -231,6 +240,11 @@ public class GridBox extends FlowBlockBox implements PageAtomicBox, RowSplitBox 
 						size.getHeightRatio(), absolute, size.getHeightType())
 				: net.zamasoft.foliojet.layout.box.params.Dimension.create(size.getWidth(), size.getWidthRatio(), page, 0,
 						size.getWidthType(), absolute);
+	}
+
+	/** See {@link #remainderRowEnd}. */
+	public final double remainderRowEnd() {
+		return this.remainderRowEnd;
 	}
 
 	/**
@@ -734,6 +748,9 @@ public class GridBox extends FlowBlockBox implements PageAtomicBox, RowSplitBox 
 				if (continuation instanceof GridBox contGrid) {
 					contGrid.markTrackLayout();
 					contGrid.setGridRows(contRows, contItems, allContOffsets);
+					if (!followsContent) {
+						contGrid.remainderRowEnd = newRowExtent;
+					}
 				}
 				this.keepHeadRows(boundary + 1, consumed);
 				return new SplitResult.Split(continuation);
@@ -868,6 +885,10 @@ public class GridBox extends FlowBlockBox implements PageAtomicBox, RowSplitBox 
 				this.rows.set(rows - 1, new Row(last.startFlow(), last.itemCount(), last.start(), Math.max(0, keptExtent),
 						itemsEnd, last.gapBefore(), last.band()));
 			}
+		}
+		if (!Double.isNaN(this.remainderRowEnd)) {
+			// As the ledger: the remainder row keeps only what this fragment took of it (2026-12-24)
+			this.remainderRowEnd = rows == 0 ? Double.NaN : Math.min(this.remainderRowEnd, this.rows.get(0).extent());
 		}
 		this.rowItems = new ArrayList<>(this.rowItems.subList(0, items));
 		if (this.rowItemOffsets != null) {

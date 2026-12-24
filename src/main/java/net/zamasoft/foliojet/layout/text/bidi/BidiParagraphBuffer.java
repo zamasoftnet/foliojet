@@ -166,7 +166,11 @@ public final class BidiParagraphBuffer {
 		}
 	}
 
-	/** Layout ordering barrier (float, absolute, bound addition to parent builder, etc.). Emits nothing into the synthetic sequence. */
+	/**
+	 * Layout ordering barrier: something that stands at a place in the text and is no character of it (an inline box
+	 * without content). Emits nothing into the synthetic sequence. An absolutely positioned box is an
+	 * {@link #atomic(Object)} neutral instead (2026-12-24).
+	 */
 	public Event barrier(final Object payload) {
 		this.beforeAdd();
 		final int at = this.synthetic.length();

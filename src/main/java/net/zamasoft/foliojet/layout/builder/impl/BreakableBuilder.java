@@ -300,17 +300,92 @@ public abstract class BreakableBuilder extends BlockBuilder {
 	}
 
 	/**
-	 * A forced column break in a multicol of definite size, laid out by a {@link ColumnBuilder} (2026-11-02):
-	 * break-after: column worked there, break-before: column did nothing (Chrome breaks). A multicol of auto size
-	 * breaks its first layout in the page's builder; balancing lays it out again as one stack. Past the last column it
-	 * stays in that column: the next one would be off the paper, as the line axis cannot be fragmented.
+	 * The forced breaks of a {@link ColumnBuilder}, which lays out the columns of a multicol of definite size and the
+	 * balanced columns of one of auto size: it turns no page, so it takes the column break alone, for this box's
+	 * break-before: column and for a break-after: column pending from the box before it. Both at one place are one
+	 * break. Past the last column the content stays in that column: the next one would be off the paper, as the line
+	 * axis cannot be fragmented.
+	 *
+	 * <p>
+	 * 2026-12-24: until now only break-before: column in a multicol of definite size was taken here. break-after:
+	 * column was never taken, and the balanced columns took neither: the page's builder had broken the column in the
+	 * first layout, and balancing put the two blocks back into one column (Chrome starts the second column there).
+	 * The pending break is taken before the box, whatever room the box takes at its start: taken at its first line (as
+	 * pages do, {@link #takesRoomAtStart}) it left an empty first part of the box at the end of the column, and a page
+	 * that then had to cut the multicol moved it whole.
+	 * </p>
+	 *
+	 * @param box the box that starts, or null before text
 	 */
-	private void forceColumnBreakBefore(final PageBreakMode pageBreakBefore) {
-		final AbstractContainerBox multicol = (AbstractContainerBox) this.contextFlow.box;
-		if (pageBreakBefore == PageBreakMode.COLUMN && this.canBreakBefore && multicol.isFixedMulticolumn()
-				&& multicol.getActualColumnCount() < multicol.getColumnCount()) {
-			this.forceBreak(pageBreakBefore);
+	private void forceColumnBreakBefore(final IBox box, final PageBreakMode pageBreakBefore) {
+		// The parts of a block that was cut share its break values, and columns laid out again from their boxes start
+		// and end each part here: the break is before the first part and after the last. The part that follows has the
+		// position object of the one that asked for the break after it, and the break waits for the last one.
+		if (this.breakAfter == PageBreakMode.COLUMN && box != null && box.getPos() == this.columnBreakAfterOf) {
+			this.breakAfter = null;
 		}
+		// So a continuation is no place for a break: its own break-before was before its first part, and the pending
+		// one waits for what the continuation holds (the next part of the box that asked for it, or what follows it).
+		if (box instanceof FlowBlockBox block && block.isContinuation()) {
+			return;
+		}
+		if (this.breakAfter != PageBreakMode.COLUMN
+				&& !(pageBreakBefore == PageBreakMode.COLUMN && this.canBreakBefore)) {
+			return;
+		}
+		final AbstractContainerBox multicol = (AbstractContainerBox) this.contextFlow.box;
+		// Without a page context (a measure, one stack laid out again) a column break cannot resume
+		if (this.getPageContext() != null && multicol.getActualColumnCount() < multicol.getColumnCount()) {
+			this.forceBreak(PageBreakMode.COLUMN);
+		}
+	}
+
+	/** In a {@link ColumnBuilder}, the position object of the box whose break-after: column is pending. */
+	private net.zamasoft.foliojet.layout.box.params.Pos columnBreakAfterOf;
+
+	/**
+	 * Takes the forced breaks that meet before a box: the break-after pending from the box before it and the box's own
+	 * break-before (2026-12-24, one rule for {@link #startFlowBlock} and {@link #addBound}). The two are the same break
+	 * point: one break, the later value deciding the side (css-break-3 3.1). {@code addBound} took them one after the
+	 * other, so a recto after and a verso before turned two pages more than Chrome before an image, a float or an
+	 * inline-block; blocks had this since 2026-11-26.
+	 *
+	 * @param takesPending whether a page takes the pending break-after before this box: not before a block that takes
+	 *                     no room at its start, which leaves it to what it holds ({@link #takesRoomAtStart})
+	 * @return whether the box changes the page name and no break was made for it: the caller makes one
+	 *         ({@link #namedTransitionBreak})
+	 */
+	private boolean breakBefore(final IBox box, final PageBreakMode before, final boolean takesPending) {
+		if (this.mode != MODE_PAGE_BREAK) {
+			this.forceColumnBreakBefore(box, before);
+			return false;
+		}
+		// Named pages: switch the name first (all subsequent breaks
+		// create pages with the new name).
+		final boolean namedTransition = this.resolveNamedPageTransition(box);
+		boolean forcedBreak = false;
+		boolean beforeTaken = false;
+		if (this.breakAfter != null && takesPending) {
+			// Page break from the preceding page-break-after
+			final PageBreakMode after = this.breakAfter;
+			if (before == PageBreakMode.PAGE || before == PageBreakMode.VERSO || before == PageBreakMode.RECTO) {
+				// This box's own forced break is the same break point: one break, the later value deciding
+				// the side (css-break-3 3.1; a recto after and a verso before turned two pages, 2026-11-26)
+				this.forceBreak(before);
+				beforeTaken = true;
+				forcedBreak = true;
+			} else {
+				this.forceBreak(after);
+				// a column break is no new page: a page-name transition still breaks (2026-11-26)
+				forcedBreak = after != PageBreakMode.COLUMN;
+			}
+		}
+		final PageBreakMode forced = beforeTaken ? null : this.resolveForcedBreakBefore(before);
+		if (forced != null) {
+			this.forceBreak(forced);
+			forcedBreak |= forced != PageBreakMode.COLUMN;
+		}
+		return namedTransition && !forcedBreak;
 	}
 
 	/**
@@ -323,7 +398,17 @@ public abstract class BreakableBuilder extends BlockBuilder {
 	 * {@code endFlowBlock} decision rules. The caller retains the AVOID side effect
 	 * (clearing {@code interflowBreak}).
 	 */
-	private void applyBreakAfter(final PageBreakMode pageBreakAfter) {
+	private void applyBreakAfter(final IBox box, final PageBreakMode pageBreakAfter) {
+		if (this.mode != MODE_PAGE_BREAK) {
+			// The columns of a ColumnBuilder: the column break alone. It is taken before the box that follows, or
+			// the text, not before the end border of the block around this box: the border stays with it, as in
+			// Chrome (forceColumnBreakBefore, 2026-12-24)
+			if (pageBreakAfter == PageBreakMode.COLUMN) {
+				this.breakAfter = pageBreakAfter;
+				this.columnBreakAfterOf = box.getPos();
+			}
+			return;
+		}
 		switch (pageBreakAfter) {
 		case PageBreakMode.PAGE:
 		case PageBreakMode.COLUMN:
@@ -401,45 +486,17 @@ public abstract class BreakableBuilder extends BlockBuilder {
 				;
 
 			// Check forced page break immediately before.
-			if (this.mode == MODE_PAGE_BREAK) {
-				// Named pages: switch the name first (all subsequent breaks
-				// create pages with the new name).
-				final boolean namedTransition = this.resolveNamedPageTransition(flowBox);
-				boolean forcedBreak = false;
-				boolean beforeTaken = false;
-				if (this.breakAfter != null && takesRoomAtStart) {
-					// Page break from the preceding page-break-after
-					final PageBreakMode after = this.breakAfter;
-					final PageBreakMode before = pos.pageBreakBefore;
-					if (before == PageBreakMode.PAGE || before == PageBreakMode.VERSO || before == PageBreakMode.RECTO) {
-						// This block's own forced break is the same break point: one break, the later value deciding
-						// the side (css-break-3 3.1; a recto after and a verso before turned two pages, 2026-11-26)
-						this.forceBreak(before);
-						beforeTaken = true;
-						forcedBreak = true;
-					} else {
-						this.forceBreak(after);
-						// a column break is no new page: a page-name transition still breaks (2026-11-26)
-						forcedBreak = after != PageBreakMode.COLUMN;
-					}
-				}
-				final PageBreakMode forced = beforeTaken ? null : this.resolveForcedBreakBefore(pos.pageBreakBefore);
-				if (forced != null) {
-					this.forceBreak(forced);
-					forcedBreak |= forced != PageBreakMode.COLUMN;
-				} else if (pos.pageBreakBefore == PageBreakMode.AVOID) {
-					this.interflowBreak = false;
-				}
-				if (namedTransition && !forcedBreak) {
-					// If no explicit break occurs, the transition issues one itself, even at page start
-					// (canBreakBefore=false). If the old page is blank, drawPage’s namedTransition check
-					// drops it without consuming a page side or counter.
-					// This is equivalent to replacing the unresolved old-name page with a new-name page.
-					// If it already has visible ink, retain it as a page.
-					this.namedTransitionBreak();
-				}
-			} else {
-				this.forceColumnBreakBefore(pos.pageBreakBefore);
+			final boolean namedTransition = this.breakBefore(flowBox, pos.pageBreakBefore, takesRoomAtStart);
+			if (this.mode == MODE_PAGE_BREAK && pos.pageBreakBefore == PageBreakMode.AVOID) {
+				this.interflowBreak = false;
+			}
+			if (namedTransition) {
+				// If no explicit break occurs, the transition issues one itself, even at page start
+				// (canBreakBefore=false). If the old page is blank, drawPage’s namedTransition check
+				// drops it without consuming a page side or counter.
+				// This is equivalent to replacing the unresolved old-name page with a new-name page.
+				// If it already has visible ink, retain it as a page.
+				this.namedTransitionBreak();
 			}
 		}
 
@@ -477,13 +534,26 @@ public abstract class BreakableBuilder extends BlockBuilder {
 	 * a height alone stayed there whole, and one holding only absolutely positioned boxes never broke (sections of a
 	 * page's height drawn off the paper, found with 9,903 local SVG files laid out one page each). A block that takes
 	 * no room still waits, as before: an empty block at the end of a document makes no page.
+	 *
+	 * <p>
+	 * 2026-12-24: a block that paints (a background, a border, a shadow, an outline) does not wait either. The break
+	 * then cut it at its first line, and its empty first part was painted down to the end of the page or column: a
+	 * band of the block's background under the box with break-after (Chrome starts the block on the new page). Nor
+	 * does a block with columns: a column break pending before it is a break of the columns around it, and taken at
+	 * its first line it broke the block's own columns, leaving the first of them empty. An empty one of these at the end
+	 * of a document does make a page, as in Chrome: whether anything will follow in it is not known here.
+	 * </p>
 	 */
 	private static boolean takesRoomAtStart(final AbstractBlockBox blockBox, final WritingMode rootFlow) {
 		final net.zamasoft.foliojet.layout.box.params.RectFrame frame = blockBox.getFrame().frame;
-		if (startsPositive(frame.padding, rootFlow) || startsPositive(frame.margin, rootFlow)) {
+		if (frame.isVisible() || startsPositive(frame.padding, rootFlow) || startsPositive(frame.margin, rootFlow)) {
 			return true;
 		}
 		final net.zamasoft.foliojet.layout.box.params.BlockParams params = blockBox.getBlockParams();
+		// The element's box, before its columns are counted (a column-width needs the box's line size)
+		if (params.columns.count > 1 || !LayoutUtils.isNone(params.columns.width)) {
+			return true;
+		}
 		return params.size.getPageType(rootFlow) == net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE
 				&& params.size.getPageLength(rootFlow) > 0
 				|| params.minSize.getPageType(rootFlow) == net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE
@@ -651,26 +721,10 @@ public abstract class BreakableBuilder extends BlockBuilder {
 			throw new IllegalStateException();
 		}
 
-		// Check forced page break immediately before.
-		if (this.mode == MODE_PAGE_BREAK) {
-			// Named pages: same decision as startFlowBlock (floats/tables/replaced elements).
-			final boolean namedTransition = this.resolveNamedPageTransition(box);
-			boolean forcedBreak = false;
-			if (this.breakAfter != null) {
-				// Page break from the preceding page-break-after
-				this.forceBreak(this.breakAfter);
-				forcedBreak = true;
-			}
-			final PageBreakMode forced = this.resolveForcedBreakBefore(pageBreakBefore);
-			if (forced != null) {
-				this.forceBreak(forced);
-				forcedBreak = true;
-			}
-			if (namedTransition && !forcedBreak) {
-				this.namedTransitionBreak();
-			}
-		} else {
-			this.forceColumnBreakBefore(pageBreakBefore);
+		// Check forced page break immediately before (floats/tables/replaced elements: the same decision as
+		// startFlowBlock).
+		if (this.breakBefore(box, pageBreakBefore, true)) {
+			this.namedTransitionBreak();
 		}
 
 		super.addBound(box);
@@ -734,12 +788,10 @@ public abstract class BreakableBuilder extends BlockBuilder {
 		this.interflowBreak = true;
 
 		// Check forced page break immediately after.
-		if (this.mode == MODE_PAGE_BREAK) {
-			if (pageBreakAfter == PageBreakMode.AVOID) {
-				this.interflowBreak = false;
-			}
-			this.applyBreakAfter(pageBreakAfter);
+		if (this.mode == MODE_PAGE_BREAK && pageBreakAfter == PageBreakMode.AVOID) {
+			this.interflowBreak = false;
 		}
+		this.applyBreakAfter(box, pageBreakAfter);
 	}
 
 	/**
@@ -824,7 +876,11 @@ public abstract class BreakableBuilder extends BlockBuilder {
 		if (this.mode != MODE_NO_BREAK && this.breakDepth == -1 && this.breakAfter != null) {
 			// Check forced page break immediately before.
 			// Page break from the preceding page-break-after
-			this.forceBreak(this.breakAfter);
+			if (this.mode == MODE_PAGE_BREAK) {
+				this.forceBreak(this.breakAfter);
+			} else {
+				this.forceColumnBreakBefore(null, PageBreakMode.AUTO);
+			}
 		}
 		if (this.mode != MODE_NO_BREAK && this.breakDepth == -1) {
 			for (;;) {
@@ -1142,8 +1198,13 @@ public abstract class BreakableBuilder extends BlockBuilder {
 			break;
 		}
 		if (this.mode != MODE_NO_BREAK && this.breakDepth == -1) {
+			if (this.breakAfter == PageBreakMode.COLUMN && flow.box.getColumnCount() > 1) {
+				// 2026-12-24: a column break pending after the last box of a multicol has no column to go to. Carried
+				// past the multicol it broke the page before what follows (Chrome does nothing there).
+				this.breakAfter = null;
+			}
 			// Check forced page breaks immediately before the trailing boundary.
-			if (this.breakAfter != null && canBreakAfter) {
+			if (this.breakAfter != null && canBreakAfter && this.mode == MODE_PAGE_BREAK) {
 				this.forceBreak(this.breakAfter);
 			}
 			// Split floating boxes inside the root box.
@@ -1286,9 +1347,7 @@ public abstract class BreakableBuilder extends BlockBuilder {
 
 			// Check forced page break immediately after (AVOID already cleared interflowBreak
 			// above).
-			if (this.mode == MODE_PAGE_BREAK) {
-				this.applyBreakAfter(pos.pageBreakAfter);
-			}
+			this.applyBreakAfter(flow.box, pos.pageBreakAfter);
 		}
 	}
 
@@ -1394,6 +1453,30 @@ public abstract class BreakableBuilder extends BlockBuilder {
 	/** Effective end applied only to indivisible floats. Normally the fragment end itself. */
 	protected double getUnsplittableFloatPageLimit() {
 		return this.getPageLimit();
+	}
+
+	/**
+	 * The element of a box as a message names it: its name, id and classes, like {@code div#main.note} (2026-12-24).
+	 * The element itself printed its attributes by object identity, which names nothing and changes from run to run.
+	 */
+	private static String describeElement(final IBox box) {
+		final net.zamasoft.foliojet.css.StructureElement element = box.getParams().element;
+		if (element == null || element.lName() == null) {
+			return "(anonymous box)";
+		}
+		final StringBuilder buff = new StringBuilder(element.lName());
+		if (element.id() != null && !element.id().isEmpty()) {
+			buff.append('#').append(element.id());
+		}
+		final String classes = element.atts() == null ? null : element.atts().getValue("class");
+		if (classes != null) {
+			for (final String name : classes.trim().split("\\s+")) {
+				if (!name.isEmpty()) {
+					buff.append('.').append(name);
+				}
+			}
+		}
+		return buff.toString();
 	}
 
 	/**
@@ -1512,7 +1595,7 @@ public abstract class BreakableBuilder extends BlockBuilder {
 			if (!record) {
 				return FloatCommitKind.PLACED;
 			}
-			LOG.warning("float does not shrink across pages; placed overflowing: " + box.getParams().element);
+			LOG.warning("float does not shrink across pages; placed overflowing: " + describeElement(box));
 			if (box instanceof net.zamasoft.foliojet.layout.box.impl.FloatBlockBox floatBlock) {
 				// Also inform page-break-time classification (FloatSplitPlan.classify). PLACED alone
 				// allows another split at the actual page break, producing remainders of the same size.

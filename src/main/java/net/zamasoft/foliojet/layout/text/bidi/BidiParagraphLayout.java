@@ -232,7 +232,7 @@ public final class BidiParagraphLayout {
 	}
 
 	private enum AtomKind {
-		TEXT, CONTROL, ATOMIC, BARRIER, EMPTY
+		TEXT, CONTROL, ATOMIC, ABSOLUTE, EMPTY
 	}
 
 	private static final class Atom {
@@ -464,7 +464,12 @@ public final class BidiParagraphLayout {
 			}
 			yield buffer.atomic(atom);
 		}
-		case BARRIER, EMPTY -> buffer.barrier(atom);
+		// An absolutely positioned box is a neutral character where it stands, as an atomic inline is (2026-12-24, as
+		// Chrome). Left out of the text, it was ordered at the paragraph's level whatever was around it: between two
+		// words of the other direction it cut their run in two, so the words changed places and the space between
+		// them moved, and its static position was taken at the wrong end of the run.
+		case ABSOLUTE -> buffer.atomic(atom);
+		case EMPTY -> buffer.barrier(atom);
 		};
 	}
 
@@ -502,7 +507,7 @@ public final class BidiParagraphLayout {
 					atoms.add(new Atom(AtomKind.ATOMIC, copy, path, ordinal++));
 				}
 			} else if (content instanceof IAbsoluteBox absolute) {
-				atoms.add(new Atom(AtomKind.BARRIER, absolute, path, ordinal++));
+				atoms.add(new Atom(AtomKind.ABSOLUTE, absolute, path, ordinal++));
 			} else if (content instanceof LeaderQuad leader) {
 				atoms.add(new Atom(AtomKind.ATOMIC, leader, path, ordinal++));
 			} else {

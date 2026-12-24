@@ -7104,13 +7104,6 @@ public class RandomDocumentFuzzTest extends TestCase {
 		return !content.replaceAll("style=\"[^\"]*\"", "").contains("style");
 	}
 
-	/**
-	 * In Copper auto table sizing, if the minimum width is within this multiple of available width,
-	 * shrink columns proportionally to fit (production {@code AutoColumnWidths.MIN_OVERFLOW_TOLERANCE};
-	 * {@code FuzzOraclePredicateTest} verifies equality).
-	 */
-	static final double TABLE_SHRINK_TOLERANCE = 1.1;
-
 	private static final Pattern STYLE_ONLY_ATTRIBUTE = Pattern.compile("\\s*style\\s*=\\s*\"([^\"]*)\"\\s*");
 	/** Frame and margin declarations ({@code margin}, {@code padding}, {@code border}, and their individual sides). */
 	private static final Pattern FRAME_DECLARATION = Pattern
@@ -7277,9 +7270,11 @@ public class RandomDocumentFuzzTest extends TestCase {
 	 * <b>Match Copper's table-width rules</b> (review counterexample of 2026-09-29).
 	 * Separate borders place half-spacing on each cell side and at each table end, so the column bound is
 	 * "cell minimum width + spacing", or zero without a single-column cell.
-	 * If the table minimum width is within {@link #TABLE_SHRINK_TOLERANCE} times available width,
-	 * Copper shrinks columns proportionally to fit the type area (an intentional difference from Chrome
-	 * for print quality). Judge only when the summed lower bounds exceed that tolerance.
+	 * Copper squeezes a table below its minimum width only as far as its cells' paddings take it, and by no more
+	 * than a tenth of the available width (an intentional difference from Chrome for print quality; until
+	 * 2026-12-24 every column shrank in proportion within that tenth, and this predicate waited for the summed lower
+	 * bounds to exceed it). Judge when the summed lower bounds exceed the available width: the table overflows it, as
+	 * in Chrome, or is squeezed into its paddings, and is then excluded for nothing.
 	 * </p>
 	 *
 	 * <p>
@@ -7287,7 +7282,7 @@ public class RandomDocumentFuzzTest extends TestCase {
 	 * and is directly under body or within divs with only frames/margins ({@link #isPlainWrapper}; seed 10760020).
 	 * Its left edge is at or after the content start; columns run from the writing-direction start.
 	 * Wrapper divs specify no width, so available width is at most paper content width, which suffices
-	 * for the tolerance check. A nested table's minimum-width lower bound contributes to its cell's bound
+	 * for the width check. A nested table's minimum-width lower bound contributes to its cell's bound
 	 * ({@link #placeTableCells}). As with {@link #flexLineOverflows}, do not judge documents with
 	 * {@code display:none}, {@code visibility:hidden}/{@code collapse}, absolute positioning, or displacements.
 	 * Evidence cells have only colspan/rowspan attributes, content beginning with a word
@@ -7307,7 +7302,7 @@ public class RandomDocumentFuzzTest extends TestCase {
 	 * Expanded on 2026-10-23 (fit seed 33119263): allow floats that are not ancestors of the table (on a plain
 	 * path no ancestor is a float). A float only moves a table's start toward the line end or moves the table past
 	 * it (a table, a block formatting context, must not overlap its margin box), never before the content start;
-	 * a float beside the table only narrows the available width, which the tolerance check bounds from above.
+	 * a float beside the table only narrows the available width, which the width check bounds from above.
 	 * Floats inside cells have style declarations, so their cells contribute no word bound and are no evidence.
 	 * In 33119263 a {@code float:left} paragraph preceded a table with a nested table on {@code vertical-rl} paper
 	 * with a 60 pt line; Copper put T23 at y=125.72, Chrome its cell at y=120.19 (both beyond twice the paper).
@@ -7348,8 +7343,8 @@ public class RandomDocumentFuzzTest extends TestCase {
 			return false;
 		}
 		final TableGrid grid = placeTableCells(html, from, font, collapsedTables);
-		// If table minimum width is within the line-length tolerance, Copper shrinks columns to fit.
-		if (grid == null || boundaryLowerBounds(grid)[grid.columns()] <= TABLE_SHRINK_TOLERANCE * extent) {
+		// A table whose minimum width is within the line length fits it
+		if (grid == null || boundaryLowerBounds(grid)[grid.columns()] <= extent) {
 			return false;
 		}
 		if (floatSide == END_ANCHORED) {
@@ -7492,8 +7487,9 @@ public class RandomDocumentFuzzTest extends TestCase {
 	 * For nested-table cells ({@link #NESTED_TABLE_IN_CELL} shape, cell attributes only colspan/rowspan),
 	 * use the outer cell start (+ border) as the nested table start and apply the same check
 	 * (2026-10-07, fit seed 11766015: all outer cells started on-paper, but nested-table text
-	 * inside the final column's cell went off-paper). The outer table cannot shrink (tolerance check),
-	 * so cells cannot be narrower than the nested table's minimum width, and the inner table cannot shrink either.
+	 * inside the final column's cell went off-paper). The outer table is wider than the line (width check): its
+	 * cells give up no more than their paddings, so they hold the nested table's minimum width, and the inner table
+	 * cannot shrink either.
 	 */
 	private static boolean cellBeyondFromStart(final String html, final TableGrid grid, final double origin,
 			final double limit, final double font, final boolean collapsedTables, final boolean bordered) {

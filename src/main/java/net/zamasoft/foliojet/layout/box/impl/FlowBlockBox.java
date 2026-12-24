@@ -177,10 +177,12 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 	}
 
 	/**
-	 * Aligns this item of a column flex laid out in normal flow across the column (2026-10-09): its margins take the
-	 * room its width leaves, as {@code margin: 0 auto} does (auto margins still come first).
+	 * Aligns this box along the line in its containing block: its margins take the room its width leaves, as
+	 * {@code margin: 0 auto} does (auto margins still come first). For an item of a column flex laid out in normal
+	 * flow, across the column (2026-10-09), and for the root element of a document whose lines start at the right or
+	 * at the bottom, which has no parent to take its side from (2026-12-24).
 	 */
-	public final void alignInStreamedColumn(final Align align) {
+	public final void alignAlongLine(final Align align) {
 		this.resolvedAlign = align;
 	}
 
@@ -868,7 +870,10 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 					// A neutral wrapper took the line-axis min and max sizes with the size (FlexBuilder.startNeutralElementItem):
 					// resolved again here against the wrapper, a percentage counted twice (2026-10-10: max-width:
 					// calc(100% - 115px) left 31.96pt of quarto-book's 118.21pt logo; Chrome 118.2).
-					maxHeight = neutralLineFill ? LayoutUtils.NONE
+					// Nor does a table's wrapper take the table's line-axis max size: the table builder clamps the
+					// table by it, margins outside (2026-12-24: the wrapper took it as its own line size, margins
+					// inside, so max-width: 100px; margin: 0 20px gave a table of 60px; Chrome 100px)
+					maxHeight = neutralLineFill || this.params.getType() == ParamsType.TABLE ? LayoutUtils.NONE
 							: LayoutUtils.computeDimensionHeight(this.params.maxSize, percentBase);
 					if (LayoutUtils.isNone(maxHeight)) {
 						maxHeight = Double.MAX_VALUE;
@@ -1125,7 +1130,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 				switch (state) {
 				case 0:
 					// A neutral wrapper took the line-axis min and max sizes (see the vertical branch)
-					maxWidth = neutralLineFill ? LayoutUtils.NONE
+					maxWidth = neutralLineFill || this.params.getType() == ParamsType.TABLE ? LayoutUtils.NONE
 							: LayoutUtils.computeDimensionWidth(this.params.maxSize, percentBase);
 					if (LayoutUtils.isNone(maxWidth)) {
 						maxWidth = Double.MAX_VALUE;

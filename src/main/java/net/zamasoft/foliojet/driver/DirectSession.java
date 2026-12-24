@@ -143,6 +143,29 @@ public class DirectSession extends AbstractCTISession
 
 	private boolean continuous = false;
 
+	/**
+	 * Whether one of its documents has ended the continuous run in progress, until {@link #join()}, {@link #reset()}
+	 * or {@link #setContinuous} begins the next run (2026-12-24).
+	 *
+	 * <p>
+	 * A document that stops inside its conversion ends the run as it ends a single conversion: the output is finished
+	 * if the result is usable (a normal abort, a limit that stops normally) and is left unfinished after a failure
+	 * ({@link #runFailure}). Either way the output is closed and nothing can be added to it, so the documents that
+	 * follow in the run are not converted, and after a failure {@code transcode} and {@code join} throw it.
+	 * </p>
+	 *
+	 * <p>
+	 * Until then such a stop turned continuous mode off for good. The documents that followed were converted one by
+	 * one into results that no longer existed, {@code Results.end()} was called for each of them, {@code join()}
+	 * returned normally, and the caller was left with a truncated PDF and no error; the next run of the session was
+	 * not continuous either.
+	 * </p>
+	 */
+	private boolean runEnded = false;
+
+	/** The failure that ended the run ({@link #runEnded}); {@code null} if the run ended with a usable result. */
+	private TranscoderException runFailure = null;
+
 	/** Whether the client set {@code input.http.proxy.host} through {@link #property} (not the server's profile). */
 	private boolean proxyFromClient = false;
 
@@ -627,6 +650,28 @@ public class DirectSession extends AbstractCTISession
 
 	public void setContinuous(boolean continuous) {
 		this.continuous = continuous;
+		// The caller begins a run or leaves the mode: how the run before ended no longer applies
+		this.runEnded = false;
+		this.runFailure = null;
+	}
+
+	/**
+	 * Whether the document given now is left out, because a document before it already ended the continuous run
+	 * ({@link #runEnded}). After a failure, throws that failure.
+	 */
+	private boolean leftOutOfEndedRun() throws TranscoderException {
+		if (this.runFailure != null) {
+			throw again(this.runFailure);
+		}
+		return this.runEnded;
+	}
+
+	/** The failure that ended a run, for a later call of the same run: the same code and message, the first as its cause. */
+	private static TranscoderException again(final TranscoderException first) {
+		final TranscoderException e = new TranscoderException(first.getState(), first.getCode(), first.getArgs(),
+				first.getMessage());
+		e.initCause(first);
+		return e;
 	}
 
 	private void specialProperty(String name, String value) {
@@ -686,6 +731,9 @@ public class DirectSession extends AbstractCTISession
 	}
 
 	public void transcode(URI uri) throws IOException, TranscoderException {
+		if (this.leftOutOfEndedRun()) {
+			return;
+		}
 		this.prepareTranscode(uri);
 		try {
 			this.transcodeResolved(uri, this.resolveMainDocument(uri));
@@ -798,6 +846,10 @@ public class DirectSession extends AbstractCTISession
 	}
 
 	public OutputStream transcode(final SourceMetadata metaSource) throws IOException {
+		if (this.leftOutOfEndedRun()) {
+			// Nobody reads the body of a document that is left out
+			return OutputStream.nullOutputStream();
+		}
 		PipedOutputStream out = new PipedOutputStream() {
 			public void close() throws IOException {
 				super.close();
@@ -814,26 +866,52 @@ public class DirectSession extends AbstractCTISession
 		this.pipeException = null;
 		this.pipeThread = Thread.ofVirtual().name("foliojet-direct-session").start(() -> {
 			try {
-				InputStream xin = in;
-				if (DirectSession.this.progressListener != null) {
-					if (metaSource.getLength() != -1L) {
-						DirectSession.this.progressListener.sourceLength(metaSource.getLength());
+				try {
+					InputStream xin = in;
+					if (DirectSession.this.progressListener != null) {
+						if (metaSource.getLength() != -1L) {
+							DirectSession.this.progressListener.sourceLength(metaSource.getLength());
+						}
+						xin = new BufferedInputStream(
+								new ProgressInputStream(in, DirectSession.this.progressListener));
 					}
-					xin = new BufferedInputStream(new ProgressInputStream(in, DirectSession.this.progressListener));
+					Source source = new StreamSource(metaSource.getURI(), xin, inputType, metaSource.getEncoding());
+					DirectSession.this.convert(source);
+				} finally {
+					DirectSession.this.discardUserAgent();
 				}
-				Source source = new StreamSource(metaSource.getURI(), xin, inputType, metaSource.getEncoding());
-				DirectSession.this.convert(source);
 			} catch (IOException e) {
 				DirectSession.this.pipeException = e;
-			} catch (RuntimeException e) {
-				// Pass unchecked exceptions to flush() as failures too (until 2026-10-04, they died with the thread
-				// and success was reported).
+			} catch (Throwable e) {
+				// Whatever ends this thread reaches flush() as a failure. Unchecked exceptions died with the thread
+				// until 2026-10-04, errors (NoClassDefFoundError, OutOfMemoryError) and what the clean-up threw
+				// until 2026-12-24: close() then returned as after a conversion that succeeded.
 				DirectSession.this.pipeException = new IOException(e);
 			} finally {
-				DirectSession.this.discardUserAgent();
+				drainBody(in);
 			}
 		});
 		return out;
+	}
+
+	/**
+	 * Reads the rest of the body that the caller writes into the pipe of {@link #transcode(SourceMetadata)}, and
+	 * drops it (2026-12-24). The caller learns how the conversion ended from {@code close()}, so its writes must
+	 * reach that call whenever the conversion ends before the body does.
+	 *
+	 * <p>
+	 * A writer on a full pipe waits for its reader. When the thread had ended without reading anything (the fonts
+	 * could not be set up), a body larger than the pipe left the caller in {@code write()} for ever; when it had
+	 * read some (a page limit that stops normally, a failure), {@code write()} threw "Read end dead" in place of the
+	 * outcome.
+	 * </p>
+	 */
+	private static void drainBody(final InputStream in) {
+		try (in) {
+			in.transferTo(OutputStream.nullOutputStream());
+		} catch (IOException e) {
+			// The writer is gone without closing the pipe: nobody is left waiting.
+		}
 	}
 
 	protected FontSourceManager getFontSourceManager() throws IOException {
@@ -875,6 +953,9 @@ public class DirectSession extends AbstractCTISession
 	}
 
 	public void transcode(Source source) throws IOException, TranscoderException {
+		if (this.leftOutOfEndedRun()) {
+			return;
+		}
 		this.prepareTranscode(source.getURI());
 		try {
 			this.convert(source);
@@ -916,18 +997,38 @@ public class DirectSession extends AbstractCTISession
 			this.processingDeadlineNanos = 0;
 		}
 		try {
+			this.formatAndFinish(source, uri);
+		} catch (Throwable t) {
+			if (this.continuous) {
+				// What the document has put into the output cannot be taken out again, so the output of the run
+				// cannot be completed any more: the run ends here, as a single conversion does (2026-12-24).
+				this.runEnded = true;
+				this.runFailure = t instanceof TranscoderException te ? te
+						: failure(CTIMessageCodes.FATAL_UNEXPECTED, MessageCodeUtils
+								.toString(CTIMessageCodes.FATAL_UNEXPECTED, new String[] { t.getMessage() }), t);
+			}
+			throw t;
+		}
+	}
+
+	/**
+	 * The conversion itself: formats the document into the output and, unless the run is continuous, finishes the
+	 * output. Whatever is thrown from here is a failure inside the conversion; a stop that leaves a usable result
+	 * returns normally ({@link #finishStopped}).
+	 */
+	private void formatAndFinish(final Source source, final URI uri) throws IOException, TranscoderException {
+		try {
 			this.format(source);
 			if (!this.continuous) {
 				this.ua.finish();
 			}
 		} catch (AbortException e) {
 			// Abort.
-			this.continuous = false;
 			short code = CTIMessageCodes.INFO_ABORT;
 			String mes = MessageCodeUtils.toString(code, null);
 			if (e.getState() == ABORT_NORMAL) {
 				try {
-					this.ua.finish();
+					this.finishStopped();
 				} catch (BrokenResultException e1) {
 					throw new TranscoderException(TranscoderException.STATE_BROKEN, code, null, mes);
 				}
@@ -935,7 +1036,6 @@ public class DirectSession extends AbstractCTISession
 				throw new TranscoderException(TranscoderException.STATE_BROKEN, code, null, mes);
 			}
 		} catch (TranscoderException e) {
-			this.continuous = false;
 			final RetainedTextLimitException retained = RetainedTextLimitException.findIn(e);
 			if (retained != null) throw failure(retained.getCode(), retained.getMessage(), e);
 			if (ContinuationInvariantViolationException.findIn(e) != null
@@ -945,7 +1045,7 @@ public class DirectSession extends AbstractCTISession
 			// Abort.
 			if (e.getState() == TranscoderException.STATE_READABLE) {
 				try {
-					this.ua.finish();
+					this.finishStopped();
 				} catch (BrokenResultException e1) {
 					throw new TranscoderException(TranscoderException.STATE_BROKEN, e.getCode(), e.getArgs(),
 							e.getMessage());
@@ -954,14 +1054,12 @@ public class DirectSession extends AbstractCTISession
 			}
 			throw e;
 		} catch (FileNotFoundException e) {
-			this.continuous = false;
 			short code = MessageCodes.ERROR_MISSING_SERVERSIDE_DOCUMENT;
 			String[] args = new String[] { uri.toString() };
 			this.message(code, args);
 			throw new TranscoderException(TranscoderException.STATE_BROKEN, code, args,
 					MessageCodeUtils.toString(code, args));
 		} catch (Throwable t) {
-			this.continuous = false;
 			final RetainedTextLimitException retained = RetainedTextLimitException.findIn(t);
 			if (retained != null) throw failure(retained.getCode(), retained.getMessage(), t);
 			// Return the original code for coded failures wrapped by the drawing layer (e.g., configuration errors already reported).
@@ -976,7 +1074,7 @@ public class DirectSession extends AbstractCTISession
 					&& net.zamasoft.foliojet.layout.FootnoteProbeException.findIn(t) == null
 					&& !UAProps.PROCESSING_FAIL_ON_FATAL_ERROR.getBoolean(this.ua)) {
 				try {
-					this.ua.finish();
+					this.finishStopped();
 				} catch (BrokenResultException e1) {
 					throw failure(code, mes, t);
 				}
@@ -993,9 +1091,11 @@ public class DirectSession extends AbstractCTISession
 	}
 
 	/**
-	 * Cleans up and detaches the UA unless this is continuous conversion. The one way a conversion ends: every public
-	 * {@code transcode} comes here on every exit, also on a failure before the conversion itself (the main document
-	 * is refused, not found, or cannot be opened for the progress count; fonts cannot be loaded).
+	 * Cleans up and detaches the UA unless a continuous run goes on with it. The one way a conversion ends: every
+	 * public {@code transcode} comes here on every exit, also on a failure before the conversion itself (the main
+	 * document is refused, not found, or cannot be opened for the progress count; fonts cannot be loaded). A
+	 * continuous run keeps the UA until {@link #join()} finishes its output, unless a document failed inside its
+	 * conversion: that output is never finished ({@link #runFailure}).
 	 *
 	 * <p>
 	 * A prepared UA that stays makes the next conversion of the session skip {@link #prepareTranscode} and run with
@@ -1005,9 +1105,39 @@ public class DirectSession extends AbstractCTISession
 	 * </p>
 	 */
 	private void discardUserAgent() {
-		if (!this.continuous && this.ua != null) {
+		if ((!this.continuous || this.runFailure != null) && this.ua != null) {
 			this.ua.dispose();
 			this.ua = null;
+		}
+	}
+
+	/**
+	 * Ends the conversion where it stopped with a usable result: a normal abort, a limit that stops without failing,
+	 * an error that {@code processing.fail-on-fatal-error=false} lets pass. A single conversion finishes its output
+	 * here. In a continuous run {@link #join()} finishes it, as after every other document, so that
+	 * {@code Results.end()} is called once and there; the stop only ends the run ({@link #runEnded}), and the
+	 * documents that follow are left out (2026-12-24: the output was finished here, and each document that followed
+	 * was converted alone into a result that was already complete, with one more {@code Results.end()} each).
+	 */
+	private void finishStopped() throws BrokenResultException, IOException {
+		if (this.continuous) {
+			this.runEnded = true;
+			return;
+		}
+		this.finishOutput();
+	}
+
+	/**
+	 * Finishes the output of the UA. An abort raised while finishing it means that it cannot be finished: a broken
+	 * result, not an exception of the layout that escapes the session (2026-12-24: paged SVG into a result set that
+	 * takes no further result aborts in {@code finish()} again, and {@code transcode} and {@code join} threw the raw
+	 * {@link AbortException}, which the CTIP server does not answer but drops the connection on).
+	 */
+	private void finishOutput() throws BrokenResultException, IOException {
+		try {
+			this.ua.finish();
+		} catch (AbortException e) {
+			throw new BrokenResultException(e);
 		}
 	}
 
@@ -1126,14 +1256,24 @@ public class DirectSession extends AbstractCTISession
 
 	public void join() throws IOException {
 		this.middlePath = false;
+		// The run ends here however it went; the next transcode begins another.
+		final TranscoderException failure = this.runFailure;
+		this.runEnded = false;
+		this.runFailure = null;
+		if (failure != null) {
+			// The failing document discarded the output. Returning normally would report it as complete.
+			throw again(failure);
+		}
 		if (this.ua == null) {
 			return;
 		}
 		try {
-			this.ua.finish();
+			this.finishOutput();
 		} catch (BrokenResultException e) {
-			short code = CTIMessageCodes.FATAL_UNEXPECTED;
-			String mes = MessageCodeUtils.toString(code, new String[] { e.getMessage() });
+			short code = e.getCause() instanceof AbortException ? CTIMessageCodes.INFO_ABORT
+					: CTIMessageCodes.FATAL_UNEXPECTED;
+			String mes = MessageCodeUtils.toString(code,
+					code == CTIMessageCodes.INFO_ABORT ? null : new String[] { e.getMessage() });
 			// Chain the cause (discarded until 2026-10-04).
 			throw failure(code, mes, e);
 		} finally {
@@ -1143,8 +1283,11 @@ public class DirectSession extends AbstractCTISession
 	}
 
 	public void abort(byte mode) throws IOException {
-		if (!this.aborted && this.ua != null) {
-			this.ua.abort(mode);
+		// Read once: this is called from another thread, and the thread of the conversion discards the UA when the
+		// conversion ends. Between a check and a second read of the field the call ended in a NullPointerException.
+		final RandomResultUserAgent ua = this.ua;
+		if (!this.aborted && ua != null) {
+			ua.abort(mode);
 			this.aborted = true;
 			this.abortMode = mode;
 		}
@@ -1176,13 +1319,29 @@ public class DirectSession extends AbstractCTISession
 		try {
 			if (this.ua != null) {
 				this.abort(ABORT_FORCE);
-				PipedOutputStream out = this.pipeOut;
-				if (out != null) {
-					out.close();
-				}
+			}
+			// Also after the conversion has ended: its thread reads the rest of the body until the pipe is closed
+			PipedOutputStream out = this.pipeOut;
+			if (out != null) {
+				out.close();
 			}
 		} finally {
+			// Dispose of the UA that a continuous run kept (2026-12-24). It was only forgotten: the result builder
+			// stayed open with its temporary file, which could not be deleted before the JVM ended, and the fonts
+			// and the retained-text accounting of the UA were not released.
+			final RandomResultUserAgent kept = this.ua;
 			this.ua = null;
+			if (kept != null) {
+				kept.dispose();
+			}
+			// The state of a new session. Continuous mode that stayed on made the next conversion wait for a join()
+			// its caller had no reason to call (no output at all); the abort flag that stayed on, with a UA given
+			// by setUserAgent, reported every later I/O error as "Aborted" and ignored the next abort().
+			this.continuous = false;
+			this.runEnded = false;
+			this.runFailure = null;
+			this.aborted = false;
+			this.abortMode = 0;
 			this.middlePath = false;
 			this.props.clear();
 			this.proxyFromClient = false;

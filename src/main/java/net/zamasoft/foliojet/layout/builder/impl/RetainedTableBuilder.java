@@ -204,17 +204,29 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 		final TableParams tableParams = this.tableBox.getTableParams();
 		double min = this.columnWidths == null ? 0 : this.columnWidths.minLineSize();
 		double max = this.columnWidths == null ? 0 : this.columnWidths.maxLineSize();
-		// The table’s own specified size sets a lower bound on intrinsic size.
-		if (this.vertical) {
-			if (tableParams.size.getHeightType() == LengthType.ABSOLUTE) {
-				min = Math.max(min, tableParams.size.getHeight());
-				max = Math.max(max, tableParams.size.getHeight());
-			}
+		// The lengths of the table's own line sizes bound what it contributes, as they bound its used size in
+		// resolveShape: they are border boxes, so the margins come on top (the content sizes above hold them), and a
+		// table of a specified size is that wide whatever its max-content (2026-12-24: the width was compared without
+		// the margins, min-width and max-width were not counted, and a width did not hold the max-content down. In a
+		// float, min-width: 100px; margin: 0 20px gave a float of 70px with the table hanging out of it, width: 100px;
+		// margin: 0 20px a float of 100px and the table squeezed to 60px, and width: 100px around a long text a float
+		// as wide as the text; Chrome 140px, 140px, 100px). Percentages depend on the container and count as auto.
+		final WritingMode flow = tableParams.flow;
+		final AbsoluteInsets margins = this.tableBox.getFrame().margin;
+		final double margin = this.vertical ? margins.getFrameHeight() : margins.getFrameWidth();
+		final double floor = tableParams.minSize.getLineType(flow) == LengthType.ABSOLUTE
+				? tableParams.minSize.getLineLength(flow) + margin
+				: 0;
+		final double limit = tableParams.maxSize.getLineType(flow) == LengthType.ABSOLUTE
+				? tableParams.maxSize.getLineLength(flow) + margin
+				: LayoutUtils.NONE;
+		if (tableParams.size.getLineType(flow) == LengthType.ABSOLUTE) {
+			// Never narrower than the content's minimum
+			min = max = Math.max(min, Math.min(limit, Math.max(floor, tableParams.size.getLineLength(flow) + margin)));
 		} else {
-			if (tableParams.size.getWidthType() == LengthType.ABSOLUTE) {
-				min = Math.max(min, tableParams.size.getWidth());
-				max = Math.max(max, tableParams.size.getWidth());
-			}
+			max = Math.max(min, Math.min(limit, max));
+			min = Math.max(min, floor);
+			max = Math.max(max, floor);
 		}
 		return new IntrinsicSizes(min, max, 0, false, this.maxContentPage);
 	}
@@ -838,7 +850,10 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 						spec -= cellFrame;
 					}
 
-					widths.cell(col, span, min, des, type, spec);
+					// What the cell's padding takes when the table is squeezed (AutoColumnWidths.cell)
+					final AbsoluteInsets padding = cellBox.getFrame().padding;
+					widths.cell(col, span, min, des, type, spec, this.vertical ? Math.min(padding.top, padding.bottom)
+							: Math.min(padding.left, padding.right));
 				}
 				// A length for the row's size is its minimum
 				final RowLayoutEngine.RowSpec rowSpec = RowLayoutEngine.rowSpec(rows.get(j).getInnerTableParams());
@@ -1100,6 +1115,11 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 			}
 			tableFrame = this.tableBox.getFrame().getFrameWidth();
 			lineBorderSpacing = tableParams.borderSpacingH;
+		}
+		if (!LayoutUtils.isNone(lineMaxSize)) {
+			// A border box, as the specified size: with the margins it compares with the sizes of an auto table below,
+			// which hold them (2026-12-24: max-width: 100px; margin: 0 20px gave a table of 60px, Chrome 100px)
+			lineMaxSize += lineMargin;
 		}
 
 		// The flex item already includes the percentage width and margins of semtech.com's table (2026-12-20).

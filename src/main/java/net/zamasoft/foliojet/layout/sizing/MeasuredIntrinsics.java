@@ -353,7 +353,13 @@ public final class MeasuredIntrinsics {
 				final net.zamasoft.foliojet.layout.box.params.ReplacedParams rp = replaced.getReplacedParams();
 				final double border = replaced.getFrame().getBorderLineExtent(flow);
 				double inner = vertical ? replaced.getInnerHeight() : replaced.getInnerWidth();
-				if (!maxContent && (rp.size.getLineType(flow).needsReference()
+				// An image with only a ratio (an SVG with a viewBox and no size) and no size given fills its container:
+				// the viewBox's size is neither its min-content nor its max-content (2026-12-24, as IntrinsicMeasurer:
+				// a float round one and a 60px sibling came out 140px wide, Chrome 60px)
+				final boolean fills = rp.image != null
+						&& rp.image.getIntrinsic() == net.zamasoft.pdfg2d.gc.image.Image.Intrinsic.RATIO
+						&& rp.size.getWidthType() == LengthType.AUTO && rp.size.getHeightType() == LengthType.AUTO;
+				if (fills || !maxContent && (rp.size.getLineType(flow).needsReference()
 						|| rp.maxSize.getLineType(flow).needsReference())) {
 					// It shrinks with its container, down to its absolute min-width, as IntrinsicMeasurer counts it:
 					// calc() with a percentage too, which the scratch page resolved against 0, keeping its absolute

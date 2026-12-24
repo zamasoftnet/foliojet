@@ -49,11 +49,36 @@ public final class ColumnBalancer {
 	 */
 	public static double balance(final CutOracle cutPointBelow, final double totalSize,
 			final int columnCount) {
+		return balance(cutPointBelow, totalSize, columnCount, NO_FORCED_BREAKS);
+	}
+
+	private static final double[] NO_FORCED_BREAKS = new double[0];
+
+	/**
+	 * {@link #balance(CutOracle, double, int)} for content with forced column breaks (2026-12-24). A column ends at
+	 * the forced break that it reaches, so the content between two forced breaks takes whole columns, and the capacity
+	 * is the least that leaves each of these runs the columns it needs (measured in Chrome: a paragraph of 750px, a
+	 * forced break and 150px more make three columns of 375px, 375px and 150px, not three of 300px with the break
+	 * lost in the last one). With more breaks than columns to go to no capacity does that: the columns get the size
+	 * of the content, each ends at its break, and what follows the last one that is taken stays in the last column.
+	 *
+	 * @param forcedBreaks the positions of the forced breaks in ascending order
+	 *                     ({@code Container.forcedColumnBreaks})
+	 */
+	public static double balance(final CutOracle cutPointBelow, final double totalSize,
+			final int columnCount, final double[] forcedBreaks) {
 		if (columnCount <= 1 || LayoutUtils.compare(totalSize, 0) <= 0) {
 			return Math.max(totalSize, 0);
 		}
+		// A break at the end of the content ends no column (one where a column starts anyway is skipped in fits)
+		int count = forcedBreaks.length;
+		while (count > 0 && LayoutUtils.compare(forcedBreaks[count - 1], totalSize) >= 0) {
+			--count;
+		}
+		final double[] forced = count == forcedBreaks.length ? forcedBreaks
+				: java.util.Arrays.copyOf(forcedBreaks, count);
 		final double even = totalSize / columnCount;
-		if (fits(cutPointBelow, even, totalSize, columnCount)) {
+		if (fits(cutPointBelow, even, totalSize, columnCount, forced)) {
 			return even;
 		}
 		// The last column overflows at even: binary-search for the minimum capacity that fits everything.
@@ -61,7 +86,7 @@ public final class ColumnBalancer {
 		double upper = totalSize;
 		for (int iter = 0; iter < MAX_ITERATIONS && upper - lower > 0.01; ++iter) {
 			final double mid = (lower + upper) / 2;
-			if (fits(cutPointBelow, mid, totalSize, columnCount)) {
+			if (fits(cutPointBelow, mid, totalSize, columnCount, forced)) {
 				upper = mid;
 			} else {
 				lower = mid;
@@ -71,13 +96,22 @@ public final class ColumnBalancer {
 	}
 
 	/**
-	 * Determines whether all content fits after N-1 cuts at capacity.
+	 * Determines whether all content fits after N-1 cuts at capacity, each forced break ending a column.
 	 */
 	private static boolean fits(final CutOracle cutPointBelow, final double capacity, final double totalSize,
-			final int columnCount) {
+			final int columnCount, final double[] forcedBreaks) {
 		double pos = 0;
+		int forced = 0;
 		for (int k = 1; k < columnCount; ++k) {
 			final double proposed = pos + capacity;
+			// A forced break where a column starts anyway leaves no empty column
+			while (forced < forcedBreaks.length && LayoutUtils.compare(forcedBreaks[forced], pos) <= 0) {
+				++forced;
+			}
+			if (forced < forcedBreaks.length && LayoutUtils.compare(forcedBreaks[forced], proposed) <= 0) {
+				pos = forcedBreaks[forced];
+				continue;
+			}
 			if (LayoutUtils.compare(proposed, totalSize) >= 0) {
 				return true;
 			}
@@ -92,6 +126,10 @@ public final class ColumnBalancer {
 			}
 			pos = end;
 		}
-		return LayoutUtils.compare(totalSize - pos, capacity) <= 0;
+		while (forced < forcedBreaks.length && LayoutUtils.compare(forcedBreaks[forced], pos) <= 0) {
+			++forced;
+		}
+		// A forced break left for the last column would not be taken: the columns before it have to be longer
+		return forced == forcedBreaks.length && LayoutUtils.compare(totalSize - pos, capacity) <= 0;
 	}
 }

@@ -153,15 +153,16 @@ public class FlowContainer implements Container {
 	}
 
 	public final void addAbsolute(IAbsoluteBox box, double staticX, double staticY) {
-		this.addAbsolute(box, staticX, staticY, false);
+		this.addAbsolute(box, staticX, staticY, false, false);
 	}
 
 	@Override
-	public final void addAbsolute(IAbsoluteBox box, double staticX, double staticY, boolean blockStartAnchored) {
+	public final void addAbsolute(IAbsoluteBox box, double staticX, double staticY, boolean fromRight,
+			boolean fromBottom) {
 		if (this.absolutes == null) {
 			this.absolutes = new Absolutes();
 		}
-		this.absolutes.addAbsolute(box, staticX, staticY, blockStartAnchored);
+		this.absolutes.addAbsolute(box, staticX, staticY, fromRight, fromBottom);
 		this.adopt(box);
 	}
 
@@ -665,6 +666,61 @@ public class FlowContainer implements Container {
 	public double getBalancedSize() {
 		// A float at the end of the text reached past the last column, over what follows the multicol (2026-11-23)
 		return Math.max(this.getContentSize(), this.nestedFloatingPageEnd());
+	}
+
+	/**
+	 * Before each block with break-before: column and after each with break-after: column, in this stack and in the
+	 * blocks of its writing mode that it holds (2026-12-24). Column balancing took the stack as one run of content: it
+	 * gave the columns the capacity of an even division, and the columns that the forced breaks left short made the
+	 * last one overflow. The parts of a block that was cut share its break values: the break is before the first part
+	 * and after the last (a continuation is not the first, a head that was cut is not the last). A block of another
+	 * writing mode is whole: the positions in it are not along these columns.
+	 */
+	@Override
+	public double[] forcedColumnBreaks() {
+		final WritingMode outer = this.box.getBlockParams().flow;
+		double[] found = NO_FORCED_COLUMN_BREAKS;
+		int count = 0;
+		final Deque<FlowContainer> containers = new ArrayDeque<FlowContainer>();
+		final Deque<Double> offsets = new ArrayDeque<Double>();
+		containers.push(this);
+		offsets.push(0.0);
+		while (!containers.isEmpty()) {
+			final FlowContainer container = containers.pop();
+			final double offset = offsets.pop();
+			for (int i = 0; container.flows != null && i < container.flows.size(); ++i) {
+				final Flow f = (Flow) container.flows.get(i);
+				final FlowBlockBox block = f.box instanceof FlowBlockBox b ? b : null;
+				if (f.box.getPos() instanceof net.zamasoft.foliojet.layout.box.params.AbstractBlockLevelPos pos) {
+					final boolean before = pos.pageBreakBefore == PageBreakMode.COLUMN
+							&& (block == null || !block.isContinuation());
+					final boolean after = pos.pageBreakAfter == PageBreakMode.COLUMN
+							&& !(f.box instanceof net.zamasoft.foliojet.layout.box.AbstractBox cut && cut.isFragmented());
+					if (before || after) {
+						if (count + 2 > found.length) {
+							found = java.util.Arrays.copyOf(found, Math.max(8, found.length * 2));
+						}
+						if (before) {
+							found[count++] = offset + f.pageAxis;
+						}
+						if (after) {
+							found[count++] = offset + f.pageAxis + f.box.getPageExtent(outer);
+						}
+					}
+				}
+				if (block != null && block.getBlockParams().flow == outer
+						&& block.getContainer() instanceof FlowContainer inner) {
+					containers.push(inner);
+					offsets.push(offset + f.pageAxis + block.getFrame().getFramePageStart(outer));
+				}
+			}
+		}
+		if (count == 0) {
+			return NO_FORCED_COLUMN_BREAKS;
+		}
+		found = java.util.Arrays.copyOf(found, count);
+		java.util.Arrays.sort(found);
+		return found;
 	}
 
 	@Override
@@ -1467,11 +1523,20 @@ public class FlowContainer implements Container {
 		}
 	}
 
+	/**
+	 * Where this container starts along the lines in its box when it is the box's only column so far: the first column
+	 * of right-to-left lines is the rightmost ({@link ColumnsContainer} places the columns when there are several).
+	 */
+	private double onlyColumnStart() {
+		return this.box.getContainer() == this ? this.box.getColumnLineStart(0) : 0;
+	}
+
 	public final void pushFramesSteps(PageBox pageBox, Drawer drawer, Shape clip, AffineTransform transform, double x,
 			double y, Deque<FramesStep> worklist) {
 		if (this.flows == null) {
 			return;
 		}
+		x += this.onlyColumnStart();
 		// Centralize logical-to-physical coordinate conversion in LayoutUtils.drawX/drawY
 		// (2026-07-25, vertical-lr support; previously used handwritten RL-only formulas here).
 		final WritingMode flow = this.box.getBlockParams().flow;
@@ -1564,6 +1629,7 @@ public class FlowContainer implements Container {
 		if (this.flows == null) {
 			return;
 		}
+		x += this.onlyColumnStart();
 		// Centralize logical-to-physical coordinates in LayoutUtils.drawX/drawY (2026-07-25).
 		final WritingMode flow = this.box.getBlockParams().flow;
 		final double parentPageExtent = this.box.getInnerWidth();
@@ -1581,6 +1647,7 @@ public class FlowContainer implements Container {
 		if (this.flows == null) {
 			return;
 		}
+		x += this.onlyColumnStart();
 		// Centralize logical-to-physical coordinates in LayoutUtils.drawX/drawY (2026-07-25).
 		final WritingMode flow = this.box.getBlockParams().flow;
 		final double parentPageExtent = this.box.getInnerWidth();
@@ -1603,8 +1670,8 @@ public class FlowContainer implements Container {
 		if (this.floatings == null) {
 			return;
 		}
-		this.floatings.pushDraw(this.box, pageBox, drawer, visitor, clip, transform, contextX, contextY, x, y,
-				worklist);
+		this.floatings.pushDraw(this.box, pageBox, drawer, visitor, clip, transform, contextX, contextY,
+				x + this.onlyColumnStart(), y, worklist);
 	}
 
 	public final void pushDrawAbsolutes(PageBox pageBox, Drawer drawer, Visitor visitor, Shape clip,
@@ -1613,8 +1680,13 @@ public class FlowContainer implements Container {
 		if (this.absolutes == null) {
 			return;
 		}
-		this.absolutes.pushDraw(pageBox, drawer, visitor, clip, transform, contextX, contextY, x, y,
-				this.box.getInnerWidth(), worklist);
+		// The room the static positions were taken in: a column of a multi-column box along the lines, the whole box
+		// across them
+		final boolean vertical = this.box.getBlockParams().flow.isVertical();
+		this.absolutes.pushDraw(pageBox, drawer, visitor, clip, transform, contextX, contextY,
+				x + this.onlyColumnStart(), y,
+				vertical ? this.box.getInnerWidth() : this.box.getLineSize(),
+				vertical ? this.box.getLineSize() : this.box.getInnerHeight(), worklist);
 	}
 
 	/**

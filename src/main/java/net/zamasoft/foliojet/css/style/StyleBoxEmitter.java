@@ -204,6 +204,14 @@ public final class StyleBoxEmitter {
 				params.writingModeVariant = writingModeVariant;
 			}
 			this.pageSequence.setProgression(progression);
+			this.pageSequence.setInlineProgression(direction, writingModeVariant);
+			if (this.context.getHtmlRootBlock() != null
+					&& this.context.getHtmlRootBlock().getBlockParams().getInlineProgressionSign() < 0) {
+				// The root element has no parent to take its side from: it starts where the lines of the page do, at
+				// the right or at the bottom (2026-12-24: an html of a set width stood at the left of a right-to-left
+				// document)
+				this.context.getHtmlRootBlock().alignAlongLine(Align.END);
+			}
 			// Named pages: apply root (html)'s page used value to all pages
 			// (mid-document transitions and names under body are handled during layout)
 			if (this.context.getHtmlRootBlock() != null && this.context.getHtmlRootBlock()

@@ -290,7 +290,9 @@ public final class RowSplitContainer extends FlowContainer {
 			// Restoring the **dimensions** of split remainder items breaks the ledger for subsequent splits
 			// (restoreExtent=false in the loop above); rewinding the cursor
 			// does not.
-			final double trueEnd = this.contentEnd();
+			// A grid's remainder row keeps what is left of a row its items' content did not set (2026-12-24)
+			final double rowEnd = this.box instanceof GridBox grid ? grid.remainderRowEnd() : Double.NaN;
+			final double trueEnd = Double.isNaN(rowEnd) ? this.contentEnd() : Math.max(this.contentEnd(), rowEnd);
 			final double delta = stackedEnd - trueEnd;
 			// If pushing rows down (pushDownOverlappingRows below) extends the content,
 			// the same formula handles it as a negative delta = cursor advance (2026-08-19).

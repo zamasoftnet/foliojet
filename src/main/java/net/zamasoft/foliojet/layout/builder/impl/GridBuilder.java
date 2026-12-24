@@ -1961,6 +1961,12 @@ public final class GridBuilder
 				// Defer only the item's own percentage. A stretched auto item does not pass the final
 				// row height to its children. Known limit (2026-12-21): height:100% photo links in
 				// 1fr tiles on meteomedia.com can shrink to 1pt.
+				// Only in a grid with a height of its own. In a grid of auto height the rows are their items' content,
+				// and an item held to a percentage of such a row cannot grow with what a page break adds to its content
+				// (2026-12-24, tried and withdrawn after the real-site A/B, statmuse.com: main of height: 100% in the
+				// page's grid ran over several pages, the blocks moved to the next pages left more than the row had,
+				// and the footer after the grid was printed over the last table; Chrome puts the footer a page early
+				// the same way). So beside a taller item, an item of height: 100% stays as high as its content there.
 				if (definiteGrid && areaBases[i].getPageType(params.flow) == LengthType.AUTO
 						&& size.getPageType(params.flow).needsReference()
 						&& (item.takeover || item.authored != null && item.authored.vertical() == null)) {

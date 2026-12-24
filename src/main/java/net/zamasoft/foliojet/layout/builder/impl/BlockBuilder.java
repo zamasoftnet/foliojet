@@ -1176,15 +1176,11 @@ public class BlockBuilder implements Builder, LayoutContext {
 		return ExclusionSpace.EMPTY;
 	}
 
-	/** Line-axis offset of the active columns of the open multi-column boxes from their first columns. */
+	/** Line-axis offset of the active columns of the open multi-column boxes from where their lines are laid out. */
 	protected final double activeColumnLineOffset() {
 		double offset = 0;
 		for (int i = 0; i < this.getFlowCount(); ++i) {
-			final AbstractContainerBox box = this.getFlow(i).box;
-			final int active = box.getActualColumnCount() - 1;
-			if (active > 0) {
-				offset += active * (box.getLineSize() + box.getBlockParams().columns.gap);
-			}
+			offset += this.getFlow(i).box.getActiveColumnLineStart();
 		}
 		return offset;
 	}

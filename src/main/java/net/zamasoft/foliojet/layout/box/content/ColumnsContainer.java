@@ -21,8 +21,6 @@ import net.zamasoft.foliojet.layout.box.IFramedBox;
 import net.zamasoft.foliojet.layout.box.IPageBreakableBox;
 import net.zamasoft.foliojet.layout.box.impl.PageBox;
 import net.zamasoft.foliojet.layout.box.params.BlockParams;
-import net.zamasoft.foliojet.layout.box.params.TypesettingMode;
-import net.zamasoft.foliojet.layout.box.params.WritingModeVariant;
 import net.zamasoft.foliojet.layout.builder.impl.BlockBuilder;
 import net.zamasoft.foliojet.layout.draw.AbstractDrawable;
 import net.zamasoft.foliojet.layout.draw.Drawable;
@@ -52,31 +50,20 @@ public class ColumnsContainer implements Container {
 		}
 
 		public void innerDraw(GC gc, double x, double y) throws GraphicsException {
-			final BlockParams params = ColumnsContainer.this.box.getBlockParams();
-			final double columnSize = ColumnsContainer.this.box.getLineSize() + params.columns.gap;
-			if (params.flow.isVertical()) {
-				if (params.writingModeVariant != WritingModeVariant.NORMAL
-						&& TypesettingMode.inlineProgression(params.flow, params.writingModeVariant,
-								params.direction) == TypesettingMode.InlineProgression.BOTTOM_TO_TOP) {
-					for (int i = 1; i < ColumnsContainer.this.getColumnCount(); ++i) {
-						final double logicalRule = i * columnSize - params.columns.gap / 2;
-						final double physicalRule = LayoutUtils.inlineToPhysical(params,
-								ColumnsContainer.this.box.getInnerHeight(), logicalRule, logicalRule);
-						BorderRenderer.INSTANCE.drawHorizontalBorder(gc, params.columns.rule, x,
-								y + physicalRule, ColumnsContainer.this.box.getInnerWidth());
-					}
+			// In the middle of the gap before the later of two neighbouring columns, in physical coordinates
+			final AbstractContainerBox box = ColumnsContainer.this.box;
+			final BlockParams params = box.getBlockParams();
+			for (int i = 1; i < ColumnsContainer.this.getColumnCount(); ++i) {
+				if (params.flow.isVertical()) {
+					BorderRenderer.INSTANCE.drawHorizontalBorder(gc, params.columns.rule, x,
+							Math.max(ColumnsContainer.this.columnY(y, i - 1), ColumnsContainer.this.columnY(y, i))
+									- params.columns.gap / 2,
+							box.getInnerWidth());
 				} else {
-					for (int i = 1; i < ColumnsContainer.this.getColumnCount(); ++i) {
-						y += columnSize;
-						BorderRenderer.INSTANCE.drawHorizontalBorder(gc, params.columns.rule, x,
-								y - params.columns.gap / 2, ColumnsContainer.this.box.getInnerWidth());
-					}
-				}
-			} else {
-				for (int i = 1; i < ColumnsContainer.this.getColumnCount(); ++i) {
-					x += columnSize;
 					BorderRenderer.INSTANCE.drawVerticalBorder(gc, params.columns.rule,
-							x - params.columns.gap / 2, y, ColumnsContainer.this.box.getInnerHeight());
+							Math.max(ColumnsContainer.this.columnX(x, i - 1), ColumnsContainer.this.columnX(x, i))
+									- params.columns.gap / 2,
+							y, box.getInnerHeight());
 				}
 			}
 		}
@@ -125,6 +112,26 @@ public class ColumnsContainer implements Container {
 		return floor;
 	}
 
+	/** The forced column breaks of the first column, which is the one stack when there is one column. */
+	@Override
+	public double[] forcedColumnBreaks() {
+		return this.columns.get(0).forcedColumnBreaks();
+	}
+
+	/**
+	 * Whether a block in these columns has a forced column break (2026-12-24). Balancing estimates the capacity of
+	 * columns already built by taking all but the last as full: a forced break ends a column early, and two blocks
+	 * of 50px with a break between them, on a page of 760px, got columns of 405px.
+	 */
+	public final boolean hasForcedColumnBreak() {
+		for (final Container column : this.columns) {
+			if (column.forcedColumnBreaks().length > 0) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	final void eachColumn(final java.util.function.Consumer<Container> action) {
 		for (final Container column : this.columns) {
 			action.accept(column);
@@ -141,6 +148,22 @@ public class ColumnsContainer implements Container {
 	public static double columnEnd(final Container column) {
 		final double end = Math.max(column.getContentSize(), column.paintedPageEnd());
 		return column instanceof FlowContainer flows ? Math.max(end, flows.floatingPageEnd()) : end;
+	}
+
+	/** The left edge of a column when the content box starts at {@code x}. */
+	private double columnX(final double x, final int column) {
+		return this.box.getBlockParams().flow.isVertical() ? x : x + this.box.getColumnLineStart(column);
+	}
+
+	/** The top edge of a column when the content box starts at {@code y}. */
+	private double columnY(final double y, final int column) {
+		final BlockParams params = this.box.getBlockParams();
+		if (!params.flow.isVertical()) {
+			return y;
+		}
+		final double start = this.box.getColumnLineStart(column);
+		return y + LayoutUtils.inlineToPhysical(params, this.box.getInnerHeight(), start,
+				start + this.box.getLineSize());
 	}
 
 	/** Whether the last column has floats and nothing else, in a wrapper or not. */
@@ -160,6 +183,11 @@ public class ColumnsContainer implements Container {
 
 	public void addAbsolute(IAbsoluteBox box, double staticX, double staticY) {
 		this.getLastColumn().addAbsolute(box, staticX, staticY);
+	}
+
+	@Override
+	public void addAbsolute(IAbsoluteBox box, double staticX, double staticY, boolean fromRight, boolean fromBottom) {
+		this.getLastColumn().addAbsolute(box, staticX, staticY, fromRight, fromBottom);
 	}
 
 	@Override
@@ -237,66 +265,47 @@ public class ColumnsContainer implements Container {
 	public void pushFramesSteps(PageBox pageBox, Drawer drawer, Shape clip, AffineTransform transform, double x,
 			double y, Deque<FramesStep> worklist) {
 		final BlockParams params = this.box.getBlockParams();
-		final double columnSize = this.box.getLineSize() + params.columns.gap;
 		if (params.columns.rule.isVisible()) {
 			Drawable drawable = new ColumnRuleDrawable(pageBox, clip, params.opacity, transform, x, y).withBlendMode(params.blendMode).withFilter(params.filter);
 			drawer.visitDrawable(drawable, x, y);
 		}
-		// Columns run along the line axis; only bottom-to-top inline progression reverses in physical coordinates.
 		// The column count is small and fixed, so direct calls are safe
 		// (process in reverse order to preserve traversal order).
 		for (int i = this.columns.size() - 1; i >= 0; --i) {
 			final FlowContainer container = (FlowContainer) this.columns.get(i);
-			final double lineStart = LayoutUtils.inlineToPhysical(params, this.box.getInnerHeight(), i * columnSize,
-					i * columnSize + this.box.getLineSize());
-			container.pushFramesSteps(pageBox, drawer, clip, transform, LayoutUtils.drawX(this.box.getBlockParams().flow, x, 0, 0, 0, i * columnSize),
-					LayoutUtils.drawY(this.box.getBlockParams().flow, y, 0, lineStart), worklist);
+			container.pushFramesSteps(pageBox, drawer, clip, transform, this.columnX(x, i), this.columnY(y, i),
+					worklist);
 		}
 	}
 
 	public void pushDrawFlows(PageBox pageBox, Drawer drawer, Visitor visitor, Shape clip, AffineTransform transform,
 			double contextX, double contextY, double x, double y, Deque<DrawStep> worklist) {
-		final BlockParams params = this.box.getBlockParams();
-		final double columnSize = this.box.getLineSize() + params.columns.gap;
-		// Columns run along the line axis; only bottom-to-top inline progression reverses in physical coordinates.
 		// The column count is small and fixed, so direct calls (even without reversal) pose no
 		// stack-depth problem, but process in reverse order to preserve traversal order.
 		for (int i = this.columns.size() - 1; i >= 0; --i) {
 			final FlowContainer container = (FlowContainer) this.columns.get(i);
-			final double lineStart = LayoutUtils.inlineToPhysical(params, this.box.getInnerHeight(), i * columnSize,
-					i * columnSize + this.box.getLineSize());
-			container.pushDrawFlows(pageBox, drawer, visitor, clip, transform, contextX, contextY, LayoutUtils.drawX(this.box.getBlockParams().flow, x, 0, 0, 0, i * columnSize),
-					LayoutUtils.drawY(this.box.getBlockParams().flow, y, 0, lineStart), worklist);
+			container.pushDrawFlows(pageBox, drawer, visitor, clip, transform, contextX, contextY, this.columnX(x, i), this.columnY(y, i),
+					worklist);
 		}
 	}
 
 	public void pushDrawFloatings(PageBox pageBox, Drawer drawer, Visitor visitor, Shape clip,
 			AffineTransform transform, double contextX, double contextY, double x, double y,
 			Deque<DrawStep> worklist) {
-		final BlockParams params = this.box.getBlockParams();
-		final double columnSize = this.box.getLineSize() + params.columns.gap;
-		// Reverse bottom-to-top inline progression when converting to physical coordinates.
 		for (int i = this.columns.size() - 1; i >= 0; --i) {
 			final FlowContainer container = (FlowContainer) this.columns.get(i);
-			final double lineStart = LayoutUtils.inlineToPhysical(params, this.box.getInnerHeight(), i * columnSize,
-					i * columnSize + this.box.getLineSize());
-			container.pushDrawFloatings(pageBox, drawer, visitor, clip, transform, contextX, contextY, LayoutUtils.drawX(this.box.getBlockParams().flow, x, 0, 0, 0, i * columnSize),
-					LayoutUtils.drawY(this.box.getBlockParams().flow, y, 0, lineStart), worklist);
+			container.pushDrawFloatings(pageBox, drawer, visitor, clip, transform, contextX, contextY, this.columnX(x, i), this.columnY(y, i),
+					worklist);
 		}
 	}
 
 	public void pushDrawAbsolutes(PageBox pageBox, Drawer drawer, Visitor visitor, Shape clip,
 			AffineTransform transform, double contextX, double contextY, double x, double y,
 			Deque<DrawStep> worklist) {
-		final BlockParams params = this.box.getBlockParams();
-		final double columnSize = this.box.getLineSize() + params.columns.gap;
-		// Reverse bottom-to-top inline progression when converting to physical coordinates.
 		for (int i = this.columns.size() - 1; i >= 0; --i) {
 			final FlowContainer container = (FlowContainer) this.columns.get(i);
-			final double lineStart = LayoutUtils.inlineToPhysical(params, this.box.getInnerHeight(), i * columnSize,
-					i * columnSize + this.box.getLineSize());
-			container.pushDrawAbsolutes(pageBox, drawer, visitor, clip, transform, contextX, contextY, LayoutUtils.drawX(this.box.getBlockParams().flow, x, 0, 0, 0, i * columnSize),
-					LayoutUtils.drawY(this.box.getBlockParams().flow, y, 0, lineStart), worklist);
+			container.pushDrawAbsolutes(pageBox, drawer, visitor, clip, transform, contextX, contextY, this.columnX(x, i), this.columnY(y, i),
+					worklist);
 		}
 	}
 
@@ -320,15 +329,11 @@ public class ColumnsContainer implements Container {
 	public void pushTextShapeSteps(PageBox pageBox, TextShapeSink sink, AffineTransform transform, double x, double y,
 			Deque<TextShapeStep> worklist) {
 		// At the positions of pushDrawFlows (2026-10-09, for background-clip: text)
-		final BlockParams params = this.box.getBlockParams();
-		final double columnSize = this.box.getLineSize() + params.columns.gap;
 		for (int i = this.columns.size() - 1; i >= 0; --i) {
 			final FlowContainer container = (FlowContainer) this.columns.get(i);
-			final double lineStart = LayoutUtils.inlineToPhysical(params, this.box.getInnerHeight(), i * columnSize,
-					i * columnSize + this.box.getLineSize());
 			container.pushTextShapeSteps(pageBox, sink, transform,
-					LayoutUtils.drawX(this.box.getBlockParams().flow, x, 0, 0, 0, i * columnSize),
-					LayoutUtils.drawY(this.box.getBlockParams().flow, y, 0, lineStart), worklist);
+					this.columnX(x, i), this.columnY(y, i),
+					worklist);
 		}
 	}
 

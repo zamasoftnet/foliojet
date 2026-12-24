@@ -2166,8 +2166,7 @@ public class RootBuilder extends BreakableBuilder {
 		int depth = 1;
 		for (int i = builder.getFlowCount() - 1; i >= 0 && builder.getFlow(i) != flow; --i) ++depth;
 		final double lastFrame = builder.lastFrame(flow, depth);
-		final double lineOrigin = flow.lineAxis
-				+ (owner.getActualColumnCount() - 1) * (owner.getLineSize() + owner.getBlockParams().columns.gap);
+		final double lineOrigin = flow.lineAxis + owner.getActiveColumnLineStart();
 		this.columnFootnoteHost = new FootnoteHost(() -> column,
 				() -> this.getPageOwnerLimit() - flow.pageAxis - lastFrame, owner::getLineSize,
 				owner, builder.contextBoxFrom(builder.getFlowCount() - depth - 1), lineOrigin, flow.pageAxis);

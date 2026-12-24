@@ -34,12 +34,11 @@ public interface Container {
 	public void addAbsolute(IAbsoluteBox box, double staticX, double staticY);
 
 	/**
-	 * Registers a static position where {@code staticX} points to the box's right (block-start) edge in vertical RL.
-	 * By default, delegates to the normal {@link #addAbsolute(IAbsoluteBox, double, double)}.
+	 * Registers a static position measured from the owner's right edge to the box's right edge
+	 * ({@code fromRight}: vertical RL, right-to-left lines) or from the bottom edges ({@code fromBottom}:
+	 * bottom-to-top lines).
 	 */
-	public default void addAbsolute(IAbsoluteBox box, double staticX, double staticY, boolean blockStartAnchored) {
-		this.addAbsolute(box, staticX, staticY);
-	}
+	public void addAbsolute(IAbsoluteBox box, double staticX, double staticY, boolean fromRight, boolean fromBottom);
 
 	public void addFloating(IFloatBox box, double lineAxis, double pageAxis);
 
@@ -90,6 +89,17 @@ public interface Container {
 	 */
 	public default double getBalancedSize() {
 		return this.getContentSize();
+	}
+
+	/** No forced column break ({@link #forcedColumnBreaks()}). */
+	public static final double[] NO_FORCED_COLUMN_BREAKS = new double[0];
+
+	/**
+	 * The page-axis positions in this content, taken as one stack, at which a forced column break ends a column, in
+	 * ascending order (2026-12-24, for column balancing). None unless the content knows its blocks.
+	 */
+	public default double[] forcedColumnBreaks() {
+		return NO_FORCED_COLUMN_BREAKS;
 	}
 
 	/**

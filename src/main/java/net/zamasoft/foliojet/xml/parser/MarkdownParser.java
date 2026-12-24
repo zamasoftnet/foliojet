@@ -240,32 +240,12 @@ public class MarkdownParser implements Parser {
 	 */
 	private static final class EventBridge {
 
-		/**
-		 * A tag name of raw HTML in Markdown (CommonMark: a letter, then letters, digits and hyphens). 2026-12-24: with
-		 * the hyphen; without it the closing tag of a custom element ({@code </my-box>}) was not recognised and the
-		 * element stayed open.
-		 */
-		private static final String TAG_NAME = "[a-zA-Z][a-zA-Z0-9-]*";
-
 		private final UserAgent ua;
 		private final TagBalancer balancer;
 		/** Head of the chain (standards mode filter). Send all events here. */
 		private final XMLDocumentHandler head;
 		/** Raw HTML fragment tokenizer (created lazily and shared across fragments). */
 		private HTMLConfiguration fragmentScanner;
-
-		/**
-		 * A fragment containing just one closing tag (common in Markdown inline raw HTML), as CommonMark passes one:
-		 * {@code </}, the name (letters, digits and hyphens), white space including a line break, {@code >}.
-		 *
-		 * <p>
-		 * 2026-12-24: the white space was written with one backslash in the Java string, which makes a space and not
-		 * the regular expression's class, so {@code </div>} with a tab or a line break before the {@code >} or a tab
-		 * after it was not recognised and the element stayed open to the end of the document. No white space after
-		 * {@code </}: that is not a tag in HTML or CommonMark and never arrives here.
-		 * </p>
-		 */
-		private static final Pattern LONE_END_TAG = Pattern.compile("\\s*</(" + TAG_NAME + ")\\s*>\\s*");
 
 		/** Fragment scanner output (supplied with each fragment's source text). */
 		private FragmentRelay fragmentRelay;
@@ -629,20 +609,25 @@ public class MarkdownParser implements Parser {
 		 * (such as startDocument), and relays the rest to the same chain.
 		 * The scanner only tokenizes (the shared TagBalancer balances tags),
 		 * using the same settings as HTMLParser (preserved element/attribute names and CDATA sections).
+		 *
+		 * <p>
+		 * <b>Every tag written in a fragment reaches the shared balancer, in the order written, and nothing else
+		 * does</b> (2026-12-24). A fragment is a piece of the document: the element it closes was opened by an earlier
+		 * fragment, the element it opens is closed by a later one. The configuration puts NekoHTML's own tag balancer
+		 * behind its scanner, and that balancer, seeing one fragment as a whole document, dropped every closing tag
+		 * without a start tag in the same fragment and closed every element the fragment left open. Until now two
+		 * guesses on the source text worked around it: a fragment that was exactly {@code </name>} was emitted without
+		 * the scanner (2026-08-11), and an end from the scanner was passed on only while the text still held a
+		 * {@code </name} to pay for it. Both miss what an HTML tokenizer takes as an end tag and where it stands:
+		 * {@code </div x>}, {@code </div/>} and {@code </div class="a">} were dropped and the element stayed open to
+		 * the end of the document; in {@code </div>} followed by {@code <div class="b">} in one block the dropped end
+		 * paid for the invented end of the new element, which closed at once while the old one stayed open; the same
+		 * for {@code </td></tr></table>} after a cell written in Markdown. Now the scanner's events are taken before
+		 * that balancer.
+		 * </p>
 		 */
 		private void scanFragment(final String literal) throws XNIException {
 			if (literal == null || literal.isEmpty()) {
-				return;
-			}
-			final Matcher lone = LONE_END_TAG.matcher(literal);
-			if (lone.matches()) {
-				// **Do not pass closing-tag-only fragments through the scanner** (2026-08-11).
-				// Each fragment is parsed independently, so the built-in balancer sees
-				// an orphan closing tag without a matching start tag and silently discards it.
-				// This dropped {@code </rt>}, causing ruby text to swallow subsequent body text.
-				// The shared TagBalancer holds the open-element stack,
-				// so explicitly emitting and forwarding the event here is correct.
-				this.end(lone.group(1));
 				return;
 			}
 			if (this.fragmentScanner == null) {
@@ -651,13 +636,15 @@ public class MarkdownParser implements Parser {
 				config.setProperty("http://cyberneko.org/html/properties/names/attrs", "no-change");
 				config.setFeature("http://cyberneko.org/html/features/scanner/cdata-sections", true);
 				this.fragmentRelay = new FragmentRelay(this.head);
-				config.setDocumentHandler(this.fragmentRelay);
 				this.fragmentScanner = config;
 			}
-			this.fragmentRelay.beginFragment(literal);
 			try {
 				this.fragmentScanner
-						.parse(new XMLInputSource(null, null, null, new StringReader(literal), "UTF-8"));
+						.setInputSource(new XMLInputSource(null, null, null, new StringReader(literal), "UTF-8"));
+				// setInputSource has just wired the configuration's own balancer behind the scanner (there is no
+				// switch for it in this fork): take the scanner's events ourselves instead.
+				this.fragmentScanner.getDocumentScanner().setDocumentHandler(this.fragmentRelay);
+				this.fragmentScanner.parse(true);
 			} catch (final IOException e) {
 				// Cannot occur with StringReader.
 				throw new XNIException(e);
@@ -667,45 +654,12 @@ public class MarkdownParser implements Parser {
 		/**
 		 * A filter that removes document-level fragment scanner events and forwards the rest to
 		 * the shared chain. Drops startDocument/endDocument/doctype/xmlDecl and <b>the html, head,
-		 * and body elements themselves</b>: this fork (neko-htmlunit) synthesizes these in the scanner.
-		 * Passing them through makes each fragment's "end body" close the outer document's body
-		 * in TagBalancer, leaving subsequent content outside body.
+		 * and body elements themselves</b>: passing them through makes each fragment's "end body" close
+		 * the outer document's body in TagBalancer, leaving subsequent content outside body.
 		 * Markdown raw HTML blocks are body content by definition, so html/head/body within fragments
 		 * have no structural meaning even if their tags are explicitly present.
 		 */
 		private static final class FragmentRelay extends DefaultFilter {
-			/** Remaining count of closing tags actually present in this fragment's source. */
-			private final java.util.Map<String, Integer> writtenEnds = new java.util.HashMap<>();
-
-			/**
-			 * The start of a closing tag. Nothing between {@code </} and the name (2026-12-24): {@code </ div>} is a
-			 * comment in HTML, and counted as a closing tag it let the scanner's own end of the element through.
-			 */
-			private static final Pattern END_TAG = Pattern.compile("</(" + TAG_NAME + ")");
-
-			/**
-			 * Supplies the source text of the next fragment to relay.
-			 *
-			 * <p>
-			 * <b>The scanner automatically closes elements still open at the fragment's end.</b>
-			 * This fork's (neko-htmlunit) default configuration includes a balancer after the scanner,
-			 * with no way to detach it (the scanner-only constructor is package-private).
-			 * Passing everything through turns a fragment containing only {@code <ruby>} into
-			 * an empty element that opens and immediately closes, leaving subsequent base and ruby text
-			 * outside {@code ruby}. Ruby thus flowed into body text as plain characters
-			 * (observed in a book in vertical writing, 2026-08-11).
-			 * The <b>shared {@link TagBalancer}</b> balances across fragments,
-			 * so discard closing tags absent from the source here.
-			 * </p>
-			 */
-			void beginFragment(final String literal) {
-				this.writtenEnds.clear();
-				final Matcher m = END_TAG.matcher(literal);
-				while (m.find()) {
-					this.writtenEnds.merge(m.group(1).toLowerCase(java.util.Locale.ROOT), 1, Integer::sum);
-				}
-			}
-
 			FragmentRelay(final XMLDocumentHandler next) {
 				this.setDocumentHandler(next);
 			}
@@ -731,18 +685,9 @@ public class MarkdownParser implements Parser {
 			}
 
 			public void endElement(QName element, Augmentations augs) throws XNIException {
-				if (skeleton(element)) {
-					return;
+				if (!skeleton(element)) {
+					super.endElement(element, augs);
 				}
-				final String key = element.getLocalpart().toLowerCase(java.util.Locale.ROOT);
-				final Integer remaining = this.writtenEnds.get(key);
-				if (remaining == null || remaining <= 0) {
-					// A closing tag supplied by the scanner (absent from source). Leave balancing
-					// to the shared balancer and do not forward it.
-					return;
-				}
-				this.writtenEnds.put(key, remaining - 1);
-				super.endElement(element, augs);
 			}
 
 			public void startDocument(XMLLocator locator, String encoding, NamespaceContext nscontext,

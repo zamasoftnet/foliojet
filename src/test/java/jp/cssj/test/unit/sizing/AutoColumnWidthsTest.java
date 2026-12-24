@@ -103,9 +103,10 @@ public class AutoColumnWidthsTest extends TestCase {
 
 	/**
 	 * A colspan over some of the columns keeps its share: its content would run into the neighbour cell (codex
-	 * review); the excess is shared in proportion to the minimum widths, as before.
+	 * review). Without paddings to take the excess the table keeps its minimum and overflows (2026-12-24; the
+	 * excess was shared in proportion to the minimum widths, which printed cells over each other).
 	 */
-	public void testSqueezeWithPartialSpan() {
+	public void testNoSqueezeWithPartialSpan() {
 		final AutoColumnWidths w = new AutoColumnWidths(3);
 		w.cell(0, 1, 16, 16, AutoColumnWidths.COLUMN_TYPE_DES, 16);
 		w.cell(1, 1, 16, 16, AutoColumnWidths.COLUMN_TYPE_DES, 16);
@@ -115,17 +116,63 @@ public class AutoColumnWidthsTest extends TestCase {
 		assertEquals(908, r.minLineSize(), 0.01);
 		final AutoColumnWidths.Sized sized = r.resolve(net.zamasoft.foliojet.layout.util.LayoutUtils.NONE, 850, 0, 0,
 				false);
-		assertEquals(92 * 850 / 908.0, sized.columnSizes()[0] + sized.columnSizes()[1], 0.01);
+		assertEquals(908, sized.tableSize(), 0.01);
+		assertEquals(92, sized.columnSizes()[0] + sized.columnSizes()[1], 0.01);
+		assertEquals(816, sized.columnSizes()[2], 0.01);
 	}
 
-	/** Without spanning cells the excess is shared in proportion to the minimum widths, as before. */
-	public void testSqueezeWithoutSpans() {
+	/** Without spanning cells and without paddings nothing is squeezed (2026-12-24). */
+	public void testNoSqueezeWithoutPaddings() {
 		final AutoColumnWidths w = new AutoColumnWidths(2);
 		w.cell(0, 1, 400, 400, AutoColumnWidths.COLUMN_TYPE_DES, 400);
 		w.cell(1, 1, 340, 340, AutoColumnWidths.COLUMN_TYPE_DES, 340);
 		final AutoColumnWidths.Sized sized = w.finish(0).resolve(net.zamasoft.foliojet.layout.util.LayoutUtils.NONE, 700,
 				0, 0, false);
-		assertEquals(700, sized.tableSize(), 0.01);
-		assertEquals(400 * 700 / 740.0, sized.columnSizes()[0], 0.01);
+		assertEquals(740, sized.tableSize(), 0.01);
+		assertEquals(400, sized.columnSizes()[0], 0.01);
+		assertEquals(340, sized.columnSizes()[1], 0.01);
+	}
+
+	/** A small excess is taken from the paddings, each column in proportion to what its cells give (2026-12-24). */
+	public void testSqueezeIntoPaddings() {
+		final AutoColumnWidths w = new AutoColumnWidths(2);
+		w.cell(0, 1, 400, 400, AutoColumnWidths.COLUMN_TYPE_DES, 400, 30);
+		w.cell(1, 1, 340, 340, AutoColumnWidths.COLUMN_TYPE_DES, 340, 10);
+		final AutoColumnWidths.Result r = w.finish(0);
+		assertEquals(30, r.gives()[0], 0.01);
+		assertEquals(10, r.gives()[1], 0.01);
+		final AutoColumnWidths.Sized sized = r.resolve(net.zamasoft.foliojet.layout.util.LayoutUtils.NONE, 720, 0, 0,
+				false);
+		assertEquals(720, sized.tableSize(), 0.01);
+		assertEquals(385, sized.columnSizes()[0], 0.01);
+		assertEquals(335, sized.columnSizes()[1], 0.01);
+		// More than the paddings give: the minimum is kept
+		assertEquals(740, r.resolve(net.zamasoft.foliojet.layout.util.LayoutUtils.NONE, 690, 0, 0, false).tableSize(),
+				0.01);
+		// A specified size below the minimum does not narrow the table further
+		assertEquals(720, r.resolve(100, 720, 0, 0, false).tableSize(), 0.01);
+		assertEquals(740, r.resolve(100, 690, 0, 0, false).tableSize(), 0.01);
+	}
+
+	/** A column gives no more than the cell with the least padding in it. */
+	public void testColumnGivesWhatItsNarrowestPaddingGives() {
+		final AutoColumnWidths w = new AutoColumnWidths(1);
+		w.cell(0, 1, 400, 400, AutoColumnWidths.COLUMN_TYPE_DES, 400, 30);
+		w.cell(0, 1, 390, 390, AutoColumnWidths.COLUMN_TYPE_DES, 390, 0);
+		assertEquals(10, w.finish(0).gives()[0], 0.01);
+	}
+
+	/** The columns of a spanning cell give together no more than that cell's padding leaves. */
+	public void testSpanningCellLimitsWhatItsColumnsGive() {
+		final AutoColumnWidths w = new AutoColumnWidths(3);
+		w.cell(0, 1, 100, 100, AutoColumnWidths.COLUMN_TYPE_DES, 100, 20);
+		w.cell(1, 1, 100, 100, AutoColumnWidths.COLUMN_TYPE_DES, 100, 20);
+		w.cell(2, 1, 100, 100, AutoColumnWidths.COLUMN_TYPE_DES, 100, 20);
+		// Columns 0 and 1 hold a cell of 200 with 10 of padding to give: 5 each
+		w.cell(0, 2, 200, 200, AutoColumnWidths.COLUMN_TYPE_DES, 200, 10);
+		final AutoColumnWidths.Result r = w.finish(0);
+		assertEquals(5, r.gives()[0], 0.01);
+		assertEquals(5, r.gives()[1], 0.01);
+		assertEquals(20, r.gives()[2], 0.01);
 	}
 }

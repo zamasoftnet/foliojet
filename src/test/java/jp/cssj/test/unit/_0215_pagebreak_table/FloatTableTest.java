@@ -44,7 +44,9 @@ public class FloatTableTest extends AbstractTestCase {
 
 	public boolean check_d(IBox box, int pageNumber, double x, double y) {
 		if (box.getType() == BoxType.TABLE) {
-			assertEquals(4, pageNumber);
+			// A table of a header alone, taller than the page: it starts on page 4 and its rows are cut as body
+			// rows are, on to page 6 (2026-12-24; it was kept whole on page 4 and ran off it with five of its rows)
+			assertTrue(pageNumber >= 4 && pageNumber <= 6);
 			return true;
 		}
 		return false;

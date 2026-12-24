@@ -2128,17 +2128,29 @@ public abstract class AbstractTextBox extends AbstractBox {
 				}
 				double xxx, yyy;
 				final AbsolutePos pos = absoluteBox.getAbsolutePos();
+				// The static position is where the text goes on, and the box is hung there by the side that text starts
+				// at: its right edge where the text around it runs right to left (the level bidi ordered the box at, as
+				// Chrome: a box is a neutral in its line), the right edge of a vertical-rl line, its bottom edge where
+				// the text runs bottom to top (2026-12-24: always by its left and top edges, so the box stood a box
+				// width too far right, over the text before it, or outside the line). Upright vertical lines of
+				// right-to-left direction are not reversed here (bidi leaves them alone): there the text still runs down.
 				if (pos.location.getLeftType() != LengthType.AUTO || pos.location.getRightType() != LengthType.AUTO) {
 					xxx = contextX;
+				} else if (vertical) {
+					xxx = net.zamasoft.foliojet.layout.sizing.AbsoluteSizing.Axis.of(lineParams, true).endFirst()
+							? xx + this.getWidth() - absoluteBox.getWidth()
+							: xx;
 				} else {
-					xxx = xx;
+					final BidiSlice slice = this.getBidiSlice(absoluteBox);
+					xxx = slice != null && (slice.level() & 1) != 0 ? xx - absoluteBox.getWidth() : xx;
 				}
 				if (pos.location.getTopType() != LengthType.AUTO || pos.location.getBottomType() != LengthType.AUTO) {
 					yyy = contextY;
+				} else if (bottomToTop) {
+					yyy = y + LayoutUtils.inlineToPhysical(lineParams, inlineExtent, yy - y, yy - y)
+							- absoluteBox.getHeight();
 				} else {
-					yyy = bottomToTop
-							? y + LayoutUtils.inlineToPhysical(lineParams, inlineExtent, yy - y, yy - y)
-							: yy;
+					yyy = yy;
 				}
 				// No containing block on this piece (a continuation of a sliced line, VisualRescueBox): the box was
 				// drawn with the first piece

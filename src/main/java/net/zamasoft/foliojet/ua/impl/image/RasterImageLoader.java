@@ -47,10 +47,17 @@ public class RasterImageLoader implements ImageLoader {
 	@SuppressWarnings("resource")
 	public boolean available(Source source) throws IOException {
 		ImageInputStream imageIn;
+		// The stream of a source that is not a file: an ImageInputStream does not close the stream it reads from.
+		// 2026-12-24: it stayed open. This is the look into a main document of unknown type (is it an image?), so a
+		// book read with input.size-limit set, or one given by a resolver without a media type, kept its file open
+		// after the conversion.
+		final java.io.InputStream in;
 		if (source.isFile()) {
+			in = null;
 			imageIn = openFileImageInputStream(source, false);
 		} else {
-			imageIn = ImageIO.createImageInputStream(source.getInputStream());
+			in = source.getInputStream();
+			imageIn = ImageIO.createImageInputStream(in);
 		}
 		try { // Load a raster image through ImageIO.
 			Iterator<ImageReader> iri = readers(imageIn, source);
@@ -59,7 +66,13 @@ public class RasterImageLoader implements ImageLoader {
 			}
 			return false;
 		} finally {
-			imageIn.close();
+			try {
+				imageIn.close();
+			} finally {
+				if (in != null) {
+					in.close();
+				}
+			}
 		}
 	}
 

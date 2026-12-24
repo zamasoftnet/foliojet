@@ -484,7 +484,18 @@ final class IntrinsicMeasurer {
 				// viewBox-only Font Awesome house of 576 inside a breadcrumb's flex item kept the item 432pt wide, and
 				// the overflow: hidden list cut the crumbs after it; FlexBuilder already did so for a direct item). Only one
 				// with a ratio fits its container (AbstractReplacedBox); an absolute min-width stays, and its frame.
+				// It is no max-content either (2026-12-24): it fills the width the rest of the content gives, so a float
+				// or a max-content column round it and a 60px sibling came out 140px wide, the viewBox's 100px and
+				// the margins, where Chrome makes it 60px. Not when it is itself the item of a flex row: Chrome gives
+				// that item the row's room as its base size and lets it shrink with the others, and the size it
+				// reports stands in for that room (without it the base size was 0 and the item was not drawn:
+				// tuta.com's 24px icon again, FlexRatioOnlyImageTest; a row that stretches it to a set height, one
+				// with a max-height).
 				minLineAxis = shrunkLine(replacedBox, params.flow);
+				if (!(containerBox instanceof net.zamasoft.foliojet.layout.box.impl.FlexItemBox item
+						&& item.isReplacedMainFill())) {
+					maxLineAxis = minLineAxis;
+				}
 			}
 			this.stackLine();
 			this.stackedPage += minPageAxis;
@@ -520,8 +531,15 @@ final class IntrinsicMeasurer {
 			// The maximum is the used size too, as for one in the flow (2026-12-24): an absolute size counted as
 			// specified, past its max-width, and a float of width: 100px; max-width: 50px made a cell 100px wide.
 			BlockParams params = containerBox.getBlockParams();
-			final double usedLineAxis = replacedBox.getLineExtent(params.flow);
-			final double minLineAxis = lineMinContribution(replacedBox, params.flow, usedLineAxis);
+			double usedLineAxis = replacedBox.getLineExtent(params.flow);
+			double minLineAxis = lineMinContribution(replacedBox, params.flow, usedLineAxis);
+			final net.zamasoft.foliojet.layout.box.params.ReplacedParams rp = replacedBox.getReplacedParams();
+			if (rp.image != null && rp.image.getIntrinsic() == net.zamasoft.pdfg2d.gc.image.Image.Intrinsic.RATIO
+					&& rp.size.getWidthType() == LengthType.AUTO && rp.size.getHeightType() == LengthType.AUTO) {
+				// A floated image with only a ratio fills its container as one in the flow does (see FLOW): the
+				// viewBox's size is neither its min-content nor its max-content (2026-12-24)
+				usedLineAxis = minLineAxis = shrunkLine(replacedBox, params.flow);
+			}
 			final double minPageAxis = replacedBox.getPageExtent(params.flow);
 			assert !LayoutUtils.isNone(minLineAxis);
 			this.floatMinLine(minLineAxis);

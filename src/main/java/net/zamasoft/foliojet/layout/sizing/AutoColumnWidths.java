@@ -23,8 +23,9 @@ import net.zamasoft.foliojet.layout.util.LayoutUtils;
 public final class AutoColumnWidths {
 	/**
 	 * Tolerance ratio for compressing excess min-content width to fit the type area
-	 * (see resolve: if the sum of column minima is within this multiple of the available width,
-	 * shrink proportionally to fit as before; otherwise, preserve column minima and let the whole table overflow).
+	 * (see usedLineSize: if the sum of column minima is within this multiple of the available width and the cells'
+	 * paddings can take the excess, the columns give it up to fit; otherwise, preserve column minima and let the
+	 * whole table overflow).
 	 */
 	static final double MIN_OVERFLOW_TOLERANCE = 1.1;
 
@@ -47,9 +48,30 @@ public final class AutoColumnWidths {
 	 * @param maxLineSize Maximum table line-axis size (including frame)
 	 * @param cellMins    Minimum column widths without what the cells spanning every column added (mins before
 	 *                    their distribution)
+	 * @param gives       How much narrower than its minimum each column can get with the content of every cell
+	 *                    still inside the cell: what the cells' paddings take ({@link AutoColumnWidths#cell})
 	 */
 	public record Result(double[] mins, double[] specs, double[] desired, byte[] types, double minLineSize,
-			double maxLineSize, double[] cellMins) {
+			double maxLineSize, double[] cellMins, double[] gives) {
+		/**
+		 * Whether the columns can be squeezed to fit {@code maxTableSize}, narrower than the minimum line-axis size:
+		 * a small excess (within {@link AutoColumnWidths#MIN_OVERFLOW_TOLERANCE}) that takes no content out of its
+		 * cell, because the cells' paddings absorb it, or over no other cell, because cells spanning every column
+		 * added it (their content runs past the table's edge instead).
+		 */
+		private boolean squeezable(final double maxTableSize) {
+			final double excess = this.minLineSize - maxTableSize;
+			if (excess <= 0 || this.minLineSize > maxTableSize * MIN_OVERFLOW_TOLERANCE) {
+				return false;
+			}
+			double giveSum = 0, spanSum = 0;
+			for (int i = 0; i < this.mins.length; ++i) {
+				giveSum += this.gives[i];
+				spanSum += this.mins[i] - this.cellMins[i];
+			}
+			return giveSum >= excess || spanSum >= excess;
+		}
+
 		/**
 		 * The table's used line-axis size, including the frame, that {@link #resolve} distributes (CSS 2.1 17.5.2.2
 		 * [Column widths influence the final table width as follows]), without side effects. Without a specified
@@ -114,17 +136,21 @@ public final class AutoColumnWidths {
 			// does not apply to the current structure. When min-content width exceeds the available width,
 			// compressing columns makes content overlap adjacent columns and breaks layout. Preserve column
 			// minima and let the whole table overflow along the line axis (CSS 2.2 17.5.2.2 / Chrome behavior).
-			// However, compress small excesses within the tolerance ratio to fit the type area as before.
-			// Cell padding absorbs the compression with essentially no overlap (measured on w3c-jlreq tables
-			// with ratios of 1.02–1.09), giving better print quality than clipping a few pt of text at the
-			// paper edge as Chrome does. This intentionally differs from Chrome as a print-quality decision.
+			// However, a small excess within the tolerance ratio is taken from the cells' paddings to fit the
+			// type area, giving better print quality than clipping a few pt of text at the paper edge as Chrome
+			// does. This intentionally differs from Chrome as a print-quality decision.
 			// Per the minimum guarantee for automatic table widths (2026-08-20).
+			// 2026-12-24: only as far as the paddings take it (squeezable). Until then every column shrank in
+			// proportion, padding or not: a login form of two inputs in cells of no padding was printed over the
+			// text of the next column (real-site A/B, syskay.com; Chrome lets the table overflow), and so were two
+			// long words in cells whose paddings were smaller than the excess. A squeezed table fits the available
+			// size: a specified size below it was kept, so width: 100px with a minimum of 320px in 300px came out
+			// 100px wide (Chrome 320px), though minimums of 280px and of 360px were kept.
 			if (tableSize > maxTableSize) {
 				tableSize = maxTableSize;
 			}
-			if (tableSize < this.minLineSize && (this.minLineSize <= maxTableSize
-					|| this.minLineSize > maxTableSize * MIN_OVERFLOW_TOLERANCE)) {
-				tableSize = this.minLineSize;
+			if (tableSize < this.minLineSize) {
+				tableSize = this.squeezable(maxTableSize) ? maxTableSize : this.minLineSize;
 			}
 			return tableSize;
 		}
@@ -170,22 +196,27 @@ public final class AutoColumnWidths {
 				minSum += this.mins[i];
 			}
 			if (minSum > innerSize) {
-				// The sum of minimum widths exceeds the inner size: a small excess within MIN_OVERFLOW_TOLERANCE
-				// (usedLineSize), or degenerate sizes.
+				// The sum of minimum widths exceeds the inner size: a small excess that usedLineSize found squeezable,
+				// or degenerate sizes.
 				startSizes = new double[columnCount];
 				// Take the excess first from what cells spanning every column added to the columns (2026-12-09,
 				// real-site round 26, periodictable.com: a colspan=2 cell holding a 728px table over a 228px photo
 				// and its caption; shrinking every minimum alike cut the photo's column by 8pt and the caption was
 				// printed over the photo). Such a cell's content overflows the table's edge by that much instead,
 				// over no other cell; a narrower colspan's would run into its neighbour (codex review).
+				// Otherwise from the paddings, each column in proportion to what its cells' paddings take
+				// (2026-12-24): no content leaves its cell.
 				final double excess = minSum - Math.max(0, innerSize);
-				double spanSum = 0;
+				double spanSum = 0, giveSum = 0;
 				for (int i = 0; i < columnCount; ++i) {
 					spanSum += this.mins[i] - this.cellMins[i];
+					giveSum += this.gives[i];
 				}
 				for (int i = 0; i < columnCount; ++i) {
 					startSizes[i] = spanSum >= excess
 							? this.mins[i] - (this.mins[i] - this.cellMins[i]) * excess / spanSum
+							: giveSum > 0 && LayoutUtils.compare(giveSum, excess) >= 0
+									? this.mins[i] - this.gives[i] * excess / giveSum
 							: this.mins[i] * Math.max(0, innerSize) / minSum;
 				}
 			}
@@ -215,6 +246,8 @@ public final class AutoColumnWidths {
 	private static final class Colspan {
 		final int col, span;
 		double min = 0;
+		/** The minimum without the padding the cells can give up. */
+		double hardMin = 0;
 		double pct = LayoutUtils.NONE;
 		double fix = LayoutUtils.NONE;
 		double des = 0;
@@ -238,6 +271,8 @@ public final class AutoColumnWidths {
 	}
 
 	private final double[] mins, specs, desired;
+	/** The minimum of each column's own cells without the padding they can give up ({@link #cell}). */
+	private final double[] hardMins;
 	private final byte[] types;
 	private final Map<Colspan, Colspan> colspans = new HashMap<>();
 	private final List<Colspan> colspanList = new ArrayList<>();
@@ -246,6 +281,7 @@ public final class AutoColumnWidths {
 		this.mins = new double[columnCount];
 		this.specs = new double[columnCount];
 		this.desired = new double[columnCount];
+		this.hardMins = new double[columnCount];
 		this.types = new byte[columnCount];
 	}
 
@@ -316,10 +352,24 @@ public final class AutoColumnWidths {
 	 * @param type Specification type (COLUMN_TYPE_*)
 	 * @param spec Specified width (absolute value or ratio, depending on type; same as des for DES)
 	 */
-	public void cell(final int col, final int span, final double min, double des, final byte type, final double spec) {
+	public void cell(final int col, final int span, final double min, final double des, final byte type,
+			final double spec) {
+		this.cell(col, span, min, des, type, spec, 0);
+	}
+
+	/**
+	 * Accumulates the measurements of a cell with padding.
+	 *
+	 * @param give How much of {@code min} the cell can give up with its content still inside it: the smaller of its
+	 *             paddings at the two ends of the line axis. Content wider than the content box runs out at one end
+	 *             (the line end for text and blocks, the line start for a float at the end), into the padding there.
+	 */
+	public void cell(final int col, final int span, final double min, double des, final byte type, final double spec,
+			final double give) {
 		if (span == 1) {
 			// No column span.
 			this.mins[col] = Math.max(this.mins[col], min);
+			this.hardMins[col] = Math.max(this.hardMins[col], min - give);
 			switch (type) {
 			case COLUMN_TYPE_DES:
 				if (this.types[col] == COLUMN_TYPE_DES) {
@@ -366,6 +416,7 @@ public final class AutoColumnWidths {
 				colspan = key;
 			}
 			colspan.min = Math.max(colspan.min, min);
+			colspan.hardMin = Math.max(colspan.hardMin, min - give);
 			colspan.des = Math.max(colspan.des, des);
 			switch (type) {
 			case COLUMN_TYPE_DES:
@@ -596,7 +647,28 @@ public final class AutoColumnWidths {
 		}
 		minLineSize += tableFrame;
 		maxLineSize += tableFrame;
+
+		// What each column can give up: down to its own cells' content, and the columns of a spanning cell together
+		// down to that cell's (the shorter spans first; a later one only takes more off).
+		final double[] gives = new double[this.mins.length];
+		for (int i = 0; i < this.mins.length; ++i) {
+			gives[i] = Math.max(0, this.mins[i] - this.hardMins[i]);
+		}
+		for (int i = 0; i < this.colspanList.size(); ++i) {
+			final Colspan colspan = this.colspanList.get(i);
+			double minSum = 0, giveSum = 0;
+			for (int s = 0; s < colspan.span; ++s) {
+				minSum += this.mins[colspan.col + s];
+				giveSum += gives[colspan.col + s];
+			}
+			final double room = Math.max(0, minSum - colspan.hardMin);
+			if (giveSum > room) {
+				for (int s = 0; s < colspan.span; ++s) {
+					gives[colspan.col + s] *= room / giveSum;
+				}
+			}
+		}
 		return new Result(this.mins, this.specs, this.desired, this.types, minLineSize, maxLineSize,
-				cellMins == null ? this.mins.clone() : cellMins);
+				cellMins == null ? this.mins.clone() : cellMins, gives);
 	}
 }

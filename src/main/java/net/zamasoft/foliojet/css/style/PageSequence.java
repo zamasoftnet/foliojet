@@ -145,6 +145,16 @@ final class PageSequence {
 	/** Layout direction (determined from HTML/BODY writing-mode). */
 	private WritingMode progression = WritingMode.TB;
 
+	/**
+	 * The root's direction and sideways variant (HTML/BODY, as {@link #progression}). The page box is the containing
+	 * block of the root, of fixed boxes and of absolutely positioned boxes without a positioned ancestor, and its
+	 * start sides are the root's (2026-12-24: it was always left to right, so in a right-to-left document an
+	 * over-constrained fixed header kept its left inset and a root of a set width stood at the left; Chrome takes
+	 * the body's direction, else the root element's, for the viewport).
+	 */
+	private byte direction = net.zamasoft.foliojet.layout.box.params.AbstractTextParams.DIRECTION_LTR;
+	private net.zamasoft.foliojet.layout.box.params.WritingModeVariant writingModeVariant = net.zamasoft.foliojet.layout.box.params.WritingModeVariant.NORMAL;
+
 	PageSequence(final UserAgent ua, final StyleContext styleContext, final Imposition imposition,
 			final DocumentBuilder doc, final Consumer<String> reservedCounterWarner) {
 		this.ua = ua;
@@ -210,6 +220,12 @@ final class PageSequence {
 			// Allow the output side (page-split SVG manifest) to record page progression direction
 			aua.setPageProgression(progression);
 		}
+	}
+
+	void setInlineProgression(final byte direction,
+			final net.zamasoft.foliojet.layout.box.params.WritingModeVariant writingModeVariant) {
+		this.direction = direction;
+		this.writingModeVariant = writingModeVariant;
 	}
 
 	/**
@@ -321,6 +337,8 @@ final class PageSequence {
 	private BlockParams pageParams(final CSSStyle pageStyle) {
 		final BlockParams params = new BlockParams();
 		params.flow = this.progression;
+		params.direction = this.direction;
+		params.writingModeVariant = this.writingModeVariant;
 		params.fontStyle = pageStyle.getFontStyle();
 		params.fontManager = this.ua.getFontManager();
 		final LanguageProfile lang = LanguageProfileBundle.getLanguageProfile(pageStyle.getCSSElement().lang);

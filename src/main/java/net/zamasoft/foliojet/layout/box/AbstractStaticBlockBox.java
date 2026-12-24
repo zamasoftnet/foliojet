@@ -384,7 +384,19 @@ public abstract class AbstractStaticBlockBox extends AbstractBlockBox {
 					//
 					// An explicit `min-*` overrides this value below, so the author's setting
 					// still takes effect as before.
-					lineExtent = limitLine;
+					//
+					// The paper's line axis, not the room in the container (2026-12-24): a float of two columns with a
+					// 100px word each, in a container 10px wide, was made 10px wide and the second column's word was
+					// drawn over the first's; Chrome makes it 200px, which fits the paper. In a column of a multi-column
+					// box the column is the limit as before: a wider float would run over the next column.
+					double paperLine = limitLine;
+					final net.zamasoft.foliojet.layout.builder.impl.RootBuilder pageContext = inColumn(layoutStack) ? null
+							: layoutStack.getPageContext();
+					if (pageContext != null && pageContext.getRootBox() != null) {
+						paperLine = Math.max(limitLine, pageContext.getRootBox().getInnerLineExtent(flow)
+								- this.frame.getFrameLineExtent(flow));
+					}
+					lineExtent = Math.min(lineExtent, paperLine);
 				}
 			}
 		}
@@ -591,6 +603,19 @@ public abstract class AbstractStaticBlockBox extends AbstractBlockBox {
 	 * @param cLine        the containing block's line-axis size
 	 * @return the available size
 	 */
+	/** Whether the stack, or a builder around it, is laying out a column of a multi-column box. */
+	private static boolean inColumn(final LayoutStack layoutStack) {
+		for (LayoutStack stack = layoutStack; stack != null; stack = stack.getParentBuilder() instanceof LayoutStack parent
+				? parent
+				: null) {
+			final AbstractContainerBox root = stack.getRootBox();
+			if (stack.getMulticolumnBox() != null || root != null && root.getColumnCount() > 1) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	private double availableLineExtent(final LayoutStack layoutStack, final AbstractContainerBox containerBox,
 			final double cLine) {
 		final WritingMode flow = this.params.flow;
@@ -635,6 +660,11 @@ public abstract class AbstractStaticBlockBox extends AbstractBlockBox {
 		// FlexItemContent assigns the used line size before binding or measuring the item's content (2026-12-07,
 		// round 18, portland-compost: a category badge ran under the article-type badge after its flex item shrank).
 		if (containerBox instanceof net.zamasoft.foliojet.layout.box.impl.FlexItemBox) {
+			return true;
+		}
+		// So does GridItemContent, with the item's width in its column (2026-12-24: an inline-block of width: 50% in
+		// a min-content column of 40px took 50% of the page and ran 240px out of the column; Chrome takes 20px)
+		if (containerBox instanceof net.zamasoft.foliojet.layout.box.impl.GridItemBox) {
 			return true;
 		}
 		final PosType type = containerBox.getPos().getType();

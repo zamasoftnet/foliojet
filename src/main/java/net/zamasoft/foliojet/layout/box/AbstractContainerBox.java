@@ -12,7 +12,6 @@ import net.zamasoft.foliojet.layout.box.impl.PageBox;
 import net.zamasoft.foliojet.layout.box.params.LengthType;
 import net.zamasoft.foliojet.layout.box.params.BlockParams;
 import net.zamasoft.foliojet.layout.box.params.Dimension;
-import net.zamasoft.foliojet.layout.box.params.TypesettingMode;
 import net.zamasoft.foliojet.layout.box.params.WritingMode;
 
 import net.zamasoft.foliojet.layout.builder.impl.BlockBuilder;
@@ -321,6 +320,26 @@ public abstract class AbstractContainerBox extends AbstractBox
 		return 1;
 	}
 
+	/**
+	 * Where a column starts along the line, from the start edge of the content box (left, or top in vertical writing).
+	 * The first column of right-to-left lines is the rightmost one (2026-12-24: the columns went from left to right
+	 * whatever the direction, so Arabic and Hebrew text in columns was read in the wrong order; Chrome goes from the
+	 * right). A column over the used count goes out on the side where the next one would be.
+	 */
+	public final double getColumnLineStart(final int column) {
+		final BlockParams params = this.getBlockParams();
+		final int fromStart = !params.flow.isVertical()
+				&& params.direction == net.zamasoft.foliojet.layout.box.params.AbstractTextParams.DIRECTION_RTL
+						? this.getColumnCount() - 1 - column
+						: column;
+		return fromStart == 0 ? 0 : fromStart * (this.getLineSize() + params.columns.gap);
+	}
+
+	/** Where the column being filled starts along the line. */
+	public final double getActiveColumnLineStart() {
+		return this.getColumnLineStart(this.getActualColumnCount() - 1);
+	}
+
 	/** Returns true if the inline size is AUTO (content-dependent). */
 	public final boolean isAutoLineSize() {
 		return this.size.getLineType(this.getBlockParams().flow) == LengthType.AUTO;
@@ -452,8 +471,16 @@ public abstract class AbstractContainerBox extends AbstractBox
 		final net.zamasoft.foliojet.layout.builder.impl.RootBuilder root = builder.getPageContext();
 		final double wholeLimit = root == null ? 0
 				: Math.min(maxExtent, root.getRootBox().getInnerPageExtent(this.getBlockParams().flow));
+		// 2026-12-24: columns already built that hold a forced column break are laid out as one stack again, and the
+		// capacity is searched there. The estimate below takes every column but the last as full, and a forced break
+		// ends a column wherever it stands: two blocks of 50px with a break between them made the multicol half a
+		// page tall.
+		final Container content = acc >= 2 && oldCont instanceof ColumnsContainer built && built.hasForcedColumnBreak()
+				? this.layOutInOneStack(oldCont)
+				: oldCont;
+		final boolean searched = acc < 2 || content != oldCont;
 		double pageSize;
-		if (acc >= 2) {
+		if (!searched) {
 			// If already built across multiple columns, the original single stack is lost,
 			// so use the old equal division (one-shot total/column-count estimate).
 			final double total = oldCont.getContentSize() + (vertical ? this.width : this.height) * (acc - 1);
@@ -462,13 +489,13 @@ public abstract class AbstractContainerBox extends AbstractBox
 			// Simulate actual cuts at the single stack's rounded-down boundaries and search
 			// for the minimum capacity that fits all columns.
 			pageSize = ColumnBalancer.balance(
-					(from, proposed) -> oldCont.getBalanceCutPointBelow(from, proposed, wholeLimit),
-					oldCont.getBalancedSize(), columnCount);
+					(from, proposed) -> content.getBalanceCutPointBelow(from, proposed, wholeLimit),
+					content.getBalancedSize(), columnCount, content.forcedColumnBreaks());
 		}
 		// Atomic children on the same axis with reverse progression cannot split at column boundaries.
 		// Prefer the floor over ColumnBalancer's approximation that assumes progress to the proposed
 		// position when no boundary exists (see Container.balancePageSizeFloor; 2026-08-22).
-		pageSize = Math.max(pageSize, oldCont.balancePageSizeFloor(wholeLimit));
+		pageSize = Math.max(pageSize, content.balancePageSizeFloor(wholeLimit));
 
 		// 2026-07-25: removed all balance probes that rebuilt all contents in an isolated session in addition
 		// to the capacity calculation above.
@@ -487,7 +514,7 @@ public abstract class AbstractContainerBox extends AbstractBox
 		this.container.setBox(this);
 
 		final ColumnBuilder columnBuilder = new ColumnBuilder(builder, this);
-		if (acc < 2) {
+		if (searched) {
 			// Columns from the capacity search, which keeps every block of the other axis whole in one column
 			columnBuilder.layingOutBalanced();
 		}
@@ -511,7 +538,7 @@ public abstract class AbstractContainerBox extends AbstractBox
 							root.getPageGenerator().getLayoutSource(), this.getSourceAnchor(), columnBuilder,
 							root.getPageGenerator());
 			if (!replayed) {
-				oldCont.restyle(columnBuilder, net.zamasoft.foliojet.layout.fragment.OpenShape.CLOSED, true);
+				content.restyle(columnBuilder, net.zamasoft.foliojet.layout.fragment.OpenShape.CLOSED, true);
 			}
 		}
 		if (root == null && this.container instanceof FlowContainer stack) {
@@ -747,30 +774,24 @@ public abstract class AbstractContainerBox extends AbstractBox
 		this.container.addFlow(box, pageAxis);
 	}
 
+	/**
+	 * Registers an absolutely positioned box with its static position: how far along the line ({@code staticX}) and
+	 * across the lines ({@code staticY}) it would have started in this box, each from the side where this box starts.
+	 * The ledger stores x and y, so the two are swapped in vertical writing, and it is told which of them count from
+	 * the right or the bottom: the box is then hung by that side, once this box's size and its own are known
+	 * ({@code Absolutes.pushDraw}; vertical RL since 2026-09-05). 2026-12-24: right-to-left and bottom-to-top lines
+	 * too. A box without insets stood at the left of a right-to-left parent and at the top of a bottom-to-top one;
+	 * Chrome puts it at the parent's start, whatever the directions of the containing block and of the box itself.
+	 */
 	public final void addAbsolute(IAbsoluteBox box, double staticX, double staticY) {
 		final BlockParams params = this.getBlockParams();
-		if (params.flow.isVertical()
-				&& params.writingModeVariant != net.zamasoft.foliojet.layout.box.params.WritingModeVariant.NORMAL
-				&& TypesettingMode.inlineProgression(params.flow, params.writingModeVariant,
-						params.direction) == TypesettingMode.InlineProgression.BOTTOM_TO_TOP) {
-			final double logicalLine = staticX, logicalPage = staticY;
-			staticX = LayoutUtils.drawX(params.flow, 0, this.getInnerWidth(), logicalPage, logicalPage,
-					logicalLine);
-			staticY = LayoutUtils.inlineToPhysical(params, this.getInnerHeight(), logicalLine, logicalLine);
-		} else if (params.flow.isVertical()) {
-			final double logicalLine = staticX, logicalPage = staticY;
-			// The absolute ledger stores physical coordinates, so map logical line/page in vertical writing
-			// to Y/X here. In LR, physical X = logical page position. In RL, retain the logical
-			// page position from the right edge, then map it to physical X at drawing time using
-			// the owner box and absolutely positioned box widths (both are still unknown at registration).
-			// See blockStartAnchored in Absolutes.pushDraw, 2026-09-05.
-			staticX = logicalPage;
-			staticY = logicalLine;
-			this.container.addAbsolute(box, staticX, staticY,
-					params.flow == net.zamasoft.foliojet.layout.box.params.WritingMode.RL);
-			return;
+		final boolean fromRight = net.zamasoft.foliojet.layout.sizing.AbsoluteSizing.Axis.of(params, true).endFirst();
+		final boolean fromBottom = net.zamasoft.foliojet.layout.sizing.AbsoluteSizing.Axis.of(params, false).endFirst();
+		if (params.flow.isVertical()) {
+			this.container.addAbsolute(box, staticY, staticX, fromRight, fromBottom);
+		} else {
+			this.container.addAbsolute(box, staticX, staticY, fromRight, fromBottom);
 		}
-		this.container.addAbsolute(box, staticX, staticY);
 	}
 
 	public void addFloating(IFloatBox box, double lineAxis, double pageAxis) {

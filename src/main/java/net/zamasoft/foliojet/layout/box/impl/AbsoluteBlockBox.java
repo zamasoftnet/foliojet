@@ -124,14 +124,10 @@ public class AbsoluteBlockBox extends AbstractBlockBox implements IAbsoluteBox {
 		double cWidth = containerBox.getInnerWidth() + containerBox.getFrame().padding.getFrameWidth();
 		double cHeight = containerBox.getInnerHeight() + containerBox.getFrame().padding.getFrameHeight();
 		{
-			double lineAxis;
-			if (this.params.flow.isVertical()) {
-				// Vertical writing
-				lineAxis = cHeight;
-			} else {
-				// Horizontal writing
-				lineAxis = cWidth;
-			}
+			// Percentages of the padding and the margins are of the containing block's size along its own lines, not
+			// along this box's (2026-12-24: a vertical box in a horizontal block took its height; the replaced box
+			// has the same rule in AbsoluteReplacedBox).
+			final double lineAxis = AbsoluteSizing.Axis.of(containerBox.getParams(), true).block() ? cHeight : cWidth;
 
 			//
 			// ■ Calculate padding

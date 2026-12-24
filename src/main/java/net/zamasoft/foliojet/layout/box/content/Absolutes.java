@@ -37,22 +37,25 @@ public class Absolutes {
 		public final IAbsoluteBox box;
 		public final double x, y;
 		/**
-		 * Whether {@code x} in vertical RL is a logical page position from the owner box's right edge,
-		 * rather than a physical X coordinate. Neither the owner's width nor the absolutely positioned
-		 * box's width is definite at registration time, so convert to physical X at drawing time using
-		 * {@code ownerPageExtent - x - box.getWidth()}.
+		 * Whether {@code x} is the distance from the owner box's right edge to the box's right edge, and {@code y}
+		 * the one from the owner's bottom edge to the box's bottom edge, rather than physical coordinates: the
+		 * static position is kept from the side where the owner starts (the right for vertical-rl and for
+		 * right-to-left lines, the bottom for bottom-to-top lines). Neither the owner's size nor the absolutely
+		 * positioned box's is definite at registration time, so they are converted at drawing time, with
+		 * {@code ownerWidth - x - box.getWidth()} and {@code ownerHeight - y - box.getHeight()}.
 		 */
-		public final boolean blockStartAnchored;
+		public final boolean fromRight, fromBottom;
 
 		public Absolute(IAbsoluteBox box, double x, double y) {
-			this(box, x, y, false);
+			this(box, x, y, false, false);
 		}
 
-		public Absolute(IAbsoluteBox box, double x, double y, boolean blockStartAnchored) {
+		public Absolute(IAbsoluteBox box, double x, double y, boolean fromRight, boolean fromBottom) {
 			this.box = box;
 			this.x = x;
 			this.y = y;
-			this.blockStartAnchored = blockStartAnchored;
+			this.fromRight = fromRight;
+			this.fromBottom = fromBottom;
 		}
 	}
 
@@ -73,13 +76,15 @@ public class Absolutes {
 	 * @param staticY
 	 */
 	public void addAbsolute(IAbsoluteBox box, double staticX, double staticY) {
-		this.addAbsolute(box, staticX, staticY, false);
+		this.addAbsolute(box, staticX, staticY, false, false);
 	}
 
 	/**
-	 * @param blockStartAnchored true if {@code staticX} points to the box's right (block-start) edge in vertical RL
+	 * @param fromRight  true if {@code staticX} is measured from the owner's right edge to the box's right edge
+	 * @param fromBottom true if {@code staticY} is measured from the owner's bottom edge to the box's bottom edge
 	 */
-	public void addAbsolute(IAbsoluteBox box, double staticX, double staticY, boolean blockStartAnchored) {
+	public void addAbsolute(IAbsoluteBox box, double staticX, double staticY, boolean fromRight,
+			boolean fromBottom) {
 		assert !LayoutUtils.isNone(staticX) : "Undefined x";
 		assert !LayoutUtils.isNone(staticY) : "Undefined y";
 		AbsolutePos pos = box.getAbsolutePos();
@@ -89,7 +94,8 @@ public class Absolutes {
 		if (pos.location.getTopType() != LengthType.AUTO || pos.location.getBottomType() != LengthType.AUTO) {
 			staticY = LayoutUtils.NONE;
 		}
-		Absolute absolute = new Absolute(box, staticX, staticY, blockStartAnchored && !LayoutUtils.isNone(staticX));
+		Absolute absolute = new Absolute(box, staticX, staticY, fromRight && !LayoutUtils.isNone(staticX),
+				fromBottom && !LayoutUtils.isNone(staticY));
 		if (this.absolutes == null) {
 			this.absolutes = new ArrayList<Absolute>();
 		}
@@ -104,10 +110,12 @@ public class Absolutes {
 	 * **reverse order** to preserve the original traversal order (reverse traversal eliminates
 	 * the need to adjust indices on removal).
 	 *
-	 * @param ownerPageExtent the owner's physical width (used to convert {@link Absolute#blockStartAnchored} in vertical RL)
+	 * @param ownerWidth  the owner's inner width (used to convert {@link Absolute#fromRight})
+	 * @param ownerHeight the owner's inner height (used to convert {@link Absolute#fromBottom})
 	 */
 	public void pushDraw(PageBox pageBox, Drawer drawer, Visitor visitor, Shape clip, AffineTransform transform,
-			double contextX, double contextY, double x, double y, double ownerPageExtent, Deque<DrawStep> worklist) {
+			double contextX, double contextY, double x, double y, double ownerWidth, double ownerHeight,
+			Deque<DrawStep> worklist) {
 		assert !LayoutUtils.isNone(x) : "Undefined x";
 		assert !LayoutUtils.isNone(y) : "Undefined y";
 		if (this.absolutes == null) {
@@ -115,11 +123,12 @@ public class Absolutes {
 		}
 		for (int i = this.absolutes.size() - 1; i >= 0; --i) {
 			final Absolute c = (Absolute) this.absolutes.get(i);
-			// For a block-start-anchored static position (vertical RL), subtract the final box width to get the origin.
-			// In vertical RL, static position is logical page position from the right edge; use final width for physical X.
+			// A static position kept from the right or the bottom: the final sizes of the owner and of the box give
+			// the origin.
 			final double xx = LayoutUtils.isNone(c.x) ? contextX
-					: x + (c.blockStartAnchored ? ownerPageExtent - c.x - c.box.getWidth() : c.x);
-			final double yy = LayoutUtils.isNone(c.y) ? contextY : y + c.y;
+					: x + (c.fromRight ? ownerWidth - c.x - c.box.getWidth() : c.x);
+			final double yy = LayoutUtils.isNone(c.y) ? contextY
+					: y + (c.fromBottom ? ownerHeight - c.y - c.box.getHeight() : c.y);
 			if (c.box.getAbsolutePos().fiducial != Fiducial.CONTEXT) {
 				// Fixed positioning. To preserve the order of registration and initial drawing (pageBox.addFixed)
 				// relative to other items, only remove the item from the list immediately;
@@ -179,21 +188,23 @@ public class Absolutes {
 				if (LayoutUtils.isNone(absolute.y)) {
 					continue;
 				}
-				shifted = new Absolute(absolute.box, absolute.x, absolute.y + dy, absolute.blockStartAnchored);
+				shifted = new Absolute(absolute.box, absolute.x, absolute.y + dy, absolute.fromRight,
+						absolute.fromBottom);
 				break;
 			case LR:
 				if (LayoutUtils.isNone(absolute.x)) {
 					continue;
 				}
-				shifted = new Absolute(absolute.box, absolute.x + dy, absolute.y, absolute.blockStartAnchored);
+				shifted = new Absolute(absolute.box, absolute.x + dy, absolute.y, absolute.fromRight,
+						absolute.fromBottom);
 				break;
 			case RL:
 				if (LayoutUtils.isNone(absolute.x)) {
 					continue;
 				}
 				// Use +dy for a logical page position relative to the right edge, or -dy for physical X.
-				shifted = new Absolute(absolute.box, absolute.blockStartAnchored ? absolute.x + dy : absolute.x - dy,
-						absolute.y, absolute.blockStartAnchored);
+				shifted = new Absolute(absolute.box, absolute.fromRight ? absolute.x + dy : absolute.x - dy,
+						absolute.y, absolute.fromRight, absolute.fromBottom);
 				break;
 			default:
 				throw new IllegalStateException();

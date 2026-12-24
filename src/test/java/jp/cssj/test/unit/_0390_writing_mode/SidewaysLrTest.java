@@ -275,8 +275,10 @@ public class SidewaysLrTest extends AbstractTestCase {
 				this.logicalHost.y + this.logicalHost.height, this.absolute.y + this.absolute.height, .01);
 		assertNotNull(this.staticHost);
 		assertNotNull(this.staticBlock);
-		assertEquals("an auto-inset absolute static point is mirrored to H-p",
-				this.staticHost.y + this.staticHost.height, this.staticBlock.y, .01);
+		// 2026-12-24: by its bottom edge, as the two boxes around it and as Chrome (it hung below the host, its top
+		// edge on the host's bottom)
+		assertEquals("an auto-inset absolute box starts at the physical bottom",
+				this.staticHost.y + this.staticHost.height, this.staticBlock.y + this.staticBlock.height, .01);
 		assertNotNull(this.floatHost);
 		assertNotNull(this.floating);
 		assertEquals("float:inline-start maps to the physical bottom",

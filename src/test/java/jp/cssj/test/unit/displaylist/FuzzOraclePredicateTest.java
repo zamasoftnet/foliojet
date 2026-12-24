@@ -1902,14 +1902,6 @@ public class FuzzOraclePredicateTest extends TestCase {
 				.findUnfittableContent(shrinkerDoc(nested.replace("<div>", "<div style=\"width:10pt\">"))));
 	}
 
-	/** The predicate's tolerance ratio must match production {@code AutoColumnWidths.MIN_OVERFLOW_TOLERANCE}. */
-	public void testTableShrinkToleranceMatchesProduct() throws Exception {
-		final java.lang.reflect.Field field = Class.forName("net.zamasoft.foliojet.layout.sizing.AutoColumnWidths")
-				.getDeclaredField("MIN_OVERFLOW_TOLERANCE");
-		field.setAccessible(true);
-		assertEquals(field.getDouble(null), RandomDocumentFuzzTest.TABLE_SHRINK_TOLERANCE, 0);
-	}
-
 	/**
 	 * Documents for soundness counterexamples (2026-10-07): paper, margins, body font size, writing direction,
 	 * extra rules/body.
