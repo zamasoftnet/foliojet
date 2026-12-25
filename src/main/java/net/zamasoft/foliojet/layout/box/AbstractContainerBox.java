@@ -278,11 +278,13 @@ public abstract class AbstractContainerBox extends AbstractBox
 			double y) {
 		final java.util.Deque<FramesStep> worklist = new java.util.ArrayDeque<>();
 		this.pushFramesSteps(pageBox, drawer, clip, transform, x, y, worklist);
-		if (this.getBlockParams().zIndexType == net.zamasoft.foliojet.layout.box.params.Params.Z_INDEX_SPECIFIED) {
+		if (this.getBlockParams().isStackingContext() && this.getType() != BoxType.TABLE_CELL) {
 			// The root of a stacking context: children of a negative z-index go above its background and border and below
 			// everything in it, the backgrounds of its blocks too (CSS 2.1 Appendix E, 3). Marked after those, a dark
 			// ::before of z-index: -1 covered the white cards of its section (2026-12-25, measured round 122, cty-net.ne.jp;
-			// PageBox had the same on 2026-12-07).
+			// PageBox had the same on 2026-12-07). Not of a table cell, whose steps make its layer and mark it there: the
+			// drawer here is its parent's, and a white layer of z-index: -10 covered the name of the site before a cell of
+			// z-index: 25 (measured round 128, sigcomm.org)
 			drawer.markOwnDecorationEnd();
 		}
 		while (!worklist.isEmpty()) {

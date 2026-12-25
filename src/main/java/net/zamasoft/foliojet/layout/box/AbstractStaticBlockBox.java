@@ -35,6 +35,14 @@ import net.zamasoft.foliojet.layout.util.LayoutUtils;
 public abstract class AbstractStaticBlockBox extends AbstractBlockBox {
 	protected boolean specifiedPageAxis = false;
 
+	/** The line size came from a definite page size through {@code aspect-ratio}. */
+	protected boolean lineFromRatio = false;
+
+	/** @see #lineFromRatio */
+	public final boolean isLineFromRatio() {
+		return this.lineFromRatio;
+	}
+
 	public AbstractStaticBlockBox(final BlockParams params) {
 		super(params);
 	}
@@ -196,46 +204,6 @@ public abstract class AbstractStaticBlockBox extends AbstractBlockBox {
 		}
 	}
 
-	/**
-	 * The page-axis content-box size derived from {@code aspect-ratio}
-	 * (2026-08-29, css-sizing-4 §5). The ratio is physical width/height and applies to the
-	 * {@code box-sizing} box (including padding+border for border-box).
-	 *
-	 * @param lineExtent the line-axis content-box size
-	 * @return the page-axis content-box size (NONE if no ratio is specified)
-	 */
-	protected final double aspectRatioPageExtent(final double lineExtent) {
-		final double ratio = this.params.aspectRatio;
-		if (!(ratio > 0)) {
-			return LayoutUtils.NONE;
-		}
-		final boolean borderBox = this.params.boxSizing == BoxSizingMode.BORDER_BOX;
-		final double lineFrame = borderBox ? this.frame.getBorderLineExtent(this.params.flow) : 0;
-		final double pageFrame = borderBox ? this.frame.getBorderPageExtent(this.params.flow) : 0;
-		final double outerLine = Math.max(0, lineExtent) + lineFrame;
-		// Horizontal writing: line axis = width, so height = width / ratio. Vertical: height, so width = height × ratio.
-		final double outerPage = this.params.flow.isVertical() ? outerLine * ratio : outerLine / ratio;
-		return Math.max(0, outerPage - pageFrame);
-	}
-
-	/**
-	 * The line-axis content-box size derived from {@code aspect-ratio}
-	 * (the inverse of {@link #aspectRatioPageExtent}, used when only the page-axis size
-	 * is definite; 2026-08-29).
-	 */
-	protected final double aspectRatioLineExtent(final double pageExtent) {
-		final double ratio = this.params.aspectRatio;
-		if (!(ratio > 0)) {
-			return LayoutUtils.NONE;
-		}
-		final boolean borderBox = this.params.boxSizing == BoxSizingMode.BORDER_BOX;
-		final double lineFrame = borderBox ? this.frame.getBorderLineExtent(this.params.flow) : 0;
-		final double pageFrame = borderBox ? this.frame.getBorderPageExtent(this.params.flow) : 0;
-		final double outerPage = Math.max(0, pageExtent) + pageFrame;
-		final double outerLine = this.params.flow.isVertical() ? outerPage / ratio : outerPage * ratio;
-		return Math.max(0, outerLine - lineFrame);
-	}
-
 	public final boolean isContextBox() {
 		return this.getStaticPos().offset != null;
 	}
@@ -346,30 +314,35 @@ public abstract class AbstractStaticBlockBox extends AbstractBlockBox {
 		// aspect-ratio: If the line-axis size is auto and the page-axis size is an absolute length,
 		// derive the line-axis size from the ratio instead of fit-content (2026-08-29: a float/inline-block
 		// with height:40px;aspect-ratio:2 has width 80px).
-		boolean ratioLine = false;
-		if (LayoutUtils.isNone(lineExtent) && this.params.aspectRatio > 0
-				&& this.size.getPageType(flow) == LengthType.ABSOLUTE) {
-			double page = this.size.getPageLength(flow);
+		// A percentage of a definite containing block too (2026-12-25, measured round 130, nest.com: the pictures of
+		// width: min-content; height: 100% gave the cards of a carousel no width, and their texts lay over each other).
+		final LengthType pageType = this.size.getPageType(flow);
+		if (LayoutUtils.isNone(lineExtent) && this.params.aspectRatio > 0 && (pageType == LengthType.ABSOLUTE
+				|| pageType.needsReference() && !table && cParams.flow.isVertical() == flow.isVertical()
+						&& containerBox.isSpecifiedPageSize())) {
+			final double base = pageType == LengthType.ABSOLUTE ? LayoutUtils.NONE : containerBox.getInnerPageExtent(flow);
+			double page = flow.isVertical() ? LayoutUtils.computeDimensionWidth(this.size, base)
+					: LayoutUtils.computeDimensionHeight(this.size, base);
 			if (this.params.boxSizing == BoxSizingMode.BORDER_BOX) {
 				page -= this.frame.getBorderPageExtent(flow);
 			}
-			lineExtent = this.aspectRatioLineExtent(page);
-			ratioLine = true;
+			lineExtent = this.aspectRatioLineExtent(Math.max(0, page));
+			this.lineFromRatio = true;
 		}
 		if (LayoutUtils.isNone(lineExtent)) {
 			lineExtent = maxLineAxis;
-		} else if (!ratioLine) {
+		} else if (!this.lineFromRatio) {
 			if (this.params.boxSizing == BoxSizingMode.BORDER_BOX) {
 				lineExtent -= this.frame.getBorderLineExtent(flow);
 			}
 		}
 		final double limitLine = columnFootnote ? Math.max(0, hostLineSize - this.frame.getFrameLineExtent(flow))
 				: this.availableLineExtent(layoutStack, containerBox, cLine);
-		if (cyclic && !ratioLine && this.params.naturalLineSize > 0) {
+		if (cyclic && !this.lineFromRatio && this.params.naturalLineSize > 0) {
 			// A form control: its natural width for max-content, 0 for min-content (compressible)
 			lineExtent = net.zamasoft.foliojet.layout.sizing.CyclicPercent.maxContent() ? this.params.naturalLineSize
 					: 0;
-		} else if ((this.size.getLineType(flow) == LengthType.AUTO || cyclic) && !ratioLine) {
+		} else if ((this.size.getLineType(flow) == LengthType.AUTO || cyclic) && !this.lineFromRatio) {
 			final IntrinsicSize intrinsic = table ? null : this.params.intrinsicLine;
 			if (intrinsic != null) {
 				// Intrinsic sizing keywords (2026-08-29): max-content/min-content use the measured values themselves;

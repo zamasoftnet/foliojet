@@ -104,9 +104,17 @@ public class ReplacedMinMaxTest extends TestCase {
 		assertSquare("aspect-ratio: 2; width: 80px; min-height: 50px", 80, 50);
 	}
 
-	/** Both specified: keep the 120px by 60px ratio under max-width, giving 80px by 40px. */
+	/** Both specified in the ratio of the picture, a rounded attribute aside: it is kept under max-width. */
 	public void testSpecifiedSizesKeepRatioUnderMaxWidth() throws Exception {
-		assertSquare("width: 120px; height: 60px; max-width: 100%", 80, 40);
+		assertSquare("width: 120px; height: 120px; max-width: 100%", 80, 80);
+		assertSquare("width: 120px; height: 117px; max-width: 100%", 80, 78);
+	}
+
+	/** Both specified in another ratio: each has its own limits, as in Chrome (2026-12-25, jedfoundation.org's logo). */
+	public void testDistortedSizesAreLimitedOneByOne() throws Exception {
+		assertSquare("width: 120px; height: 60px; max-width: 100%", 80, 60);
+		assertSquare("width: 2500px; height: 75px; max-width: 100%", 80, 75);
+		assertSquare("width: 40px; height: 200px; min-width: 50px; max-height: 60px", 50, 60);
 	}
 
 	private static void assertSquare(final String style, final int widthPx, final int heightPx) throws Exception {

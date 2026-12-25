@@ -181,6 +181,9 @@ public class AbsoluteBlockBox extends AbstractBlockBox implements IAbsoluteBox {
 				|| intrinsic.hasArgument())) {
 			size = this.resolveIntrinsicLine(intrinsic, minLineAxis, maxLineAxis, availableLine, cLine);
 		}
+		if (LayoutUtils.isNone(size) && intrinsic == null && this.isRatioSized()) {
+			size = this.lineOfRatio(containerBox);
+		}
 		// The limits count the border and padding with border-box as the size does (2026-12-05; a box of max-width:
 		// 200px and padding 20px came out 240px wide)
 		final double borderBoxLine = this.params.boxSizing == BoxSizingMode.BORDER_BOX
@@ -244,10 +247,48 @@ public class AbsoluteBlockBox extends AbstractBlockBox implements IAbsoluteBox {
 			} else {
 				this.height = this.definitePageAxis;
 			}
-			this.maxPageAxis = this.definitePageAxis;
+			if (!this.isRatioSized() || this.size.getPageType(flow) != LengthType.AUTO
+					|| this.params.overflow.isScrollContainer()) {
+				this.maxPageAxis = this.definitePageAxis;
+			}
 		}
 		assert !LayoutUtils.isNone(this.width);
 		assert !LayoutUtils.isNone(this.height);
+	}
+
+	/** Whether {@code aspect-ratio} gives an auto size of this box; a table's wrapper takes none of the table's sizes. */
+	private boolean isRatioSized() {
+		return this.params.aspectRatio > 0 && this.params.getType() != ParamsType.TABLE;
+	}
+
+	/**
+	 * The auto line-axis content size through {@code aspect-ratio}: from the page-axis size the author gave, or from the
+	 * room between two page-axis insets unless two line-axis insets give the line its size. NONE if neither
+	 * (css-sizing-4 §5.1, css-position-3 §4; measured in Chrome 2026-12-25).
+	 */
+	private double lineOfRatio(final IFramedBox containerBox) {
+		final double cWidth = containerBox.getInnerWidth() + containerBox.getFrame().padding.getFrameWidth();
+		final double cHeight = containerBox.getInnerHeight() + containerBox.getFrame().padding.getFrameHeight();
+		final Insets location = this.getAbsolutePos().location;
+		final boolean vertical = this.params.flow.isVertical();
+		final double page = vertical ? LayoutUtils.computeDimensionWidth(this.size, cWidth)
+				: LayoutUtils.computeDimensionHeight(this.size, cHeight);
+		if (!LayoutUtils.isNone(page)) {
+			return this.aspectRatioLineExtent(contentBox(page, this.params.boxSizing == BoxSizingMode.BORDER_BOX
+					? this.frame.getBorderPageExtent(this.params.flow)
+					: 0));
+		}
+		final double left = LayoutUtils.computeInsetsLeft(location, cWidth), right = LayoutUtils
+				.computeInsetsRight(location, cWidth), top = LayoutUtils.computeInsetsTop(location, cHeight),
+				bottom = LayoutUtils.computeInsetsBottom(location, cHeight);
+		final boolean across = !LayoutUtils.isNone(left) && !LayoutUtils.isNone(right);
+		final boolean down = !LayoutUtils.isNone(top) && !LayoutUtils.isNone(bottom);
+		if (vertical ? down || !across : across || !down) {
+			return LayoutUtils.NONE;
+		}
+		final double room = vertical ? cWidth - left - right - this.frame.getFrameWidth()
+				: cHeight - top - bottom - this.frame.getFrameHeight();
+		return this.aspectRatioLineExtent(Math.max(0, room));
 	}
 
 	/**
@@ -475,7 +516,7 @@ public class AbsoluteBlockBox extends AbstractBlockBox implements IAbsoluteBox {
 	 */
 	public final boolean isPageAxisDefiniteByStyle() {
 		final WritingMode flow = this.params.flow;
-		if (this.size.getPageType(flow) != LengthType.AUTO) {
+		if (this.size.getPageType(flow) != LengthType.AUTO || this.isRatioSized()) {
 			return true;
 		}
 		final AbsolutePos pos = this.getAbsolutePos();
@@ -517,6 +558,10 @@ public class AbsoluteBlockBox extends AbstractBlockBox implements IAbsoluteBox {
 				: LayoutUtils.computeInsetsBottom(pos.location, cHeight);
 		// A containing block of no size yet is no basis for a size from it: the footnote scan binds this body before an
 		// absolutely positioned block has taken its min-height, and a size of 0 would clip what a percentage limit holds.
+		if (LayoutUtils.isNone(size) && this.isRatioSized()) {
+			this.definitePageAxis = this.resolvePageAxis(containerBox, 0).size();
+			return;
+		}
 		if (LayoutUtils.isNone(size) && (LayoutUtils.isNone(start) || LayoutUtils.isNone(end))
 				|| LayoutUtils.compare(vertical ? cWidth : cHeight, 0) <= 0
 						&& (LayoutUtils.isNone(size) || this.size.getPageType(this.params.flow).needsReference())) {
@@ -546,10 +591,19 @@ public class AbsoluteBlockBox extends AbstractBlockBox implements IAbsoluteBox {
 		final double borderBox = this.params.boxSizing == BoxSizingMode.BORDER_BOX
 				? (vertical ? this.frame.getBorderWidth() : this.frame.getBorderHeight())
 				: 0;
+		double size = contentBox(vertical ? LayoutUtils.computeDimensionWidth(this.size, cWidth)
+				: LayoutUtils.computeDimensionHeight(this.size, cHeight), borderBox);
+		if (LayoutUtils.isNone(size) && this.isRatioSized()) {
+			// aspect-ratio gives the auto size, before two page-axis insets do; content may exceed it (2026-12-25, measured
+			// round 127, nic.lat: the white dome behind the head, a ::before of aspect-ratio: 1, was as high as its border)
+			size = this.aspectRatioPageExtent(vertical ? this.height : this.width);
+			if (!this.params.overflow.isScrollContainer()) {
+				size = Math.max(size, contentSize);
+			}
+		}
 		return AbsoluteSizing.resolvePage(new AbsoluteSizing.PageInput( //
 				cPage, //
-				contentBox(vertical ? LayoutUtils.computeDimensionWidth(this.size, cWidth)
-						: LayoutUtils.computeDimensionHeight(this.size, cHeight), borderBox), //
+				size, //
 				contentBox(vertical ? LayoutUtils.computeDimensionWidth(maxSize, cWidth)
 						: LayoutUtils.computeDimensionHeight(maxSize, cHeight), borderBox), //
 				contentBox(vertical ? LayoutUtils.computeDimensionWidth(this.minSize, cWidth)

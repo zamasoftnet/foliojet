@@ -177,10 +177,10 @@ public class SvgInheritedPaintTest extends TestCase {
 				Color.WHITE, Color.WHITE);
 	}
 
-	/** A paint with alpha is not passed: the svg keeps its own initial paint (black fill, no stroke). */
-	public void testInheritedAlphaIsNotPassed() throws Exception {
+	/** A paint with alpha is passed with it (2026-12-25; it was not, and light icons came out black: oxcs.net). */
+	public void testInheritedAlpha() throws Exception {
 		paints(render("", "fill:rgba(255,255,255,.5);stroke:rgba(255,255,255,.5)", "", "", ""),
-				Color.BLACK, Color.BLACK);
+				Color.GRAY, new Color(192, 192, 192));
 	}
 
 	/**
@@ -194,5 +194,25 @@ public class SvgInheritedPaintTest extends TestCase {
 		// the attribute stays for the selectors that test it (codex review)
 		paints(render(".rKnpf svg{fill:white;stroke:white} svg[fill='none'] #mark{fill:none}", "",
 				"fill='none' stroke='none'", "", ""), Color.BLACK, Color.WHITE);
+	}
+
+	private static int inkOfWeight(final String weight) throws Exception {
+		final BufferedImage image = convert("text{font:36px sans-serif;font-weight:" + weight + "}",
+				"<svg width='100pt' height='100pt' viewBox='0 0 100 100'><text y='60'>HHH</text></svg>");
+		int ink = 0;
+		for (int y = 0; y < image.getHeight(); ++y) {
+			for (int x = 0; x < image.getWidth(); ++x) {
+				ink += 255 - new Color(image.getRGB(x, y)).getGreen();
+			}
+		}
+		return ink;
+	}
+
+	/** Batik knows the multiples of 100 only (CSS2). */
+	public void testAnyFontWeight() throws Exception {
+		final int bold = inkOfWeight("700");
+		assertTrue(bold > inkOfWeight("400") * 1.1);
+		assertEquals(bold, inkOfWeight("650"));
+		assertEquals(inkOfWeight("900"), inkOfWeight("1000"));
 	}
 }

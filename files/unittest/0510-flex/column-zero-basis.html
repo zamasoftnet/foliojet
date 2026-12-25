@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<title>flex: items with a basis of 0 in a column of an indefinite height</title>
+<style type="text/css">
+body { font: 12pt/20pt serif; margin: 0; }
+div { margin: 0; padding: 0; }
+.c { display: flex; flex-direction: column; width: 16pt; margin-bottom: 10pt; }
+.c > div:first-child { background: #cde; }
+</style>
+</head>
+<body>
+<!-- a: the content grows the item (it was 0 tall, its text and ground lost) -->
+<div class="c"><div id="a1" style="flex: 1 1 0; overflow: hidden">T1 T2</div><div id="a2">T3</div></div>
+<!-- b: the same without an automatic minimum -->
+<div class="c"><div id="b1" style="flex: 1 1 0; min-height: 0">T1 T2</div><div id="b2">T3</div></div>
+<!-- c: its own minimum holds -->
+<div class="c"><div id="c1" style="flex: 1 1 0; overflow: hidden; min-height: 50pt">T1 T2</div><div id="c2">T3</div></div>
+<!-- d: its own maximum holds -->
+<div class="c"><div id="d1" style="flex: 1 1 0; overflow: hidden; max-height: 30pt">T1 T2</div><div id="d2">T3</div></div>
+<!-- e: an item with a height of its own has the basis, 0 -->
+<div class="c"><div id="e1" style="flex: 1 1 0; overflow: hidden; height: 60pt">T1 T2</div><div id="e2">T3</div></div>
+<!-- f: a basis that is a height is one -->
+<div class="c"><div id="f1" style="flex: 1 1 10pt; overflow: hidden">T1 T2</div><div id="f2">T3</div></div>
+<!-- g: vertical-rl, the main axis is horizontal (right to left) -->
+<div style="writing-mode: vertical-rl; height: 60pt"><div class="c" style="width: auto; height: 16pt"><div id="g1" style="flex: 1 1 0; overflow: hidden">T1 T2</div><div id="g2">T3</div></div></div>
+</body>
+</html>

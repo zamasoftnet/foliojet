@@ -70,7 +70,7 @@ public record IntrinsicSizes(double minContent, double maxContent, double minPag
 	public IntrinsicSizes throughRatio(final BlockParams params, final double base, final double stretched,
 			final boolean autoMin, final boolean wrapped) {
 		final WritingMode flow = params.flow;
-		if (!(params.aspectRatio > 0) || params.size.getLineType(flow) != LengthType.AUTO || params.intrinsicLine != null
+		if (!(params.aspectRatio > 0) || params.size.getLineType(flow) != LengthType.AUTO
 				|| params.getType() == net.zamasoft.foliojet.layout.box.params.ParamsType.TABLE) {
 			return this;
 		}
@@ -112,6 +112,17 @@ public record IntrinsicSizes(double minContent, double maxContent, double minPag
 			line = Math.max(line, this.minContent);
 		}
 		return new IntrinsicSizes(line, line, this.minPage, false, this.maxContentPage);
+	}
+
+	/** The content size of a box along the page axis by a length of its own, NaN for any other size. */
+	public static double contentPage(final BlockParams params) {
+		if (params.size.getPageType(params.flow) != LengthType.ABSOLUTE) {
+			return Double.NaN;
+		}
+		final double page = params.size.getPageLength(params.flow);
+		return params.boxSizing == BoxSizingMode.BORDER_BOX
+				? Math.max(0, page - frame(params, params.flow.isVertical()))
+				: page;
 	}
 
 	/** The absolute border and padding along the width, or the height. */

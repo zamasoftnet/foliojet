@@ -2065,7 +2065,7 @@ public class FlowContainer implements Container {
 			// A box of nothing but padding goes on whole in any case: the rest of such a box has the padding all over again
 			final byte stepFlags = (step.splitFlags() & IPageBreakableBox.FLAGS_SPLIT) != 0
 					&& (i > 0 && LayoutUtils.compare(prevFlow.pageAxis, 0) > 0 && !isEmptyBlock(prevFlow.box)
-							|| prevFlow.box instanceof FlowBlockBox padded && paintsPaddingOnly(padded, params.flow))
+							|| this.isFramePiece(i))
 							? (byte) (step.splitFlags() & ~IPageBreakableBox.FLAGS_SPLIT)
 							: step.splitFlags();
 			final byte xflags = ignoreAvoid
@@ -2212,9 +2212,15 @@ public class FlowContainer implements Container {
 					// padding, see above.
 					final byte boxFlags = mode instanceof AutoBreakMode auto && auto.fragmentCapacity > 0
 							&& LayoutUtils.compare(prevFlow.box.getPageExtent(params.flow), auto.fragmentCapacity) > 0
-							&& isEmptyBlock(prevFlow.box) && !paintsPaddingOnly((FlowBlockBox) prevFlow.box, params.flow)
+							&& isEmptyBlock(prevFlow.box) && !this.isFramePiece(i)
 									? (byte) (xflags | IPageBreakableBox.FLAGS_SPLIT)
 									: xflags;
+					if ((xflags & IPageBreakableBox.FLAGS_FIRST) == 0 && this.isFramePiece(i)
+							&& LayoutUtils.compare(prevFlow.box.getPageExtent(params.flow), splitLine) > 0) {
+						// A spacer in a block that shows nothing: cut inside it, its rest would be of no height
+						outcome = moveOutcome;
+						break;
+					}
 					switch (splitFlow(prevFlowBox, splitLine, flowMode, boxFlags, plan)) {
 					case SplitResult.Keep keep -> outcome = ProbeOutcome.KEEP;
 					case SplitResult.Move move -> outcome = moveOutcome;
@@ -2831,7 +2837,7 @@ public class FlowContainer implements Container {
 			double lastBottom = flow.pageAxis;
 			if (flow.box.getType() == BoxType.BLOCK) {
 				final FlowBlockBox flowBlock = (FlowBlockBox) flow.box;
-				if (paintsPaddingOnly(flowBlock, params.flow)) {
+				if (this.isFramePiece(i)) {
 					flowBottoms[i] = lastBottom + flowBlock.getPageExtent(params.flow);
 					continue;
 				}
@@ -2866,15 +2872,34 @@ public class FlowContainer implements Container {
 	}
 
 	/**
-	 * Whether this block takes its page-axis size from its frame alone and shows something (2026-12-25). The end frame of
-	 * a block is left out of where it ends, so that its last line does not move on with it; a block of nothing but
-	 * padding ended where it started then, and a cut through it left it across the page end, off the paper: the picture
-	 * laid absolutely in a box of {@code padding-bottom: 56%}, wherever its parent was closed (a flex item, a float, a
-	 * wrapper). It moves as the one piece it is. A spacer that shows nothing is still taken up by the page end.
+	 * Whether a block of this flow takes its page-axis size from frames alone and shows something (2026-12-25). The end
+	 * frame of a block is left out of where it ends, so that its last line does not move on with it; a block of nothing
+	 * but padding ended where it started then, and a cut through it left it across the page end, off the paper: the
+	 * picture laid absolutely in a box of {@code padding-bottom: 56%}, wherever its parent was closed (a flex item, a
+	 * float, a wrapper). It moves as the one piece it is. A spacer that shows nothing is still taken up by the page end,
+	 * unless it stands in the containing block of absolutely positioned boxes: then it makes the room for them, and they
+	 * may come after it (measured round 127, riotinto.com: {@code ::before} of {@code padding-bottom: 66%} in the box of
+	 * a photo; at a page end the rest of the box was 0pt high, and the photo of {@code height: 100%} in it was lost).
 	 */
-	private static boolean paintsPaddingOnly(final FlowBlockBox block, final WritingMode flow) {
-		return LayoutUtils.compare(block.getInnerPageExtent(flow), 0) <= 0
-				&& LayoutUtils.compare(flowOverflowSize(block), 0) <= 0 && block.paintsAnything();
+	private boolean isFramePiece(final int index) {
+		final WritingMode flow = this.box.getBlockParams().flow;
+		return this.flows.get(index).box instanceof FlowBlockBox block && isOfFrames(block, flow)
+				&& (block.paintsAnything() || this.box.isContextBox());
+	}
+
+	/** Whether the frame of the block, or of blocks in it that show nothing, is all that gives it its page-axis size. */
+	private static boolean isOfFrames(final FlowBlockBox block, final WritingMode flow) {
+		FlowBlockBox outer = block;
+		while (LayoutUtils.compare(outer.getInnerPageExtent(flow), 0) > 0) {
+			if (!(outer.getContainer() instanceof FlowContainer inner) || inner.flows == null || inner.flows.size() != 1
+					|| inner.hasFloatings() || !(inner.flows.get(0).box instanceof FlowBlockBox child)
+					|| child.getBlockParams().flow != flow || child.paintsAnything() || LayoutUtils.compare(
+							inner.flows.get(0).pageAxis + child.getPageExtent(flow), outer.getInnerPageExtent(flow)) != 0) {
+				return false;
+			}
+			outer = child;
+		}
+		return LayoutUtils.compare(flowOverflowSize(outer), 0) <= 0;
 	}
 
 	/**

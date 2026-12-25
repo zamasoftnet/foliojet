@@ -39,7 +39,7 @@ final class GridItemContent {
 	private final java.util.Set<Long> ownedAbsoluteAnchors;
 
 	/** Intrinsic sizes at close (used for auto/fr columns). */
-	final IntrinsicSizes sizes;
+	IntrinsicSizes sizes;
 
 	final boolean anonymous;
 

@@ -10,7 +10,6 @@ import net.zamasoft.foliojet.css.impl.property.box.Margin;
 import net.zamasoft.foliojet.css.impl.property.box.Side;
 import net.zamasoft.foliojet.css.impl.property.box.Width;
 import net.zamasoft.foliojet.css.impl.property.flex.FlexDirectionProperty;
-import net.zamasoft.foliojet.css.impl.property.flex.FlexWrapProperty;
 import net.zamasoft.foliojet.css.impl.property.grid.GridAlignmentProperty;
 import net.zamasoft.foliojet.css.impl.property.grid.GridTemplateTracks;
 import net.zamasoft.foliojet.css.impl.property.text.BlockFlow;
@@ -18,7 +17,6 @@ import net.zamasoft.foliojet.css.value.AbsoluteLengthValue;
 import net.zamasoft.foliojet.css.value.BoxAlignmentValue;
 import net.zamasoft.foliojet.css.value.DisplayValue;
 import net.zamasoft.foliojet.css.value.FlexDirectionValue;
-import net.zamasoft.foliojet.css.value.FlexWrapValue;
 import net.zamasoft.foliojet.css.value.GridTrackListValue;
 import net.zamasoft.foliojet.css.value.KeywordValue;
 import net.zamasoft.foliojet.css.value.PercentageValue;
@@ -35,8 +33,8 @@ import net.zamasoft.foliojet.css.value.Value;
  * definite parent other than html and body (an app shell), for an absolutely positioned element a percentage of its
  * containing block or auto between two insets (2026-12-14), or a size its container gives it while its own is auto
  * ({@link #givenByContainer}): an item of a column
- * flex of definite height (CSS Flexbox §9.8 3), an item stretched in a single-line row flex of definite height (§9.8
- * 1), and an item stretched in its grid area of rows known before the items (CSS Grid §6.2, {@link #rowsKnown}; the
+ * flex of definite height (CSS Flexbox §9.8 3), an item stretched in a row flex of definite height, when it comes out in
+ * one line (§9.8 1), and an item stretched in its grid area of rows known before the items (CSS Grid §6.2, {@link #rowsKnown}; the
  * layout gives the size in {@code GridItemContent.bind}).
  * </p>
  *
@@ -115,8 +113,9 @@ public final class PageDefinite {
 			if (direction == FlexDirectionValue.COLUMN || direction == FlexDirectionValue.COLUMN_REVERSE) {
 				return definite(parent, depth - 1);
 			}
-			return FlexWrapProperty.get(parent) == FlexWrapValue.NOWRAP && stretched(style, parent)
-					&& definite(parent, depth - 1);
+			// Of a row that may wrap, the styles do not tell whether it does; its items get no size then, and what is
+			// in them stays at its content's (2026-12-25, FlexBuilder.stretchInOneLine)
+			return stretched(style, parent) && definite(parent, depth - 1);
 		}
 		if (display == DisplayValue.GRID) {
 			return stretched(style, parent) && rowsKnown(parent, depth);

@@ -720,6 +720,9 @@ final class PageSequence {
 		// Do not output pages that draw nothing (css-break-3 §4.4). Check before
 		// imposition.nextPage() (the point at which the PDF page is created):
 		// avoid creating the page instead of creating and then canceling it.
+		if (lastPage) {
+			pageBox.setLastOfFlow();
+		}
 		if (this.paintsNothing(pageBox, lastPage, closedByForcedBreak)) {
 			pageBox.skipEmptyFragment();
 			// Discarding a sheet does not lose the assignment source's document order. Finalize empty-element

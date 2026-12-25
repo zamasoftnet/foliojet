@@ -714,7 +714,9 @@ public class DocumentBuilder implements TableBuilderHost {
 		} else {
 			return -1;
 		}
-		if (params.overflow.clipsPaint()) {
+		if (params.overflow.isScrollContainer()) {
+			// Not overflow: clip, which clips and keeps the automatic minimum (2026-12-25, measured round 127,
+			// majordomo.ru: the words of cards in columns of 1fr were cut)
 			return 0;
 		}
 		final net.zamasoft.foliojet.layout.box.params.FlexItemSpec flexSpec = box

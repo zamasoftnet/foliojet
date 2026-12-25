@@ -414,6 +414,13 @@ public final class GridBuilder
 				break;
 			}
 		}
+		// A percentage height of the only row's gives the item its width through its ratio (2026-12-25, measured round
+		// 130 of COPPER 4, nest.com: the pictures of a carousel's cards, height: 100% in a grid of 280px each)
+		final double row = this.onlyRow();
+		if (!Double.isNaN(row)) {
+			final GridItemContent item = this.items.get(0);
+			item.sizes = item.sizes.throughRatio(item.itemBox.getBlockParams(), row, Double.NaN, true, false);
+		}
 		this.publishSubgridSource();
 		this.host.addGrid(this);
 	}
@@ -890,12 +897,26 @@ public final class GridBuilder
 		return true;
 	}
 
+	/**
+	 * The height of the row of a single item that fills a grid whose height is a length, NaN for any other grid. Told
+	 * by the styles, so that the grid is measured as it is laid out.
+	 */
+	private double onlyRow() {
+		final GridParams params = this.gridBox.getGridParams();
+		return this.items.size() == 1 && this.items.get(0).takeover && params.templateRows.isEmpty()
+				&& params.autoRows.isEmpty() && !params.rowsSubgrid
+				&& BoxAlignment.resolve(BoxAlignment.AUTO, params.alignContent) == BoxAlignment.STRETCH
+						? IntrinsicSizes.contentPage(params) : Double.NaN;
+	}
+
 	/** Whether {@link IntrinsicSizes#throughRatio} gives the item its line size. */
-	private static boolean widthFromRatio(final GridItemContent item,
+	private boolean widthFromRatio(final GridItemContent item,
 			final net.zamasoft.foliojet.layout.box.params.WritingMode flow) {
 		final BlockParams p = item.itemBox.getBlockParams();
-		return p.aspectRatio > 0 && p.flow.isVertical() == flow.isVertical() && p.intrinsicLine == null
-				&& p.size.getLineType(flow) == LengthType.AUTO && p.size.getPageType(flow) == LengthType.ABSOLUTE;
+		return p.aspectRatio > 0 && p.flow.isVertical() == flow.isVertical()
+				&& p.size.getLineType(flow) == LengthType.AUTO && (p.size.getPageType(flow) == LengthType.ABSOLUTE
+						|| p.size.getPageType(flow).needsReference() && p.intrinsicLine != null
+								&& !Double.isNaN(this.onlyRow()));
 	}
 
 	/** The line offset, by justify-self, of an image that has only a ratio from the size its layout gave it. */
@@ -936,11 +957,11 @@ public final class GridBuilder
 
 	/**
 	 * The margin-box line extent of the element of a neutral item (a flex, grid or table box) whose line size, or whose
-	 * minimum with an auto line size, is a percentage of the grid area, resolved against the area as Chrome does; NaN
-	 * otherwise, and when its line margins are auto, which take the free space inside the wrapper (2026-12-15). Its
-	 * minimum with an auto size is of its content fitted to the area ({@code sizes}, the wrapper's, are its margin box).
-	 * A percentage maximum with an auto size is left as it was: the element fills its wrapper, and its maximum is still
-	 * of the wrapper.
+	 * line margin, or whose minimum with an auto line size, is a percentage of the grid area, resolved against the area
+	 * as Chrome does; NaN otherwise, and when its line margins are auto, which take the free space inside the wrapper
+	 * (2026-12-15). Its minimum with an auto size is of its content fitted to the area ({@code sizes}, the wrapper's, are
+	 * its margin box). A percentage maximum with an auto size is left as it was: the element fills its wrapper, and its
+	 * maximum is still of the wrapper.
 	 */
 	private static double neutralPercentLine(final NeutralLine p,
 			final net.zamasoft.foliojet.layout.box.params.WritingMode flow, final double area,
@@ -950,13 +971,19 @@ public final class GridBuilder
 		}
 		final LengthType sizeType = p.size().getLineType(flow);
 		final LengthType minType = p.minSize().getLineType(flow);
-		final boolean ofWidth = sizeType == LengthType.RELATIVE || sizeType == LengthType.MIXED;
+		// A margin of the area beside a width of its own too (2026-12-25, measured round 129, hypersecu.com:
+		// width: 980px; margin-left: calc((100% - 980px) * 0.5) stood half its width past the paper's edge)
+		final net.zamasoft.foliojet.layout.box.params.Insets margin = p.frame().margin;
+		final boolean ofMargin = flow.isVertical()
+				? margin.getTopType().needsReference() || margin.getBottomType().needsReference()
+				: margin.getLeftType().needsReference() || margin.getRightType().needsReference();
+		final boolean ofWidth = sizeType == LengthType.RELATIVE || sizeType == LengthType.MIXED
+				|| ofMargin && sizeType == LengthType.ABSOLUTE;
 		final boolean ofMinimum = sizeType == LengthType.AUTO
 				&& (minType == LengthType.RELATIVE || minType == LengthType.MIXED);
 		if (!ofWidth && !ofMinimum) {
 			return Double.NaN;
 		}
-		final net.zamasoft.foliojet.layout.box.params.Insets margin = p.frame().margin;
 		if (flow.isVertical() ? margin.getTopType() == LengthType.AUTO || margin.getBottomType() == LengthType.AUTO
 				: margin.getLeftType() == LengthType.AUTO || margin.getRightType() == LengthType.AUTO) {
 			return Double.NaN;

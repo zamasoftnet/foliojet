@@ -30,6 +30,7 @@ import org.w3c.dom.Element;
  * {@code <style>} rule (see {@link Engine}).</li>
  * <li>A declaration whose value Batik does not read is dropped alone, as CSS requires, and two values every browser
  * reads are read (2026-12-25, see {@link Engine}).</li>
+ * <li>{@code :target} and {@code :root} are matched (2026-12-25, see {@link Engine#pseudoClasses}).</li>
  * </ul>
  * Version 1.2 keeps Batik's SVG 1.2 DOM, as before. Not thread-safe, as Batik's factory.
  */
@@ -81,7 +82,7 @@ public class SvgDocumentFactory extends SAXSVGDocumentFactory {
 	}
 
 	/**
-	 * Batik's SVG CSS engine, with two differences.
+	 * Batik's SVG CSS engine, with three differences.
 	 *
 	 * <p>
 	 * {@code inherit} on an element that has no parent to inherit from is the property's initial value (CSS Cascading 4
@@ -113,6 +114,39 @@ public class SvgDocumentFactory extends SAXSVGDocumentFactory {
 				@Override
 				public void property(final String name, final LexicalUnit value, final boolean important) {
 					readable(name, value, unit -> super.property(name, unit, important));
+				}
+			};
+			this.cssConditionFactory = pseudoClasses(durl == null || "".equals(durl.getRef()) ? null : durl.getRef());
+			ep.setConditionFactory(this.cssConditionFactory);
+		}
+
+		/**
+		 * Batik's conditions, with the two pseudo-classes that pick one drawing out of a file of many: the file hides
+		 * them all and shows the one the URL names ({@code icons.svg#cart}, {@code :root>svg:target{display:block}}).
+		 * Batik matches neither, so all of them were drawn on top of one another; 2026-12-25, measured round 127,
+		 * adguard.com: 548 icons in each place of one, and the memory of a conversion with them.
+		 * {@code :not-target} stands for {@code :not(:target)} ({@link SvgCompat#rewriteSheet}).
+		 */
+		private static org.apache.batik.css.engine.sac.CSSConditionFactory pseudoClasses(final String fragment) {
+			return new org.apache.batik.css.engine.sac.CSSConditionFactory(null, "class", null, "id") {
+				@Override
+				public org.w3c.css.sac.AttributeCondition createPseudoClassCondition(final String namespaceURI,
+						final String value) {
+					final java.util.function.Predicate<Element> matches = switch (value) {
+					case "root" -> element -> element.getParentNode() instanceof org.w3c.dom.Document;
+					case "target" -> element -> element.getAttributeNS(null, "id").equals(fragment);
+					case "not-target" -> element -> !element.getAttributeNS(null, "id").equals(fragment);
+					default -> null;
+					};
+					if (matches == null) {
+						return super.createPseudoClassCondition(namespaceURI, value);
+					}
+					return new org.apache.batik.css.engine.sac.CSSPseudoClassCondition(namespaceURI, value) {
+						@Override
+						public boolean match(final Element element, final String pseudoElement) {
+							return matches.test(element);
+						}
+					};
 				}
 			};
 		}

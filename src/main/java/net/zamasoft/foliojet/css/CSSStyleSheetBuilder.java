@@ -1056,9 +1056,9 @@ public class CSSStyleSheetBuilder {
 	 *
 	 * <p>
 	 * Pass simple selectors and unqualified attribute selectors. SVGAttributeSelectors resolves
-	 * attribute conditions, :not(), :is() and :where() on the completed DOM before injection. Batik reads the remaining
-	 * selectors. Other pseudo-classes and escaped class names remain excluded. HTML ancestors do not exist inside the SVG
-	 * document: SVGHostSelectors adds the selectors without them where they match.
+	 * attribute conditions, :not(), :is(), :where() and class names Batik does not read on the completed DOM before
+	 * injection. Batik reads the remaining selectors. Other pseudo-classes remain excluded. HTML ancestors do not exist
+	 * inside the SVG document: SVGHostSelectors adds the selectors without them where they match.
 	 * Resolve var() at injection in the host element context.
 	 * </p>
 	 */
@@ -1068,7 +1068,7 @@ public class CSSStyleSheetBuilder {
 			return;
 		}
 		List<SVGAuthorCss.Decl> decls = null;
-		boolean hasCore = false;
+		boolean hasCore = false, hasFont = false;
 		for (final CSSDeclaration d : declarations) {
 			final String prop = d.getProperty().toLowerCase(java.util.Locale.ROOT);
 			final boolean core = SVG_PAINT_PROPS.contains(prop);
@@ -1076,6 +1076,7 @@ public class CSSStyleSheetBuilder {
 				continue;
 			}
 			hasCore |= core;
+			hasFont |= prop.startsWith("font");
 			// Keep values as raw token sequences. var() cannot resolve here
 			// (it needs the element context), so defer until injection (see SVGAuthorCss).
 			final List<CssToken> tokens = Tokens.fromExpression(d.getExpression());
@@ -1087,11 +1088,12 @@ public class CSSStyleSheetBuilder {
 			}
 			decls.add(new SVGAuthorCss.Decl(prop, tokens, d.isImportant()));
 		}
-		if (decls == null || !hasCore) {
+		if (decls == null || !hasCore && !hasFont) {
 			// Do not import rules that contain no SVG-specific rendering properties.
 			// color/display/font properties are general HTML properties; collecting rules with only these
 			// would import thousands of rules on real sites (6,234 on qiita), bloating injection
 			// and increasing the chance of encountering values Batik cannot parse (such as display:flex).
+			// A rule of font properties is kept apart, for an svg that holds text of its classes only (SVGAuthorCss).
 			return;
 		}
 		StringBuilder sels = null;
@@ -1110,7 +1112,8 @@ public class CSSStyleSheetBuilder {
 		if (sels == null) {
 			return;
 		}
-		this.ua.getDocumentContext().getSVGAuthorCss().addRule(new SVGAuthorCss.Rule(sels.toString(), decls, conditional));
+		this.ua.getDocumentContext().getSVGAuthorCss()
+				.addRule(new SVGAuthorCss.Rule(sels.toString(), decls, conditional, !hasCore));
 	}
 
 	/**
@@ -1132,7 +1135,7 @@ public class CSSStyleSheetBuilder {
 	 */
 	private static final java.util.Set<String> SVG_AUX_PROPS = java.util.Set.of( //
 			"color", "display", "visibility", //
-			"font-family", "font-size", "font-weight", "font-style", //
+			"font", "font-family", "font-size", "font-weight", "font-style", //
 			"letter-spacing", "word-spacing");
 
 	/**

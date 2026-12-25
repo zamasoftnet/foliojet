@@ -9929,3 +9929,1207 @@ p { margin: 0 }
 2 108 144 111111
 2 336 160 111111
 2 260 156 111111
+=== wabs-0
+<!DOCTYPE html><meta charset=utf-8><style>@page{size:450pt 600pt;margin:0pt}body{margin:0;font:10px/10px Arial}.c{position:relative;width:200px;height:100px;margin:0 0 10px;background:#ddd}.a{position:absolute;background:#9cf}</style><div class=c><div class=a style="top:0;left:0;width:100px;aspect-ratio:2/1"></div></div><div class=c><div class=a style="top:0;left:0;width:50%;aspect-ratio:1"></div></div><div class=c><div class=a style="top:0;left:0;height:40px;aspect-ratio:2/1"></div></div><div class=c><div class=a style="top:0;left:0;height:50%;aspect-ratio:1"></div></div><div class=c><div class=a style="inset:0;aspect-ratio:1"></div></div><div class=c><div class=a style="top:0;bottom:0;left:0;aspect-ratio:1"></div></div><div class=c><div class=a style="top:0;left:0;right:0;aspect-ratio:4/1"></div></div><div class=c><div class=a style="top:0;left:0;aspect-ratio:2/1"></div></div><div class=c><div class=a style="top:0;bottom:0;left:0;width:50px;aspect-ratio:1"></div></div><div class=c><div class=a style="top:0;left:0;right:0;height:30px;aspect-ratio:1"></div></div><div class=c><div class=a style="left:0;bottom:0;width:100px;aspect-ratio:2/1"></div></div><div class=c><div class=a style="top:0;left:0;width:100px;aspect-ratio:4/1;padding:5px;border:5px solid red"></div></div><div class=c><div class=a style="top:0;left:0;width:100px;aspect-ratio:4/1;padding:5px;border:5px solid red;box-sizing:border-box"></div></div><div class=c><div class=a style="top:0;left:0;width:100px;aspect-ratio:1;max-height:30px"></div></div><div class=c><div class=a style="top:0;left:0;width:60px;aspect-ratio:6/1"></div></div><div class=c><div class=a style="top:0;left:0;width:60px;aspect-ratio:6/1;overflow:hidden"></div></div><div class=c><div class=a style="top:0;left:0;width:100px;aspect-ratio:4/1;min-height:60px"></div></div><div class=c><div class=a style="top:0;left:0;width:100px;height:20px;aspect-ratio:1"></div></div><div class=c><div class=a style="top:0;left:0;max-width:50px;height:80px;aspect-ratio:1"></div></div><div class=c><div class=a style="top:0;left:0;width:100px;aspect-ratio:2/1">aa bb cc dd ee ff gg hh ii jj kk ll mm</div></div><div class=c><div class=a style="top:0;left:0;width:50%;aspect-ratio:1">aa bb cc dd ee ff gg hh ii jj kk ll mm</div></div><div class=c><div class=a style="top:0;left:0;height:40px;aspect-ratio:2/1">aa bb cc dd ee ff gg hh ii jj kk ll mm</div></div><div class=c><div class=a style="top:0;left:0;height:50%;aspect-ratio:1">aa bb cc dd ee ff gg hh ii jj kk ll mm</div></div><div class=c><div class=a style="inset:0;aspect-ratio:1">aa bb cc dd ee ff gg hh ii jj kk ll mm</div></div><div class=c><div class=a style="top:0;bottom:0;left:0;aspect-ratio:1">aa bb cc dd ee ff gg hh ii jj kk ll mm</div></div><div class=c><div class=a style="top:0;left:0;right:0;aspect-ratio:4/1">aa bb cc dd ee ff gg hh ii jj kk ll mm</div></div><div class=c><div class=a style="top:0;left:0;aspect-ratio:2/1">aa bb cc dd ee ff gg hh ii jj kk ll mm</div></div><div class=c><div class=a style="top:0;bottom:0;left:0;width:50px;aspect-ratio:1">aa bb cc dd ee ff gg hh ii jj kk ll mm</div></div><div class=c><div class=a style="top:0;left:0;right:0;height:30px;aspect-ratio:1">aa bb cc dd ee ff gg hh ii jj kk ll mm</div></div><div class=c><div class=a style="left:0;bottom:0;width:100px;aspect-ratio:2/1">aa bb cc dd ee ff gg hh ii jj kk ll mm</div></div><div class=c><div class=a style="top:0;left:0;width:100px;aspect-ratio:4/1;padding:5px;border:5px solid red">aa bb cc dd ee ff gg hh ii jj kk ll mm</div></div><div class=c><div class=a style="top:0;left:0;width:100px;aspect-ratio:4/1;padding:5px;border:5px solid red;box-sizing:border-box">aa bb cc dd ee ff gg hh ii jj kk ll mm</div></div><div class=c><div class=a style="top:0;left:0;width:100px;aspect-ratio:1;max-height:30px">aa bb cc dd ee ff gg hh ii jj kk ll mm</div></div><div class=c><div class=a style="top:0;left:0;width:60px;aspect-ratio:6/1">aa bb cc dd ee ff gg hh ii jj kk ll mm</div></div><div class=c><div class=a style="top:0;left:0;width:60px;aspect-ratio:6/1;overflow:hidden">aa bb cc dd ee ff gg hh ii jj kk ll mm</div></div><div class=c><div class=a style="top:0;left:0;width:100px;aspect-ratio:4/1;min-height:60px">aa bb cc dd ee ff gg hh ii jj kk ll mm</div></div><div class=c><div class=a style="top:0;left:0;width:100px;height:20px;aspect-ratio:1">aa bb cc dd ee ff gg hh ii jj kk ll mm</div></div><div class=c><div class=a style="top:0;left:0;max-width:50px;height:80px;aspect-ratio:1">aa bb cc dd ee ff gg hh ii jj kk ll mm</div></div>
+---
+1 4 4 99ccff
+1 32 644 99ccff
+1 68 168 99ccff
+1 108 144 dddddd
+1 172 308 dddddd
+1 92 356 dddddd
+2 140 228 dddddd
+2 64 224 dddddd
+2 52 384 99ccff
+2 88 420 99ccff
+2 12 420 99ccff
+2 180 224 dddddd
+3 64 728 99ccff
+3 4 512 99ccff
+3 68 680 99ccff
+3 108 144 dddddd
+3 172 308 dddddd
+3 92 356 dddddd
+4 72 116 dddddd
+4 56 328 99ccff
+4 24 752 dddddd
+4 132 336 dddddd
+4 36 604 99ccff
+4 84 476 99ccff
+=== wclip-0
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:450pt 525pt;margin:7.5pt}*{box-sizing:border-box}body{margin:0;font:12px/1.4 sans-serif}p{margin:0}</style></head><body><p>visible</p><div style="display:grid;grid-template-columns:repeat(3,1fr);grid-auto-flow:column;grid-template-rows:repeat(2,auto);gap:6px;height:90px;width:380px"><div style="background:#cde;;padding:0 6px">Additional service</div><div style="background:#cde;;padding:0 6px">Reserved</div><div style="background:#cde;;padding:0 6px">Protection</div><div style="background:#cde;;padding:0 6px">more</div><div style="background:#cde;;padding:0 6px">Forwarding</div><div style="background:#cde;;padding:0 6px">words here</div><div style="background:#cde;;padding:0 6px">A long sentence that is not broken anywhere</div></div><p>clip</p><div style="display:grid;grid-template-columns:repeat(3,1fr);grid-auto-flow:column;grid-template-rows:repeat(2,auto);gap:6px;height:90px;width:380px"><div style="background:#cde;overflow:clip;padding:0 6px">Additional service</div><div style="background:#cde;overflow:clip;padding:0 6px">Reserved</div><div style="background:#cde;overflow:clip;padding:0 6px">Protection</div><div style="background:#cde;overflow:clip;padding:0 6px">more</div><div style="background:#cde;overflow:clip;padding:0 6px">Forwarding</div><div style="background:#cde;overflow:clip;padding:0 6px">words here</div><div style="background:#cde;overflow:clip;padding:0 6px">A long sentence that is not broken anywhere</div></div><p>hidden</p><div style="display:grid;grid-template-columns:repeat(3,1fr);grid-auto-flow:column;grid-template-rows:repeat(2,auto);gap:6px;height:90px;width:380px"><div style="background:#cde;overflow:hidden;padding:0 6px">Additional service</div><div style="background:#cde;overflow:hidden;padding:0 6px">Reserved</div><div style="background:#cde;overflow:hidden;padding:0 6px">Protection</div><div style="background:#cde;overflow:hidden;padding:0 6px">more</div><div style="background:#cde;overflow:hidden;padding:0 6px">Forwarding</div><div style="background:#cde;overflow:hidden;padding:0 6px">words here</div><div style="background:#cde;overflow:hidden;padding:0 6px">A long sentence that is not broken anywhere</div></div><p>clip one axis</p><div style="display:grid;grid-template-columns:repeat(3,1fr);grid-auto-flow:column;grid-template-rows:repeat(2,auto);gap:6px;height:90px;width:380px"><div style="background:#cde;overflow-x:clip;padding:0 6px">Additional service</div><div style="background:#cde;overflow-x:clip;padding:0 6px">Reserved</div><div style="background:#cde;overflow-x:clip;padding:0 6px">Protection</div><div style="background:#cde;overflow-x:clip;padding:0 6px">more</div><div style="background:#cde;overflow-x:clip;padding:0 6px">Forwarding</div><div style="background:#cde;overflow-x:clip;padding:0 6px">words here</div><div style="background:#cde;overflow-x:clip;padding:0 6px">A long sentence that is not broken anywhere</div></div><p>flex</p><div style="display:flex;width:120px;margin:4px 0"><div style=";background:#cde;flex:1 1 0">Unbreakableword</div><div style="flex:1 1 0;background:#fcc">Unbreakableword</div></div><div style="display:flex;width:120px;margin:4px 0"><div style="overflow:clip;background:#cde;flex:1 1 0">Unbreakableword</div><div style="flex:1 1 0;background:#fcc">Unbreakableword</div></div><div style="display:flex;width:120px;margin:4px 0"><div style="overflow:hidden;background:#cde;flex:1 1 0">Unbreakableword</div><div style="flex:1 1 0;background:#fcc">Unbreakableword</div></div></body></html>
+---
+1 52 380 ccdded
+1 220 180 ccdded
+1 204 392 ccdded
+1 40 244 c9daea
+=== wctr-0
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:450pt 600pt;margin:0pt}body{margin:0;font-size:14px}</style></head><body><div style="float:left;margin:60px 10px"><div style="display:flex;height:60px;width:120px;background:#ddd;align-items:center;"><div style="width:80px;height:50px;"><div style="height:50px;background:#c33">one</div><div style="height:50px;background:#3c3">two</div><div style="height:50px;background:#33c">three</div></div></div></div><div style="float:left;margin:60px 10px"><div style="display:flex;height:60px;width:120px;background:#ddd;align-items:flex-end;"><div style="width:80px;height:50px;"><div style="height:50px;background:#c33">one</div><div style="height:50px;background:#3c3">two</div><div style="height:50px;background:#33c">three</div></div></div></div><div style="float:left;margin:60px 10px"><div style="display:flex;height:60px;width:120px;background:#ddd;align-items:flex-start;"><div style="width:80px;height:50px;"><div style="height:50px;background:#c33">one</div><div style="height:50px;background:#3c3">two</div><div style="height:50px;background:#33c">three</div></div></div></div><div style="float:left;margin:60px 10px"><div style="display:flex;height:60px;width:120px;background:#ddd;align-items:stretch;"><div style="width:80px;height:50px;margin:auto"><div style="height:50px;background:#c33">one</div><div style="height:50px;background:#3c3">two</div><div style="height:50px;background:#33c">three</div></div></div></div><div style="float:left;margin:60px 10px"><div style="display:flex;height:60px;width:120px;background:#ddd;align-items:center;flex-direction:column;justify-content:center"><div style="width:80px;height:50px;"><div style="height:50px;background:#c33">one</div><div style="height:50px;background:#3c3">two</div><div style="height:50px;background:#33c">three</div></div></div></div><div style="float:left;margin:60px 10px"><div style="display:flex;height:60px;width:120px;background:#ddd;align-items:center;"><div style="width:80px;height:50px;max-height:40px;height:auto"><div style="height:50px;background:#c33">one</div><div style="height:50px;background:#3c3">two</div><div style="height:50px;background:#33c">three</div></div></div></div><div style="float:left;margin:60px 10px"><div style="display:flex;height:60px;width:120px;background:#ddd;align-items:center;"><div style="width:80px;height:50px;height:100%"><div style="height:50px;background:#c33">one</div><div style="height:50px;background:#3c3">two</div><div style="height:50px;background:#33c">three</div></div></div></div><div style="float:left;margin:60px 10px"><div style="display:flex;height:60px;width:120px;background:#ddd;align-items:center;"><div style="width:80px;height:50px;overflow:hidden"><div style="height:50px;background:#c33">one</div><div style="height:50px;background:#3c3">two</div><div style="height:50px;background:#33c">three</div></div></div></div><div style="clear:both"></div><div style="display:grid;height:60px;width:120px;margin:60px 10px;background:#ddd;align-items:center"><div style="width:80px;height:50px"><div style="height:50px;background:#c33">one</div><div style="height:50px;background:#3c3">two</div><div style="height:50px;background:#33c">three</div></div></div></body></html>
+---
+1 68 168 3333cc
+1 28 192 3333cc
+1 192 44 ffffff
+1 360 348 3333cc
+1 32 140 33cc33
+1 156 16 ffffff
+1 364 296 33cc33
+1 324 320 33cc33
+1 212 284 cc3333
+1 456 88 cc3333
+1 520 252 dddddd
+1 480 276 cc3333
+=== we-tallp-0
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:450pt 525pt;margin:7.5pt}*{box-sizing:border-box}body{margin:0;font:12px/1.4 sans-serif}p{margin:0}.c{background:#eee;margin-bottom:10px}.i{position:relative}.i img{position:absolute;left:0;top:0;width:100%;height:200px;object-fit:cover}.i{padding:0 0 150% 0}.i img{height:100%}</style></head><body><div style="height:330px;background:#ccf">head</div><div class="w"><div class="c"><div class="i"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASwAAADICAIAAADdvUsCAAACiUlEQVR42u3TAQ0AAAjDMDyh9p4QhY4nTSZhnc2puqi8MTGEglAQQigIBaEghFAQCkJBCKEgFISCEEJBKAgFIYSCUBAKQggFoSAUhBAKQkEoCCEUhIJQEEIoCAWhIIRQEApCQQihIBSEghBCQSgIBSGEglAQCkIIBaEgFIQQCkJBKBNDKAgFIYSCUBAKQggFoSAUhBAKQkEoCCEUhIJQEEIoCAWhIIRQEApCQQihIBSEghBCQSgIBSGEglAQCkIIBaEgFIQQCkJBKAghFISCUBBCKAgFoSCEUBAKQkEIoSAUhIIQQkEoCCH0MYSCUBBCKAgFoSCEUBAKQkEIoSAUhIIQQkEoCAUhhIJQEApCCAWhIBSEEApCQSgIIRSEglAQQigIBaEghFAQCkJBCKEgFISCEEJBKAgFIYSCUBAKQggFoSAUhBAKQkEoE0MoCAUhhOpGuKfqovIghFAQCkIIBaEgFIQQCkJBKAghFISCUBBCKAgFoSCEUBAKQkEIoSAUhIIQQkEoCAUhhIJQEApCCAWhIBSEEApCQSgIIRSEglAQQigIBaEghFAQCkJBCKEgFISCEEJBKAhlYggFoSCEUBAKQkEIoSAUhIIQQkEoCAUhhIJQEApCCAWhIBSEEApCQSgIIRSEglAQQigIBaEghFAQCkJBCKEgFISCEEJBKAgFIYSCUBAKQggFoSAUhBAKQkEoCCEUhIJQEEIoCAUhhCaGUBAKQggFoSAUhBAKQkEoCCEUhIJQEEIoCAWhIIRQEApCQQihIBSEghBCQSgIBSGEglAQCkIIBaEgFIQQCkJBKAghFISCUBBCKAgFoSCEUBAKQkEIoSAUhIIQQkEoCGViCAWhIIRQ1T0lmZ7cADu82gAAAABJRU5ErkJggg=="></div><p>Card 1 text of the card</p></div><div class="c"><div class="i"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASwAAADICAIAAADdvUsCAAACiUlEQVR42u3TAQ0AAAjDMDyh9p4QhY4nTSZhnc2puqi8MTGEglAQQigIBaEghFAQCkJBCKEgFISCEEJBKAgFIYSCUBAKQggFoSAUhBAKQkEoCCEUhIJQEEIoCAWhIIRQEApCQQihIBSEghBCQSgIBSGEglAQCkIIBaEgFIQQCkJBKBNDKAgFIYSCUBAKQggFoSAUhBAKQkEoCCEUhIJQEEIoCAWhIIRQEApCQQihIBSEghBCQSgIBSGEglAQCkIIBaEgFIQQCkJBKAghFISCUBBCKAgFoSCEUBAKQkEIoSAUhIIQQkEoCCH0MYSCUBBCKAgFoSCEUBAKQkEIoSAUhIIQQkEoCAUhhIJQEApCCAWhIBSEEApCQSgIIRSEglAQQigIBaEghFAQCkJBCKEgFISCEEJBKAgFIYSCUBAKQggFoSAUhBAKQkEoE0MoCAUhhOpGuKfqovIghFAQCkIIBaEgFIQQCkJBKAghFISCUBBCKAgFoSCEUBAKQkEIoSAUhIIQQkEoCAUhhIJQEApCCAWhIBSEEApCQSgIIRSEglAQQigIBaEghFAQCkJBCKEgFISCEEJBKAhlYggFoSCEUBAKQkEIoSAUhIIQQkEoCAUhhIJQEApCCAWhIBSEEApCQSgIIRSEglAQQigIBaEghFAQCkJBCKEgFISCEEJBKAgFIYSCUBAKQggFoSAUhBAKQkEoCCEUhIJQEEIoCAUhhCaGUBAKQggFoSAUhBAKQkEoCCEUhIJQEEIoCAWhIIRQEApCQQihIBSEghBCQSgIBSGEglAQCkIIBaEgFIQQCkJBKAghFISCUBBCKAgFoSCEUBAKQkEIoSAUhIIQQkEoCGViCAWhIIRQ1T0lmZ7cADu82gAAAABJRU5ErkJggg=="></div><p>Card 2 text of the card</p></div><div class="c"><div class="i"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASwAAADICAIAAADdvUsCAAACiUlEQVR42u3TAQ0AAAjDMDyh9p4QhY4nTSZhnc2puqi8MTGEglAQQigIBaEghFAQCkJBCKEgFISCEEJBKAgFIYSCUBAKQggFoSAUhBAKQkEoCCEUhIJQEEIoCAWhIIRQEApCQQihIBSEghBCQSgIBSGEglAQCkIIBaEgFIQQCkJBKBNDKAgFIYSCUBAKQggFoSAUhBAKQkEoCCEUhIJQEEIoCAWhIIRQEApCQQihIBSEghBCQSgIBSGEglAQCkIIBaEgFIQQCkJBKAghFISCUBBCKAgFoSCEUBAKQkEIoSAUhIIQQkEoCCH0MYSCUBBCKAgFoSCEUBAKQkEIoSAUhIIQQkEoCAUhhIJQEApCCAWhIBSEEApCQSgIIRSEglAQQigIBaEghFAQCkJBCKEgFISCEEJBKAgFIYSCUBAKQggFoSAUhBAKQkEoE0MoCAUhhOpGuKfqovIghFAQCkIIBaEgFIQQCkJBKAghFISCUBBCKAgFoSCEUBAKQkEIoSAUhIIQQkEoCAUhhIJQEApCCAWhIBSEEApCQSgIIRSEglAQQigIBaEghFAQCkJBCKEgFISCEEJBKAhlYggFoSCEUBAKQkEIoSAUhIIQQkEoCAUhhIJQEApCCAWhIBSEEApCQSgIIRSEglAQQigIBaEghFAQCkJBCKEgFISCEEJBKAgFIYSCUBAKQggFoSAUhBAKQkEoCCEUhIJQEEIoCAUhhCaGUBAKQggFoSAUhBAKQkEoCCEUhIJQEEIoCAWhIIRQEApCQQihIBSEghBCQSgIBSGEglAQCkIIBaEgFIQQCkJBKAghFISCUBBCKAgFoSCEUBAKQkEIoSAUhIIQQkEoCGViCAWhIIRQ1T0lmZ7cADu82gAAAABJRU5ErkJggg=="></div><p>Card 3 text of the card</p></div></div></body></html>
+---
+1 356 400 ffffff
+1 32 644 ffffff
+1 460 540 ffffff
+1 108 144 ccccff
+1 536 40 ccccff
+1 212 284 ccccff
+2 276 448 3333cc
+2 232 20 3399cc
+2 504 464 9933cc
+2 160 468 3333cc
+2 156 16 3399cc
+2 428 460 9933cc
+2 384 32 9999cc
+2 84 464 3333cc
+2 356 400 9999cc
+2 108 144 3399cc
+2 536 40 9999cc
+2 460 540 9933cc
+3 356 400 ffffff
+3 32 644 ffffff
+3 460 540 ffffff
+4 356 400 9999cc
+4 108 144 3399cc
+4 32 644 3333cc
+4 536 40 9999cc
+4 460 540 9933cc
+4 212 284 3399cc
+4 564 680 9933cc
+4 316 424 9999cc
+1 564 680 ffffff
+3 212 284 ffffff
+=== wfi-0
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0}@page{size:300pt 345pt;margin:0pt}div{background:#114;color:#ccc;height:26px;margin:2px}.a0 svg{fill:white}.a1 svg{fill:rgba(255,255,255,0.7)}.a2 svg{fill:rgba(255,255,255,1)}.a3 svg{fill:rgb(255,255,255)}.a4 a svg{fill:white}.a5 a svg{fill:rgba(255,255,255,.7)}.a6 a{fill:white}.a7 a{fill:rgba(255,255,255,.7)}.a8 svg path{fill:rgba(255,255,255,.7)}.a9 svg{fill:white;height:24px}.a10 svg{fill:rgba(255,255,255,.7);height:24px}.a11 svg{fill:rgba(255,255,255,.7) !important}.a12 svg{fill:#ffffffb3}.a13 svg{fill:none;stroke:rgba(255,255,255,.7)}.b0 svg{fill:rgba(255,255,255,.4)}.b0 .p{fill:red}.b1 svg{fill:rgba(255,255,255,.4)}.b1 .p{fill:red;fill-opacity:.5}.b2 svg{fill:transparent}.b2 .p{fill:red}</style></head><body><div class="a0">white <svg width="24" height="24" viewBox="0 0 10 10"><path d="M0 0L10 5L0 10z"/></svg></div><div class="a1">rgba <svg width="24" height="24" viewBox="0 0 10 10"><path d="M0 0L10 5L0 10z"/></svg></div><div class="a2">rgba1 <svg width="24" height="24" viewBox="0 0 10 10"><path d="M0 0L10 5L0 10z"/></svg></div><div class="a3">rgb <svg width="24" height="24" viewBox="0 0 10 10"><path d="M0 0L10 5L0 10z"/></svg></div><div class="a4">a svg white <a><svg width="24" height="24" viewBox="0 0 10 10"><path d="M0 0L10 5L0 10z"/></svg></a></div><div class="a5">a svg rgba .7 <a><svg width="24" height="24" viewBox="0 0 10 10"><path d="M0 0L10 5L0 10z"/></svg></a></div><div class="a6">inherit from a <a><svg width="24" height="24" viewBox="0 0 10 10"><path d="M0 0L10 5L0 10z"/></svg></a></div><div class="a7">inherit rgba <a><svg width="24" height="24" viewBox="0 0 10 10"><path d="M0 0L10 5L0 10z"/></svg></a></div><div class="a8">path <svg width="24" height="24" viewBox="0 0 10 10"><path d="M0 0L10 5L0 10z"/></svg></div><div class="a9">no size <svg viewBox="0 0 10 10"><path d="M0 0L10 5L0 10z"/></svg></div><div class="a10">no size rgba <svg viewBox="0 0 10 10"><path d="M0 0L10 5L0 10z"/></svg></div><div class="a11">important <svg width="24" height="24" viewBox="0 0 10 10"><path d="M0 0L10 5L0 10z"/></svg></div><div class="a12">hex8 <svg width="24" height="24" viewBox="0 0 10 10"><path d="M0 0L10 5L0 10z"/></svg></div><div class="a13">stroke <svg width="24" height="24" viewBox="0 0 10 10"><path d="M0 0L10 5L0 10z"/></svg></div><div class="b0">own red <svg width="24" height="24" viewBox="0 0 10 10"><path class="p" d="M0 0L5 5L0 10z"/><path d="M5 0L10 5L5 10z"/></svg></div><div class="b1">own red/op <svg width="24" height="24" viewBox="0 0 10 10"><path class="p" d="M0 0L5 5L0 10z"/><path d="M5 0L10 5L5 10z"/></svg></div><div class="b2">transparent <svg width="24" height="24" viewBox="0 0 10 10"><path class="p" d="M0 0L5 5L0 10z"/><path d="M5 0L10 5L5 10z"/></svg></div></body></html>
+---
+1 40 40 b8b8c7
+1 72 320 b8b8c7
+1 84 208 b8b8c7
+1 356 400 111144
+1 132 332 111144
+1 92 356 111144
+2 92 8 111144
+2 232 20 111144
+2 156 16 111144
+=== why-0
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:450pt 600pt;margin:0pt}body{margin:0;font-size:14px}</style></head><body><div style="width:500px;background:#eee;margin-bottom:10px"><div style="min-width:600px;background:#cde"><div style="display:grid;width:100%;grid-template-columns:100%"><div style="width:400px;height:40px;margin:2px 0 4px calc((100% - 400px) * 0.5);background:#fc9;justify-self:start">item</div></div></div></div><div style="width:500px;background:#eee;margin-bottom:10px"><div style="min-width:600px;background:#cde"><div style="display:grid;width:100%;grid-template-columns:100%"><div style="width:400px;height:40px;margin:2px 0 4px calc((100% - 400px) * 0.5);background:#fc9;justify-self:start;display:flex">item</div></div></div></div><div style="width:500px;background:#eee;margin-bottom:10px"><div style="min-width:600px;background:#cde"><div style="display:grid;width:100%;grid-template-columns:100%"><div style="width:400px;height:40px;margin:2px 0 4px calc((100% - 400px) * 0.5);background:#fc9;justify-self:start;align-self:start;display:flex;min-width:400px">item</div></div></div></div><div style="width:500px;background:#eee;margin-bottom:10px"><div style="min-width:600px;background:#cde"><div style="display:grid;width:100%;grid-template-columns:100%"><div style="width:400px;height:40px;margin:2px 0 4px calc((100% - 400px) * 0.5);background:#fc9;align-self:start;display:flex">item</div></div></div></div><div style="width:500px;background:#eee;margin-bottom:10px"><div style="min-width:600px;background:#cde"><div style="display:grid;width:100%;grid-template-columns:100%"><div style="width:400px;height:40px;margin:2px 0 4px calc((100% - 400px) * 0.5);background:#fc9;justify-self:center">item</div></div></div></div><div style="width:500px;background:#eee;margin-bottom:10px"><div style="min-width:600px;background:#cde"><div style="display:grid;width:100%;grid-template-columns:100%"><div style="width:400px;height:40px;margin:2px 0 4px calc((100% - 400px) * 0.5);background:#fc9;justify-self:end">item</div></div></div></div><div style="width:500px;background:#eee;margin-bottom:10px"><div style="min-width:600px;background:#cde"><div style="display:grid;width:100%;grid-template-columns:100%"><div style="width:400px;height:40px;margin:2px 0 4px calc((100% - 400px) * 0.5);background:#fc9;margin-left:50%;justify-self:start">item</div></div></div></div><div style="width:500px;background:#eee;margin-bottom:10px"><div style="min-width:600px;background:#cde"><div style="display:grid;width:100%;grid-template-columns:100%"><div style="width:400px;height:40px;margin:2px 0 4px calc((100% - 400px) * 0.5);background:#fc9;margin-left:50%">item</div></div></div></div></body></html>
+---
+1 72 116 ccdded
+1 76 64 ccdded
+1 304 80 ffcc99
+1 420 64 ffcc99
+1 416 120 ffcc99
+1 32 148 ccdded
+=== wig-0
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:450pt 600pt;margin:0pt}body{margin:0;font-size:14px}</style></head><body><div style="display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:80px;width:500px;background:#eee;margin-bottom:20px"><a style="position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:16px 18px;overflow:hidden;background:#1E5631;color:#fff;"><b>tile 0</b><span>text</span></a><a style="position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:16px 18px;overflow:hidden;background:#1E5631;color:#fff;"><b>tile 1</b><span>text</span></a><a style="position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:16px 18px;overflow:hidden;background:#1E5631;color:#fff;"><b>tile 2</b><span>text</span></a><a style="position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:16px 18px;overflow:hidden;background:#1E5631;color:#fff;"><b>tile 3</b><span>text</span></a><a style="position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:16px 18px;overflow:hidden;background:#1E5631;color:#fff;"><b>tile 4</b><span>text</span></a></div><div style="display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:80px;width:500px;background:#eee;margin-bottom:20px"><a style="position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:16px 18px;overflow:hidden;background:#1E5631;color:#fff;grid-column:1/-1;grid-row:span 2"><b>tile 0</b><span>text</span></a><a style="position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:16px 18px;overflow:hidden;background:#1E5631;color:#fff;"><b>tile 1</b><span>text</span></a><a style="position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:16px 18px;overflow:hidden;background:#1E5631;color:#fff;"><b>tile 2</b><span>text</span></a><a style="position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:16px 18px;overflow:hidden;background:#1E5631;color:#fff;"><b>tile 3</b><span>text</span></a><a style="position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:16px 18px;overflow:hidden;background:#1E5631;color:#fff;"><b>tile 4</b><span>text</span></a></div><div style="display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:80px;width:500px;background:#eee;margin-bottom:20px"><a style="position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:16px 18px;overflow:hidden;background:#1E5631;color:#fff;grid-column:1/-1;grid-row:span 2"><b>tile 0</b><span>text</span></a><a style="position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:16px 18px;overflow:hidden;background:#1E5631;color:#fff;"><b>tile 1</b><span>text</span></a><a style="position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:16px 18px;overflow:hidden;background:#1E5631;color:#fff;"><b>tile 2</b><span>text</span></a><a style="position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:16px 18px;overflow:hidden;background:#1E5631;color:#fff;"><b>tile 3</b><span>text</span></a><a style="position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:16px 18px;overflow:hidden;background:#1E5631;color:#fff;"><b>tile 4</b><span>text</span></a></div><div style="display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:80px;width:500px;background:#eee;margin-bottom:20px"><a style="position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:16px 18px;overflow:hidden;background:#1E5631;color:#fff;grid-column:1/-1"><b>tile 0</b><span>text</span></a><a style="position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:16px 18px;overflow:hidden;background:#1E5631;color:#fff;"><b>tile 1</b><span>text</span></a><a style="position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:16px 18px;overflow:hidden;background:#1E5631;color:#fff;"><b>tile 2</b><span>text</span></a><a style="position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:16px 18px;overflow:hidden;background:#1E5631;color:#fff;"><b>tile 3</b><span>text</span></a><a style="position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:16px 18px;overflow:hidden;background:#1E5631;color:#fff;"><b>tile 4</b><span>text</span></a></div><div style="display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:80px;width:500px;background:#eee;margin-bottom:20px"><a style="position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:16px 18px;background:#1E5631;color:#fff;"><b>tile 0</b><span>text</span></a><a style="position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:16px 18px;background:#1E5631;color:#fff;"><b>tile 1</b><span>text</span></a><a style="position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:16px 18px;background:#1E5631;color:#fff;"><b>tile 2</b><span>text</span></a><a style="position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:16px 18px;background:#1E5631;color:#fff;"><b>tile 3</b><span>text</span></a><a style="position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:16px 18px;background:#1E5631;color:#fff;"><b>tile 4</b><span>text</span></a></div></body></html>
+---
+1 176 760 1d5631
+1 356 400 1d5631
+1 460 540 1d5631
+1 456 88 ededed
+1 296 184 ededed
+1 256 208 ededed
+2 4 4 1d5631
+2 356 400 1d5631
+2 172 308 1d5631
+2 484 728 ededed
+2 444 752 ededed
+2 404 776 ededed
+=== wmc-07
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 161.25pt;margin:0pt}body{margin:0;font-size:13px}i{display:block}</style></head><body><div style="float:left;width:185px;height:200px;margin:4px;background:#eee;overflow:hidden"><i>as nest</i><div style="display:grid;grid-auto-flow:column;grid-auto-columns:min-content;width:max-content;gap:8px"><div style="display:flex;flex-direction:column;position:relative;width:min-content"><div style="display:grid;overflow:hidden;height:80px"><div style="height:100%;width:min-content;aspect-ratio:1/1;background:#fda;"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASwAAADICAIAAADdvUsCAAACiUlEQVR42u3TAQ0AAAjDMDyh9p4QhY4nTSZhnc2puqi8MTGEglAQQigIBaEghFAQCkJBCKEgFISCEEJBKAgFIYSCUBAKQggFoSAUhBAKQkEoCCEUhIJQEEIoCAWhIIRQEApCQQihIBSEghBCQSgIBSGEglAQCkIIBaEgFIQQCkJBKBNDKAgFIYSCUBAKQggFoSAUhBAKQkEoCCEUhIJQEEIoCAWhIIRQEApCQQihIBSEghBCQSgIBSGEglAQCkIIBaEgFIQQCkJBKAghFISCUBBCKAgFoSCEUBAKQkEIoSAUhIIQQkEoCCH0MYSCUBBCKAgFoSCEUBAKQkEIoSAUhIIQQkEoCAUhhIJQEApCCAWhIBSEEApCQSgIIRSEglAQQigIBaEghFAQCkJBCKEgFISCEEJBKAgFIYSCUBAKQggFoSAUhBAKQkEoE0MoCAUhhOpGuKfqovIghFAQCkIIBaEgFIQQCkJBKAghFISCUBBCKAgFoSCEUBAKQkEIoSAUhIIQQkEoCAUhhIJQEApCCAWhIBSEEApCQSgIIRSEglAQQigIBaEghFAQCkJBCKEgFISCEEJBKAhlYggFoSCEUBAKQkEIoSAUhIIQQkEoCAUhhIJQEApCCAWhIBSEEApCQSgIIRSEglAQQigIBaEghFAQCkJBCKEgFISCEEJBKAgFIYSCUBAKQggFoSAUhBAKQkEoCCEUhIJQEEIoCAUhhCaGUBAKQggFoSAUhBAKQkEoCCEUhIJQEEIoCAWhIIRQEApCQQihIBSEghBCQSgIBSGEglAQCkIIBaEgFIQQCkJBKAghFISCUBBCKAgFoSCEUBAKQkEIoSAUhIIQQkEoCGViCAWhIIRQ1T0lmZ7cADu82gAAAABJRU5ErkJggg==" style="width:100%;height:100%;object-fit:cover;display:block"></div></div><div style="width:0;min-width:100%;background:#cfc">Everything you need to know</div></div><div style="display:flex;flex-direction:column;position:relative;width:min-content"><div style="display:grid;overflow:hidden;height:80px"><div style="height:100%;width:min-content;aspect-ratio:1/1;background:#fda;"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASwAAADICAIAAADdvUsCAAACiUlEQVR42u3TAQ0AAAjDMDyh9p4QhY4nTSZhnc2puqi8MTGEglAQQigIBaEghFAQCkJBCKEgFISCEEJBKAgFIYSCUBAKQggFoSAUhBAKQkEoCCEUhIJQEEIoCAWhIIRQEApCQQihIBSEghBCQSgIBSGEglAQCkIIBaEgFIQQCkJBKBNDKAgFIYSCUBAKQggFoSAUhBAKQkEoCCEUhIJQEEIoCAWhIIRQEApCQQihIBSEghBCQSgIBSGEglAQCkIIBaEgFIQQCkJBKAghFISCUBBCKAgFoSCEUBAKQkEIoSAUhIIQQkEoCCH0MYSCUBBCKAgFoSCEUBAKQkEIoSAUhIIQQkEoCAUhhIJQEApCCAWhIBSEEApCQSgIIRSEglAQQigIBaEghFAQCkJBCKEgFISCEEJBKAgFIYSCUBAKQggFoSAUhBAKQkEoE0MoCAUhhOpGuKfqovIghFAQCkIIBaEgFIQQCkJBKAghFISCUBBCKAgFoSCEUBAKQkEIoSAUhIIQQkEoCAUhhIJQEApCCAWhIBSEEApCQSgIIRSEglAQQigIBaEghFAQCkJBCKEgFISCEEJBKAhlYggFoSCEUBAKQkEIoSAUhIIQQkEoCAUhhIJQEApCCAWhIBSEEApCQSgIIRSEglAQQigIBaEghFAQCkJBCKEgFISCEEJBKAgFIYSCUBAKQggFoSAUhBAKQkEoCCEUhIJQEEIoCAUhhCaGUBAKQggFoSAUhBAKQkEoCCEUhIJQEEIoCAWhIIRQEApCQQihIBSEghBCQSgIBSGEglAQCkIIBaEgFIQQCkJBKAghFISCUBBCKAgFoSCEUBAKQkEIoSAUhIIQQkEoCGViCAWhIIRQ1T0lmZ7cADu82gAAAABJRU5ErkJggg==" style="width:100%;height:100%;object-fit:cover;display:block"></div></div><div style="width:0;min-width:100%;background:#cfc">Everything you need to know</div></div></div></div></body></html>
+---
+1 152 68 9933cc
+1 112 92 3333cc
+1 72 116 ccffcc
+1 116 40 3399cc
+1 76 64 9933cc
+1 36 88 3333cc
+1 40 36 3399cc
+1 156 24 9999cc
+1 68 168 ededed
+1 28 192 ededed
+1 80 12 ededed
+=== wov1-0
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:300pt 450pt;margin:0pt}body{margin:0}</style></head><body><p>head</p><div style="position:relative;height:900px"><div style="position:absolute;top:0;width:60%;height:100%"><div style="padding-bottom:900px"><div style="height:90px;border-top:2px solid #333;background:hsl(12,60%,80%)">item 1</div><div style="height:90px;border-top:2px solid #333;background:hsl(24,60%,80%)">item 2</div><div style="height:90px;border-top:2px solid #333;background:hsl(36,60%,80%)">item 3</div><div style="height:90px;border-top:2px solid #333;background:hsl(48,60%,80%)">item 4</div><div style="height:90px;border-top:2px solid #333;background:hsl(60,60%,80%)">item 5</div><div style="height:90px;border-top:2px solid #333;background:hsl(72,60%,80%)">item 6</div><div style="height:90px;border-top:2px solid #333;background:hsl(84,60%,80%)">item 7</div><div style="height:90px;border-top:2px solid #333;background:hsl(96,60%,80%)">item 8</div><div style="height:90px;border-top:2px solid #333;background:hsl(108,60%,80%)">item 9</div><div style="height:90px;border-top:2px solid #333;background:hsl(120,60%,80%)">item 10</div><div style="height:90px;border-top:2px solid #333;background:hsl(132,60%,80%)">item 11</div><div style="height:90px;border-top:2px solid #333;background:hsl(144,60%,80%)">item 12</div><div style="height:90px;border-top:2px solid #333;background:hsl(156,60%,80%)">item 13</div><div style="height:90px;border-top:2px solid #333;background:hsl(168,60%,80%)">item 14</div><div style="height:90px;border-top:2px solid #333;background:hsl(180,60%,80%)">item 15</div><div style="height:90px;border-top:2px solid #333;background:hsl(192,60%,80%)">item 16</div><div style="height:90px;border-top:2px solid #333;background:hsl(204,60%,80%)">item 17</div><div style="height:90px;border-top:2px solid #333;background:hsl(216,60%,80%)">item 18</div><div style="height:90px;border-top:2px solid #333;background:hsl(228,60%,80%)">item 19</div><div style="height:90px;border-top:2px solid #333;background:hsl(240,60%,80%)">item 20</div><div style="height:90px;border-top:2px solid #333;background:hsl(252,60%,80%)">item 21</div><div style="height:90px;border-top:2px solid #333;background:hsl(264,60%,80%)">item 22</div><div style="height:90px;border-top:2px solid #333;background:hsl(276,60%,80%)">item 23</div><div style="height:90px;border-top:2px solid #333;background:hsl(288,60%,80%)">item 24</div><div style="height:90px;border-top:2px solid #333;background:hsl(300,60%,80%)">item 25</div><div style="height:90px;border-top:2px solid #333;background:hsl(312,60%,80%)">item 26</div><div style="height:90px;border-top:2px solid #333;background:hsl(324,60%,80%)">item 27</div><div style="height:90px;border-top:2px solid #333;background:hsl(336,60%,80%)">item 28</div><div style="height:90px;border-top:2px solid #333;background:hsl(348,60%,80%)">item 29</div><div style="height:90px;border-top:2px solid #333;background:hsl(360,60%,80%)">item 30</div></div></div></div><p style="background:#ccc">footer</p></body></html>
+---
+1 212 284 ead2ad
+1 68 168 eac5ad
+1 172 308 ead2ad
+1 28 192 eac5ad
+1 236 472 eaeaad
+1 92 356 eadead
+1 196 496 eaeaad
+1 52 380 eadead
+2 108 144 c5eaad
+2 68 168 c5eaad
+2 172 308 adeaad
+2 132 332 adeaad
+2 92 356 adeaad
+2 232 20 d2eaad
+2 192 44 d2eaad
+2 152 68 d2eaad
+3 324 320 ffffff
+3 248 320 ffffff
+3 364 320 ffffff
+4 356 400 ffffff
+4 316 424 ffffff
+4 276 448 ffffff
+=== wov2-0
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:300pt 450pt;margin:0pt}body{margin:0}</style></head><body><p>head</p><div style="position:relative;height:900px"><div style="position:absolute;top:0;width:60%"><div style="height:90px;border-top:2px solid #333;background:hsl(12,60%,80%)">item 1</div><div style="height:90px;border-top:2px solid #333;background:hsl(24,60%,80%)">item 2</div><div style="height:90px;border-top:2px solid #333;background:hsl(36,60%,80%)">item 3</div><div style="height:90px;border-top:2px solid #333;background:hsl(48,60%,80%)">item 4</div><div style="height:90px;border-top:2px solid #333;background:hsl(60,60%,80%)">item 5</div><div style="height:90px;border-top:2px solid #333;background:hsl(72,60%,80%)">item 6</div><div style="height:90px;border-top:2px solid #333;background:hsl(84,60%,80%)">item 7</div><div style="height:90px;border-top:2px solid #333;background:hsl(96,60%,80%)">item 8</div><div style="height:90px;border-top:2px solid #333;background:hsl(108,60%,80%)">item 9</div><div style="height:90px;border-top:2px solid #333;background:hsl(120,60%,80%)">item 10</div><div style="height:90px;border-top:2px solid #333;background:hsl(132,60%,80%)">item 11</div><div style="height:90px;border-top:2px solid #333;background:hsl(144,60%,80%)">item 12</div><div style="height:90px;border-top:2px solid #333;background:hsl(156,60%,80%)">item 13</div><div style="height:90px;border-top:2px solid #333;background:hsl(168,60%,80%)">item 14</div><div style="height:90px;border-top:2px solid #333;background:hsl(180,60%,80%)">item 15</div><div style="height:90px;border-top:2px solid #333;background:hsl(192,60%,80%)">item 16</div><div style="height:90px;border-top:2px solid #333;background:hsl(204,60%,80%)">item 17</div><div style="height:90px;border-top:2px solid #333;background:hsl(216,60%,80%)">item 18</div><div style="height:90px;border-top:2px solid #333;background:hsl(228,60%,80%)">item 19</div><div style="height:90px;border-top:2px solid #333;background:hsl(240,60%,80%)">item 20</div><div style="height:90px;border-top:2px solid #333;background:hsl(252,60%,80%)">item 21</div><div style="height:90px;border-top:2px solid #333;background:hsl(264,60%,80%)">item 22</div><div style="height:90px;border-top:2px solid #333;background:hsl(276,60%,80%)">item 23</div><div style="height:90px;border-top:2px solid #333;background:hsl(288,60%,80%)">item 24</div><div style="height:90px;border-top:2px solid #333;background:hsl(300,60%,80%)">item 25</div><div style="height:90px;border-top:2px solid #333;background:hsl(312,60%,80%)">item 26</div><div style="height:90px;border-top:2px solid #333;background:hsl(324,60%,80%)">item 27</div><div style="height:90px;border-top:2px solid #333;background:hsl(336,60%,80%)">item 28</div><div style="height:90px;border-top:2px solid #333;background:hsl(348,60%,80%)">item 29</div><div style="height:90px;border-top:2px solid #333;background:hsl(360,60%,80%)">item 30</div></div></div><p style="background:#ccc">footer</p></body></html>
+---
+1 212 284 ead2ad
+1 68 168 eac5ad
+1 172 308 ead2ad
+1 28 192 eac5ad
+1 236 472 eaeaad
+1 92 356 eadead
+1 196 496 eaeaad
+1 52 380 eadead
+2 108 144 c5eaad
+2 68 168 c5eaad
+2 172 308 adeaad
+2 132 332 adeaad
+2 92 356 adeaad
+2 232 20 d2eaad
+2 192 44 d2eaad
+2 152 68 d2eaad
+3 324 320 ffffff
+3 248 320 ffffff
+3 364 320 ffffff
+4 356 400 ffffff
+4 316 424 ffffff
+4 276 448 ffffff
+=== wov3-0
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:300pt 450pt;margin:0pt}body{margin:0}</style></head><body><p>head</p><div style="position:relative;height:300px"><div style="position:absolute;top:0;width:60%;height:100%"><div style="height:90px;border-top:2px solid #333;background:hsl(12,60%,80%)">item 1</div><div style="height:90px;border-top:2px solid #333;background:hsl(24,60%,80%)">item 2</div><div style="height:90px;border-top:2px solid #333;background:hsl(36,60%,80%)">item 3</div><div style="height:90px;border-top:2px solid #333;background:hsl(48,60%,80%)">item 4</div><div style="height:90px;border-top:2px solid #333;background:hsl(60,60%,80%)">item 5</div><div style="height:90px;border-top:2px solid #333;background:hsl(72,60%,80%)">item 6</div><div style="height:90px;border-top:2px solid #333;background:hsl(84,60%,80%)">item 7</div><div style="height:90px;border-top:2px solid #333;background:hsl(96,60%,80%)">item 8</div><div style="height:90px;border-top:2px solid #333;background:hsl(108,60%,80%)">item 9</div><div style="height:90px;border-top:2px solid #333;background:hsl(120,60%,80%)">item 10</div><div style="height:90px;border-top:2px solid #333;background:hsl(132,60%,80%)">item 11</div><div style="height:90px;border-top:2px solid #333;background:hsl(144,60%,80%)">item 12</div><div style="height:90px;border-top:2px solid #333;background:hsl(156,60%,80%)">item 13</div><div style="height:90px;border-top:2px solid #333;background:hsl(168,60%,80%)">item 14</div><div style="height:90px;border-top:2px solid #333;background:hsl(180,60%,80%)">item 15</div><div style="height:90px;border-top:2px solid #333;background:hsl(192,60%,80%)">item 16</div><div style="height:90px;border-top:2px solid #333;background:hsl(204,60%,80%)">item 17</div><div style="height:90px;border-top:2px solid #333;background:hsl(216,60%,80%)">item 18</div><div style="height:90px;border-top:2px solid #333;background:hsl(228,60%,80%)">item 19</div><div style="height:90px;border-top:2px solid #333;background:hsl(240,60%,80%)">item 20</div><div style="height:90px;border-top:2px solid #333;background:hsl(252,60%,80%)">item 21</div><div style="height:90px;border-top:2px solid #333;background:hsl(264,60%,80%)">item 22</div><div style="height:90px;border-top:2px solid #333;background:hsl(276,60%,80%)">item 23</div><div style="height:90px;border-top:2px solid #333;background:hsl(288,60%,80%)">item 24</div><div style="height:90px;border-top:2px solid #333;background:hsl(300,60%,80%)">item 25</div><div style="height:90px;border-top:2px solid #333;background:hsl(312,60%,80%)">item 26</div><div style="height:90px;border-top:2px solid #333;background:hsl(324,60%,80%)">item 27</div><div style="height:90px;border-top:2px solid #333;background:hsl(336,60%,80%)">item 28</div><div style="height:90px;border-top:2px solid #333;background:hsl(348,60%,80%)">item 29</div><div style="height:90px;border-top:2px solid #333;background:hsl(360,60%,80%)">item 30</div></div></div><p style="background:#ccc">footer</p></body></html>
+---
+1 212 284 ead2ad
+1 68 168 eac5ad
+1 172 308 ead2ad
+1 28 192 eac5ad
+2 356 400 ffffff
+2 108 144 c5eaad
+2 316 424 ffffff
+2 68 168 c5eaad
+2 172 308 adeaad
+2 276 448 ffffff
+2 132 332 adeaad
+2 236 472 adeac5
+3 4 4 adead2
+3 356 400 ffffff
+3 212 284 addeea
+3 316 424 ffffff
+3 68 168 adeaea
+3 172 308 addeea
+3 276 448 ffffff
+3 28 192 adeaea
+4 356 400 ffffff
+4 108 144 b9adea
+4 212 284 d2adea
+4 316 424 ffffff
+4 68 168 b9adea
+4 172 308 d2adea
+4 276 448 ffffff
+4 132 332 d2adea
+=== wov5-0
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:300pt 450pt;margin:0pt}body{margin:0}</style></head><body><p>head</p><div style="position:relative;height:900px"><div style="position:absolute;top:0;width:60%;height:100%"><div style="height:90px;border-top:2px solid #333;background:hsl(12,60%,80%)">item 1</div><div style="height:90px;border-top:2px solid #333;background:hsl(24,60%,80%)">item 2</div><div style="height:90px;border-top:2px solid #333;background:hsl(36,60%,80%)">item 3</div><div style="height:90px;border-top:2px solid #333;background:hsl(48,60%,80%)">item 4</div><div style="height:90px;border-top:2px solid #333;background:hsl(60,60%,80%)">item 5</div><div style="height:90px;border-top:2px solid #333;background:hsl(72,60%,80%)">item 6</div><div style="height:90px;border-top:2px solid #333;background:hsl(84,60%,80%)">item 7</div><div style="height:90px;border-top:2px solid #333;background:hsl(96,60%,80%)">item 8</div><div style="height:90px;border-top:2px solid #333;background:hsl(108,60%,80%)">item 9</div><div style="height:90px;border-top:2px solid #333;background:hsl(120,60%,80%)">item 10</div><div style="height:90px;border-top:2px solid #333;background:hsl(132,60%,80%)">item 11</div><div style="height:90px;border-top:2px solid #333;background:hsl(144,60%,80%)">item 12</div><div style="height:90px;border-top:2px solid #333;background:hsl(156,60%,80%)">item 13</div><div style="height:90px;border-top:2px solid #333;background:hsl(168,60%,80%)">item 14</div><div style="height:90px;border-top:2px solid #333;background:hsl(180,60%,80%)">item 15</div><div style="height:90px;border-top:2px solid #333;background:hsl(192,60%,80%)">item 16</div><div style="height:90px;border-top:2px solid #333;background:hsl(204,60%,80%)">item 17</div><div style="height:90px;border-top:2px solid #333;background:hsl(216,60%,80%)">item 18</div><div style="height:90px;border-top:2px solid #333;background:hsl(228,60%,80%)">item 19</div><div style="height:90px;border-top:2px solid #333;background:hsl(240,60%,80%)">item 20</div><div style="height:90px;border-top:2px solid #333;background:hsl(252,60%,80%)">item 21</div><div style="height:90px;border-top:2px solid #333;background:hsl(264,60%,80%)">item 22</div><div style="height:90px;border-top:2px solid #333;background:hsl(276,60%,80%)">item 23</div><div style="height:90px;border-top:2px solid #333;background:hsl(288,60%,80%)">item 24</div><div style="height:90px;border-top:2px solid #333;background:hsl(300,60%,80%)">item 25</div><div style="height:90px;border-top:2px solid #333;background:hsl(312,60%,80%)">item 26</div><div style="height:90px;border-top:2px solid #333;background:hsl(324,60%,80%)">item 27</div><div style="height:90px;border-top:2px solid #333;background:hsl(336,60%,80%)">item 28</div><div style="height:90px;border-top:2px solid #333;background:hsl(348,60%,80%)">item 29</div><div style="height:90px;border-top:2px solid #333;background:hsl(360,60%,80%)">item 30</div></div></div><p style="background:#ccc;margin:0;height:1500px;width:30%;margin-left:70%">footer</p></body></html>
+---
+1 212 284 ead2ad
+1 68 168 eac5ad
+1 172 308 ead2ad
+1 28 192 eac5ad
+1 236 472 eaeaad
+1 92 356 eadead
+1 196 496 eaeaad
+1 52 380 eadead
+2 356 400 cccccc
+2 108 144 c5eaad
+2 316 424 cccccc
+2 68 168 c5eaad
+2 172 308 adeaad
+2 380 588 cccccc
+2 132 332 adeaad
+2 236 472 adeac5
+3 4 4 adead2
+3 212 284 addeea
+3 68 168 adeaea
+3 172 308 addeea
+3 28 192 adeaea
+3 132 332 add2ea
+3 236 472 adc5ea
+3 92 356 add2ea
+3 356 400 cccccc
+3 316 424 cccccc
+3 380 588 cccccc
+4 108 144 b9adea
+4 212 284 d2adea
+4 68 168 b9adea
+4 172 308 d2adea
+4 132 332 d2adea
+4 236 472 eaadea
+4 196 496 eaadea
+4 52 380 deadea
+4 356 400 cccccc
+4 316 424 cccccc
+4 380 588 cccccc
+=== wrl2-0
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:450pt 525pt;margin:0pt}body{margin:0;font-size:14px;font-family:Arial}ol,ul{margin:2px 0}</style></head><body><div style="width:260px;float:left;height:90px;background:#eee;margin:4px"><i>1 rtl ol</i><ol style="direction:rtl"><li style="">מילה ראשונה</li><li style="">מילה שנייה</li></ol></div><div style="width:260px;float:left;height:90px;background:#eee;margin:4px"><i>2 rtl ul</i><ul style="direction:rtl"><li style="">מילה ראשונה</li><li style="">מילה שנייה</li></ul></div><div style="width:260px;float:left;height:90px;background:#eee;margin:4px"><i>3 padding 0</i><ol style="direction:rtl;padding:0"><li style="">מילה ראשונה</li><li style="">מילה שנייה</li></ol></div><div style="width:260px;float:left;height:90px;background:#eee;margin:4px"><i>4 padding 0 li margin</i><ol style="direction:rtl;padding:0"><li style="margin-right:20px">מילה ראשונה</li><li style="margin-right:20px">מילה שנייה</li></ol></div><div style="width:260px;float:left;height:90px;background:#eee;margin:4px"><i>5 li right align</i><ol style="direction:rtl;text-align:right"><li style="">מילה ראשונה</li><li style="">מילה שנייה</li></ol></div><div style="width:260px;float:left;height:90px;background:#eee;margin:4px"><i>6 list ltr, li rtl</i><ol style=""><li style="direction:rtl">מילה ראשונה</li><li style="direction:rtl">מילה שנייה</li></ol></div><div style="width:260px;float:left;height:90px;background:#eee;margin:4px"><i>7 persian</i><ol style="direction:rtl;list-style-type:persian"><li style="">מילה ראשונה</li><li style="">מילה שנייה</li></ol></div><div style="width:260px;float:left;height:90px;background:#eee;margin:4px"><i>8 inside</i><ol style="direction:rtl;list-style-position:inside"><li style="">מילה ראשונה</li><li style="">מילה שנייה</li></ol></div><div style="width:260px;float:left;height:90px;background:#eee;margin:4px"><i>9 left align</i><ol style="direction:rtl;text-align:left"><li style="">מילה ראשונה</li><li style="">מילה שנייה</li></ol></div><div style="width:260px;float:left;height:90px;background:#eee;margin:4px"><i>10 li flex</i><ol style="direction:rtl;"><li style="text-indent:0;line-height:30px">מילה ראשונה</li><li style="text-indent:0;line-height:30px">מילה שנייה</li></ol></div><div style="width:260px;float:left;height:90px;background:#eee;margin:4px"><i>11 ltr padding right</i><ol style="padding:0 40px 0 0;direction:rtl"><li style="">מילה ראשונה</li><li style="">מילה שנייה</li></ol></div><div style="width:260px;float:left;height:90px;background:#eee;margin:4px"><i>12 ltr dir in rtl li padding</i><ol style="direction:rtl;padding:0;margin:0 20px"><li style="padding-right:10px">מילה ראשונה</li><li style="padding-right:10px">מילה שנייה</li></ol></div><div style="width:260px;float:left;height:90px;background:#eee;margin:4px"><i>13 nested p</i><ol dir="rtl"><li><p style="margin:0 10px">מילה ראשונה</p></li></ol></div><div style="width:260px;float:left;height:90px;background:#eee;margin:4px"><i>14 latin</i><ol dir="rtl"><li>latin text</li><li>latin two</li></ol></div><div style="width:260px;float:left;height:90px;background:#eee;margin:4px"><i>15 nested</i><ul dir="rtl"><li>מילה<ul><li>מילה</li></ul></li></ul></div><div style="width:260px;float:left;height:90px;background:#eee;margin:4px"><i>16 ltr li in rtl</i><ol dir="rtl"><li dir="ltr">latin</li></ol></div><div style="width:260px;float:left;height:90px;background:#eee;margin:4px"><i>17 li border padding</i><ol dir="rtl"><li style="border:3px solid red;padding:5px">מילה</li></ol></div><div style="width:260px;float:left;height:90px;background:#eee;margin:4px"><i>18 image</i><ul dir="rtl" style="list-style-image:linear-gradient(red,blue)"><li>מילה</li></ul></div><div style="width:260px;float:left;height:90px;background:#eee;margin:4px"><i>19 li flex child</i><ol dir="rtl"><li><div style="display:flex">מילה</div></li></ol></div><div style="width:260px;float:left;height:90px;background:#eee;margin:4px"><i>20 long</i><ol dir="rtl"><li>מילה ראשונה מילה ראשונה מילה ראשונה מילה ראשונה מילה ראשונה</li></ol></div></body></html>
+---
+1 356 400 ededed
+1 108 144 ededed
+1 32 644 ededed
+2 32 140 ededed
+2 28 196 ffffff
+2 188 108 ededed
+2 296 196 ffffff
+2 448 208 ededed
+2 68 196 ffffff
+=== wrs1-0
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 112.5pt;margin:7.5pt}body{margin:0;font:13px/18px sans-serif}p{margin:0}</style></head><body><p>head</p><div style="position:relative;height:200px"><div style="position:absolute;top:0;left:0;height:100%;width:100px"><p style="background:#fda">item 1</p><p style="background:#fda">item 2</p><p style="background:#fda">item 3</p><p style="background:#fda">item 4</p><p style="background:#fda">item 5</p><p style="background:#fda">item 6</p><p style="background:#fda">item 7</p><p style="background:#fda">item 8</p><p style="background:#fda">item 9</p><p style="background:#fda">item 10</p><p style="background:#fda">item 11</p><p style="background:#fda">item 12</p><p style="background:#fda">item 13</p><p style="background:#fda">item 14</p><p style="background:#fda">item 15</p><p style="background:#fda">item 16</p><p style="background:#fda">item 17</p><p style="background:#fda">item 18</p><p style="background:#fda">item 19</p><p style="background:#fda">item 20</p><p style="background:#fda">item 21</p><p style="background:#fda">item 22</p><p style="background:#fda">item 23</p><p style="background:#fda">item 24</p><p style="background:#fda">item 25</p><p style="background:#fda">item 26</p><p style="background:#fda">item 27</p><p style="background:#fda">item 28</p><p style="background:#fda">item 29</p><p style="background:#fda">item 30</p></div></div><p>foot 1</p><p>foot 2</p></body></html>
+---
+1 72 116 ffddaa
+1 76 64 ffddaa
+1 40 44 ffddaa
+2 108 144 ffffff
+2 32 140 ffffff
+2 72 140 ffffff
+2 76 64 ffddaa
+2 80 16 ffddaa
+2 76 88 ffddaa
+3 72 116 ffddaa
+3 76 64 ffddaa
+3 80 16 ffddaa
+4 4 4 ffffff
+4 108 144 ffffff
+4 192 44 ffffff
+4 72 116 ffddaa
+4 76 64 ffddaa
+4 80 16 ffddaa
+=== wrs2-0
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 112.5pt;margin:7.5pt}body{margin:0;font:13px/18px sans-serif}p{margin:0}</style></head><body><p>head</p><div style="position:relative;height:20px"><div style="position:absolute;top:0;left:0;width:100px"><p style="background:#fda">item 1</p><p style="background:#fda">item 2</p><p style="background:#fda">item 3</p><p style="background:#fda">item 4</p><p style="background:#fda">item 5</p><p style="background:#fda">item 6</p><p style="background:#fda">item 7</p><p style="background:#fda">item 8</p><p style="background:#fda">item 9</p><p style="background:#fda">item 10</p><p style="background:#fda">item 11</p><p style="background:#fda">item 12</p><p style="background:#fda">item 13</p><p style="background:#fda">item 14</p><p style="background:#fda">item 15</p><p style="background:#fda">item 16</p><p style="background:#fda">item 17</p><p style="background:#fda">item 18</p><p style="background:#fda">item 19</p><p style="background:#fda">item 20</p><p style="background:#fda">item 21</p><p style="background:#fda">item 22</p><p style="background:#fda">item 23</p><p style="background:#fda">item 24</p><p style="background:#fda">item 25</p><p style="background:#fda">item 26</p><p style="background:#fda">item 27</p><p style="background:#fda">item 28</p><p style="background:#fda">item 29</p><p style="background:#fda">item 30</p></div></div><p>text 1</p><p>text 2</p><p>text 3</p><p>text 4</p><p>text 5</p><p>text 6</p><p>text 7</p><p>text 8</p><p>text 9</p><p>text 10</p><p>text 11</p><p>text 12</p><p>text 13</p><p>text 14</p><p>text 15</p><p>text 16</p><p>text 17</p><p>text 18</p><p>text 19</p><p>text 20</p><p>text 21</p><p>text 22</p><p>text 23</p><p>text 24</p><p>text 25</p><p>text 26</p><p>text 27</p><p>text 28</p><p>text 29</p></body></html>
+---
+1 108 144 ffffff
+1 32 140 ffffff
+1 72 140 ffffff
+1 72 116 ffddaa
+1 76 64 ffddaa
+1 40 44 ffddaa
+=== wrs3-0
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 112.5pt;margin:7.5pt}body{margin:0;font:13px/18px sans-serif}p{margin:0}</style></head><body><p>head</p><div style="position:relative;height:200px"><div style="position:absolute;top:0;left:0;height:100%;width:80px"><p style="background:#fda">item 1</p><p style="background:#fda">item 2</p><p style="background:#fda">item 3</p><p style="background:#fda">item 4</p><p style="background:#fda">item 5</p><p style="background:#fda">item 6</p><p style="background:#fda">item 7</p><p style="background:#fda">item 8</p><p style="background:#fda">item 9</p><p style="background:#fda">item 10</p><p style="background:#fda">item 11</p><p style="background:#fda">item 12</p><p style="background:#fda">item 13</p><p style="background:#fda">item 14</p><p style="background:#fda">item 15</p><p style="background:#fda">item 16</p><p style="background:#fda">item 17</p><p style="background:#fda">item 18</p><p style="background:#fda">item 19</p><p style="background:#fda">item 20</p><p style="background:#fda">item 21</p><p style="background:#fda">item 22</p><p style="background:#fda">item 23</p><p style="background:#fda">item 24</p><p style="background:#fda">item 25</p><p style="background:#fda">item 26</p><p style="background:#fda">item 27</p><p style="background:#fda">item 28</p><p style="background:#fda">item 29</p><p style="background:#fda">item 30</p></div><div style="position:absolute;top:0;left:40px;height:100%;width:80px"><p style="background:#fda">item 1</p><p style="background:#fda">item 2</p><p style="background:#fda">item 3</p><p style="background:#fda">item 4</p><p style="background:#fda">item 5</p><p style="background:#fda">item 6</p><p style="background:#fda">item 7</p><p style="background:#fda">item 8</p><p style="background:#fda">item 9</p><p style="background:#fda">item 10</p><p style="background:#fda">item 11</p><p style="background:#fda">item 12</p><p style="background:#fda">item 13</p><p style="background:#fda">item 14</p><p style="background:#fda">item 15</p><p style="background:#fda">item 16</p><p style="background:#fda">item 17</p><p style="background:#fda">item 18</p><p style="background:#fda">item 19</p><p style="background:#fda">item 20</p><p style="background:#fda">item 21</p><p style="background:#fda">item 22</p><p style="background:#fda">item 23</p><p style="background:#fda">item 24</p><p style="background:#fda">item 25</p><p style="background:#fda">item 26</p><p style="background:#fda">item 27</p><p style="background:#fda">item 28</p><p style="background:#fda">item 29</p><p style="background:#fda">item 30</p></div></div><p>foot 1</p><p>foot 2</p></body></html>
+---
+1 112 92 ffddaa
+1 72 116 ffddaa
+1 116 40 ffddaa
+2 108 144 ffffff
+2 32 140 ffffff
+2 72 140 ffffff
+2 76 64 ffddaa
+2 80 44 ffddaa
+2 40 80 ffddaa
+3 72 116 ffddaa
+3 76 64 ffddaa
+3 40 44 ffddaa
+4 4 4 ffffff
+4 108 144 ffffff
+4 192 44 ffffff
+4 72 116 ffddaa
+4 76 64 ffddaa
+4 40 44 ffddaa
+=== wsv-0
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:450pt 375pt;margin:0pt}body{margin:0;font-size:14px}.s{background:#114;color:#fff}.s a svg{height:24px;fill:rgba(255,255,255,0.7)}.s a.t{fill:rgba(255,255,255,1)}.s a.u svg{fill:rgba(255,255,255,.7);width:24px}.v{color:rgba(255,0,0,.5)}</style></head><body><P>1 <SVG WIDTH="40" HEIGHT="40" VIEWBOX="0 0 10 10"><PATH D="M0 0L10 5L0 10z" FILL="red"/></SVG> 2 <svg width="40" height="40" viewBox="0 0 10 10"><PATH d="M0 0L10 5L0 10z" fill="blue"/></svg> 3 <SVG width="40" height="40" viewBox="0 0 10 10"><LINEARGRADIENT id="g"><STOP offset="0" stop-color="red"/><STOP offset="1" stop-color="blue"/></LINEARGRADIENT><RECT width="10" height="10" fill="url(#g)"/></SVG> 4 <MATH><MI>x</MI><MO>=</MO><MN>1</MN></MATH></P><p>5 <image src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASwAAADICAIAAADdvUsCAAACiUlEQVR42u3TAQ0AAAjDMDyh9p4QhY4nTSZhnc2puqi8MTGEglAQQigIBaEghFAQCkJBCKEgFISCEEJBKAgFIYSCUBAKQggFoSAUhBAKQkEoCCEUhIJQEEIoCAWhIIRQEApCQQihIBSEghBCQSgIBSGEglAQCkIIBaEgFIQQCkJBKBNDKAgFIYSCUBAKQggFoSAUhBAKQkEoCCEUhIJQEEIoCAWhIIRQEApCQQihIBSEghBCQSgIBSGEglAQCkIIBaEgFIQQCkJBKAghFISCUBBCKAgFoSCEUBAKQkEIoSAUhIIQQkEoCCH0MYSCUBBCKAgFoSCEUBAKQkEIoSAUhIIQQkEoCAUhhIJQEApCCAWhIBSEEApCQSgIIRSEglAQQigIBaEghFAQCkJBCKEgFISCEEJBKAgFIYSCUBAKQggFoSAUhBAKQkEoE0MoCAUhhOpGuKfqovIghFAQCkIIBaEgFIQQCkJBKAghFISCUBBCKAgFoSCEUBAKQkEIoSAUhIIQQkEoCAUhhIJQEApCCAWhIBSEEApCQSgIIRSEglAQQigIBaEghFAQCkJBCKEgFISCEEJBKAhlYggFoSCEUBAKQkEIoSAUhIIQQkEoCAUhhIJQEApCCAWhIBSEEApCQSgIIRSEglAQQigIBaEghFAQCkJBCKEgFISCEEJBKAgFIYSCUBAKQggFoSAUhBAKQkEoCCEUhIJQEEIoCAUhhCaGUBAKQggFoSAUhBAKQkEoCCEUhIJQEEIoCAWhIIRQEApCQQihIBSEghBCQSgIBSGEglAQCkIIBaEgFIQQCkJBKAghFISCUBBCKAgFoSCEUBAKQkEIoSAUhIIQQkEoCGViCAWhIIRQ1T0lmZ7cADu82gAAAABJRU5ErkJggg==" width="60"> 6 <IMAGE src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASwAAADICAIAAADdvUsCAAACiUlEQVR42u3TAQ0AAAjDMDyh9p4QhY4nTSZhnc2puqi8MTGEglAQQigIBaEghFAQCkJBCKEgFISCEEJBKAgFIYSCUBAKQggFoSAUhBAKQkEoCCEUhIJQEEIoCAWhIIRQEApCQQihIBSEghBCQSgIBSGEglAQCkIIBaEgFIQQCkJBKBNDKAgFIYSCUBAKQggFoSAUhBAKQkEoCCEUhIJQEEIoCAWhIIRQEApCQQihIBSEghBCQSgIBSGEglAQCkIIBaEgFIQQCkJBKAghFISCUBBCKAgFoSCEUBAKQkEIoSAUhIIQQkEoCCH0MYSCUBBCKAgFoSCEUBAKQkEIoSAUhIIQQkEoCAUhhIJQEApCCAWhIBSEEApCQSgIIRSEglAQQigIBaEghFAQCkJBCKEgFISCEEJBKAgFIYSCUBAKQggFoSAUhBAKQkEoE0MoCAUhhOpGuKfqovIghFAQCkIIBaEgFIQQCkJBKAghFISCUBBCKAgFoSCEUBAKQkEIoSAUhIIQQkEoCAUhhIJQEApCCAWhIBSEEApCQSgIIRSEglAQQigIBaEghFAQCkJBCKEgFISCEEJBKAhlYggFoSCEUBAKQkEIoSAUhIIQQkEoCAUhhIJQEApCCAWhIBSEEApCQSgIIRSEglAQQigIBaEghFAQCkJBCKEgFISCEEJBKAgFIYSCUBAKQggFoSAUhBAKQkEoCCEUhIJQEEIoCAUhhCaGUBAKQggFoSAUhBAKQkEoCCEUhIJQEEIoCAWhIIRQEApCQQihIBSEghBCQSgIBSGEglAQCkIIBaEgFIQQCkJBKAghFISCUBBCKAgFoSCEUBAKQkEIoSAUhIIQQkEoCGViCAWhIIRQ1T0lmZ7cADu82gAAAABJRU5ErkJggg==" style="width:60px"></IMAGE> 7 <svg width="60" height="40"><image href="ph.png" width="60" height="40"/></svg></p><p class="s">8 <a href="#"><svg viewBox="0 0 10 10"><path d="M0 0L10 5L0 10z"/></svg></a> 9 <a href="#" class="t"><svg viewBox="0 0 10 10"><path d="M0 0L10 5L0 10z"/></svg></a> 10 <a class="u"><svg viewBox="0 0 10 10"><path d="M0 0L10 5L0 10z"/></svg></a></p><p>11 <span class="v"><svg width="24" height="24" viewBox="0 0 10 10"><path d="M0 0L10 5L0 10z" fill="currentColor"/></svg></span></p></body></html>
+---
+1 36 88 3399cc
+1 80 32 0000ff
+1 120 80 9999cc
+1 120 104 9933cc
+1 48 100 9933cc
+1 88 80 3399cc
+1 16 24 ff0000
+1 88 104 3333cc
+1 528 148 111144
+1 184 152 111144
+1 452 144 111144
+=== y-alpha-0
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}.a{background:#114}.a svg{fill:rgba(255,255,255,.7)}</style></head><body><div class=a><svg width="60" height="60" viewBox="0 0 10 10"><path d="M0 0H10V10H0z"/></svg> <svg width="60" height="60" viewBox="0 0 10 10"><path d="M0 0H10V10H0z"/></svg></div></body></html>
+---
+1 4 4 b8b8c7
+1 116 40 b8b8c7
+1 80 12 b8b8c7
+1 192 44 111144
+1 156 16 111144
+1 156 40 111144
+=== y-alpha-3
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}.a{background:#114}.a svg{fill:none;stroke:#ffffffb3}</style></head><body><div class=a><svg width="60" height="60" viewBox="0 0 10 10"><path d="M0 5H10" stroke-width="8"/></svg></div></body></html>
+---
+1 40 36 b8b8c7
+1 4 12 b8b8c7
+1 44 12 b8b8c7
+1 192 44 111144
+1 156 16 111144
+1 116 40 111144
+=== y-target-0
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 60pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' width='60' height='60'%3E%3Cstyle%3Eg{display:none}g:target{display:inline}%3C/style%3E%3Cg id='a'%3E%3Crect width='10' height='10' fill='%23c33'/%3E%3C/g%3E%3Cg id='b'%3E%3Crect width='10' height='10' fill='%2336c'/%3E%3C/g%3E%3C/svg%3E#a"></body></html>
+---
+1 4 4 cc3333
+1 40 36 cc3333
+1 44 4 cc3333
+=== y-targetbg-0
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 60pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="width:60px;height:60px;background:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' width='60' height='60'%3E%3Cstyle%3Eg{display:none}g:target{display:inline}%3C/style%3E%3Cg id='a'%3E%3Crect width='10' height='10' fill='%23c33'/%3E%3C/g%3E%3Cg id='b'%3E%3Crect width='10' height='10' fill='%2336c'/%3E%3C/g%3E%3C/svg%3E#a&quot;)"></div></body></html>
+---
+1 4 4 cc3333
+1 40 36 cc3333
+1 44 4 cc3333
+=== y-target-1
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 60pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' width='60' height='60'%3E%3Cstyle%3Eg:not(:target){display:none}%3C/style%3E%3Cg id='a'%3E%3Crect width='10' height='10' fill='%23c33'/%3E%3C/g%3E%3Cg id='b'%3E%3Crect width='10' height='10' fill='%2336c'/%3E%3C/g%3E%3C/svg%3E#a"></body></html>
+---
+1 4 4 cc3333
+1 40 36 cc3333
+1 44 4 cc3333
+=== y-targetbg-1
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 60pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="width:60px;height:60px;background:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' width='60' height='60'%3E%3Cstyle%3Eg:not(:target){display:none}%3C/style%3E%3Cg id='a'%3E%3Crect width='10' height='10' fill='%23c33'/%3E%3C/g%3E%3Cg id='b'%3E%3Crect width='10' height='10' fill='%2336c'/%3E%3C/g%3E%3C/svg%3E#a&quot;)"></div></body></html>
+---
+1 4 4 cc3333
+1 40 36 cc3333
+1 44 4 cc3333
+=== y-target-2
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 60pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' width='60' height='60'%3E%3Cstyle%3E:root%3Eg{display:none}:root%3Eg:target{display:block}%3C/style%3E%3Cg id='a'%3E%3Crect width='10' height='10' fill='%23c33'/%3E%3C/g%3E%3Cg id='b'%3E%3Crect width='10' height='10' fill='%2336c'/%3E%3C/g%3E%3C/svg%3E#a"></body></html>
+---
+1 4 4 cc3333
+1 40 36 cc3333
+1 44 4 cc3333
+=== y-targetbg-2
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 60pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="width:60px;height:60px;background:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' width='60' height='60'%3E%3Cstyle%3E:root%3Eg{display:none}:root%3Eg:target{display:block}%3C/style%3E%3Cg id='a'%3E%3Crect width='10' height='10' fill='%23c33'/%3E%3C/g%3E%3Cg id='b'%3E%3Crect width='10' height='10' fill='%2336c'/%3E%3C/g%3E%3C/svg%3E#a&quot;)"></div></body></html>
+---
+1 4 4 cc3333
+1 40 36 cc3333
+1 44 4 cc3333
+=== y-target-3
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 60pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' width='60' height='60'%3E%3Cstyle%3Eg{display:none}g:target{display:inline}%3C/style%3E%3Cg id='a'%3E%3Crect width='10' height='10' fill='%23c33'/%3E%3C/g%3E%3Cg id='b'%3E%3Crect width='10' height='10' fill='%2336c'/%3E%3C/g%3E%3C/svg%3E#b"></body></html>
+---
+1 4 4 3366cc
+1 40 36 3366cc
+1 44 4 3366cc
+=== y-targetbg-3
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 60pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="width:60px;height:60px;background:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' width='60' height='60'%3E%3Cstyle%3Eg{display:none}g:target{display:inline}%3C/style%3E%3Cg id='a'%3E%3Crect width='10' height='10' fill='%23c33'/%3E%3C/g%3E%3Cg id='b'%3E%3Crect width='10' height='10' fill='%2336c'/%3E%3C/g%3E%3C/svg%3E#b&quot;)"></div></body></html>
+---
+1 4 4 3366cc
+1 40 36 3366cc
+1 44 4 3366cc
+=== y-bg-6
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="width:150px;height:90px;background:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='100%25' height='100%25' fill='%23c33'/%3E%3C/svg%3E&quot;) no-repeat;background-size:30px"></div></body></html>
+---
+1 4 32 cc3333
+1 4 56 cc3333
+1 4 80 cc3333
+=== y-bg-7
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="width:150px;height:90px;background:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='100%25' height='100%25' fill='%23c33'/%3E%3C/svg%3E&quot;) no-repeat;background-size:auto 30px"></div></body></html>
+---
+1 80 12 cc3333
+1 120 4 cc3333
+1 44 4 cc3333
+=== y-bg-8
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="width:150px;height:90px;background:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='100%25' height='100%25' fill='%23c33'/%3E%3C/svg%3E&quot;) no-repeat;background-size:contain"></div></body></html>
+---
+1 116 40 cc3333
+1 120 4 cc3333
+1 116 64 cc3333
+1 76 76 cc3333
+1 116 76 cc3333
+1 40 76 cc3333
+1 4 76 cc3333
+=== y-gridmin-5
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:225pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="display:grid;grid-template-columns:1fr 1fr;width:160px"><div style="overflow:clip;background:#fc9;white-space:nowrap">a line of many words</div><div style="background:#9cf;height:20px">b</div></div></body></html>
+---
+1 88 16 ffcc99
+1 112 16 ffcc99
+1 156 16 99ccff
+1 4 16 ffcc99
+1 140 4 99ccff
+=== y-gridmin-8
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:225pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="display:grid;grid-template-columns:1fr 1fr;width:160px"><div style="overflow:clip visible;background:#fc9;white-space:nowrap">a line of many words</div><div style="background:#9cf;height:20px">b</div></div></body></html>
+---
+1 88 16 ffcc99
+1 112 16 ffcc99
+1 156 16 99ccff
+1 4 16 ffcc99
+1 140 4 99ccff
+=== y-font-0
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}.t{font-size:36px}</style></head><body><svg width="180" height="40" viewBox="0 0 180 40"><rect width="180" height="40" fill="#eee"/><text class="t" y="30">HHHH</text></svg></body></html>
+---
+1 12 24 ededed
+1 156 16 ededed
+1 40 36 ededed
+=== y-font-1
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}.t{font-size:2em}</style></head><body><svg width="180" height="40" viewBox="0 0 180 40"><rect width="180" height="40" fill="#eee"/><text class="t" y="30">HHHH</text></svg></body></html>
+---
+1 28 24 ededed
+1 156 16 ededed
+1 40 36 ededed
+=== y-font-2
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}svg{font-size:36px}</style></head><body><svg width="180" height="40" viewBox="0 0 180 40"><rect width="180" height="40" fill="#eee"/><text class="t" y="30">HHHH</text></svg></body></html>
+---
+1 12 24 ededed
+1 156 16 ededed
+1 40 36 ededed
+=== y-font-3
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}body{font-size:30px}</style></head><body><svg width="180" height="40" viewBox="0 0 180 40"><rect width="180" height="40" fill="#eee"/><text class="t" y="30">HHHH</text></svg></body></html>
+---
+1 12 24 ededed
+1 156 16 ededed
+1 40 36 ededed
+=== y-font-4
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}.t{font:700 36px Arial}</style></head><body><svg width="180" height="40" viewBox="0 0 180 40"><rect width="180" height="40" fill="#eee"/><text class="t" y="30">HHHH</text></svg></body></html>
+---
+1 12 24 ededed
+1 156 16 ededed
+1 40 36 ededed
+=== y-font-5
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}.w .t{font-size:36px}</style></head><body><div class=w><svg width="180" height="40" viewBox="0 0 180 40"><rect width="180" height="40" fill="#eee"/><text class="t" y="30">HHHH</text></svg></div></body></html>
+---
+1 12 24 ededed
+1 156 16 ededed
+1 40 36 ededed
+=== y-font-6
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}.t{font-size:2rem}</style></head><body><svg width="180" height="40" viewBox="0 0 180 40"><rect width="180" height="40" fill="#eee"/><text class="t" y="30">HHHH</text></svg></body></html>
+---
+1 12 24 ededed
+1 156 16 ededed
+1 40 36 ededed
+=== y-font-7
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}.t{font-size:clamp(10px,50vw,36px)}</style></head><body><svg width="180" height="40" viewBox="0 0 180 40"><rect width="180" height="40" fill="#eee"/><text class="t" y="30">HHHH</text></svg></body></html>
+---
+1 12 24 ededed
+1 156 16 ededed
+1 40 36 ededed
+=== y-font-8
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}text{font-size:36px}</style></head><body><svg width="180" height="40" viewBox="0 0 180 40"><rect width="180" height="40" fill="#eee"/><text class="t" font-size="10" y="30">HHHH</text></svg></body></html>
+---
+1 12 24 ededed
+1 156 16 ededed
+1 40 36 ededed
+=== y-font-10
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}.t{font-family:-apple-system,Arial;font-size:36px}</style></head><body><svg width="180" height="40" viewBox="0 0 180 40"><rect width="180" height="40" fill="#eee"/><text class="t" y="30">HHHH</text></svg></body></html>
+---
+1 12 24 ededed
+1 156 16 ededed
+1 40 36 ededed
+=== y-row-3
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="float:left;display:grid;height:80px;background:#eee"><div style="height:100%;aspect-ratio:3/2;background:#fda"></div><div>b</div></div><div style="float:left">after</div></body></html>
+---
+1 116 40 ffffff
+1 76 64 ffffff
+1 116 64 ffffff
+=== y-clip-2
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="width:100px;height:40px;background:#eee;overflow:hidden">text <span><span style="position:absolute;left:150px;top:0;width:60px;height:80px;background:#c33"></span></span></div></body></html>
+---
+1 192 44 cc3333
+1 156 16 cc3333
+1 192 68 cc3333
+1 80 12 ededed
+1 4 16 ededed
+1 44 4 ededed
+=== z-mark-0
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:225pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><ul dir=rtl style="font-size:80px;line-height:1;list-style:disc;padding:0 100px;margin:0;width:80px"><li>I</li></ul></body></html>
+---
+1 48 32 ffffff
+1 56 48 ffffff
+1 64 24 ffffff
+1 216 40 000000
+=== z-mark-1
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:225pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><ul dir=rtl style="font-size:80px;line-height:1;list-style:square;padding:0 100px;margin:0;width:80px"><li>I</li></ul></body></html>
+---
+1 48 24 ffffff
+1 48 48 ffffff
+1 60 36 ffffff
+1 216 36 000000
+1 228 48 000000
+=== z-mark-3
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:300pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><ol dir=rtl style="font:700 80px/1 Arial;padding:0 160px;margin:0;width:60px;list-style-type:decimal"><li>I</li></ol></body></html>
+---
+1 120 16 ffffff
+1 128 32 ffffff
+1 128 56 ffffff
+1 208 16 000000
+1 208 40 000000
+=== z-clip-0
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="overflow:hidden;width:100px;height:40px"><span style="position:relative">t<span style="position:absolute;left:0;top:0;width:200px;height:200px;background:#c33"></span></span></div></body></html>
+---
+1 4 4 cc3333
+1 80 12 cc3333
+1 40 36 cc3333
+1 192 44 ffffff
+1 152 68 ffffff
+1 112 92 ffffff
+1 156 16 ffffff
+=== z-clip-1
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="position:relative;overflow:hidden;width:100px;height:40px"><span style="position:relative">t<span style="position:absolute;left:0;top:0;width:200px;height:200px;background:#c33"></span></span></div></body></html>
+---
+1 4 4 cc3333
+1 80 12 cc3333
+1 40 36 cc3333
+=== z-clip-2
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="position:relative;overflow:hidden;width:100px;height:40px"><div style="overflow:hidden;height:20px"><span>t<span style="position:absolute;left:0;top:0;width:200px;height:200px;background:#c33"></span></span></div></div></body></html>
+---
+1 40 36 cc3333
+1 80 20 cc3333
+1 4 20 cc3333
+=== z-clip-3
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="overflow:hidden;width:100px;height:40px"><span style="position:relative">t<i><span style="position:absolute;left:0;top:0;width:200px;height:200px;background:#c33"></span></i></span> <span>u<span style="position:absolute;left:0;top:0;width:200px;height:200px;background:#c33;left:120px;background:#36c"></span></span></div></body></html>
+---
+1 192 44 3366cc
+1 152 68 3366cc
+1 156 16 3366cc
+1 4 4 cc3333
+1 44 4 cc3333
+1 12 20 cc3333
+1 76 64 ffffff
+1 36 88 ffffff
+1 40 44 ffffff
+1 76 88 ffffff
+=== z-space-0
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="height:70px;background:#ccf">head</div><div style="position:relative"><div style="padding-top:80px"></div><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAAMklEQVR42u3NIQ0AAAgAMDqRlk6EogMYxLf7R1av1UGIxWKxWPwwzl6rA7FYLBaL/8UDP3p46uaZV78AAAAASUVORK5CYII=" style="position:absolute;left:0;top:0;width:100%;height:100%"></div><p style="margin:0">after</p></body></html>
+---
+1 192 44 ccccff
+1 156 16 ccccff
+1 116 40 ccccff
+2 4 4 3399cc
+2 192 44 9933cc
+2 152 68 9933cc
+2 156 16 9999cc
+2 76 64 3333cc
+2 80 12 3399cc
+2 40 36 3399cc
+2 116 44 9933cc
+2 120 4 9999cc
+2 40 60 3333cc
+2 80 44 3333cc
+2 160 36 9999cc
+=== z-space-10
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="height:70px;background:#ccf">head</div><div style="position:relative"><div style="padding-top:80px"></div></div><p style="margin:0">after</p></body></html>
+---
+1 192 44 ccccff
+1 156 16 ccccff
+1 116 40 ccccff
+=== z-space-1
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="height:70px;background:#ccf">head</div><div style="position:relative"><div><div style="padding-top:80px"></div></div><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAAMklEQVR42u3NIQ0AAAgAMDqRlk6EogMYxLf7R1av1UGIxWKxWPwwzl6rA7FYLBaL/8UDP3p46uaZV78AAAAASUVORK5CYII=" style="position:absolute;left:0;top:0;width:100%;height:100%"></div><p style="margin:0">after</p></body></html>
+---
+1 192 44 ccccff
+1 156 16 ccccff
+1 116 40 ccccff
+2 4 4 3399cc
+2 192 44 9933cc
+2 152 68 9933cc
+2 156 16 9999cc
+2 76 64 3333cc
+2 80 12 3399cc
+2 40 36 3399cc
+2 116 44 9933cc
+2 120 4 9999cc
+2 40 60 3333cc
+2 80 44 3333cc
+2 160 36 9999cc
+=== z-space-11
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="height:70px;background:#ccf">head</div><div style="position:relative"><div><div style="padding-top:80px"></div></div></div><p style="margin:0">after</p></body></html>
+---
+1 192 44 ccccff
+1 156 16 ccccff
+1 116 40 ccccff
+=== z-space-2
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="height:70px;background:#ccf">head</div><div style="position:relative"><p style="margin:0">t</p><div style="padding-top:80px"></div><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAAMklEQVR42u3NIQ0AAAgAMDqRlk6EogMYxLf7R1av1UGIxWKxWPwwzl6rA7FYLBaL/8UDP3p46uaZV78AAAAASUVORK5CYII=" style="position:absolute;left:0;top:0;width:100%;height:100%"></div><p style="margin:0">after</p></body></html>
+---
+1 192 44 ccccff
+1 156 16 ccccff
+1 116 40 ccccff
+2 4 4 3399cc
+2 192 44 9933cc
+2 152 68 9933cc
+2 76 64 3333cc
+2 116 44 9933cc
+2 40 44 3333cc
+2 120 4 9999cc
+2 44 4 3399cc
+2 80 44 3333cc
+2 160 4 9999cc
+2 84 4 3399cc
+2 140 8 9999cc
+=== z-space-12
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="height:70px;background:#ccf">head</div><div style="position:relative"><p style="margin:0">t</p><div style="padding-top:80px"></div></div><p style="margin:0">after</p></body></html>
+---
+1 192 44 ccccff
+1 156 16 ccccff
+1 116 40 ccccff
+=== z-space-3
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="height:70px;background:#ccf">head</div><div style="position:relative"><div style="padding-top:80px;background:#fc9"></div><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAAMklEQVR42u3NIQ0AAAgAMDqRlk6EogMYxLf7R1av1UGIxWKxWPwwzl6rA7FYLBaL/8UDP3p46uaZV78AAAAASUVORK5CYII=" style="position:absolute;left:0;top:0;width:100%;height:100%"></div><p style="margin:0">after</p></body></html>
+---
+1 192 44 ccccff
+1 156 16 ccccff
+1 116 40 ccccff
+2 4 4 3399cc
+2 192 44 9933cc
+2 152 68 9933cc
+2 156 16 9999cc
+2 76 64 3333cc
+2 80 12 3399cc
+2 40 36 3399cc
+2 116 44 9933cc
+2 120 4 9999cc
+2 40 60 3333cc
+2 80 44 3333cc
+2 160 36 9999cc
+=== z-space-13
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="height:70px;background:#ccf">head</div><div style="position:relative"><div style="padding-top:80px;background:#fc9"></div></div><p style="margin:0">after</p></body></html>
+---
+1 192 44 ccccff
+1 156 16 ccccff
+1 116 40 ccccff
+2 4 4 ffcc99
+2 192 44 ffcc99
+2 152 68 ffcc99
+=== z-space-4
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="height:70px;background:#ccf">head</div><div style="position:relative"><div><div><div style="padding-top:80px"></div></div></div><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAAMklEQVR42u3NIQ0AAAgAMDqRlk6EogMYxLf7R1av1UGIxWKxWPwwzl6rA7FYLBaL/8UDP3p46uaZV78AAAAASUVORK5CYII=" style="position:absolute;left:0;top:0;width:100%;height:100%"></div><p style="margin:0">after</p></body></html>
+---
+1 192 44 ccccff
+1 156 16 ccccff
+1 116 40 ccccff
+2 4 4 3399cc
+2 192 44 9933cc
+2 152 68 9933cc
+2 156 16 9999cc
+2 76 64 3333cc
+2 80 12 3399cc
+2 40 36 3399cc
+2 116 44 9933cc
+2 120 4 9999cc
+2 40 60 3333cc
+2 80 44 3333cc
+2 160 36 9999cc
+=== z-space-14
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="height:70px;background:#ccf">head</div><div style="position:relative"><div><div><div style="padding-top:80px"></div></div></div></div><p style="margin:0">after</p></body></html>
+---
+1 192 44 ccccff
+1 156 16 ccccff
+1 116 40 ccccff
+=== z-space-5
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="height:70px;background:#ccf">head</div><div style="position:relative"><div><p style="margin:0">t</p><div style="padding-top:80px"></div></div><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAAMklEQVR42u3NIQ0AAAgAMDqRlk6EogMYxLf7R1av1UGIxWKxWPwwzl6rA7FYLBaL/8UDP3p46uaZV78AAAAASUVORK5CYII=" style="position:absolute;left:0;top:0;width:100%;height:100%"></div><p style="margin:0">after</p></body></html>
+---
+1 192 44 ccccff
+1 156 16 ccccff
+1 116 40 ccccff
+2 4 4 3399cc
+2 192 44 9933cc
+2 152 68 9933cc
+2 76 64 3333cc
+2 116 44 9933cc
+2 40 44 3333cc
+2 120 4 9999cc
+2 44 4 3399cc
+2 80 44 3333cc
+2 160 4 9999cc
+2 84 4 3399cc
+2 140 8 9999cc
+=== z-space-15
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="height:70px;background:#ccf">head</div><div style="position:relative"><div><p style="margin:0">t</p><div style="padding-top:80px"></div></div></div><p style="margin:0">after</p></body></html>
+---
+1 192 44 ccccff
+1 156 16 ccccff
+1 116 40 ccccff
+=== z-space-6
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="height:70px;background:#ccf">head</div><div style="position:relative"><div style="padding-top:40px"><div style="padding-top:40px"></div></div><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAAMklEQVR42u3NIQ0AAAgAMDqRlk6EogMYxLf7R1av1UGIxWKxWPwwzl6rA7FYLBaL/8UDP3p46uaZV78AAAAASUVORK5CYII=" style="position:absolute;left:0;top:0;width:100%;height:100%"></div><p style="margin:0">after</p></body></html>
+---
+1 192 44 ccccff
+1 156 16 ccccff
+1 116 40 ccccff
+2 4 4 3399cc
+2 192 44 9933cc
+2 152 68 9933cc
+2 156 16 9999cc
+2 76 64 3333cc
+2 80 12 3399cc
+2 40 36 3399cc
+2 116 44 9933cc
+2 120 4 9999cc
+2 40 60 3333cc
+2 80 44 3333cc
+2 160 36 9999cc
+=== z-space-16
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="height:70px;background:#ccf">head</div><div style="position:relative"><div style="padding-top:40px"><div style="padding-top:40px"></div></div></div><p style="margin:0">after</p></body></html>
+---
+1 192 44 ccccff
+1 156 16 ccccff
+1 116 40 ccccff
+=== z-alpha-0
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}.a{background:#114}.a svg{fill:rgba(255,255,255,.4)}.a .p{fill:red}</style></head><body><div class=a><svg width="60" height="60" viewBox="0 0 10 10"><path class=p d="M0 0H10V10H0z"/></svg></div></body></html>
+---
+1 4 4 ff0000
+1 192 44 111144
+1 156 16 111144
+1 116 40 111144
+1 40 36 ff0000
+1 44 4 ff0000
+=== z-alpha-1
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}.a{background:#114}.a svg{fill:rgba(255,255,255,.4)}.a .p{fill:red;fill-opacity:.5}</style></head><body><div class=a><svg width="60" height="60" viewBox="0 0 10 10"><path class=p d="M0 0H10V10H0z"/></svg></div></body></html>
+---
+1 4 4 870822
+1 192 44 111144
+1 156 16 111144
+1 116 40 111144
+1 40 36 870822
+1 44 4 870822
+=== z-alpha-2
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}.a{background:#114}.a svg{fill:none;stroke:#ffffff33}.p{stroke:#0c0}</style></head><body><div class=a><svg width="60" height="60" viewBox="0 0 10 10"><path class=p d="M0 5H10" stroke-width="8"/></svg></div></body></html>
+---
+1 192 44 111144
+1 156 16 111144
+1 116 40 111144
+1 40 36 00cc00
+1 4 12 00cc00
+1 44 12 00cc00
+=== z-font-0
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:225pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}.t{font-family:Arial;font-size:120px;font-weight:850}</style></head><body><svg width="290" height="110" viewBox="0 0 290 110"><rect width="290" height="110" fill="#eee"/><text class="t" y="95">IIII</text></svg></body></html>
+---
+1 116 40 000000
+1 116 64 000000
+1 120 16 000000
+1 232 20 ededed
+1 192 44 ededed
+1 264 104 ededed
+=== z-font-1
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:225pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}body{font-family:serif}.t{font-family:-apple-system,Arial;font-size:120px;font-weight:bold}</style></head><body><svg width="290" height="110" viewBox="0 0 290 110"><rect width="290" height="110" fill="#eee"/><text class="t" y="95">IIII</text></svg></body></html>
+---
+1 116 40 000000
+1 80 16 000000
+1 116 64 000000
+1 232 20 ededed
+1 192 44 ededed
+1 152 68 ededed
+=== z-font-2
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:225pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}svg{font:700 120px Arial}</style></head><body><svg font-size="10" width="290" height="110" viewBox="0 0 290 110"><rect width="290" height="110" fill="#eee"/><text class="t" y="95">IIII</text></svg></body></html>
+---
+1 116 40 000000
+1 80 16 000000
+1 116 64 000000
+1 232 20 ededed
+1 192 44 ededed
+1 152 68 ededed
+=== z-font-3
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:225pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}body{font:10px Arial}</style></head><body><svg font-size="120" font-weight="bold" width="290" height="110" viewBox="0 0 290 110"><rect width="290" height="110" fill="#eee"/><text class="t" y="95">IIII</text></svg></body></html>
+---
+1 116 40 000000
+1 152 72 ededed
+1 80 16 000000
+1 116 64 000000
+1 132 4 ededed
+1 132 28 ededed
+=== z-abs-0
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="position:relative;width:200px;height:100px;background:#ddd"><div style="position:absolute;background:#9cf;top:0;left:0;width:60px;aspect-ratio:3/1"><div style="height:70px"></div></div></div></body></html>
+---
+1 4 4 99ccff
+1 192 44 dddddd
+1 152 68 dddddd
+1 112 92 dddddd
+1 40 36 99ccff
+1 44 4 99ccff
+=== z-abs-1
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="position:relative;width:200px;height:100px;background:#ddd"><div style="position:absolute;background:#9cf;top:0;left:0;width:60px;aspect-ratio:3/1;overflow:hidden"><div style="height:70px;background:#c33"></div></div></div></body></html>
+---
+1 40 36 dddddd
+1 4 24 dddddd
+1 40 60 dddddd
+1 44 4 cc3333
+1 8 4 cc3333
+1 56 16 cc3333
+=== z-abs-2
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="position:relative;width:200px;height:100px;background:#ddd"><div style="position:absolute;background:#9cf;top:0;left:0;width:80px;aspect-ratio:1"><div style="height:50%;background:#c33"></div></div></div></body></html>
+---
+1 4 4 cc3333
+1 76 64 99ccff
+1 40 36 cc3333
+1 44 4 cc3333
+1 40 60 99ccff
+1 4 44 99ccff
+1 192 44 dddddd
+1 152 68 dddddd
+1 112 92 dddddd
+=== z-abs-3
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="position:relative;width:200px;height:100px;background:#ddd"><div style="position:absolute;background:#9cf;top:10px;bottom:10px;left:0;width:50px;aspect-ratio:1"><div style="height:90px;width:20px;background:#c33"></div></div></div></body></html>
+---
+1 36 92 99ccff
+1 4 4 dddddd
+1 192 44 dddddd
+1 152 68 dddddd
+1 40 36 99ccff
+1 4 28 cc3333
+1 40 60 99ccff
+1 4 52 cc3333
+1 4 76 cc3333
+=== z-abs-4
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="position:relative;width:200px;height:100px;background:#ddd"><div style="position:absolute;background:#9cf;top:0;left:0;width:80px;aspect-ratio:1"><div style="position:absolute;bottom:0;height:20px;width:20px;background:#c33"></div></div></div></body></html>
+---
+1 4 4 99ccff
+1 76 64 99ccff
+1 40 36 99ccff
+1 4 64 cc3333
+1 16 76 cc3333
+1 192 44 dddddd
+1 152 68 dddddd
+1 112 92 dddddd
+=== z-bg-0
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="width:180px;height:90px;background:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='50%25' height='100%25' fill='%23c33'/%3E%3C/svg%3E&quot;) no-repeat"></div></body></html>
+---
+1 4 4 cc3333
+1 76 64 cc3333
+1 80 12 cc3333
+=== z-bg-1
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="width:40px;height:90px;background:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='50%25' height='100%25' fill='%23c33'/%3E%3C/svg%3E&quot;)"></div></body></html>
+---
+1 4 4 cc3333
+1 4 28 cc3333
+1 4 52 cc3333
+=== z-line-0
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="display:flex;flex-wrap:wrap;height:90px;align-content:center;background:#eee;width:180px"><div style="width:60px;background:#cfc">a</div><div style="width:60px;background:#ccf"><div style="height:50%;background:#c33">x</div></div></div></body></html>
+---
+1 4 4 ededed
+1 152 68 ededed
+1 156 16 ededed
+1 116 40 cc3333
+1 40 40 ccffcc
+1 80 40 cc3333
+1 12 40 ccffcc
+1 56 48 ccffcc
+=== z-line-1
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="display:flex;flex-wrap:wrap;height:90px;align-content:flex-end;background:#eee;width:180px"><div style="width:60px;background:#cfc">a</div><div style="width:60px;background:#ccf"><div style="height:50%;background:#c33">x</div></div></div></body></html>
+---
+1 4 4 ededed
+1 152 68 ededed
+1 156 16 ededed
+1 40 80 ccffcc
+1 12 80 ccffcc
+=== z-line-2
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="display:flex;flex-wrap:wrap;height:90px;background:#eee;width:180px"><div style="width:60px;background:#cfc">a</div><div style="width:60px;background:#ccf"><div style="height:50%;background:#c33">x</div></div></div></body></html>
+---
+1 116 40 cc3333
+1 80 16 cc3333
+1 80 40 cc3333
+1 152 68 ededed
+1 156 16 ededed
+1 76 64 ccccff
+1 40 36 ccffcc
+1 4 16 ccffcc
+1 44 4 ccffcc
+1 156 40 ededed
+1 116 64 ccccff
+1 80 84 ccccff
+=== z-line-3
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="display:flex;flex-wrap:wrap;height:90px;align-items:center;background:#eee;width:180px"><div style="width:60px;background:#cfc">a</div><div style="width:60px;background:#ccf"><div style="height:50%;background:#c33">x</div></div></div></body></html>
+---
+1 4 4 ededed
+1 152 68 ededed
+1 156 16 ededed
+1 116 40 cc3333
+1 40 40 ccffcc
+1 80 40 cc3333
+1 12 40 ccffcc
+1 56 48 ccffcc
+1 96 48 cc3333
+=== z-line-4
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="display:flex;flex-wrap:wrap;height:90px;background:#eee;width:180px"><div style="width:60px;height:40px;background:#cfc">a</div><div style="width:60px;height:40px;background:#ccf"><div style="height:50%;background:#c33">x</div></div></div></body></html>
+---
+1 152 68 ededed
+1 156 16 ededed
+1 76 64 ededed
+1 80 12 cc3333
+1 40 36 ccffcc
+1 4 16 ccffcc
+1 44 4 ccffcc
+1 80 36 ccccff
+1 92 24 ccccff
+1 96 4 cc3333
+1 64 24 ccccff
+1 108 16 cc3333
+=== z-cell-0
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="position:relative;z-index:0;background:#fc9;height:110px"><table style="border-spacing:0;background:#9cf"><tr><td style="position:relative;z-index:1;padding:0;width:80px;height:60px;background:#cfc"><div style="position:absolute;left:20px;top:20px;width:100px;height:60px;background:#c33;z-index:-1"></div>t</td></tr></table></div></body></html>
+---
+1 40 36 cc3333
+1 44 56 cc3333
+1 52 24 cc3333
+1 4 4 ccffcc
+1 192 44 ffcc99
+1 152 68 ffcc99
+1 112 92 ffcc99
+1 44 4 ccffcc
+1 4 40 ccffcc
+=== z-block-0
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="position:relative;z-index:0;background:#fc9;height:110px"><div style="background:#9cf"><div style="position:relative;z-index:1;padding:0;width:80px;height:60px;background:#cfc"><div style="position:absolute;left:20px;top:20px;width:100px;height:60px;background:#c33;z-index:-1"></div>t</div></div></div></body></html>
+---
+1 192 44 99ccff
+1 152 68 ffcc99
+1 112 92 ffcc99
+1 156 16 99ccff
+1 116 40 cc3333
+1 76 64 cc3333
+1 36 88 ffcc99
+1 40 36 cc3333
+1 4 16 ccffcc
+1 120 4 99ccff
+1 44 4 ccffcc
+1 4 40 ccffcc
+=== z-cell-1
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="position:relative;z-index:0;background:#fc9;height:110px"><table style="border-spacing:0;background:#9cf"><tr><td style="position:relative;z-index:1;opacity:.99;padding:0;width:80px;height:60px;background:#cfc"><div style="position:absolute;left:20px;top:20px;width:100px;height:60px;background:#c33;z-index:-1"></div>t</td></tr></table></div></body></html>
+---
+1 40 36 ca3434
+1 44 56 ca3434
+1 52 24 ca3434
+1 4 4 cafecb
+1 192 44 ffcc99
+1 152 68 ffcc99
+1 112 92 ffcc99
+1 116 40 cb3433
+1 76 64 cb3433
+1 80 24 cb3433
+1 44 4 cafecb
+1 4 40 cafecb
+=== z-block-1
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="position:relative;z-index:0;background:#fc9;height:110px"><div style="background:#9cf"><div style="position:relative;z-index:1;opacity:.99;padding:0;width:80px;height:60px;background:#cfc"><div style="position:absolute;left:20px;top:20px;width:100px;height:60px;background:#c33;z-index:-1"></div>t</div></div></div></body></html>
+---
+1 192 44 99ccff
+1 152 68 ffcc99
+1 112 92 ffcc99
+1 156 16 99ccff
+1 116 40 ca3434
+1 76 64 cb3433
+1 36 88 ffcc99
+1 40 36 ca3434
+1 4 16 cafecb
+1 80 24 ca3434
+1 120 4 99ccff
+1 44 4 cafecb
+=== z-cell-2
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="position:relative;z-index:0;background:#fc9;height:110px"><table style="border-spacing:0;background:#9cf"><tr><td style="position:relative;opacity:.99;padding:0;width:80px;height:60px;background:#cfc"><div style="position:absolute;left:20px;top:20px;width:100px;height:60px;background:#c33;z-index:-1"></div>t</td></tr></table></div></body></html>
+---
+1 4 4 cafecb
+1 192 44 ffcc99
+1 152 68 ffcc99
+1 112 92 ffcc99
+1 116 40 cb3433
+1 76 64 cb3433
+1 44 4 cafecb
+1 116 64 cb3433
+1 4 40 cafecb
+=== z-block-2
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="position:relative;z-index:0;background:#fc9;height:110px"><div style="background:#9cf"><div style="position:relative;opacity:.99;padding:0;width:80px;height:60px;background:#cfc"><div style="position:absolute;left:20px;top:20px;width:100px;height:60px;background:#c33;z-index:-1"></div>t</div></div></div></body></html>
+---
+1 40 36 ca3434
+1 44 56 ca3434
+1 52 24 ca3434
+1 192 44 99ccff
+1 152 68 ffcc99
+1 112 92 ffcc99
+1 156 16 99ccff
+1 76 64 cb3433
+1 36 88 ffcc99
+1 4 16 cafecb
+1 120 4 99ccff
+1 116 60 cb3433
+1 44 4 cafecb
+1 4 40 cafecb
+1 48 76 cb3433
+=== z-cell-3
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="position:relative;z-index:0;background:#fc9;height:110px"><table style="border-spacing:0;background:#9cf"><tr><td style="position:relative;z-index:0;padding:0;width:80px;height:60px;background:#cfc"><div style="position:absolute;left:20px;top:20px;width:100px;height:60px;background:#c33;z-index:-1"></div>t</td></tr></table></div></body></html>
+---
+1 40 36 cc3333
+1 44 56 cc3333
+1 52 24 cc3333
+1 4 4 ccffcc
+1 192 44 ffcc99
+1 152 68 ffcc99
+1 112 92 ffcc99
+1 44 4 ccffcc
+1 4 40 ccffcc
+=== z-block-3
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="position:relative;z-index:0;background:#fc9;height:110px"><div style="background:#9cf"><div style="position:relative;z-index:0;padding:0;width:80px;height:60px;background:#cfc"><div style="position:absolute;left:20px;top:20px;width:100px;height:60px;background:#c33;z-index:-1"></div>t</div></div></div></body></html>
+---
+1 192 44 99ccff
+1 152 68 ffcc99
+1 112 92 ffcc99
+1 156 16 99ccff
+1 116 40 cc3333
+1 76 64 cc3333
+1 36 88 ffcc99
+1 40 36 cc3333
+1 4 16 ccffcc
+1 120 4 99ccff
+1 44 4 ccffcc
+1 4 40 ccffcc
+=== z-cell-4
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="position:relative;z-index:0;background:#fc9;height:110px"><table style="border-spacing:0;background:#9cf"><tr><td style=";padding:0;width:80px;height:60px;background:#cfc"><div style="position:absolute;left:20px;top:20px;width:100px;height:60px;background:#c33;z-index:-1"></div>t</td></tr></table></div></body></html>
+---
+1 4 4 ccffcc
+1 192 44 ffcc99
+1 152 68 ffcc99
+1 112 92 ffcc99
+1 116 40 cc3333
+1 76 64 cc3333
+1 40 36 ccffcc
+1 44 4 ccffcc
+1 116 64 cc3333
+=== z-block-4
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><div style="position:relative;z-index:0;background:#fc9;height:110px"><div style="background:#9cf"><div style=";padding:0;width:80px;height:60px;background:#cfc"><div style="position:absolute;left:20px;top:20px;width:100px;height:60px;background:#c33;z-index:-1"></div>t</div></div></div></body></html>
+---
+1 116 40 99ccff
+1 40 36 ccffcc
+1 84 20 99ccff
+1 44 56 ccffcc
+1 84 44 99ccff
+1 48 20 ccffcc
+1 152 68 ffcc99
+1 112 92 ffcc99
+1 76 64 cc3333
+1 36 88 ffcc99
+1 116 64 cc3333
+1 48 76 cc3333
+=== q-nest-4
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}p{margin:0}.c{background:#eee;margin-bottom:8px}.i{position:relative}.i svg{position:absolute;left:0;top:0;width:100%;height:100%}.i>div::before{content:"";display:block;padding:0 0 40% 0}</style></head><body><div style="height:70px;background:#ccf">head</div><div class="c"><div class="i"><div></div><svg viewBox="0 0 10 4" preserveAspectRatio="none"><rect width="10" height="4" fill="#c33"/></svg></div><p>card</p></div><div class="c"><div class="i"><div></div><svg viewBox="0 0 10 4" preserveAspectRatio="none"><rect width="10" height="4" fill="#c33"/></svg></div><p>card</p></div></body></html>
+---
+2 4 4 cc3333
+2 112 92 ededed
+2 156 16 cc3333
+2 36 88 ededed
+3 4 4 cc3333
+3 192 44 cc3333
+3 152 68 cc3333
+3 156 16 cc3333
+=== q-nest-5
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}p{margin:0}.c{background:#eee;margin-bottom:8px}.i{position:relative}.i svg{position:absolute;left:0;top:0;width:100%;height:100%}.i>div>div::before{content:"";display:block;padding-bottom:40%}</style></head><body><div style="height:60px;background:#ccf">head</div><div class="c"><div class="i"><div><div></div></div><svg viewBox="0 0 10 4" preserveAspectRatio="none"><rect width="10" height="4" fill="#c33"/></svg></div><p>card</p></div></body></html>
+---
+2 4 4 cc3333
+2 192 44 cc3333
+2 152 68 cc3333
+2 156 16 cc3333
+=== wc-pad-0
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:450pt 525pt;margin:7.5pt}*{box-sizing:border-box}body{margin:0;font:12px/1.4 sans-serif}p{margin:0}.i{position:relative}.i::before{content:"";display:block;padding:0 0 66% 0}.i img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover}.c{background:#eee;margin-bottom:10px}.i{padding-bottom:66%}.i::before{display:none!important}</style></head><body><div style="height:330px;background:#ccf">head</div><div class="w"><div class="c"><div class="i"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASwAAADICAIAAADdvUsCAAACiUlEQVR42u3TAQ0AAAjDMDyh9p4QhY4nTSZhnc2puqi8MTGEglAQQigIBaEghFAQCkJBCKEgFISCEEJBKAgFIYSCUBAKQggFoSAUhBAKQkEoCCEUhIJQEEIoCAWhIIRQEApCQQihIBSEghBCQSgIBSGEglAQCkIIBaEgFIQQCkJBKBNDKAgFIYSCUBAKQggFoSAUhBAKQkEoCCEUhIJQEEIoCAWhIIRQEApCQQihIBSEghBCQSgIBSGEglAQCkIIBaEgFIQQCkJBKAghFISCUBBCKAgFoSCEUBAKQkEIoSAUhIIQQkEoCCH0MYSCUBBCKAgFoSCEUBAKQkEIoSAUhIIQQkEoCAUhhIJQEApCCAWhIBSEEApCQSgIIRSEglAQQigIBaEghFAQCkJBCKEgFISCEEJBKAgFIYSCUBAKQggFoSAUhBAKQkEoE0MoCAUhhOpGuKfqovIghFAQCkIIBaEgFIQQCkJBKAghFISCUBBCKAgFoSCEUBAKQkEIoSAUhIIQQkEoCAUhhIJQEApCCAWhIBSEEApCQSgIIRSEglAQQigIBaEghFAQCkJBCKEgFISCEEJBKAhlYggFoSCEUBAKQkEIoSAUhIIQQkEoCAUhhIJQEApCCAWhIBSEEApCQSgIIRSEglAQQigIBaEghFAQCkJBCKEgFISCEEJBKAgFIYSCUBAKQggFoSAUhBAKQkEoCCEUhIJQEEIoCAUhhCaGUBAKQggFoSAUhBAKQkEoCCEUhIJQEEIoCAWhIIRQEApCQQihIBSEghBCQSgIBSGEglAQCkIIBaEgFIQQCkJBKAghFISCUBBCKAgFoSCEUBAKQkEIoSAUhIIQQkEoCGViCAWhIIRQ1T0lmZ7cADu82gAAAABJRU5ErkJggg=="></div><p>Card 1 text of the card</p></div><div class="c"><div class="i"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASwAAADICAIAAADdvUsCAAACiUlEQVR42u3TAQ0AAAjDMDyh9p4QhY4nTSZhnc2puqi8MTGEglAQQigIBaEghFAQCkJBCKEgFISCEEJBKAgFIYSCUBAKQggFoSAUhBAKQkEoCCEUhIJQEEIoCAWhIIRQEApCQQihIBSEghBCQSgIBSGEglAQCkIIBaEgFIQQCkJBKBNDKAgFIYSCUBAKQggFoSAUhBAKQkEoCCEUhIJQEEIoCAWhIIRQEApCQQihIBSEghBCQSgIBSGEglAQCkIIBaEgFIQQCkJBKAghFISCUBBCKAgFoSCEUBAKQkEIoSAUhIIQQkEoCCH0MYSCUBBCKAgFoSCEUBAKQkEIoSAUhIIQQkEoCAUhhIJQEApCCAWhIBSEEApCQSgIIRSEglAQQigIBaEghFAQCkJBCKEgFISCEEJBKAgFIYSCUBAKQggFoSAUhBAKQkEoE0MoCAUhhOpGuKfqovIghFAQCkIIBaEgFIQQCkJBKAghFISCUBBCKAgFoSCEUBAKQkEIoSAUhIIQQkEoCAUhhIJQEApCCAWhIBSEEApCQSgIIRSEglAQQigIBaEghFAQCkJBCKEgFISCEEJBKAhlYggFoSCEUBAKQkEIoSAUhIIQQkEoCAUhhIJQEApCCAWhIBSEEApCQSgIIRSEglAQQigIBaEghFAQCkJBCKEgFISCEEJBKAgFIYSCUBAKQggFoSAUhBAKQkEoCCEUhIJQEEIoCAUhhCaGUBAKQggFoSAUhBAKQkEoCCEUhIJQEEIoCAWhIIRQEApCQQihIBSEghBCQSgIBSGEglAQCkIIBaEgFIQQCkJBKAghFISCUBBCKAgFoSCEUBAKQkEIoSAUhIIQQkEoCGViCAWhIIRQ1T0lmZ7cADu82gAAAABJRU5ErkJggg=="></div><p>Card 2 text of the card</p></div><div class="c"><div class="i"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASwAAADICAIAAADdvUsCAAACiUlEQVR42u3TAQ0AAAjDMDyh9p4QhY4nTSZhnc2puqi8MTGEglAQQigIBaEghFAQCkJBCKEgFISCEEJBKAgFIYSCUBAKQggFoSAUhBAKQkEoCCEUhIJQEEIoCAWhIIRQEApCQQihIBSEghBCQSgIBSGEglAQCkIIBaEgFIQQCkJBKBNDKAgFIYSCUBAKQggFoSAUhBAKQkEoCCEUhIJQEEIoCAWhIIRQEApCQQihIBSEghBCQSgIBSGEglAQCkIIBaEgFIQQCkJBKAghFISCUBBCKAgFoSCEUBAKQkEIoSAUhIIQQkEoCCH0MYSCUBBCKAgFoSCEUBAKQkEIoSAUhIIQQkEoCAUhhIJQEApCCAWhIBSEEApCQSgIIRSEglAQQigIBaEghFAQCkJBCKEgFISCEEJBKAgFIYSCUBAKQggFoSAUhBAKQkEoE0MoCAUhhOpGuKfqovIghFAQCkIIBaEgFIQQCkJBKAghFISCUBBCKAgFoSCEUBAKQkEIoSAUhIIQQkEoCAUhhIJQEApCCAWhIBSEEApCQSgIIRSEglAQQigIBaEghFAQCkJBCKEgFISCEEJBKAhlYggFoSCEUBAKQkEIoSAUhIIQQkEoCAUhhIJQEApCCAWhIBSEEApCQSgIIRSEglAQQigIBaEghFAQCkJBCKEgFISCEEJBKAgFIYSCUBAKQggFoSAUhBAKQkEoCCEUhIJQEEIoCAUhhCaGUBAKQggFoSAUhBAKQkEoCCEUhIJQEEIoCAWhIIRQEApCQQihIBSEghBCQSgIBSGEglAQCkIIBaEgFIQQCkJBKAghFISCUBBCKAgFoSCEUBAKQkEIoSAUhIIQQkEoCGViCAWhIIRQ1T0lmZ7cADu82gAAAABJRU5ErkJggg=="></div><p>Card 3 text of the card</p></div></div></body></html>
+---
+1 356 400 ffffff
+1 32 644 ffffff
+1 460 540 ffffff
+1 564 680 ffffff
+2 356 400 ededed
+2 32 644 ffffff
+2 460 540 ffffff
+2 564 680 ffffff
+3 108 144 3399cc
+3 536 40 9999cc
+3 212 284 3333cc
+3 68 168 3399cc
+4 108 144 3399cc
+4 536 40 9999cc
+4 212 284 3333cc
+4 68 168 3399cc
+=== q-cellz-0
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}.V{position:fixed;left:0;top:0;width:100%;z-index:20}.z{position:absolute;left:0;top:0;width:100%;height:100%;z-index:-10;background:#fff}.R{position:relative;z-index:25;display:table-cell;width:60px;height:30px;background:#cde}</style></head><body><div class="V"><div class="z"></div><div style="height:30px;background:#c33">name</div><div class="R">x</div></div></body></html>
+---
+1 156 16 cc3333
+1 80 12 cc3333
+1 4 16 cc3333
+1 120 4 cc3333
+=== zn-names
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}.plain{fill:#0a0}.fill-\[\#0a0\]{fill:#0a0}.md\:g{fill:#0a0}.緑{fill:#0a0}.a緑{fill:#0a0}.\31 0g{fill:#0a0}.w-1\/2{fill:#0a0}</style></head><body><svg width="196" height="60" viewBox="0 0 196 60"><rect x="0" width="24" height="60" class="plain"/><rect x="28" width="24" height="60" class="fill-[#0a0]"/><rect x="56" width="24" height="60" class="md:g"/><rect x="84" width="24" height="60" class="緑"/><rect x="112" width="24" height="60" class="a緑"/><rect x="140" width="24" height="60" class="10g"/><rect x="168" width="24" height="60" class="w-1/2"/></svg></body></html>
+---
+1 4 8 00aa00
+1 32 8 00aa00
+1 60 8 00aa00
+1 88 8 00aa00
+1 116 8 00aa00
+1 144 8 00aa00
+1 172 8 00aa00
+1 4 48 00aa00
+1 32 48 00aa00
+1 60 48 00aa00
+1 88 48 00aa00
+1 116 48 00aa00
+1 144 48 00aa00
+1 172 48 00aa00
+=== zn-order
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}.b\:c{fill:#0a0}rect{fill:#c33}.d{fill:#c33}.e\:f{fill:#0a0}.g\:h{fill:#c33}.i{fill:#0a0}#j{fill:#0a0}.k\:l{fill:#c33}</style></head><body><svg width="196" height="60" viewBox="0 0 196 60"><rect x="0" width="24" height="60" class="b:c"/><rect x="28" width="24" height="60" class="d e:f"/><rect x="56" width="24" height="60" class="g:h i"/><rect x="84" width="24" height="60" id="j" class="k:l"/></svg></body></html>
+---
+1 4 8 00aa00
+1 32 8 00aa00
+1 60 8 00aa00
+1 88 8 00aa00
+1 4 48 00aa00
+1 32 48 00aa00
+1 60 48 00aa00
+1 88 48 00aa00
+=== zn-around
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}.h\:h svg .p\:p{fill:#0a0}.h\:h svg>g>.q\/2{fill:#00c}.n\:n svg .p\:p{fill:#c33}svg.s\:s .r\:r{fill:#a0a}</style></head><body><div class='h:h'><svg width="196" height="60" viewBox="0 0 196 60" class="s:s"><g><rect x="0" width="24" height="60" class="p:p"/><rect x="28" width="24" height="60" class="q/2"/><rect x="56" width="24" height="60" class="r:r"/></g></svg></div></body></html>
+---
+1 4 8 00aa00
+1 32 8 0000cc
+1 60 8 aa00aa
+1 4 48 00aa00
+1 32 48 0000cc
+1 60 48 aa00aa
+=== zn-not
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}rect{fill:#c33}rect:not(.a\:b){fill:#0a0}:is(.a\:b,.c\/d){fill:#00c}</style></head><body><svg width="196" height="60" viewBox="0 0 196 60"><rect x="0" width="24" height="60" class="a:b"/><rect x="28" width="24" height="60" class="c/d"/><rect x="56" width="24" height="60" class="e"/></svg></body></html>
+---
+1 4 8 0000cc
+1 32 8 00aa00
+1 60 8 00aa00
+1 4 48 0000cc
+1 32 48 00aa00
+1 60 48 00aa00
+=== zn-stroke
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}.stroke-\[\#0a0\]{stroke:#0a0}.group:hover .group-hover\:x{stroke:#c33}.stroke-white\/50{stroke:rgb(255 255 255/.5)}.o{background:#114}</style></head><body><div class=o><svg width="196" height="60" viewBox="0 0 196 60"><path d="M0 30H60" stroke-width="40" class="stroke-[#0a0] group-hover:x"/><path d="M80 30H140" stroke-width="40" class="stroke-white/50"/></svg></div></body></html>
+---
+1 64 8 111144
+1 144 8 111144
+1 164 8 111144
+1 184 8 111144
+1 4 12 00aa00
+1 24 12 00aa00
+1 44 12 00aa00
+1 84 12 8787a0
+1 104 12 8787a0
+1 124 12 8787a0
+1 64 48 111144
+1 144 48 111144
+1 164 48 111144
+1 184 48 111144
+1 4 52 111144
+1 24 52 111144
+1 44 52 111144
+1 84 52 111144
+1 104 52 111144
+1 124 52 111144
+=== zn-text
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}.text-\[60px\]{font-size:60px}text{font-family:Arial;font-weight:bold;fill:#0a0}</style></head><body><svg width="196" height="60" viewBox="0 0 196 60"><text y="50" class="text-[60px]">IIIIII</text></svg></body></html>
+---
+1 8 12 00aa00
+1 40 12 00aa00
+1 76 12 00aa00
+=== zn-text-digit
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 90pt;margin:0pt}body{margin:0;font:14px/16px Arial}.md\:\31 0{font-size:60px;font-weight:bold}text{font-family:Arial;fill:#0a0}</style></head><body><svg width="196" height="60" viewBox="0 0 196 60"><text y="50" class="md:10">IIIIII</text></svg></body></html>
+---
+1 8 12 00aa00
+1 40 12 00aa00
+1 76 12 00aa00
+=== zn-empty-fragment
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:150pt 60pt;margin:0pt}body{margin:0;font:14px/16px Arial}</style></head><body><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' width='60' height='60'%3E%3Cstyle%3Eg{display:none}g:target{display:inline}%3C/style%3E%3Crect width='10' height='10' fill='%230a0'/%3E%3Cg%3E%3Crect width='10' height='10' fill='%23c33'/%3E%3C/g%3E%3C/svg%3E#"></body></html>
+---
+1 4 8 00aa00
+1 24 8 00aa00
+1 44 8 00aa00
+1 4 48 00aa00
+1 24 48 00aa00
+1 44 48 00aa00

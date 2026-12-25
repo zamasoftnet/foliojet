@@ -485,6 +485,10 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 	 * {@code min-height: L}; otherwise it is fixed at L clamped by min/max, as {@code height: L}. The basis follows
 	 * {@code box-sizing} like the size properties. Approximation: when the item also has a definite size H larger than L,
 	 * the automatic minimum min(content, H) would stop at H; here content can grow the item past H up to max.</li>
+	 * <li>A basis of 0 without a size of its own only asks for a share of the free space, of which there is none: the
+	 * content grows the item in every case (2026-12-25, measured round 126 of COPPER 4, sil.org: a card with
+	 * {@code flex: 1 1 0; overflow: hidden} was fixed at height 0, its ground and text lost; Chrome's print shows
+	 * both).</li>
 	 * <li>{@code content}, or a percentage of the indefinite main size (css-flexbox-1 §7.2.3: it behaves as
 	 * {@code content}, whatever the size property says): the content size; the size property no longer applies.</li>
 	 * <li>{@code auto}: the size property, which normal flow already applies.</li>
@@ -525,11 +529,15 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 			return;
 		}
 		final boolean minAuto = vertical ? spec.minWidthAuto() : spec.minHeightAuto();
-		if (minAuto && !this.params.overflow.isScrollContainer()) {
+		if (minAuto && !this.params.overflow.isScrollContainer()
+				|| length <= 0 && this.size.getPageType(flow) != LengthType.ABSOLUTE) {
 			// min wins over max, so clamp the basis by an absolute max first.
 			double start = Math.max(0, length);
 			if (this.params.maxSize.getPageType(flow) == LengthType.ABSOLUTE) {
 				start = Math.min(start, this.params.maxSize.getPageLength(flow));
+			}
+			if (this.minSize.getPageType(flow) == LengthType.ABSOLUTE) {
+				start = Math.max(start, this.minSize.getPageLength(flow));
 			}
 			this.size = withPage(this.size, vertical, 0, LengthType.AUTO);
 			this.minSize = withPage(this.minSize, vertical, start, LengthType.ABSOLUTE);
@@ -616,6 +624,27 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 		} else {
 			this.height = Math.max(this.height, this.minPageAxis);
 		}
+	}
+
+	/** The page-axis extent of a flex item of a specified size before its content; NaN for another. */
+	private double extentBeforeContent = Double.NaN;
+
+	/** Keeps the extent the styles gave this item, whose content is about to grow it, for {@link #alignmentExtent}. */
+	public final void keepExtentBeforeContent() {
+		if (this.isSpecifiedPageSize()) {
+			this.extentBeforeContent = this.getPageExtent(this.params.flow);
+		}
+	}
+
+	/**
+	 * The page-axis extent a flex item is aligned by. Where its content grew it past the room, that is the
+	 * extent its styles give it (2026-12-25, measured round 127, qodeinteractive.com: three pictures in a link of
+	 * height: 125px, centered in a header of 125px, stood by their own height above the paper; the content overflows
+	 * the item downwards).
+	 */
+	public final double alignmentExtent(final double room) {
+		final double extent = this.getPageExtent(this.params.flow);
+		return extent > room && this.extentBeforeContent < extent ? this.extentBeforeContent : extent;
 	}
 
 	public final void applySpecifiedPageAxis(final double pageExtent) {
@@ -898,6 +927,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 						this.isSpecifiedPageSize() ? percentageBase(containerBox, true) : LayoutUtils.NONE);
 				if (!LayoutUtils.isNone(definite)) {
 					this.height = this.aspectRatioLineExtent(definite);
+					this.lineFromRatio = true;
 				}
 			}
 			// Auto margins share out the room within an outer extent fixed for the restyle (see the horizontal branch)
@@ -1145,6 +1175,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 						this.isSpecifiedPageSize() ? percentageBase(containerBox, false) : LayoutUtils.NONE);
 				if (!LayoutUtils.isNone(definite)) {
 					this.width = this.aspectRatioLineExtent(definite);
+					this.lineFromRatio = true;
 				}
 			}
 			// Auto margins share out the room the line leaves the box. When a coordinator has fixed the box's outer line

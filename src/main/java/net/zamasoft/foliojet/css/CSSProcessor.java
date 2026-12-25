@@ -1294,9 +1294,10 @@ public class CSSProcessor implements XMLHandler {
 	}
 
 	/**
-	 * A paint of the HTML cascade as an SVG presentation attribute, or null to pass nothing (2026-12-08). A colour
-	 * with alpha is not passed: SvgCompat would turn the alpha into an inherited fill-opacity, which a descendant's
-	 * opaque colour from the author CSS would keep (found in review).
+	 * A paint of the HTML cascade as an SVG presentation attribute, or null to pass nothing (2026-12-08). The alpha of
+	 * a colour becomes an inherited fill-opacity or stroke-opacity ({@code SvgCompat}), which {@link SVGAuthorCss} sets
+	 * back where the author CSS gives a descendant a colour of its own (2026-12-25, measured round 129 of COPPER 4,
+	 * oxcs.net: the icons of {@code a svg {fill: rgba(255, 255, 255, 0.7)}} were drawn black on navy).
 	 */
 	private static String svgPaint(final net.zamasoft.foliojet.css.value.Value value) {
 		if (value == net.zamasoft.foliojet.css.value.KeywordValue.NONE) {
@@ -1308,7 +1309,7 @@ public class CSSProcessor implements XMLHandler {
 		if (value instanceof net.zamasoft.foliojet.css.value.ColorValue c) {
 			final String rgb = Math.round(c.getRed() * 255f) + "," + Math.round(c.getGreen() * 255f) + ","
 					+ Math.round(c.getBlue() * 255f);
-			return c.getAlpha() >= 1 ? "rgb(" + rgb + ")" : null;
+			return c.getAlpha() >= 1 ? "rgb(" + rgb + ")" : "rgba(" + rgb + "," + c.getAlpha() + ")";
 		}
 		return null;
 	}

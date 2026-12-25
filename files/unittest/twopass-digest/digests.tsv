@@ -1003,7 +1003,7 @@
 0480-rescue-split/wide-tall-inline-block.html	1	8dec819c9c5f3c3c91cf5738928d18a3aa04a119433d1963fd4cccde38029be7
 0480-rescue-split/wide-tall-inline-block.html	2	6269954eb6f12bb4a5b10dbffc3be03bd52875c803aabe32b0a431ed41482f1a
 0480-rescue-split/wide-tall-inline-block.html	3	5db5708a68e3eee991be9f7e7f3272340999b0938888511ed54a45a2209b35f4
-0480-svg-text/inline-svg-text.html	1	6c739f3317e7ede532114b7959330f78860c8a6b0dca680c13769ee606d55ac8
+0480-svg-text/inline-svg-text.html	1	ac12e8f7193cbf500a74d5a95e8307aa1516d0a63e3e2b7957d6b8bf882e0b03
 0480-svg-text/keep-text.html	1	b8b9d7e38913e5289099d3736e79c1bc4ff55f62f738c8a32c3c01eb08253120
 0490-robustness/end-tag-closes-open-list.html	1	30158be0e6daa4e839f4e1a2dbc924e1886e24495c2a11b00c7eb558527ceea2
 0490-robustness/image-map.html	1	16407918fd6366572fef98407af0e918aa96805a2cca5843f3e6de8398ffda1c
@@ -1228,6 +1228,7 @@
 0510-flex/column-reverse-pages.html	1	b6b097bb3a7a44efeecbaf6607d623398da940ffb09328a2d71667985c64efd5
 0510-flex/column-reverse-pages.html	2	5de5e71232aaff2512ae3d63fb35e7faa54d9bc8ee6a0cd3885d33e9dad718a0
 0510-flex/column-wrap.html	1	8aadf5f874d02e6aafcb153c263de0848ab89593ee58b70bf49d19f4e39a706c
+0510-flex/column-zero-basis.html	1	046b72af8dee0287ea632c54698ce7d8b5e0dcdacea7fad8a27986ca69d06671
 0510-flex/container-avoids-float.html	1	875ec8856fa63164f8d5395bb890224f06a162faf24773025fca683e6887d2f2
 0510-flex/f0-parse.html	1	607014087b509f3d2c50a0d1f8ee2e2dc6541cf670c4b4cb6a553e49407841c0
 0510-flex/fixed-height-item-split.html	1	277c7f9d74a2760e2235ccdcfa84ba74c020ac566fd8b33b15e7244274754eaf
@@ -1385,8 +1386,8 @@
 1080-FONT/font-synthesis.html	2	3a79083d18e84d1fd8b20e46fb13a1021ddc2b9b472e2df4904cdf911aae2ea7
 1080-FONT/font-weight-range.html	1	db5af286f45fb4328706af18fe27d9fd483c830b00ea5cc3e0e49b97f6aa6f65
 1080-FONT/font-weight-range.html	2	17bb6d499193149910b00dc2bb13f1af7f90dd030f5348500523ec545aadba7d
-1080-FONT/svg-font-weight.html	1	bf0bd6dfd2c4e63c864e6ac15721aab737588448f5b6a26a336afeb0c7427c49
-1080-FONT/svg-font-weight.html	2	5ed20fddef6732ccd922d89f7f2f26837243e09445ad17fa993fa7aebe74921b
+1080-FONT/svg-font-weight.html	1	967e67a8642d7baa07662a9e5dbaccc90c2f68235a934c5ebab56d23accd5edd
+1080-FONT/svg-font-weight.html	2	d23cae2f66980fb281716a81b00c75c4eca359c3345aaa615506bff0d469b423
 1090-TITLE/title-in-body.html	1	f85dd731c5aea2e956082d6067eec6caf6c8052292b270dd9b04e9a2c7773e06
 1100-HEAD/template-svg.html	1	e150eb0fe2341f755325f45beca8a6d42868d34d896f9d0e32050b9e9af7d06f
 1100-HEAD/unknown.html	1	f2c01e0d33cebac2eee9c637a66331352a85eca2132f32b9835942d0ac1a4087

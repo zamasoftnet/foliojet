@@ -1,5 +1,9 @@
 package net.zamasoft.foliojet.xml.vocab;
 
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+
 /**
  * Namespaces for HTML5 <b>foreign content</b> ({@code <math>} and {@code <svg>}).
  *
@@ -32,8 +36,52 @@ public final class Foreign {
 
 	public static final String SVG_URI = "http://www.w3.org/2000/svg";
 
+	/**
+	 * SVG element names of mixed case (HTML Standard §13.2.6.5 "adjust SVG tag names"), by the name in lower case. HTML
+	 * tokenizes inline SVG as HTML, so names become lower case, but the SVG DOM (Batik) knows only camelCase: a gradient
+	 * left as {@code lineargradient} is none, paths with fill="url(#...)" are not drawn and the entire image disappears
+	 * (found 2026-08-07 on yahoo.co.jp's AI assistant icon).
+	 */
+	private static final Map<String, String> SVG_TAGS = byLowerCase("altGlyph",
+			"altGlyphDef", "altGlyphItem", "animateColor", "animateMotion", "animateTransform", "clipPath", "feBlend",
+			"feColorMatrix", "feComponentTransfer", "feComposite", "feConvolveMatrix", "feDiffuseLighting",
+			"feDisplacementMap", "feDistantLight", "feDropShadow", "feFlood", "feFuncA", "feFuncB", "feFuncG",
+			"feFuncR", "feGaussianBlur", "feImage", "feMerge", "feMergeNode", "feMorphology", "feOffset",
+			"fePointLight", "feSpecularLighting", "feSpotLight", "feTile", "feTurbulence", "foreignObject", "glyphRef",
+			"linearGradient", "radialGradient", "textPath");
+
+	/** SVG attribute names of mixed case ("adjust SVG attributes"), by the name in lower case. */
+	private static final Map<String, String> SVG_ATTRIBUTES = byLowerCase("attributeName", "attributeType", "baseFrequency", "baseProfile", "calcMode", "clipPathUnits",
+			"diffuseConstant", "edgeMode", "filterUnits", "glyphRef", "gradientTransform", "gradientUnits",
+			"kernelMatrix", "kernelUnitLength", "keyPoints", "keySplines", "keyTimes", "lengthAdjust",
+			"limitingConeAngle", "markerHeight", "markerUnits", "markerWidth", "maskContentUnits", "maskUnits",
+			"numOctaves", "pathLength", "patternContentUnits", "patternTransform", "patternUnits", "pointsAtX",
+			"pointsAtY", "pointsAtZ", "preserveAlpha", "preserveAspectRatio", "primitiveUnits", "refX", "refY",
+			"repeatCount", "repeatDur", "requiredExtensions", "requiredFeatures", "specularConstant",
+			"specularExponent", "spreadMethod", "startOffset", "stdDeviation", "stitchTiles", "surfaceScale",
+			"systemLanguage", "tableValues", "targetX", "targetY", "textLength", "viewBox", "viewTarget",
+			"xChannelSelector", "yChannelSelector", "zoomAndPan");
+
 	private Foreign() {
 		// Utility
+	}
+
+	private static Map<String, String> byLowerCase(final String... names) {
+		final Map<String, String> map = new HashMap<>();
+		for (final String name : names) {
+			map.put(name.toLowerCase(Locale.ROOT), name);
+		}
+		return map;
+	}
+
+	/** The name of an SVG element given in lower case, as SVG spells it. */
+	public static String svgTag(final String name) {
+		return SVG_TAGS.getOrDefault(name, name);
+	}
+
+	/** The name of an SVG attribute given in lower case, as SVG spells it. */
+	public static String svgAttribute(final String name) {
+		return SVG_ATTRIBUTES.getOrDefault(name, name);
 	}
 
 	/** Whether this namespace must be preserved rather than collapsed into XHTML. */

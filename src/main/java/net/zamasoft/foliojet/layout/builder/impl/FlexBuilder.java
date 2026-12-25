@@ -417,8 +417,36 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 		if (!params.flexDirection.isRow()) {
 			return true;
 		}
-		return !params.flexWrap.isWrap()
+		return this.isSingleLine()
 				&& BoxAlignment.resolve(spec.alignSelf(), params.alignItems) == BoxAlignment.STRETCH;
+	}
+
+	/** Whether the items of a row that may wrap came out in one line as high as the row, known once they are measured. */
+	private boolean fitsOneLine;
+
+	private boolean isSingleLine() {
+		return this.fitsOneLine || !this.flexBox.getFlexParams().flexWrap.isWrap();
+	}
+
+	/**
+	 * A row of definite page-axis size that may wrap and does not stretches its items to that size as a row of nowrap
+	 * does, and it is definite for their contents (2026-12-25, measured round 129, overclockers.co.uk: Bootstrap's
+	 * {@code .row.h-100}, whose column of height: 100% had items of flex-basis: 0 around absolute pictures; they came
+	 * out 0 high and the pictures were lost).
+	 */
+	private void stretchInOneLine() {
+		this.fitsOneLine = true;
+		final double page = this.definiteInnerPage();
+		for (final FlexItemContent item : this.items) {
+			final BlockParams own = item.itemBox.getBlockParams();
+			final BlockParams authored = this.neutralBlocks.getOrDefault(item.itemBox, own);
+			final double stretched = page > 0 && own.flow.isVertical() == this.flow().isVertical()
+					? this.stretchedPage(item.spec, authored.size, authored.frame.margin, page)
+					: Double.NaN;
+			if (stretched > 0) {
+				item.itemBox.setStretchedPage(stretched);
+			}
+		}
 	}
 
 	/**
@@ -434,7 +462,7 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 	/** {@link #stretchedReplacedPage} of an element of {@code size} and {@code margin}; NaN too without {@code page}. */
 	private double stretchedPage(final FlexItemSpec spec, final Dimension size, final Insets margin, final double page) {
 		final FlexParams params = this.flexBox.getFlexParams();
-		if (!params.flexDirection.isRow() || params.flexWrap.isWrap()
+		if (!params.flexDirection.isRow() || !this.isSingleLine()
 				|| BoxAlignment.resolve(spec.alignSelf(), params.alignItems) != BoxAlignment.STRETCH) {
 			return Double.NaN;
 		}
@@ -1532,6 +1560,11 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 			final double[] mainSizeByOriginal) {
 		final FlexParams params = this.flexBox.getFlexParams();
 		this.flexBox.markFlexLayout();
+		if (params.flexWrap.isWrap() && lines.size() == 1
+				&& (params.alignContent == FlexContentAlignment.STRETCH
+						|| params.alignContent == FlexContentAlignment.NORMAL)) {
+			this.stretchInOneLine();
+		}
 		// Bind in source order (preserve source order for Tagged PDF reading order and structure).
 		final double percentPageBase = this.percentPageBase();
 		for (int i = 0; i < this.items.size(); ++i) {
@@ -1627,8 +1660,7 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 				final boolean crossEndAuto = this.crossMarginAuto(item, true);
 				double crossOffset = 0;
 				if (crossStartAuto || crossEndAuto) {
-					final double freeCross = Math.max(0,
-							lineExtent - item.itemBox.getPageExtent(params.flow));
+					final double freeCross = Math.max(0, lineExtent - item.itemBox.alignmentExtent(lineExtent));
 					crossOffset = crossStartAuto && crossEndAuto ? freeCross / 2
 							: crossStartAuto ? freeCross : 0;
 				} else if (align == BoxAlignment.STRETCH) {
@@ -1643,7 +1675,7 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 						item.itemBox.fillStretchedPercentages();
 					}
 				} else {
-					final double freeCross = lineExtent - item.itemBox.getPageExtent(params.flow);
+					final double freeCross = lineExtent - item.itemBox.alignmentExtent(lineExtent);
 					// An item higher than the line overflows it on both sides when centered and above it when at the
 					// end (the default, unsafe, alignment of CSS Box Alignment §4.4, as in Chrome), in a single line of
 					// an absolute page-axis size or an atomic inline row (2026-12-20). BBC's logo in a link of 132px

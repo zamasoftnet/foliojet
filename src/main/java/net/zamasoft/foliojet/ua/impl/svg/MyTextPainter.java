@@ -24,10 +24,12 @@ import net.zamasoft.pdfg2d.gc.GC;
 import net.zamasoft.pdfg2d.gc.font.FontManager;
 import net.zamasoft.pdfg2d.gc.font.FontStyle;
 import net.zamasoft.pdfg2d.gc.font.FontStyleImpl;
+import net.zamasoft.pdfg2d.gc.text.GlyphHandler;
 import net.zamasoft.pdfg2d.gc.text.TextLayoutHandler;
 import net.zamasoft.pdfg2d.gc.text.breaking.TextBreakingRules;
 import net.zamasoft.pdfg2d.gc.text.breaking.TextBreakingRulesBundle;
 import net.zamasoft.pdfg2d.gc.text.layout.PageLayoutGlyphHandler;
+import net.zamasoft.pdfg2d.gc.text.layout.SimpleLayoutGlyphHandler;
 
 class MyTextPainter extends StrokingTextPainter {
 	private static final Logger LOG = Logger.getLogger(MyTextPainter.class.getName());
@@ -160,18 +162,23 @@ class MyTextPainter extends StrokingTextPainter {
 				// Vertical text: the column centred on x, the glyphs from y down, as Chrome draws it (2026-11-26). The
 				// line handler puts a vertical line's centre half the line's width left of its origin; with the
 				// horizontal formula (y minus the size, the default line height 1.2) the column stood 0.6em left of x
-				// and the text began 1em above y
-				AffineTransform at = vertical ? AffineTransform.getTranslateInstance(x + fontStyle.getSize() / 2, y)
-						: AffineTransform.getTranslateInstance(x, y - fontStyle.getSize());
-				gc.transform(at);
-				PageLayoutGlyphHandler lineHandler = new PageLayoutGlyphHandler(gc);
+				// and the text began 1em above y. Horizontal text has its baseline at y (2026-12-25): with that formula it
+				// stood as far above y as the fonts' ascent and a tenth of a line fall short of the size, 0.12em for Arial
+				gc.transform(AffineTransform.getTranslateInstance(vertical ? x + fontStyle.getSize() / 2 : x, y));
+				final GlyphHandler lineHandler;
 				if (vertical) {
-					lineHandler.setLineHeight(1.0);
+					final PageLayoutGlyphHandler column = new PageLayoutGlyphHandler(gc);
+					column.setLineHeight(1.0);
+					column.setDirection(fontStyle.getDirection());
+					column.setLineAdvance(Double.MAX_VALUE);
+					lineHandler = column;
+				} else {
+					final SimpleLayoutGlyphHandler line = new SimpleLayoutGlyphHandler();
+					line.setGC(gc);
+					lineHandler = line;
 				}
-			lineHandler.setDirection(fontStyle.getDirection());
-			lineHandler.setLineAdvance(Double.MAX_VALUE);
-			TextLayoutHandler tlf = new TextLayoutHandler(gc, this.rules, lineHandler);
-			tlf.setDirection(fontStyle.getDirection());
+				final TextLayoutHandler tlf = new TextLayoutHandler(gc, this.rules, lineHandler);
+				tlf.setDirection(fontStyle.getDirection());
 				tlf.fontStyle(fontStyle);
 				tlf.characters(-1, ch, 0, ch.length);
 				tlf.flush();

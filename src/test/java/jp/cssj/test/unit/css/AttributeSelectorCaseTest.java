@@ -173,6 +173,22 @@ public class AttributeSelectorCaseTest extends TestCase {
 		}
 	}
 
+	/** Batik matches every rule it is given in every svg, so each gets those that can end at an element of its own. */
+	public void testSvgTakesTheRulesOfItsElements() throws Exception {
+		final var host = html(".a{fill:red}.b{fill:red}g .a, p{fill:blue}.a g{fill:red}rect{fill:red}G{fill:blue}#i{fill:red}"
+				+ "#j{fill:blue}*{stroke:red}.x\\:y{fill:blue}.x\\:z{fill:red}.t{font-size:9px}", "<svg id='s'></svg>").get("s");
+		final var doc = DocumentBuilderFactory.newDefaultNSInstance().newDocumentBuilder().newDocument();
+		final var svg = doc.createElementNS(Foreign.SVG_URI, "svg");
+		doc.appendChild(svg);
+		final var a = doc.createElementNS(Foreign.SVG_URI, "path");
+		svg.appendChild(doc.createElementNS(Foreign.SVG_URI, "g")).appendChild(a);
+		a.setAttributeNS(null, "class", "a x:y t");
+		a.setAttributeNS(null, "id", "j");
+		final String css = host.getUserAgent().getDocumentContext().getSVGAuthorCss().toCssText(host, doc);
+		assertEquals(css, java.util.List.of(".a", "g .a,p", ".a g", "G", "#j", "*", "[1]"),
+				css.lines().map(rule -> rule.substring(0, rule.indexOf('{')).replaceFirst("^\\[.*", "[1]")).toList());
+	}
+
 	public void testXhtmlParsedAsXml() throws Exception {
 		final var s = styles("[Data-X]{color:green}[data-x]{color:red}[type=ABC]{color:blue}[data-y^='A' i]{color:green}",
 				"<html xmlns='http://www.w3.org/1999/xhtml'><p id='x' Data-X='1' type='abc'/>"

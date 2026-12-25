@@ -12,13 +12,16 @@ import java.util.Locale;
  * every example of its documentation pages vanished. A browser drops the one invalid declaration.
  *
  * <p>
- * The delimiters are {@code * < > ~ | & ^ $ ?}, the backquote and a {@code !} other than the one of
- * {@code !important}; the {@code ?} wildcards of a unicode-range ({@code U+00??}) are not delimiters (the first form
- * of this rewriter dropped such a range, and the face then covered every character). A custom property whose value holds only {@code *} among them is a product written without
- * calc() (a custom property may hold any tokens; daisyUI and Tailwind write such products and use them in calc()):
- * its value is wrapped in {@code calc()}, which ph-css reads. Any other such declaration is removed, as a browser
- * drops an invalid one; a custom property keeps its name with a value no property takes, as a browser keeps it. A declaration is the text after {@code {}, {@code ;} or {@code }} (or at the start, for a
- * style attribute) up to the next {@code ;} or <code>}</code> outside parentheses and brackets; a text that reaches
+ * The delimiters are {@code * < > ~ | & ^ $ ?}, the backquote, a {@code !} other than the one of
+ * {@code !important} and a colon (2026-12-25, round 128: XenForo's {@code --xf-publicLogoUrl: https://...} in
+ * {@code :root} cost every variable after it, and a dark forum came out as black text on its dark rows). The
+ * {@code ?} wildcards of a unicode-range ({@code U+00??}) are not delimiters (the first form of this rewriter dropped
+ * such a range, and the face then covered every character). A custom property whose value holds only {@code *} among
+ * them is a product written without calc() (a custom property may hold any tokens; daisyUI and Tailwind write such
+ * products and use them in calc()): its value is wrapped in {@code calc()}, which ph-css reads. Any other such
+ * declaration is removed, as a browser drops an invalid one; a custom property keeps its name with a value no property
+ * takes, as a browser keeps it. A declaration is the text after {@code {}, {@code ;} or {@code }} (or at the start, for
+ * a style attribute) up to the next {@code ;} or <code>}</code> outside parentheses and brackets; a text that reaches
  * <code>{</code> first is the prelude of a rule (a selector, a nested rule or an at-rule) and is copied unchanged.
  * Comments, strings, escapes and unquoted {@code url()} are copied unchanged.
  * </p>
@@ -146,7 +149,7 @@ public final class DelimiterValueRewriter {
 					gap = false;
 					if (c == '*') {
 						product = true;
-					} else if ("<>~|&^$?`!".indexOf(c) != -1 && !(c == '?' && inUnicodeRange(css, i))) {
+					} else if ("<>~|&^$?`!:".indexOf(c) != -1 && !(c == '?' && inUnicodeRange(css, i))) {
 						other = true;
 					}
 				}

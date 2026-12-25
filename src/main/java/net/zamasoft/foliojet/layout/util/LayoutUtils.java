@@ -747,6 +747,19 @@ public final class LayoutUtils {
 				refMaxHeight = refHeight = LayoutUtils.NONE;
 			}
 		}
+		final net.zamasoft.foliojet.layout.box.params.ReplacedParams rp = replacedBox.getReplacedParams();
+		if (rp.flow.isVertical() == params.flow.isVertical() && rp.size.getWidthType() == LengthType.AUTO
+				&& rp.size.getHeightType() == LengthType.AUTO
+				&& LayoutUtils.isNone(params.flow.isVertical() ? refHeight : refWidth)) {
+			// While the line is measured, an auto size needs no basis along the page axis either: an SVG of no size of its
+			// own in a line contributes nothing whatever the height of its block (2026-12-25, measured round 126,
+			// hianime.ro: an icon in a span of 20 x 20px made the floated bar as wide as its viewBox, 384pt)
+			if (params.flow.isVertical()) {
+				refWidth = LayoutUtils.NONE;
+			} else {
+				refHeight = LayoutUtils.NONE;
+			}
+		}
 		// Fill the neutral wrapper (flex item) along the line axis (2026-08-09). The wrapper has
 		// already resolved authored percentages against the flex container (NeutralTransfer), so
 		// reapplying the same percentage to the wrapper's inner size in the child applies it twice

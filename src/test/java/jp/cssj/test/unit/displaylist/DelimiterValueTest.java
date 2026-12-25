@@ -58,6 +58,9 @@ public class DelimiterValueTest extends TestCase {
 		assertEquals(";b:c", DelimiterValueRewriter.rewrite("x:1.5 (a);b:c"));
 		// a wildcard of a unicode-range is kept; another ? is not
 		assertEquals("a{;b:c}", DelimiterValueRewriter.rewrite("a{x:y?z;b:c}"));
+		// A colon in a value (2026-12-25, XenForo's --xf-publicLogoUrl: https://...)
+		assertEquals("a{;b:c}", DelimiterValueRewriter.rewrite("a{x:y:z;b:c}"));
+		assertEquals("a{--v:-foliojet-invalid();d:e}", DelimiterValueRewriter.rewrite("a{--v:https://a.example/b.png;d:e}"));
 		// preludes, parentheses, strings, comments, url(), nesting and important: unchanged
 		for (final String same : new String[] { "a:hover>b~c{d:e}", "@media (width > 1px){a{b:c}}", "a{content:\"*\"}",
 				"a{b:url(x*.png)}", "a{b:calc(1px * 2)}", "a{--x:{a:b}}", ".a{color:red;&:hover{color:blue}}",

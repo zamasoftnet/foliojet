@@ -619,13 +619,19 @@ public class Background {
 
 		// Size
 		double imageWidth = 0, imageHeight = 0;
+		// An image with neither a size nor a ratio fills the positioning area on an axis the size leaves open, for contain
+		// and cover on both (css-backgrounds-3 §3.9)
+		final boolean sizeless = backgroundImage.image.getIntrinsic() == Image.Intrinsic.NONE;
 		if (backgroundImage.fit != BackgroundFit.NONE) {
 			// background-size: contain/cover (2026-08-06). Only here, where the box's actual
 			// size is known, compare aspect ratios and determine the actual image size
 			// (see comments in BackgroundFit/BackgroundSize.getFit).
 			double natW = backgroundImage.image.getWidth();
 			double natH = backgroundImage.image.getHeight();
-			if (natW > 0 && natH > 0) {
+			if (sizeless) {
+				imageWidth = originWidth;
+				imageHeight = originHeight;
+			} else if (natW > 0 && natH > 0) {
 				double scale = backgroundImage.fit == BackgroundFit.CONTAIN
 						? Math.min(originWidth / natW, originHeight / natH)
 						: Math.max(originWidth / natW, originHeight / natH);
@@ -640,9 +646,11 @@ public class Background {
 				if (size.getHeightType() == LengthType.AUTO) {
 					throw new IllegalStateException();
 				}
-				imageWidth = imageHeight * backgroundImage.image.getWidth() / backgroundImage.image.getHeight();
+				imageWidth = sizeless ? originWidth
+						: imageHeight * backgroundImage.image.getWidth() / backgroundImage.image.getHeight();
 			} else if (size.getHeightType() == LengthType.AUTO) {
-				imageHeight = imageWidth * backgroundImage.image.getHeight() / backgroundImage.image.getWidth();
+				imageHeight = sizeless ? originHeight
+						: imageWidth * backgroundImage.image.getHeight() / backgroundImage.image.getWidth();
 			}
 		}
 

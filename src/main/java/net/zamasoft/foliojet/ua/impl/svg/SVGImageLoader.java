@@ -93,7 +93,8 @@ public class SVGImageLoader implements ImageLoader {
 	 */
 	private static String toBatikDocURI(URI uri) {
 		if (uri.isOpaque()) {
-			return syntheticDocURI();
+			// The fragment is the :target of the image (SvgDocumentFactory)
+			return syntheticDocURI() + (uri.getRawFragment() == null ? "" : "#" + uri.getRawFragment());
 		}
 		// A relative document URI (an image inside an EPUB: OEBPS/images/x.svg) gets the same synthetic URI as
 		// inline SVG, keeping the relative path (2026-10-08). Batik turned the relative URI into file:., and an SVG

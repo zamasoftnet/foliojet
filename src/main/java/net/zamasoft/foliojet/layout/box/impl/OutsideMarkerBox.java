@@ -30,6 +30,12 @@ public class OutsideMarkerBox extends InlineBlockBox {
 	private boolean verticalLine;
 
 	/**
+	 * Whether the line runs from right to left (2026-12-25, measured round 128, qom.ir): the marker stands to the right
+	 * of it, on the other side of the list item's frame. It was always shifted to the left, over the first word.
+	 */
+	private boolean rightToLeft;
+
+	/**
 	 * Whether the marker is emitted ahead of a table, outside it, because the table is the list-item's
 	 * first child. Overlay this marker-only line at the table start without advancing normal flow.
 	 */
@@ -94,8 +100,12 @@ public class OutsideMarkerBox extends InlineBlockBox {
 		// positive margin of a block inside the list item that has the first line (codex review): the number stays at
 		// the list item. Its negative one still pulls the marker as before.
 		final net.zamasoft.foliojet.layout.part.AbsoluteRectFrame frame = containerBox.getFrame();
-		final double margin = this.verticalLine ? frame.margin.top : frame.margin.left;
-		this.lineAxis += (this.verticalLine ? frame.getFrameTop() : frame.getFrameLeft())
+		this.rightToLeft = !this.verticalLine
+				&& containerBox.getBlockParams().direction == AbstractTextParams.DIRECTION_RTL;
+		final double margin = this.verticalLine ? frame.margin.top
+				: this.rightToLeft ? frame.margin.right : frame.margin.left;
+		this.lineAxis += (this.verticalLine ? frame.getFrameTop()
+				: this.rightToLeft ? frame.getFrameRight() : frame.getFrameLeft())
 				- (this.inNestedBlock ? Math.min(0, margin) : margin);
 		if (this.params.textCombine == net.zamasoft.foliojet.css.value.TextCombineValue.ALL) {
 			// **Fit into the 1em cell before zeroing the advance**. Compression in `startInline` checks
@@ -115,7 +125,7 @@ public class OutsideMarkerBox extends InlineBlockBox {
 		if (this.verticalLine) {
 			y -= this.lineAxis;
 		} else {
-			x -= this.lineAxis;
+			x += this.rightToLeft ? this.lineAxis : -this.lineAxis;
 		}
 		super.pushDrawSteps(pageBox, drawer, visitor, clip, transform, contextX, contextY, x, y, worklist);
 	}

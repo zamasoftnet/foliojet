@@ -603,6 +603,7 @@
 0510-flex/column-percentage-basis.html	files/unittest/0510-flex/column-percentage-basis.html	1	text/html	input.include=**	input.property-pi=true
 0510-flex/column-reverse-pages.html	files/unittest/0510-flex/column-reverse-pages.html	1	text/html	input.include=**	input.property-pi=true
 0510-flex/column-wrap.html	files/unittest/0510-flex/column-wrap.html	1	text/html	input.include=**	input.property-pi=true
+0510-flex/column-zero-basis.html	files/unittest/0510-flex/column-zero-basis.html	1	text/html	input.include=**	input.property-pi=true
 0510-flex/container-avoids-float.html	files/unittest/0510-flex/container-avoids-float.html	1	text/html	input.include=**	input.property-pi=true
 0510-flex/f0-parse.html	files/unittest/0510-flex/f0-parse.html	1	text/html	input.include=**	input.property-pi=true
 0510-flex/fixed-height-item-split.html	files/unittest/0510-flex/fixed-height-item-split.html	1	text/html	input.include=**	input.property-pi=true

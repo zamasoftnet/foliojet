@@ -21,6 +21,7 @@ import com.helger.css.writer.CSSWriterSettings;
 
 import net.zamasoft.foliojet.css.parser.SelectorConverter;
 import net.zamasoft.foliojet.css.selector.AttributeCondition;
+import net.zamasoft.foliojet.css.token.Tokens;
 
 /**
  * The selectors of the page's SVG paint rules that start in the HTML around an inline SVG (2026-12-22, measured round
@@ -270,7 +271,7 @@ final class SVGHostSelectors {
 				if (simple.isHash()) {
 					matched = e.isId(value.substring(1));
 				} else if (simple.isClass()) {
-					matched = e.isStyleClass(value.substring(1));
+					matched = e.isStyleClass(Tokens.unescape(value.substring(1)));
 				} else {
 					matched = !simple.isPseudo() && (value.equals("*") || e.isType(value));
 				}

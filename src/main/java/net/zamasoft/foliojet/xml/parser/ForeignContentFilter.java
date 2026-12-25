@@ -1,5 +1,8 @@
 package net.zamasoft.foliojet.xml.parser;
 
+import java.util.Locale;
+import java.util.function.UnaryOperator;
+
 import org.htmlunit.cyberneko.filters.DefaultFilter;
 import org.htmlunit.cyberneko.xerces.xni.Augmentations;
 import org.htmlunit.cyberneko.xerces.xni.QName;
@@ -72,6 +75,34 @@ class ForeignContentFilter extends DefaultFilter {
 		return true;
 	}
 
+	/**
+	 * Spells the names of foreign content as the HTML parser does: in lower case, but those SVG has in mixed case
+	 * (linearGradient, viewBox) as SVG has them (2026-12-25, measured round 129 of COPPER 4, wpworldhost.com: the icons
+	 * of {@code <SVG><PATH>} were not drawn).
+	 */
+	private static void spell(final QName element, final XMLAttributes attributes) {
+		final boolean svg = Foreign.SVG_URI.equals(element.getUri());
+		respell(element, svg ? Foreign::svgTag : UnaryOperator.identity());
+		for (int i = 0; attributes != null && i < attributes.getLength(); ++i) {
+			final QName name = attributes.getName(i);
+			if (respell(name, svg ? Foreign::svgAttribute : UnaryOperator.identity())) {
+				attributes.setName(i, name);
+			}
+		}
+	}
+
+	/** @param ofLowerCase the spelling of a name given in lower case */
+	private static boolean respell(final QName name, final UnaryOperator<String> ofLowerCase) {
+		final String raw = name.getRawname(), local = name.getLocalpart();
+		final String spelled = raw == null ? null : ofLowerCase.apply(raw.toLowerCase(Locale.ROOT));
+		if (raw == null || spelled.equals(raw)) {
+			return false;
+		}
+		name.setValues(name.getPrefix(), local == null ? null : ofLowerCase.apply(local.toLowerCase(Locale.ROOT)), spelled,
+				name.getUri());
+		return true;
+	}
+
 	private static boolean prefixed(final QName element) {
 		return element.getPrefix() != null && element.getPrefix().length() > 0;
 	}
@@ -101,6 +132,7 @@ class ForeignContentFilter extends DefaultFilter {
 			throws XNIException {
 		if (this.applyForeign(element)) {
 			this.openURIs.push(element.getUri());
+			spell(element, attributes);
 		}
 		this.stripDefaultNamespace(element);
 		super.startElement(element, attributes, augs);
@@ -110,6 +142,7 @@ class ForeignContentFilter extends DefaultFilter {
 	public void endElement(final QName element, final Augmentations augs) throws XNIException {
 		if (!this.openURIs.isEmpty()) {
 			element.setUri(this.openURIs.pop());
+			spell(element, null);
 		} else {
 			this.dropStaleForeign(element);
 		}
@@ -121,7 +154,9 @@ class ForeignContentFilter extends DefaultFilter {
 	public void emptyElement(final QName element, final XMLAttributes attributes, final Augmentations augs)
 			throws XNIException {
 		// Empty elements open and close immediately: nothing to keep for an end event.
-		this.applyForeign(element);
+		if (this.applyForeign(element)) {
+			spell(element, attributes);
+		}
 		this.stripDefaultNamespace(element);
 		super.emptyElement(element, attributes, augs);
 	}

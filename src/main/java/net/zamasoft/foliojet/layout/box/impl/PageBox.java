@@ -108,6 +108,12 @@ public class PageBox extends AbstractBlockBox {
 	}
 	private List<PendingAbsolute> pendingAbsolutes;
 	private AffineTransform flowTransform;
+	private boolean lastOfFlow;
+
+	/** Tells that no text of the document follows this page, so that rests may go on after it. */
+	public final void setLastOfFlow() {
+		this.lastOfFlow = true;
+	}
 
 	public final void takePendingAbsolutes(PageBox previous) {
 		this.pendingAbsolutes = previous.pendingAbsolutes;
@@ -214,8 +220,8 @@ public class PageBox extends AbstractBlockBox {
 	 * Cuts an absolutely positioned box whose content goes on past the sheet, and keeps the rest for the next page
 	 * (2026-12-25, real-site round 124, knifecenter.com: the footer's lists stand in a {@code position: absolute} box
 	 * at the end of the document, longer than the rest of its page; two pages of links were lost). The rest is drawn
-	 * at the start of the next page, as in Chrome, but only where no text or picture of that page stands in its place
-	 * ({@link #blocked}): a menu panel over a long text ends at its page's end as before.
+	 * at the start of the next page, as in Chrome, but only down to the first text or picture of that page in its place
+	 * ({@link #textStart}): a menu panel over a long text ends at its page's end as before.
 	 *
 	 * @param x where the box is drawn, before its own offsets
 	 * @param y see {@code x}
@@ -224,11 +230,18 @@ public class PageBox extends AbstractBlockBox {
 	final boolean continueAbsolute(final AbsoluteBlockBox box, final Drawer drawer, final Shape clip,
 			final AffineTransform transform, final double x, final double y) {
 		return this.canGoOn(box, clip, transform)
-				&& this.continueAbsolute(box, x, y, drawer.getContextZ(), this.lineClip(clip), false);
+				&& this.continueAbsolute(box, x, y, drawer.getContextZ(), this.lineClip(clip), false, false,
+						this.getInnerPageExtent(this.params.flow), false);
 	}
 
+	/**
+	 * @param unfinished whether it is a rest that is still to be finished
+	 * @param room where the box ends at the latest: the extent of the page, or less for a rest
+	 * @param waits whether a rest of which nothing fits there goes on to the next page
+	 */
 	private boolean continueAbsolute(final AbsoluteBlockBox box, final double x, final double y, final int z,
-			final AxisClip lineClip, final boolean isRest) {
+			final AxisClip lineClip, final boolean isRest, final boolean unfinished, final double room,
+			final boolean waits) {
 		final WritingMode flow = this.params.flow;
 		final double extent = this.getInnerPageExtent(flow);
 		if (box.getBlockParams().flow.isVertical() != flow.isVertical() || !(extent > 0)
@@ -237,15 +250,23 @@ public class PageBox extends AbstractBlockBox {
 		}
 		final double sign = LayoutUtils.pageAxisSign(flow);
 		final double position = (box.marginEdge(x, y, flow) - this.blockStart()) * sign;
-		if (!Double.isFinite(position) || position >= extent
-				|| LayoutUtils.compare(position + box.inkedEnd(), extent + this.frame.getMarginPageEnd(flow)) <= 0) {
+		final boolean whole = room >= extent;
+		if (!Double.isFinite(position) || position >= extent || LayoutUtils.compare(position + box.inkedEnd(),
+				whole ? extent + this.frame.getMarginPageEnd(flow) : room) <= 0) {
 			return false;
 		}
 		// What holds for a box holds for its rest. Text hidden beside the paper (left: -9999px) gives no pages.
 		if (!isRest && (hasPageBoundDescendant(box) || !this.inks(box, x, y, this.paperPast(extent)))) {
 			return false;
 		}
-		final AbsoluteBlockBox rest = box.cutAtPageEnd(extent - position, extent, LayoutUtils.compare(position, 0) <= 0);
+		final AbsoluteBlockBox rest = box.cutAtPageEnd(room - position, extent,
+				whole && LayoutUtils.compare(position, 0) <= 0);
+		if (!whole && (rest == null || rest == box)) {
+			if (waits) {
+				this.addRest(box, x, y, z, lineClip, unfinished);
+			}
+			return true;
+		}
 		if (rest == null) {
 			return false;
 		}
@@ -264,14 +285,22 @@ public class PageBox extends AbstractBlockBox {
 				return false;
 			}
 		}
+		this.addRest(rest, x, y, z, lineClip, rest != box || unfinished);
+		return rest == box;
+	}
+
+	/** Keeps a rest for the start of the next page. */
+	private void addRest(final AbsoluteBlockBox rest, final double x, final double y, final int z,
+			final AxisClip lineClip, final boolean unfinished) {
 		if (this.pendingAbsolutes == null) {
 			this.pendingAbsolutes = new ArrayList<>();
 		}
+		final WritingMode flow = this.params.flow;
 		final double restX = flow.isVertical() ? 0 : x;
 		final double restY = flow.isVertical() ? y : 0;
-		final double start = rest.marginEdge(restX, restY, flow) + sign * rest.getFrame().getMarginPageStart(flow);
-		this.pendingAbsolutes.add(new PendingAbsolute(rest, restX, restY, start, 0, z, lineClip, true, rest != box));
-		return rest == box;
+		final double start = rest.marginEdge(restX, restY, flow)
+				+ LayoutUtils.pageAxisSign(flow) * rest.getFrame().getMarginPageStart(flow);
+		this.pendingAbsolutes.add(new PendingAbsolute(rest, restX, restY, start, 0, z, lineClip, true, unfinished));
 	}
 
 	/** The paper past the extent from the start of the page, going on without an end. */
@@ -286,10 +315,22 @@ public class PageBox extends AbstractBlockBox {
 		};
 	}
 
-	/** Whether a text or a picture of this page's flow, or a rest drawn before, stands in the place of a rest. */
-	private boolean blocked(final Rectangle2D place, final List<Rectangle2D> taken) {
-		return taken.stream().anyMatch(place::intersects)
-				|| this.inks(this, -this.frame.margin.left, -this.frame.margin.top, place);
+	/**
+	 * Where the first text or picture of this page's flow in the place starts (2026-12-25, measured round 128,
+	 * dolyame.ru: 23 shops in an absolute box longer than its containing block were lost for the one line of the footer
+	 * after it).
+	 */
+	private double textStart(final Rectangle2D place) {
+		return this.firstInk(this, -this.frame.margin.left, -this.frame.margin.top, place, false);
+	}
+
+	/** The distance from the start of the page to the start of the place along the page axis. */
+	private double fromPageStart(final Rectangle2D place) {
+		return switch (this.params.flow) {
+		case TB -> place.getMinY() - this.blockStart();
+		case LR -> place.getMinX() - this.blockStart();
+		case RL -> this.blockStart() - place.getMaxX();
+		};
 	}
 
 	/** Past any place on the line axis. */
@@ -298,7 +339,18 @@ public class PageBox extends AbstractBlockBox {
 	/** Whether a text or a picture of the box, drawn at (x, y), stands in the place. */
 	private boolean inks(final net.zamasoft.foliojet.layout.box.AbstractContainerBox box, final double x,
 			final double y, final Rectangle2D place) {
-		final boolean[] found = { false };
+		return this.firstInk(box, x, y, place, true) < Double.POSITIVE_INFINITY;
+	}
+
+	/**
+	 * Where the first text or picture of the box in the place starts, from the start of the page; infinite if there is
+	 * none.
+	 *
+	 * @param any whether any of them does, not the first
+	 */
+	private double firstInk(final net.zamasoft.foliojet.layout.box.AbstractContainerBox box, final double x,
+			final double y, final Rectangle2D place, final boolean any) {
+		final double[] first = { Double.POSITIVE_INFINITY };
 		/** Takes the text and pictures in this page's place, of absolutely positioned boxes too. */
 		class Ink implements net.zamasoft.foliojet.layout.box.TextShapeSink {
 			private final Point2D containingBlock;
@@ -332,15 +384,26 @@ public class PageBox extends AbstractBlockBox {
 			}
 
 			private void add(final Rectangle2D bounds, final AffineTransform transform) {
-				found[0] |= place.intersects(transform.createTransformedShape(bounds).getBounds2D());
+				// Every line of the page is asked: no shape is made of one that is only moved
+				final Rectangle2D ink;
+				if ((transform.getType() & ~AffineTransform.TYPE_TRANSLATION) == 0) {
+					bounds.setRect(bounds.getX() + transform.getTranslateX(), bounds.getY() + transform.getTranslateY(),
+							bounds.getWidth(), bounds.getHeight());
+					ink = bounds;
+				} else {
+					ink = transform.createTransformedShape(bounds).getBounds2D();
+				}
+				if (place.intersects(ink)) {
+					first[0] = Math.min(first[0], PageBox.this.fromPageStart(ink));
+				}
 			}
 		}
 		final Deque<net.zamasoft.foliojet.layout.box.TextShapeStep> worklist = new java.util.ArrayDeque<>();
 		box.pushTextShapeSteps(this, new Ink(new Point2D.Double(x, y)), new AffineTransform(), x, y, worklist);
-		while (!worklist.isEmpty() && !found[0]) {
+		while (!worklist.isEmpty() && !(any && first[0] < Double.POSITIVE_INFINITY)) {
 			worklist.pop().run(worklist);
 		}
-		return found[0];
+		return first[0];
 	}
 
 	/** Fixed descendants paint in their original stacking context. Footnotes have already been collected. */
@@ -385,18 +448,28 @@ public class PageBox extends AbstractBlockBox {
 			final double dx = flow.isVertical() ? shift : 0;
 			final double dy = flow.isVertical() ? 0 : shift;
 			if (item.box instanceof AbsoluteBlockBox block) {
+				double room = extent;
+				boolean waits = this.lastOfFlow;
 				if (item.rest) {
 					final Rectangle2D place = block.inkedArea(item.x + dx, item.y + dy, flow, extent);
-					if (this.blocked(place, taken)) {
-						continue;
+					room = Math.min(room, this.textStart(place));
+					for (final Rectangle2D rest : taken) {
+						// A rest before it only makes it wait. Text ends it at the end of the page before, unless none follows
+						if (place.intersects(rest) && this.fromPageStart(rest) < room) {
+							room = this.fromPageStart(rest);
+							waits = true;
+						}
 					}
-					taken.add(place);
 				}
-				if (this.continueAbsolute(block, item.x + dx, item.y + dy, item.z, item.lineClip, item.rest)) {
+				if (this.continueAbsolute(block, item.x + dx, item.y + dy, item.z, item.lineClip, item.rest,
+						item.unfinished, room, waits)) {
 					continue;
 				}
 				if (item.unfinished) {
 					block.finishRest();
+				}
+				if (item.rest) {
+					taken.add(block.inkedArea(item.x + dx, item.y + dy, flow, extent));
 				}
 			}
 			Drawer target = drawer;

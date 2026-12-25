@@ -312,7 +312,12 @@ public abstract class AbstractReplacedBox extends AbstractBox {
 
 		// CSS 2.1 §10.4 gives this table for two auto sizes. Deliberately keep it for two specified sizes too:
 		// preserve the ratio of width and height attributes under max-width: 100% on older pages.
-		if (width > maxWidth) {
+		if (this.distorted(width, height)) {
+			// There is no ratio of the picture to keep. A logo of width="2500" height="2500", height: 100% and
+			// max-width: 100% in a box of 100 x 75px was drawn 100 x 3px (2026-12-25, round 129, jedfoundation.org)
+			width = Math.min(maxWidth, Math.max(minWidth, width));
+			height = Math.min(maxHeight, Math.max(minHeight, height));
+		} else if (width > maxWidth) {
 			if (height > maxHeight) {
 				if (maxWidth / width <= maxHeight / height) {
 					// #5
@@ -381,6 +386,15 @@ public abstract class AbstractReplacedBox extends AbstractBox {
 		this.height = height;
 	}
 
+	/** Whether two specified sizes are not in the ratio of the picture, a rounded width or height attribute aside. */
+	private boolean distorted(final double width, final double height) {
+		if (!this.hasNaturalSize() || this.params.image.getIntrinsic() == Image.Intrinsic.NONE) {
+			return false;
+		}
+		final double natural = this.params.image.getWidth() * height, given = this.params.image.getHeight() * width;
+		return Math.abs(natural - given) > Math.max(natural, given) * .05;
+	}
+
 	/**
 	 * Whether the image has a natural width and height, which {@code aspect-ratio: auto <ratio>} prefers. The 40pt box
 	 * of a failed image is not one: Chrome uses the given ratio for it (codex review, 2026-12-20).
@@ -408,6 +422,10 @@ public abstract class AbstractReplacedBox extends AbstractBox {
 			ratio = this.params.aspectRatioAuto && this.hasNaturalSize() ? 0 : this.params.aspectRatio;
 		}
 		final double imageWidth = this.params.image.getWidth(), imageHeight = this.params.image.getHeight();
+		// An SVG without a size and a viewBox has no ratio: the 2:1 of its default size is none (2026-12-25, measured
+		// round 127, hetzner.com: a strip of height: 22px was drawn 242pt high over the card under it)
+		final boolean hasRatio = imageWidth > 0 && imageHeight > 0
+				&& this.params.image.getIntrinsic() != Image.Intrinsic.NONE;
 		if (vertical) {
 			double width = LayoutUtils.computeDimensionWidth(this.params.size, ref);
 			if (!LayoutUtils.isNone(width)) {
@@ -418,7 +436,7 @@ public abstract class AbstractReplacedBox extends AbstractBox {
 				width = this.ratioWidth(content, ratio);
 			} else if (this.params.image instanceof BoxTextImage text) {
 				width = text.textSize(LayoutUtils.NONE, this.params.fontStyle.getSize())[0];
-			} else if (imageWidth > 0 && imageHeight > 0) {
+			} else if (hasRatio) {
 				width = content * imageWidth / imageHeight;
 			} else {
 				width = this.width;
@@ -437,7 +455,7 @@ public abstract class AbstractReplacedBox extends AbstractBox {
 			} else if (this.params.image instanceof BoxTextImage text) {
 				// The alt string of a failed image set in the item's width (codex review, 2026-12-20; Chrome)
 				height = text.textSize(content, this.params.fontStyle.getSize())[1];
-			} else if (imageWidth > 0 && imageHeight > 0) {
+			} else if (hasRatio) {
 				height = content * imageHeight / imageWidth;
 			} else {
 				height = this.height;

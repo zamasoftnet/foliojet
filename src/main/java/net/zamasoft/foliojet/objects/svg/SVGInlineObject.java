@@ -22,6 +22,7 @@ import net.zamasoft.foliojet.xml.util.XMLParsers;
 import net.zamasoft.pdfg2d.gc.image.Image;
 import net.zamasoft.pdfg2d.gc.image.util.TransformedImage;
 import net.zamasoft.foliojet.css.token.Unit;
+import net.zamasoft.foliojet.xml.vocab.Foreign;
 
 public class SVGInlineObject extends SvgDocumentFactory
 		implements net.zamasoft.foliojet.css.StyleAwareInlineObject {
@@ -96,57 +97,13 @@ public class SVGInlineObject extends SvgDocumentFactory
 		}
 		this.setValidating(false);
 	}
-	/**
-	 * Table restoring SVG element names lowercased by the HTML parser to correct camelCase
-	 * (equivalent to HTML Standard §13.2.6.5 "adjust SVG tag names"). Inline SVG in HTML is tokenized
-	 * as HTML, so element/attribute names become lowercase, but the SVG DOM (Batik) recognizes only
-	 * camelCase. For example, leaving {@code lineargradient} lowercase disables the gradient,
-	 * so paths with fill="url(#...)" are not drawn and the entire image disappears
-	 * (found 2026-08-07 on yahoo.co.jp's AI assistant icon).
-	 */
-	private static final java.util.Map<String, String> SVG_TAG_ADJUST = buildAdjustMap(new String[] { "altGlyph",
-			"altGlyphDef", "altGlyphItem", "animateColor", "animateMotion", "animateTransform", "clipPath", "feBlend",
-			"feColorMatrix", "feComponentTransfer", "feComposite", "feConvolveMatrix", "feDiffuseLighting",
-			"feDisplacementMap", "feDistantLight", "feDropShadow", "feFlood", "feFuncA", "feFuncB", "feFuncG",
-			"feFuncR", "feGaussianBlur", "feImage", "feMerge", "feMergeNode", "feMorphology", "feOffset",
-			"fePointLight", "feSpecularLighting", "feSpotLight", "feTile", "feTurbulence", "foreignObject", "glyphRef",
-			"linearGradient", "radialGradient", "textPath" });
-
-	/**
-	 * Table restoring SVG attribute names lowercased by the HTML parser
-	 * (equivalent to HTML Standard §13.2.6.5 "adjust SVG attributes").
-	 */
-	private static final java.util.Map<String, String> SVG_ATTR_ADJUST = buildAdjustMap(new String[] {
-			"attributeName", "attributeType", "baseFrequency", "baseProfile", "calcMode", "clipPathUnits",
-			"diffuseConstant", "edgeMode", "filterUnits", "glyphRef", "gradientTransform", "gradientUnits",
-			"kernelMatrix", "kernelUnitLength", "keyPoints", "keySplines", "keyTimes", "lengthAdjust",
-			"limitingConeAngle", "markerHeight", "markerUnits", "markerWidth", "maskContentUnits", "maskUnits",
-			"numOctaves", "pathLength", "patternContentUnits", "patternTransform", "patternUnits", "pointsAtX",
-			"pointsAtY", "pointsAtZ", "preserveAlpha", "preserveAspectRatio", "primitiveUnits", "refX", "refY",
-			"repeatCount", "repeatDur", "requiredExtensions", "requiredFeatures", "specularConstant",
-			"specularExponent", "spreadMethod", "startOffset", "stdDeviation", "stitchTiles", "surfaceScale",
-			"systemLanguage", "tableValues", "targetX", "targetY", "textLength", "viewBox", "viewTarget",
-			"xChannelSelector", "yChannelSelector", "zoomAndPan" });
-
-	private static java.util.Map<String, String> buildAdjustMap(String[] names) {
-		final java.util.Map<String, String> map = new java.util.HashMap<>();
-		for (final String name : names) {
-			map.put(name.toLowerCase(java.util.Locale.ROOT), name);
-		}
-		return map;
-	}
-
-	private static String adjustTag(String name) {
-		final String adjusted = SVG_TAG_ADJUST.get(name);
-		return adjusted != null ? adjusted : name;
-	}
 
 	@Override
 	public void startElement(String uri, String lName, String qName, Attributes atts) throws SAXException {
 		AttributesImpl attsi = null;
 		for (int i = 0; i < atts.getLength(); ++i) {
-			final String adjusted = SVG_ATTR_ADJUST.get(atts.getLocalName(i));
-			if (adjusted != null) {
+			final String adjusted = Foreign.svgAttribute(atts.getLocalName(i));
+			if (!adjusted.equals(atts.getLocalName(i))) {
 				if (attsi == null) {
 					attsi = new AttributesImpl(atts);
 					atts = attsi;
@@ -188,12 +145,12 @@ public class SVGInlineObject extends SvgDocumentFactory
 						"http://www.w3.org/1999/xlink");
 			}
 		}
-		super.startElement(uri, adjustTag(lName), adjustTag(qName), atts);
+		super.startElement(uri, Foreign.svgTag(lName), Foreign.svgTag(qName), atts);
 	}
 
 	@Override
 	public void endElement(String uri, String lName, String qName) throws SAXException {
-		super.endElement(uri, adjustTag(lName), adjustTag(qName));
+		super.endElement(uri, Foreign.svgTag(lName), Foreign.svgTag(qName));
 	}
 
 
@@ -316,6 +273,7 @@ public class SVGInlineObject extends SvgDocumentFactory
 		final net.zamasoft.foliojet.css.CSSStyle host = this.hostStyle;
 		net.zamasoft.foliojet.ua.impl.svg.SvgVariables.resolve(doc,
 				host == null ? null : name -> net.zamasoft.foliojet.css.SVGAuthorCss.customProperty(host, name));
+		net.zamasoft.foliojet.css.SVGAuthorCss.inheritFont(doc, host);
 		final boolean running = this.isRunning();
 		this.hostStyle = null;
 		if (!svgAuthorCss.isEmpty()) {

@@ -1217,8 +1217,11 @@ public final class SvgCompat {
 	 * {@code <style>} and no such clip path; Batik failed the whole logo, Chrome draws it unclipped).
 	 */
 	static String rewriteSheet(final Document doc, final String sheet) {
-		return rewriteSheet(doc, sheet, true);
+		// Batik's parser reads no functional pseudo-class but :lang() (SvgDocumentFactory.Engine#pseudoClasses)
+		return rewriteSheet(doc, NOT_TARGET.matcher(sheet).replaceAll(":not-target"), true);
 	}
+
+	private static final Pattern NOT_TARGET = Pattern.compile(":not\\(\\s*:target\\s*\\)");
 
 	/** As {@link #rewriteSheet(Document, String)}, the @media blocks rewritten if {@code media}. */
 	private static String rewriteSheet(final Document doc, final String sheet, final boolean media) {

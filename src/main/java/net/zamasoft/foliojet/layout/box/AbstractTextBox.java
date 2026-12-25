@@ -2158,8 +2158,11 @@ public abstract class AbstractTextBox extends AbstractBox {
 				// No containing block on this piece (a continuation of a sliced line, VisualRescueBox): the box was
 				// drawn with the first piece
 				if (!LayoutUtils.isNone(xxx) && !LayoutUtils.isNone(yyy)) {
-					localSteps.add(IBox.drawStep(absoluteBox, pageBox, drawer, visitor, clip, transform, contextX,
-							contextY, xxx, yyy));
+					// The overflow of a block between the box and its containing block clips nothing of it, as in
+					// FlowContainer.pushDrawAbsolutes (2026-12-25, measured round 126, circulaire-en-ligne.ca: the
+					// captions of the flyers, a span of position: absolute below the picture)
+					localSteps.add(IBox.drawStep(absoluteBox, pageBox, drawer, visitor, pageBox.getContainingBlockClip(),
+							transform, contextX, contextY, xxx, yyy));
 				}
 			}
 

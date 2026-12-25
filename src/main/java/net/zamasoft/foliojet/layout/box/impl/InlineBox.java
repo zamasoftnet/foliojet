@@ -314,6 +314,8 @@ public class InlineBox extends AbstractTextBox implements IInlineBox, INonReplac
 				// header icons of `a { position: relative; padding-left: 25px }` covered it (2026-12-07).
 				contextX = x + this.frame.margin.left + this.frame.frame.border.getLeft().width;
 				contextY = y + this.frame.margin.top + this.frame.frame.border.getTop().width;
+				final Shape previousClip = pageBox.setContainingBlockClip(clip);
+				worklist.push(w -> pageBox.setContainingBlockClip(previousClip));
 			}
 			if (this.getTextParams().flow.isVertical()) {
 				// Vertical writing

@@ -306,9 +306,9 @@ public final class MeasuredIntrinsics {
 			// A percentage (or calc() with one) is cyclic here: the block counts with its content, as auto (CSS Sizing 3
 			// §5.2, 2026-10-09); the scratch page resolved it against 10^6 or 0.
 			final boolean cyclic = block.getBlockParams().size.getLineType(flow).needsReference();
-			// A length of the page axis gives the block its line size through aspect-ratio (2026-12-25)
-			final boolean fromRatio = block.isAutoLineSize() && block.getBlockParams().aspectRatio > 0
-					&& block.getBlockParams().size.getPageType(flow) == LengthType.ABSOLUTE;
+			// A definite size of the page axis gives the block its line size through aspect-ratio (2026-12-25)
+			final boolean fromRatio = block instanceof net.zamasoft.foliojet.layout.box.AbstractStaticBlockBox sized
+					&& sized.isLineFromRatio();
 			if (orthogonal || fromRatio || (!block.isAutoLineSize() && !cyclic)) {
 				// For an orthogonal child, the parent's line axis is the child's page axis; use physical sizes after layout.
 				// For a block with a specified width, count the border box with the specified

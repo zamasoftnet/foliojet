@@ -181,6 +181,7 @@ final class FlexItemContent {
 				this.itemBox.capPageAxisAtCurrentSize();
 			}
 		}
+		this.itemBox.keepExtentBeforeContent();
 		final BlockBuilder target = new BlockBuilder(host, this.itemBox);
 		if (this.body == null) {
 			this.content.bind(target);

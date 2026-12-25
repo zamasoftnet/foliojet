@@ -12,6 +12,7 @@ import org.w3c.dom.NodeList;
 
 import com.helger.css.decl.CSSSelector;
 import com.helger.css.decl.CSSSelectorAttribute;
+import com.helger.css.decl.CSSSelectorSimpleMember;
 import com.helger.css.decl.CSSStyleRule;
 import com.helger.css.decl.CascadingStyleSheet;
 import com.helger.css.decl.ECSSSelectorCombinator;
@@ -27,7 +28,9 @@ import net.zamasoft.foliojet.css.token.Tokens;
  * Attribute selectors in the page's SVG paint rules (2026-12-07, round 19, WTO: an organization chart's grey
  * connector was filled as a black wedge). Batik still handles combinators and the cascade; attribute
  * conditions become presence tests of equal specificity, using the same comparison as the host cascade. No style attribute is changed.
- * So do :not(), :is() and :where() of compounds (2026-12-25), which count as one class whatever they hold.
+ * So do :not(), :is() and :where() of compounds (2026-12-25), which count as one class whatever they hold, and
+ * classes whose names Batik's parser does not read ({@code .fill-\[\#0a0\]}, {@code .dark\:fill-white}, names that are
+ * not ASCII; 2026-12-25: what Tailwind colours was drawn black).
  */
 final class SVGAttributeSelectors {
 	private static final Pattern SIMPLE = Pattern.compile("[-_a-zA-Z0-9.#*>\\s]+");
@@ -38,8 +41,9 @@ final class SVGAttributeSelectors {
 	private final Map<String, String> markers = new HashMap<String, String>();
 	private final String prefix;
 
-	SVGAttributeSelectors(final Document doc, final String authorCss) {
-		final StringBuilder used = new StringBuilder(authorCss);
+	/** @param authorNames the selectors of the page's rules, their escapes read */
+	SVGAttributeSelectors(final Document doc, final String authorNames) {
+		final StringBuilder used = new StringBuilder();
 		final NodeList nodes = doc.getElementsByTagNameNS("*", "*");
 		for (int i = 0; i < nodes.getLength(); ++i) {
 			final Element e = (Element) nodes.item(i);
@@ -54,7 +58,7 @@ final class SVGAttributeSelectors {
 		// Do not introduce an attribute named by the document or any of its style rules, even escaped.
 		final String names = Tokens.unescape(used.toString());
 		String candidate = "data-copper-svg-match-";
-		while (names.contains(candidate)) {
+		while (names.contains(candidate) || authorNames.contains(candidate)) {
 			candidate += "x-";
 		}
 		this.prefix = candidate;
@@ -83,7 +87,8 @@ final class SVGAttributeSelectors {
 						return false;
 					}
 				} else if (nested && member instanceof ECSSSelectorCombinator
-						|| !SIMPLE.matcher(member.getAsCSSString(WRITER, 0)).matches()) {
+						|| !(member instanceof CSSSelectorSimpleMember simple && simple.isClass())
+								&& !SIMPLE.matcher(member.getAsCSSString(WRITER, 0)).matches()) {
 					return false;
 				}
 			}
@@ -97,12 +102,23 @@ final class SVGAttributeSelectors {
 				? rule : null;
 	}
 
+	/** Whether {@link #rewrite} has anything to do in {@code selectors}. */
+	static boolean applies(final String selectors) {
+		for (int i = 0; i < selectors.length(); ++i) {
+			final char c = selectors.charAt(i);
+			if (c == '[' || c == ':' || c == '\\') {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/**
 	 * @param text   a selector list
 	 * @param parsed the rules of the selector lists seen so far, which most svgs of a page share
 	 */
 	String rewrite(final String text, final Map<String, CSSStyleRule> parsed) {
-		if (text.indexOf('[') < 0 && text.indexOf(':') < 0) {
+		if (!applies(text)) {
 			return text;
 		}
 		final CSSStyleRule rule = parsed.computeIfAbsent(text, SVGAttributeSelectors::parse);
@@ -114,7 +130,8 @@ final class SVGAttributeSelectors {
 			final StringBuilder out = new StringBuilder();
 			for (final ICSSSelectorMember member : selector.getAllMembers()) {
 				final String part = member.getAsCSSString(WRITER, 0);
-				if (member instanceof CSSSelectorAttribute || SVGHostSelectors.nested(member) != null) {
+				if (member instanceof CSSSelectorAttribute || SVGHostSelectors.nested(member) != null
+						|| !SIMPLE.matcher(part).matches()) {
 					out.append('[').append(this.markers.computeIfAbsent(part, key -> marker(member))).append(']');
 				} else {
 					out.append(part);
