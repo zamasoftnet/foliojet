@@ -65,6 +65,16 @@ public class AbsoluteBlockBox extends AbstractBlockBox implements IAbsoluteBox {
 		return this.pos;
 	}
 
+	private AbstractBlockBox tableBlock;
+
+	public final AbstractBlockBox getTableBlock() {
+		return this.tableBlock;
+	}
+
+	public final void setTableBlock(final AbstractBlockBox tableBlock) {
+		this.tableBlock = tableBlock;
+	}
+
 	/**
 	 * Whether the size is independent of the contents ({@link #getDefinitePageAxis}). It always said yes, while the box
 	 * took its size only after its contents: a percentage in them resolved against 0 and what followed ran over it
@@ -87,6 +97,14 @@ public class AbsoluteBlockBox extends AbstractBlockBox implements IAbsoluteBox {
 	 * layout, as DocumentBuilder.shrinkToFitSizes does for floats and fixed boxes.
 	 */
 	private net.zamasoft.foliojet.layout.sizing.IntrinsicSizes sizesWithoutOrthogonal;
+
+	/** Whether no builder fills this box: it takes its size from its containing block and its styles alone. */
+	private boolean empty;
+
+	/** Declares that no builder fills this box ({@link #empty}). */
+	public final void setEmpty() {
+		this.empty = true;
+	}
 
 	public final void prepareBind(TwoPassBlockBuilder builder) {
 		this.sizesWithoutOrthogonal = builder.hasOrthogonalContent() ? builder.intrinsicSizesWithoutOrthogonal() : null;
@@ -241,6 +259,9 @@ public class AbsoluteBlockBox extends AbstractBlockBox implements IAbsoluteBox {
 	 * Does nothing if already bound.
 	 */
 	public final void bindDeferredContent(final IFramedBox containerBox) {
+		if (this.empty) {
+			this.shrinkToFit(containerBox, net.zamasoft.foliojet.layout.sizing.IntrinsicSizes.ZERO);
+		}
 		if (this.deferredBind != null) {
 			// SegmentExecutor-driven bind from a sealed range.
 			// sizes is a snapshot of simulated measurements (equivalent to the current intrinsicSizesMeasured();
@@ -307,6 +328,113 @@ public class AbsoluteBlockBox extends AbstractBlockBox implements IAbsoluteBox {
 	 */
 	public final double getDefinitePageAxis() {
 		return this.definitePageAxis;
+	}
+
+	/** The page-axis start of the margin box when the box is drawn at the place (before its own offsets). */
+	final double marginEdge(final double x, final double y, final WritingMode flow) {
+		return switch (flow) {
+		case TB -> y + this.offsetY;
+		case LR -> x + this.offsetX;
+		case RL -> x + this.offsetX + this.getWidth();
+		};
+	}
+
+	/**
+	 * How far from its margin edge this box inks: its text and pictures, not its own frame and size; no farther than its
+	 * end if it clips its overflow (a list of height: 0 that opens at a click, myjobmag.co.ke).
+	 */
+	final double inkedEnd() {
+		final WritingMode flow = this.params.flow;
+		if (!(this.getContainer() instanceof net.zamasoft.foliojet.layout.box.content.FlowContainer inner)) {
+			return this.getPageExtent(flow);
+		}
+		final double inked = this.frame.getFramePageStart(flow) + inner.inkedPageEnd();
+		return this.params.clipsOverflowPaint() ? Math.min(inked, this.getPageExtent(flow)) : inked;
+	}
+
+	/** Where the text and pictures of this box stand on a page of the extent, when it is drawn at the place. */
+	final java.awt.geom.Rectangle2D inkedArea(final double x, final double y, final WritingMode flow, final double extent) {
+		final double inked = Math.min(this.inkedEnd(), extent);
+		final java.awt.geom.Rectangle2D area = switch (flow) {
+		case TB -> new java.awt.geom.Rectangle2D.Double(x + this.offsetX + this.frame.getFrameLeft(), y + this.offsetY, this.width, inked);
+		case LR -> new java.awt.geom.Rectangle2D.Double(x + this.offsetX, y + this.offsetY + this.frame.getFrameTop(), inked, this.height);
+		case RL -> new java.awt.geom.Rectangle2D.Double(x + this.offsetX + this.getWidth() - inked,
+				y + this.offsetY + this.frame.getFrameTop(), inked, this.height);
+		};
+		return this.transform(new java.awt.geom.AffineTransform(), x + this.offsetX, y + this.offsetY)
+				.createTransformedShape(area).getBounds2D();
+	}
+
+	/** Whether a line that shows or a picture is in this box, outside boxes that clip it to nothing. */
+	final boolean hasVisibleContent() {
+		final java.util.Deque<net.zamasoft.foliojet.layout.box.IBox> pending = new java.util.ArrayDeque<>();
+		pending.push(this);
+		while (!pending.isEmpty()) {
+			final net.zamasoft.foliojet.layout.box.IBox box = pending.pop();
+			if (box instanceof TextBlockBox text) {
+				if (text.hasVisibleLineAfter(0)) {
+					return true;
+				}
+				continue;
+			}
+			if (box instanceof net.zamasoft.foliojet.layout.box.AbstractReplacedBox image) {
+				if (image.getParams().opacity != 0 && image.getWidth() > 0 && image.getHeight() > 0) {
+					return true;
+				}
+				continue;
+			}
+			if (box instanceof net.zamasoft.foliojet.layout.box.AbstractBlockBox block
+					&& (block.getBlockParams().subtreeOpacityZero || block.getBlockParams().clipsOverflowPaint()
+							&& LayoutUtils.compare(block.getInnerPageExtent(block.getBlockParams().flow), 0) <= 0)) {
+				continue;
+			}
+			box.forEachAssignmentChild(pending::push);
+		}
+		return false;
+	}
+
+	/**
+	 * Cuts this box, laid out and about to be drawn, at the end of its page ({@code PageBox.continueAbsolute}).
+	 *
+	 * @param limit       the room from the margin edge to the end of the page
+	 * @param capacity    the room of a whole page
+	 * @param atPageStart whether the box starts the page, so that it cannot go on whole
+	 * @return the rest, still to be finished ({@link #finishRest}); this box if nothing of it fits here; null if it
+	 *         stays whole
+	 */
+	final AbsoluteBlockBox cutAtPageEnd(final double limit, final double capacity, final boolean atPageStart) {
+		final double inlineOffset = this.params.flow.isVertical() ? this.offsetY : this.offsetX;
+		final net.zamasoft.foliojet.layout.fragment.SplitResult result = this.split(limit,
+				net.zamasoft.foliojet.layout.box.content.BreakMode.AutoBreakMode.withCapacity(capacity),
+				atPageStart ? net.zamasoft.foliojet.layout.box.IPageBreakableBox.FLAGS_FIRST : 0);
+		if (result == net.zamasoft.foliojet.layout.fragment.SplitResult.MOVE) {
+			return atPageStart ? null : this;
+		}
+		if (!(result instanceof net.zamasoft.foliojet.layout.fragment.SplitResult.Split(final var remainder))) {
+			return null;
+		}
+		final AbsoluteBlockBox rest = (AbsoluteBlockBox) remainder;
+		final BlockBuilder builder = new BlockBuilder(null, rest);
+		rest.restyle(builder, net.zamasoft.foliojet.layout.fragment.OpenShape.CLOSED);
+		builder.close();
+		if (this.params.flow.isVertical()) {
+			rest.offsetY = inlineOffset;
+		} else {
+			rest.offsetX = inlineOffset;
+		}
+		return rest;
+	}
+
+	/**
+	 * Settles the contents of a rest once its own end is cut off, so that a box of many pages is not settled whole on
+	 * each of them. Its own margins and offsets are not taken again: the start of the page is its place.
+	 */
+	final void finishRest() {
+		final java.util.Deque<net.zamasoft.foliojet.layout.box.FinishLayoutStep> worklist = new java.util.ArrayDeque<>();
+		this.pushFinishLayoutChildren(this, worklist);
+		while (!worklist.isEmpty()) {
+			worklist.pop().run(worklist);
+		}
 	}
 
 	/** Whether the inner page-axis size is independent of the contents. */
@@ -580,7 +708,8 @@ public class AbsoluteBlockBox extends AbstractBlockBox implements IAbsoluteBox {
 			// right by translateX(100%) showed in the right margin of every page - kanken.or.jp's menu, the Japan
 			// Post's side panel - once the clip of its scrolling box moved with its transform).
 			clip = pageBox.clipToFixedViewport(clip);
-		} else if (pageBox.deferAbsolute(this, this.frame, drawer, clip, transform, x, y)) {
+		} else if (pageBox.deferAbsolute(this, this.frame, drawer, clip, transform, x, y)
+				|| pageBox.continueAbsolute(this, drawer, clip, transform, x, y)) {
 			return;
 		}
 		pageBox.enterAbsolute(worklist);
@@ -595,10 +724,6 @@ public class AbsoluteBlockBox extends AbstractBlockBox implements IAbsoluteBox {
 		}
 
 		this.frames(pageBox, drawer, clip, transform, x, y);
-		if (this.params.zIndexType == Params.Z_INDEX_SPECIFIED) {
-			// Draw children with negative z-index after this box's background/border and before other content (Appendix E ③).
-			drawer.markOwnDecorationEnd();
-		}
 		super.pushDrawSteps(pageBox, drawer, visitor, clip, transform, contextX, contextY, x, y, worklist);
 	}
 

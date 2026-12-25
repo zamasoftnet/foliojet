@@ -100,11 +100,16 @@ public class BackgroundSize extends AbstractCompositePrimitivePropertyInfo {
 	 * {@link #getFit} with an auto size.
 	 */
 	public static Dimension getWithoutIntrinsic(final CSSStyle style, final int layer) {
-		final Value widthValue = BackgroundLayers.at(style.get(INFO_WIDTH), layer);
+		return getWithoutIntrinsic(style, INFO_WIDTH, INFO_HEIGHT, layer);
+	}
+
+	protected static Dimension getWithoutIntrinsic(final CSSStyle style, final PrimitivePropertyInfo infoWidth,
+			final PrimitivePropertyInfo infoHeight, final int layer) {
+		final Value widthValue = BackgroundLayers.at(style.get(infoWidth), layer);
 		if (widthValue == KeywordValue.CONTAIN || widthValue == KeywordValue.COVER) {
 			return Dimension.AUTO_DIMENSION;
 		}
-		final Value heightValue = BackgroundLayers.at(style.get(INFO_HEIGHT), layer);
+		final Value heightValue = BackgroundLayers.at(style.get(infoHeight), layer);
 		return BoxValueUtils.toDimension(widthValue, heightValue);
 	}
 

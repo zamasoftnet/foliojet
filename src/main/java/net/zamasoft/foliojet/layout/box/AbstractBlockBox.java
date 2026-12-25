@@ -78,6 +78,36 @@ public abstract class AbstractBlockBox extends AbstractContainerBox {
 		return this.params;
 	}
 
+	/** Absolutely positioned boxes in this box's table, outside its cells, until the table is opened. */
+	private java.util.List<IAbsoluteBox> tableAbsolutes;
+	private boolean tableOpened;
+
+	/**
+	 * Takes an absolutely positioned box that stands in the table of this box but in no cell. This box is its containing
+	 * block, and its static position is the top of the table (2026-12-25, measured round 116, leibish.com: the box was
+	 * registered in the block around the table, so a cover in a positioned table covered the page, and the text of
+	 * a hero fell below it).
+	 */
+	public final void addTableAbsolute(final IAbsoluteBox box) {
+		if (this.tableOpened) {
+			this.addAbsolute(box, 0, 0);
+			return;
+		}
+		if (this.tableAbsolutes == null) {
+			this.tableAbsolutes = new java.util.ArrayList<>();
+		}
+		this.tableAbsolutes.add(box);
+	}
+
+	/** Called when the table's own block is opened, before its captions and rows are placed in it. */
+	public final void openTable() {
+		this.tableOpened = true;
+		if (this.tableAbsolutes != null) {
+			this.tableAbsolutes.forEach(box -> this.addAbsolute(box, 0, 0));
+			this.tableAbsolutes = null;
+		}
+	}
+
 	private boolean measuresScrollBackground() {
 		final RectFrame f = this.frame.frame;
 		return !(this instanceof PageBox) && this.params.frame.slicesBackground()
@@ -466,6 +496,9 @@ public abstract class AbstractBlockBox extends AbstractContainerBox {
 		final net.zamasoft.foliojet.layout.fragment.FragmentState state = this.splitPageState(contentLimit,
 				ownerExtent, columnSpanning, this.shouldPreserveSpecifiedPageSize(container));
 		final AbstractContainerBox next = this.continueFragment(state, container, crossExtent);
+		if (!columnSpanning && this.container instanceof net.zamasoft.foliojet.layout.box.content.FlowContainer here) {
+			here.setRest(container);
+		}
 		next.columnFragment = this.columnFragment + 1;
 		next.columnsBefore = Math.min(this.columnsBefore, this.columnsHere);
 		return next;
@@ -543,6 +576,10 @@ public abstract class AbstractBlockBox extends AbstractContainerBox {
 				plan.contentLimit(this, pageLimit) + kept, pageLimit + kept,
 				mode instanceof net.zamasoft.foliojet.layout.box.content.BreakMode.ColumnBreakMode,
 				this.shouldPreserveSpecifiedPageSize(nextContainer));
+		if (!(mode instanceof net.zamasoft.foliojet.layout.box.content.BreakMode.ColumnBreakMode)
+				&& this.container instanceof net.zamasoft.foliojet.layout.box.content.FlowContainer here) {
+			here.setRest(nextContainer);
+		}
 		final net.zamasoft.foliojet.layout.fragment.Continuation.OpenTail tail = childFrame != null
 				? new net.zamasoft.foliojet.layout.fragment.Continuation.OpenTail.Child(childFrame)
 				: new net.zamasoft.foliojet.layout.fragment.Continuation.OpenTail.OpenTailShape(
@@ -670,7 +707,7 @@ public abstract class AbstractBlockBox extends AbstractContainerBox {
 		final LengthType minType = minSize.getPageType(this.params.flow);
 		// On vikingcloud.com only the remaining ratio minimum carries over to the next page (2026-12-20).
 		final boolean ratioMinimum = this instanceof FlowBlockBox && this.params.aspectRatio > 0
-				&& this.size.getPageType(this.params.flow) == LengthType.AUTO && this.params.overflow == OverflowMode.VISIBLE;
+				&& this.size.getPageType(this.params.flow) == LengthType.AUTO && !this.params.overflow.isScrollContainer();
 		if (ratioMinimum || minType.needsReference()) {
 			final double resolved = this.minPageAxis + (this.params.boxSizing == BoxSizingMode.BORDER_BOX
 					? this.frame.getBorderPageExtent(this.params.flow)
@@ -747,6 +784,26 @@ public abstract class AbstractBlockBox extends AbstractContainerBox {
 		return continueFragment(this.fragmentRecipe(), state, container, crossExtent);
 	}
 
+	/** Whether a break split this box off the end of another: a block, flex, grid or multi-column box alike. */
+	private boolean restOfSplit;
+
+	/** Whether this box is what a break left of a box, to go on on the next page or in the next column. */
+	public final boolean isRestOfSplit() {
+		return this.restOfSplit;
+	}
+
+	/** The space the builder left before this rest because it is drawn higher than it is laid out. */
+	private double raisedSpace;
+
+	/** Notes the space before a rest that is drawn higher than it is laid out: such a rest still begins its page. */
+	public final void setRaisedSpace(final double raisedSpace) {
+		this.raisedSpace = raisedSpace;
+	}
+
+	public final double getRaisedSpace() {
+		return this.raisedSpace;
+	}
+
 	/**
 	 * Constructs a continuation fragment box from a recipe (resume uses this
 	 * to consume a ContinuationFrame, without a virtual call on the old box).
@@ -757,6 +814,7 @@ public abstract class AbstractBlockBox extends AbstractContainerBox {
 		final AbstractBlockBox nextBlock = recipe.instantiate(state, container);
 		// A recipe that builds its box without the state may be given none (stub fragments in tests).
 		nextBlock.decoration = state == null ? null : state.nextPaint();
+		nextBlock.restOfSplit = true;
 		if (nextBlock.params.flow.isVertical()) {
 			nextBlock.height = crossExtent;
 		} else {

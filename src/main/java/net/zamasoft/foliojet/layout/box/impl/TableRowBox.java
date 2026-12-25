@@ -19,6 +19,8 @@ import net.zamasoft.foliojet.layout.box.GetTextStep;
 import net.zamasoft.foliojet.layout.box.IBox;
 import net.zamasoft.foliojet.layout.box.IFramedBox;
 import net.zamasoft.foliojet.layout.box.IPageBreakableBox;
+import net.zamasoft.foliojet.layout.box.TextShapeSink;
+import net.zamasoft.foliojet.layout.box.TextShapeStep;
 import net.zamasoft.foliojet.layout.fragment.SplitResult;
 import net.zamasoft.foliojet.layout.box.content.BreakMode;
 import net.zamasoft.foliojet.layout.box.content.Container;
@@ -28,6 +30,7 @@ import net.zamasoft.foliojet.layout.box.params.Params;
 import net.zamasoft.foliojet.layout.box.params.Pos;
 import net.zamasoft.foliojet.layout.box.params.TableRowPos;
 import net.zamasoft.foliojet.layout.box.params.TypesettingMode;
+import net.zamasoft.foliojet.layout.box.params.WritingMode;
 import net.zamasoft.foliojet.layout.box.params.WritingModeVariant;
 
 import net.zamasoft.foliojet.layout.builder.impl.BlockBuilder;
@@ -205,6 +208,20 @@ public class TableRowBox extends AbstractInnerTableBox implements IPageBreakable
 	}
 
 	/**
+	 * Ends this row at {@code pageLimit} and makes the row for its rest: a continuation (no anchor; not replayed as a
+	 * fresh box), as long along the line (2026-12-25, measured round 124, artnow.ru: with a length of 0 the cells of a
+	 * right-to-left table were mirrored off the paper, and the background of a row was not drawn).
+	 */
+	private TableRowBox cutRow(final double pageLimit, final double rest) {
+		final TableRowBox next = new TableRowBox(this.params, this.getTableRowPos());
+		next.setTableParams(this.tableParams);
+		next.lineSize = this.lineSize;
+		this.pageSize = pageLimit;
+		next.pageSize = rest;
+		return next;
+	}
+
+	/**
 	 * The physical x of a cell of {@code width} placed at {@code x} from the row's line start: mirrored across the row
 	 * in a right-to-left table ({@link TableParams#lineRtl}, 2026-12-14).
 	 */
@@ -338,73 +355,71 @@ public class TableRowBox extends AbstractInnerTableBox implements IPageBreakable
 					this.params.background, this.params.border, null, this.getWidth(), this.getHeight()).withBlendMode(this.params.blendMode).withFilter(this.params.filter);
 			drawer.visitDrawable(drawable, x, y);
 		}
+		if (this.params.isStackingContext()) {
+			// Children of a negative z-index go above the background and below the cells (2026-12-25).
+			drawer.markOwnDecorationEnd();
+		}
 		if (this.cells == null) {
 			return;
 		}
-		// First calculate which cells to draw and their coordinates without side effects, then push
-		// in **reverse order** to preserve the original traversal order.
-		final int n = this.cells.size();
-		final TableCellBox[] sourceCells = new TableCellBox[n];
-		final double[] xs = new double[n];
-		final double[] ys = new double[n];
-		int count = 0;
-		if (this.tableParams.flow.isVertical()) {
-			// Vertical writing
-			final boolean bottomToTop = this.tableParams.writingModeVariant != WritingModeVariant.NORMAL
-					&& TypesettingMode.inlineProgression(this.tableParams.flow,
-							this.tableParams.writingModeVariant,
-							this.tableParams.direction) == TypesettingMode.InlineProgression.BOTTOM_TO_TOP;
-			final double lineOrigin = y;
-			double logicalLine = 0;
-			for (int i = 0; i < n; ++i) {
-				Cell cell = (Cell) this.cells.get(i);
-				TableCellBox cellBox = cell.getCellBox();
-				final double line = Double.isNaN(cell.getLineOffset()) ? logicalLine : cell.getLineOffset();
-				if (cell.isSource() && cellBox.getTableCellPos().offset == null) {
-					sourceCells[count] = cellBox;
+		final List<PlacedCell> cells = this.placeCells(x, y);
+		for (int i = cells.size() - 1; i >= 0; --i) {
+			final PlacedCell placed = cells.get(i);
+			if (placed.cell.getTableCellPos().offset == null) {
+				worklist.push(AbstractContainerBox.framesStep(placed.cell, pageBox, drawer, clip, transform, placed.x,
+						placed.y));
+			}
+		}
+	}
+
+	/** A cell that starts in this row and where it is drawn. */
+	private record PlacedCell(TableCellBox cell, double x, double y) {
+	}
+
+	/** The cells that start in this row, in line order, where they are drawn with the row at the place. */
+	private List<PlacedCell> placeCells(final double x, final double y) {
+		if (this.cells == null) {
+			return List.of();
+		}
+		final WritingMode flow = this.tableParams.flow;
+		final boolean vertical = flow.isVertical();
+		final boolean bottomToTop = vertical && this.tableParams.writingModeVariant != WritingModeVariant.NORMAL
+				&& TypesettingMode.inlineProgression(flow, this.tableParams.writingModeVariant,
+						this.tableParams.direction) == TypesettingMode.InlineProgression.BOTTOM_TO_TOP;
+		final List<PlacedCell> placed = new ArrayList<>(this.cells.size());
+		final double origin = vertical ? y : x;
+		double line = origin;
+		for (final Cell cell : this.cells) {
+			final TableCellBox box = cell.getCellBox();
+			final double start = Double.isNaN(cell.getLineOffset()) ? line : origin + cell.getLineOffset();
+			final double end = start + (vertical ? box.getHeight() : box.getWidth());
+			if (cell.isSource()) {
+				if (vertical) {
 					// Spanning cells exceed the row's page-axis size. Delegate direction handling to
 					// LayoutUtils.drawX (previously, handwritten RL-only formulas displaced spanning cells
 					// outside the table in vertical-lr. For ordinary cells, width == row page-axis size
 					// canceled the error, so it appeared only in rowspan cells.
 					// 2026-07-25).
-					xs[count] = LayoutUtils.drawX(this.tableParams.flow, x, this.pageSize, 0, cellBox.getWidth(), 0);
-					ys[count] = bottomToTop
-							? lineOrigin + LayoutUtils.inlineToPhysical(this.tableParams, this.getHeight(), line,
-									line + cellBox.getHeight())
-							: Double.isNaN(cell.getLineOffset()) ? y : lineOrigin + line;
-					++count;
-				}
-				if (Double.isNaN(cell.getLineOffset())) {
-					y += cellBox.getHeight();
-					logicalLine += cellBox.getHeight();
-				} else if (cell.getLineOffset() + cellBox.getHeight() > logicalLine) {
-					logicalLine = cell.getLineOffset() + cellBox.getHeight();
-					y = lineOrigin + logicalLine;
-				}
-			}
-		} else {
-			// Horizontal writing
-			final double lineOrigin = x;
-			for (int i = 0; i < n; ++i) {
-				Cell cell = (Cell) this.cells.get(i);
-				TableCellBox cellBox = cell.getCellBox();
-				if (cell.isSource() && cellBox.getTableCellPos().offset == null) {
-					sourceCells[count] = cellBox;
-					xs[count] = this.cellX(lineOrigin,
-							Double.isNaN(cell.getLineOffset()) ? x : lineOrigin + cell.getLineOffset(), cellBox.getWidth());
-					ys[count] = y;
-					++count;
-				}
-				if (Double.isNaN(cell.getLineOffset())) {
-					x += cellBox.getWidth();
+					placed.add(new PlacedCell(box, LayoutUtils.drawX(flow, x, this.pageSize, 0, box.getWidth(), 0),
+							bottomToTop
+									? y + LayoutUtils.inlineToPhysical(this.tableParams, this.getHeight(), start - y, end - y)
+									: start));
 				} else {
-					x = Math.max(x, lineOrigin + cell.getLineOffset() + cellBox.getWidth());
+					placed.add(new PlacedCell(box, this.cellX(x, start, box.getWidth()), y));
 				}
 			}
+			line = Double.isNaN(cell.getLineOffset()) ? end : Math.max(line, end);
 		}
-		for (int i = count - 1; i >= 0; --i) {
-			worklist.push(
-					AbstractContainerBox.framesStep(sourceCells[i], pageBox, drawer, clip, transform, xs[i], ys[i]));
+		return placed;
+	}
+
+	@Override
+	public void pushTextShapeSteps(final PageBox pageBox, final TextShapeSink sink, final AffineTransform transform,
+			final double x, final double y, final Deque<TextShapeStep> worklist) {
+		final List<PlacedCell> cells = this.placeCells(x, y);
+		for (int i = cells.size() - 1; i >= 0; --i) {
+			final PlacedCell placed = cells.get(i);
+			worklist.push(IBox.textShapeStep(placed.cell, pageBox, sink, transform, placed.x, placed.y));
 		}
 	}
 
@@ -416,56 +431,9 @@ public class TableRowBox extends AbstractInnerTableBox implements IPageBreakable
 		if (this.params.opacity == 0) {
 			return;
 		}
-		if (this.cells == null) {
-			return;
-		}
-		if (this.tableParams.flow.isVertical()) {
-			final boolean bottomToTop = this.tableParams.writingModeVariant != WritingModeVariant.NORMAL
-					&& TypesettingMode.inlineProgression(this.tableParams.flow,
-							this.tableParams.writingModeVariant,
-							this.tableParams.direction) == TypesettingMode.InlineProgression.BOTTOM_TO_TOP;
-			final double lineOrigin = y;
-			double logicalLine = 0;
-			for (int i = 0; i < this.cells.size(); ++i) {
-				// Vertical writing
-				Cell cell = (Cell) this.cells.get(i);
-				TableCellBox cellBox = cell.getCellBox();
-				final double line = Double.isNaN(cell.getLineOffset()) ? logicalLine : cell.getLineOffset();
-				if (cell.isSource() && cellBox.getTableCellPos().offset == null) {
-					final double drawY = bottomToTop
-							? lineOrigin + LayoutUtils.inlineToPhysical(this.tableParams, this.getHeight(), line,
-									line + cellBox.getHeight())
-							: Double.isNaN(cell.getLineOffset()) ? y : lineOrigin + line;
-					cellBox.floats(pageBox, drawer, visitor, clip, transform, contextX, contextY,
-							LayoutUtils.drawX(this.tableParams.flow, x, this.pageSize, 0, cellBox.getWidth(), 0), drawY);
-
-				}
-				if (Double.isNaN(cell.getLineOffset())) {
-					y += cellBox.getHeight();
-					logicalLine += cellBox.getHeight();
-				} else if (cell.getLineOffset() + cellBox.getHeight() > logicalLine) {
-					logicalLine = cell.getLineOffset() + cellBox.getHeight();
-					y = lineOrigin + logicalLine;
-				}
-			}
-		} else {
-			// Horizontal writing
-			final double lineOrigin = x;
-			for (int i = 0; i < this.cells.size(); ++i) {
-				Cell cell = (Cell) this.cells.get(i);
-				TableCellBox cellBox = cell.getCellBox();
-				if (cell.isSource() && cellBox.getTableCellPos().offset == null) {
-					cellBox.floats(pageBox, drawer, visitor, clip, transform, contextX, contextY,
-							this.cellX(lineOrigin, Double.isNaN(cell.getLineOffset()) ? x : lineOrigin + cell.getLineOffset(),
-									cellBox.getWidth()),
-							y);
-
-				}
-				if (Double.isNaN(cell.getLineOffset())) {
-					x += cellBox.getWidth();
-				} else {
-					x = Math.max(x, lineOrigin + cell.getLineOffset() + cellBox.getWidth());
-				}
+		for (final PlacedCell placed : this.placeCells(x, y)) {
+			if (placed.cell.getTableCellPos().offset == null) {
+				placed.cell.floats(pageBox, drawer, visitor, clip, transform, contextX, contextY, placed.x, placed.y);
 			}
 		}
 	}
@@ -499,66 +467,13 @@ public class TableRowBox extends AbstractInnerTableBox implements IPageBreakable
 		final int structCount = pageBox.beginStruct(drawer, this.params.element, x, y);
 		// First calculate which cells to draw and their coordinates without side effects, then push
 		// in **reverse order** to preserve the original traversal order.
-		final int n = this.cells.size();
-		final TableCellBox[] sourceCells = new TableCellBox[n];
-		final double[] drawXs = new double[n];
-		final double[] drawYs = new double[n];
-		int sourceCount = 0;
-		if (this.tableParams.flow.isVertical()) {
-			// Vertical writing
-			final boolean bottomToTop = this.tableParams.writingModeVariant != WritingModeVariant.NORMAL
-					&& TypesettingMode.inlineProgression(this.tableParams.flow,
-							this.tableParams.writingModeVariant,
-							this.tableParams.direction) == TypesettingMode.InlineProgression.BOTTOM_TO_TOP;
-			final double lineOrigin = y;
-			double logicalLine = 0;
-			for (int i = 0; i < n; ++i) {
-				Cell cell = (Cell) this.cells.get(i);
-				TableCellBox cellBox = cell.getCellBox();
-				final double line = Double.isNaN(cell.getLineOffset()) ? logicalLine : cell.getLineOffset();
-				if (cell.isSource()) {
-					sourceCells[sourceCount] = cellBox;
-					drawXs[sourceCount] = LayoutUtils.drawX(this.tableParams.flow, x, this.pageSize, 0, cellBox.getWidth(), 0);
-					drawYs[sourceCount] = bottomToTop
-							? lineOrigin + LayoutUtils.inlineToPhysical(this.tableParams, this.getHeight(), line,
-									line + cellBox.getHeight())
-							: Double.isNaN(cell.getLineOffset()) ? y : lineOrigin + line;
-					++sourceCount;
-				}
-				if (Double.isNaN(cell.getLineOffset())) {
-					y += cellBox.getHeight();
-					logicalLine += cellBox.getHeight();
-				} else if (cell.getLineOffset() + cellBox.getHeight() > logicalLine) {
-					logicalLine = cell.getLineOffset() + cellBox.getHeight();
-					y = lineOrigin + logicalLine;
-				}
-			}
-		} else {
-			// Horizontal writing
-			final double lineOrigin = x;
-			for (int i = 0; i < n; ++i) {
-				Cell cell = (Cell) this.cells.get(i);
-				TableCellBox cellBox = cell.getCellBox();
-				if (cell.isSource()) {
-					sourceCells[sourceCount] = cellBox;
-					drawXs[sourceCount] = this.cellX(lineOrigin,
-							Double.isNaN(cell.getLineOffset()) ? x : lineOrigin + cell.getLineOffset(), cellBox.getWidth());
-					drawYs[sourceCount] = y;
-					++sourceCount;
-				}
-				if (Double.isNaN(cell.getLineOffset())) {
-					x += cellBox.getWidth();
-				} else {
-					x = Math.max(x, lineOrigin + cell.getLineOffset() + cellBox.getWidth());
-				}
-			}
-		}
+		final List<PlacedCell> cells = this.placeCells(x, y);
 		final Drawer fdrawer = drawer;
-		final double fx = x, fy = y;
-		worklist.push(w -> pageBox.endStruct(fdrawer, this.params.element, structCount, fx, fy));
-		for (int i = sourceCount - 1; i >= 0; --i) {
-			worklist.push(IBox.drawStep(sourceCells[i], pageBox, drawer, visitor, clip, transform, contextX,
-					contextY, drawXs[i], drawYs[i]));
+		worklist.push(w -> pageBox.endStruct(fdrawer, this.params.element, structCount, x, y));
+		for (int i = cells.size() - 1; i >= 0; --i) {
+			final PlacedCell placed = cells.get(i);
+			worklist.push(IBox.drawStep(placed.cell, pageBox, drawer, visitor, clip, transform, contextX, contextY,
+					placed.x, placed.y));
 		}
 	}
 
@@ -719,11 +634,7 @@ public class TableRowBox extends AbstractInnerTableBox implements IPageBreakable
 		TableRowBox nextRowBox = null;
 		if ((flags & IPageBreakableBox.FLAGS_SPLIT) != 0) {
 			// Always cut.
-			// A split fragment is a continuation (no anchor; not replayed as a fresh box).
-			nextRowBox = new TableRowBox(this.params, this.getTableRowPos());
-			nextRowBox.setTableParams(this.tableParams);
-			this.pageSize = pageLimit;
-			nextRowBox.pageSize = pageWindow;
+			nextRowBox = this.cutRow(pageLimit, pageWindow);
 		}
 		for (int i = 0; i < this.cells.size(); ++i) {
 			Cell cell = (Cell) this.cells.get(i);
@@ -748,10 +659,7 @@ public class TableRowBox extends AbstractInnerTableBox implements IPageBreakable
 				nextCellBox = forcedCellRemainder(prevCellBox, cutPageAxis, mode, xxflags);
 			}
 			if (nextRowBox == null) {
-				nextRowBox = new TableRowBox(this.params, this.getTableRowPos());
-				nextRowBox.setTableParams(this.tableParams);
-				this.pageSize = pageLimit;
-				nextRowBox.pageSize = pageWindow;
+				nextRowBox = this.cutRow(pageLimit, pageWindow);
 				for (int j = 0; j < i; ++j) {
 					Cell cell2 = (Cell) this.cells.get(j);
 					TableCellBox prevCell2 = cell2.getCellBox();

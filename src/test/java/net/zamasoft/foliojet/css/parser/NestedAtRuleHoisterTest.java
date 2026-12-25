@@ -63,6 +63,12 @@ public class NestedAtRuleHoisterTest extends TestCase {
 		// an anonymous layer keeps being one layer: it is given a name
 		assertHoisted("@layer " + NestedAtRuleHoister.ANONYMOUS + "1{.a{x:1}} @scope (.s){.b{y:2}} @layer "
 				+ NestedAtRuleHoister.ANONYMOUS + "1{.c{z:3}}", "@layer { .a { x: 1 } @scope (.s) { .b { y: 2 } } .c { z: 3 } }");
+		// a comment before the at-rule does not hide it (2026-12-25)
+		assertHoisted("@layer p{.a{x:1}} /* b */ @starting-style{.a{y:2}} @layer p{.c{z:3}}",
+				"/*# sourceMappingURL=a.css.map */@layer p { .a { x: 1 } /* b */ @starting-style { .a { y: 2 } } .c { z: 3 } }");
+		assertHoisted("@layer " + NestedAtRuleHoister.ANONYMOUS + "1{.a{x:1}} @scope (.s){.b{y:2}} @layer "
+				+ NestedAtRuleHoister.ANONYMOUS + "1{.c{z:3}}",
+				"/* a */ @layer /* b */ { .a { x: 1 } @scope (.s) { .b { y: 2 } } .c { z: 3 } }");
 		// what ph-css reads in a layer stays
 		final String kept = "@layer p { @media print { .a { x: 1 } } @supports (a: b) { .b { y: 2 } } @font-face { f: g }"
 				+ " @keyframes k { from { x: 1 } } @layer q { .c { z: 3 } } }";

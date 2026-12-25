@@ -43,6 +43,9 @@ import java.util.function.Predicate;
  * {@code ((min-width: 768px))}, {@code ((a) and (b))}, {@code (a) or (b)}, {@code not ((a))}, 2026-12-14): ph-css drops
  * the rule, and inside a {@code @layer} or {@code @media} block every rule after it. They become the Level 3 list of
  * the same meaning ({@link #booleanMedia}).</li>
+ * <li>{@code @media} without a query, which holds for all media (CSS Conditional 3, 2026-12-25, tabiiro.jp: its style
+ * sheet is mostly {@code @media{...}} blocks): ph-css drops the block, and the block after it. It becomes
+ * {@code @media all}.</li>
  * <li>{@code @page} selectors' {@code :nth(An+B [of name])} (CSS GCPM 3, 2026-10-28): ph-css drops the whole
  * stylesheet. Each becomes the pseudo-class {@code :-foliojet-nth-...} ({@link #rewritePage}), which
  * {@code CSSStyleSheetBuilder} reads back ({@link #decodePageNth}).</li>
@@ -134,7 +137,8 @@ public final class AtRulePreludeRewriter {
 				i += 6;
 				final int end = preludeEnd(css, i);
 				final String prelude = css.substring(i, end);
-				final String rewritten = mediaQueryList(prelude);
+				final String rewritten = end < n && css.charAt(end) == '{' && withoutComments(prelude).isBlank() ? " all"
+						: mediaQueryList(prelude);
 				changed |= !rewritten.equals(prelude);
 				out.append(rewritten);
 				i = end;
@@ -471,7 +475,7 @@ public final class AtRulePreludeRewriter {
 	}
 
 	/** The text without its comments (outside strings), trimmed. */
-	private static String withoutComments(final String s) {
+	static String withoutComments(final String s) {
 		if (!s.contains("/*")) {
 			return s.trim();
 		}

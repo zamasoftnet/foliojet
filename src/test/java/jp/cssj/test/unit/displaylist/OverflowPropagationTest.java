@@ -207,9 +207,8 @@ public class OverflowPropagationTest extends TestCase {
 			// object, so its overflow never reaches box layout.
 			final Result converted = convert("non-document-body", wrapper[0] + "<body>" + TALL + "</body>" + wrapper[1],
 					"application/xhtml+xml");
-			// A div root starts the first page before its <style> is read, so the default A4 page with 36pt margins
-			// applies there; only the html root gets PAGE's 20pt.
-			final Result result = new Result(converted.pdf(), converted.pages(), wrapper[0].startsWith("<div") ? 36 : 20);
+			// The <style> is read before the first page starts, a div root's too (2026-12-25)
+			final Result result = new Result(converted.pdf(), converted.pages(), 20);
 			assertVisible(result, "TOP");
 			assertHidden(result, "BELOW");
 			assertEquals(50, marks(result, "TOP").get(0).clip.height, 0.1);

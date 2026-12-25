@@ -16,9 +16,17 @@ public class SelectImage implements Image {
 	private final boolean disabled;
 	private final double height;
 
+	/** One arrow in the middle (a drop-down), not the scroll bar of a list box. */
+	private final boolean dropDown;
+
 	public SelectImage(boolean disabled, double height) {
+		this(disabled, height, false);
+	}
+
+	public SelectImage(boolean disabled, double height, boolean dropDown) {
 		this.disabled = disabled;
 		this.height = height;
+		this.dropDown = dropDown;
 	}
 
 	public double getWidth() {
@@ -39,6 +47,23 @@ public class SelectImage implements Image {
 			gc.setLineWidth(1.0);
 			gc.setLinePattern(GC.STROKE_SOLID);
 			Shape frame = new Rectangle2D.Double(0, 0, 16, this.height);
+			if (this.dropDown) {
+				final float middle = (float) this.height / 2;
+				final GeneralPath arrow = new GeneralPath();
+				arrow.moveTo(8, middle + 3);
+				arrow.lineTo(3, middle - 3);
+				arrow.lineTo(13, middle - 3);
+				final GeneralPath shadow = new GeneralPath();
+				shadow.moveTo(16, 0);
+				shadow.lineTo(16, (float) this.height);
+				shadow.lineTo(0, (float) this.height);
+				gc.setFillPaint(ColorValueUtils.LIGHTGRAY.getColor());
+				gc.fill(frame);
+				gc.setFillPaint((this.disabled ? ColorValueUtils.DIMGRAY : ColorValueUtils.BLACK).getColor());
+				gc.fill(arrow);
+				gc.draw(shadow);
+				return;
+			}
 			Shape upFrame = new Rectangle2D.Double(0, 0, 16, 16);
 			Shape up, upShadow;
 			{

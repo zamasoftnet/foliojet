@@ -260,6 +260,9 @@ public final class AbsoluteStaticPositionTest extends TestCase {
 			assertEquals("字間なしの abc は float 脇", LINE,
 					assertReference(twoPass, false, "white-space:nowrap;hyphens:auto", before, ABS), 0.02);
 			assertEquals("20pt の字間を含む abc は float の下", 60 + LINE,
+					assertReference(twoPass, false, "hyphens:manual;letter-spacing:20pt", before, ABS), 0.02);
+			// A line that cannot wrap stays beside the float however long it is (as Chrome, 2026-12-25)
+			assertEquals("折り返さない行は float の脇", LINE,
 					assertReference(twoPass, false, "white-space:nowrap;hyphens:auto;letter-spacing:20pt", before, ABS), 0.02);
 		}
 	}

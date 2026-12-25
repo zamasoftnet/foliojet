@@ -58,7 +58,7 @@ public abstract class AbstractInnerTableBox extends AbstractBox implements INonR
 	
 	public void pushTextShapeSteps(PageBox pageBox, TextShapeSink sink, AffineTransform transform, double x, double d,
 			Deque<TextShapeStep> worklist) {
-		// TODO
+		// Columns hold no text
 	}
 
 	/**

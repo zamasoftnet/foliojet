@@ -870,6 +870,12 @@ public class TextBuilder {
 		if (this.builder.hasLineExclusions()) {
 			final double lineHeight = this.lineBox.getLineParams().lineHeight;
 			final double lineEnd0 = this.builder.lineAxis + this.maxLineSize;
+			// The lines of a block that does not wrap stay beside its floats and run out of the block, as in browsers:
+			// moved below them, the long headline of a list item one line high (overflow: hidden) was gone
+			// (2026-12-25, measured round 123, mydrivers.com). Where floats take the whole width, they move all the same.
+			final byte whiteSpace = this.builder.getFlowBox().getBlockParams().whiteSpace;
+			final boolean stays = whiteSpace == AbstractTextParams.WHITE_SPACE_NOWRAP
+					|| whiteSpace == AbstractTextParams.WHITE_SPACE_PRE;
 			// Scan ordinary floats and page floats as separate immutable snapshots
 			// on each iteration.
 			for (;;) {
@@ -885,7 +891,8 @@ public class TextBuilder {
 					this.maxPageSize = found.maxPageSize();
 				}
 				this.maxLineSize = found.lineEnd() - found.lineStart();
-				if (LayoutUtils.compare(this.maxLineSize, this.lineAxis) >= 0) {
+				if (LayoutUtils.compare(this.maxLineSize, this.lineAxis) >= 0
+						|| stays && LayoutUtils.compare(this.maxLineSize, 0) > 0) {
 					// Enough width is available.
 					break;
 				}

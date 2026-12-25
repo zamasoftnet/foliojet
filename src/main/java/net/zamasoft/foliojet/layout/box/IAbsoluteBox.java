@@ -15,4 +15,10 @@ public interface IAbsoluteBox extends IBox {
 	 * @return
 	 */
 	public AbsolutePos getAbsolutePos();
+
+	/**
+	 * The box of the positioned table this box stands in outside the cells, or {@code null} (2026-12-25, see
+	 * {@link AbstractBlockBox#addTableAbsolute}).
+	 */
+	public AbstractBlockBox getTableBlock();
 }

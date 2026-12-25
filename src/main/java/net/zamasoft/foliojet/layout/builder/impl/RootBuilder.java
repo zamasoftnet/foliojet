@@ -3010,11 +3010,33 @@ public class RootBuilder extends BreakableBuilder {
 		if (this.pageFootnoteHost.footnoteReservation != previousReservation) this.footnoteReservationChangedAfterBottomRegistration();
 	}
 
+	/**
+	 * A relative offset or a translation is applied when the box is drawn, on each page the box is broken over. What it moves past the
+	 * edge of the page was lost (2026-12-25, measured round 117 of COPPER 4: onamae.com's main column, raised over the
+	 * header by {@code position: relative; top: -80px; margin-bottom: -80px}, lost 80px of its text at the head of each
+	 * page after the first). Chrome breaks the box where it is seen. Here the rest of a raised box starts lower by what
+	 * is raised past the page's start, and a lowered box ends its page earlier by the offset
+	 * ({@link #getPageLimit}). An offset of half a page or more is left alone, so that each page takes content.
+	 */
+	@Override
+	protected double spaceForRaisedContinuation(final double drawnShift) {
+		final double space = -(this.pageAxis + drawnShift);
+		return drawnShift < 0 && space > 0 && space < super.getPageLimit() / 2 ? space : 0;
+	}
+
 	@Override
 	public double getPageLimit() {
-		final double pageLimit = this.getPageOwnerLimit();
+		final double pageLimit = this.getPageOwnerLimit() - this.loweredBy();
 		return this.columnFootnoteHost == null || this.columnFootnoteHost.footnoteReservation == 0 ? pageLimit
 				: pageLimit - this.columnFootnoteHost.footnoteReservation;
+	}
+
+	/** How far relative offsets and translations lower the content being laid out ({@link #spaceForRaisedContinuation}), or 0. */
+	private double loweredBy() {
+		final Flow flow = this.getFlow();
+		return flow != null && flow.drawnShift > 0 && flow.drawnShift < super.getPageLimit() / 2
+				? flow.drawnShift
+				: 0;
 	}
 
 	/**

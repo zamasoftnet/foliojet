@@ -144,7 +144,7 @@ div, p { margin: 0; }
 .gap-subgrid > div { height:10pt; }
 .gap-second { grid-row:2; }
 
-/* Stage 2 (e): frame付きで先頭・末尾が空。中央itemを両端へ仮想複製する。 */
+/* Stage 2 (e): frame付きで先頭・末尾が空。端の行は frame の高さになる(Chrome と同じ)。 */
 #edge_parent { display:grid; grid-template-rows:auto auto auto; row-gap:2pt; width:100pt; }
 #edge_subgrid { display:grid; grid-row:1 / 4; grid-template-rows:subgrid;
 	border-top:1pt solid; padding-top:2pt; border-bottom:1pt solid; padding-bottom:3pt; }
@@ -197,8 +197,8 @@ div, p { margin: 0; }
 	border-top:1pt solid; padding-top:2pt; border-bottom:1pt solid; padding-bottom:3pt; }
 #eq_frame_sub, #eq_frame_flat { grid-row:2; grid-column:1; height:10pt; }
 .eq-hypo { visibility:hidden; }
-#eq_flat_leading { grid-row:1 / 3; grid-column:2; height:13pt; }
-#eq_flat_trailing { grid-row:2 / 4; grid-column:3; height:14pt; }
+#eq_flat_leading { grid-row:1; grid-column:2; height:3pt; }
+#eq_flat_trailing { grid-row:3; grid-column:3; height:4pt; }
 </style>
 </head>
 <body>

@@ -18,6 +18,7 @@ import net.zamasoft.foliojet.layout.box.AbstractTextBox;
 import net.zamasoft.foliojet.layout.box.DrawStep;
 import net.zamasoft.foliojet.layout.box.IAbsoluteBox;
 import net.zamasoft.foliojet.layout.box.IBox;
+import net.zamasoft.foliojet.layout.box.AbstractReplacedBox;
 import net.zamasoft.foliojet.layout.box.IFlowBox;
 import net.zamasoft.foliojet.layout.box.content.Container;
 import net.zamasoft.foliojet.layout.box.params.Fiducial;
@@ -55,6 +56,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 	/** One-shot used line-axis size applied before flowing children during RowSplitContainer reconstruction. */
 	private double restyleLineWidth = LayoutUtils.NONE;
 	private double restyleLineHeight = LayoutUtils.NONE;
+	private double restylePage = LayoutUtils.NONE;
 
 	/**
 	 * Resolved alignment (table auto-margin alignment). Initially pos.align;
@@ -144,7 +146,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 	}
 
 	/** Update the fresh replay params and the dimensions cached at construction together (2026-12-20). */
-	public final void takeInlineSize(final InlineBlockBox wrapper) {
+	public final void takeInlineSize(final net.zamasoft.foliojet.layout.box.AbstractStaticBlockBox wrapper) {
 		wrapper.sizeContainer(this.params);
 		this.size = this.params.size;
 		this.minSize = this.params.minSize;
@@ -251,10 +253,22 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 		}
 	}
 
+	/**
+	 * On the next {@link #calculateSize}, takes this outer page-axis size as a definite one again, for an item whose size
+	 * was definite when it was laid out though its own is auto: stretched in a grid area of a fixed row, or in a flex
+	 * line of a definite container (2026-12-25, measured round 118 of COPPER 4, gtp.gr: the tiles of
+	 * {@code grid-auto-rows: 170px}, {@code li > a{height: 100%; overflow: hidden}} with a photo and a caption placed
+	 * absolutely, came out 0pt high and vanished when a page break moved their row to the next page).
+	 */
+	public final void prepareRestylePageExtent(final double extent) {
+		this.restylePage = extent;
+	}
+
 	/** Discards the one-shot specification if replay did not go through box reconstruction. */
 	public final void clearRestyleLineExtent() {
 		this.restyleLineWidth = LayoutUtils.NONE;
 		this.restyleLineHeight = LayoutUtils.NONE;
+		this.restylePage = LayoutUtils.NONE;
 	}
 
 	/**
@@ -435,8 +449,8 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 	 * line-axis size (2026-08-29; called just after a flex/grid item receives its finalized line-axis
 	 * size, before binding body content; moved up from FlexItemBox).
 	 * Does nothing if the page-axis size is an absolute length or no ratio is specified.
-	 * If content is taller than the ratio-derived height, {@code overflow:visible} allows expansion
-	 * ({@code minPageAxis} = ratio-derived height; {@code maxPageAxis} is unlimited when visible).
+	 * If content is taller than the ratio-derived height, the box grows unless it is a scroll container
+	 * ({@code minPageAxis} = ratio-derived height; {@code maxPageAxis} is unlimited).
 	 */
 	public void applyAspectRatio(final double lineExtent) {
 		final BlockParams params = this.getBlockParams();
@@ -453,7 +467,7 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 			this.height = page;
 		}
 		this.minPageAxis = page;
-		if (params.overflow != net.zamasoft.foliojet.layout.box.params.OverflowMode.VISIBLE) {
+		if (params.overflow.isScrollContainer()) {
 			this.maxPageAxis = page;
 		}
 		this.specifiedPageAxis = true;
@@ -689,6 +703,85 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 				child.forEachAssignmentChild(pending::push);
 			}
 		}
+	}
+
+	/**
+	 * After this box was stretched beyond its content, a grid item to its row or a flex item to its line, gives the
+	 * block that ends its content the size its percentage height or min-height takes of the new size, and so on down
+	 * (CSS Grid §6.2, Flexbox §9.8: the stretched size is definite, and browsers lay the item out again). Laid out
+	 * before the row was known, the percentage counted as auto, and a tile {@code li > a{height: 100%; overflow: hidden}}
+	 * whose photo and caption are placed absolutely was 0pt high and showed nothing (2026-12-25, measured round 118 of
+	 * COPPER 4). The content of a block stays at its start, so only its size changes, and so it does in a flex or grid
+	 * container, whose items browsers align in the new size. A block that starts below others takes the room that is
+	 * left: browsers let it run past the item by as much, over what follows the grid.
+	 *
+	 * <p>
+	 * A flex or grid container that is itself the item sits in a wrapper, and it is the container that the row or line
+	 * stretches. Only the wrapper was: the ground of a card of {@code display: flex} ended at its own content, and a
+	 * photo placed over the whole of an otherwise empty one showed nothing (2026-12-25, measured round 122, klarna.com).
+	 * </p>
+	 */
+	public final void fillStretchedPercentages() {
+		final WritingMode flow = this.params.flow;
+		FlowBlockBox parent = this;
+		while (parent.getContainer() instanceof net.zamasoft.foliojet.layout.box.content.FlowContainer content) {
+			final IFlowBox last = content.lastFlowBox();
+			if (last instanceof AbstractReplacedBox image) {
+				fillStretchedImage(image, flow, parent.getInnerPageExtent(flow) - content.lastFlowStart());
+			}
+			if (!(last instanceof FlowBlockBox child) || child.specifiedPageAxis
+					|| child.params.flow.isVertical() != flow.isVertical()) {
+				return;
+			}
+			final boolean percent = child.size.getPageType(flow).needsReference();
+			final boolean percentMin = child.minSize.getPageType(flow).needsReference();
+			final boolean wrapped = !percent && parent == this && this.wraps(child);
+			if (!percent && !percentMin && !wrapped) {
+				return;
+			}
+			final double base = parent.getInnerPageExtent(flow);
+			final double own = child.getInnerPageExtent(flow);
+			final double border = child.params.boxSizing == BoxSizingMode.BORDER_BOX
+					? child.frame.getBorderPageExtent(flow)
+					: 0;
+			double size = percent ? Math.min(LayoutUtils.pageLimit(child.size, flow, base, 0) - border, child.maxPageAxis)
+					: wrapped ? Math.min(base, child.maxPageAxis) : own;
+			if (percentMin) {
+				size = Math.max(size, LayoutUtils.pageLimit(child.minSize, flow, base, 0) - border);
+			}
+			size = Math.min(size, base - content.lastFlowStart() - (child.getPageExtent(flow) - own));
+			if (!(size > own)) {
+				return;
+			}
+			child.growPageAxis(size);
+			parent = child;
+		}
+	}
+
+	/** Whether this is the wrapper of an item that is itself a flex or grid container of auto page-axis size. */
+	private boolean wraps(final FlowBlockBox child) {
+		return this.params.element == null && (child instanceof FlexBox || child instanceof GridBox)
+				&& child.size.getPageType(this.params.flow) == LengthType.AUTO && child.params.aspectRatio == 0;
+	}
+
+	/**
+	 * Sizes an image that has only a ratio and came out empty, its percentage of the page axis unknown and its line as
+	 * wide as its content gave it, 0: an SVG icon of {@code height: 100%} beside a text. Any other image keeps the size
+	 * its layout gave it, which its item was measured by.
+	 */
+	private static void fillStretchedImage(final AbstractReplacedBox image, final WritingMode flow, final double room) {
+		final net.zamasoft.foliojet.layout.box.params.Dimension size = image.getReplacedParams().size;
+		if (image.isSizedByContainer() && image.getInnerWidth() <= 0 && image.getInnerHeight() <= 0 && room > 0
+				&& size.getLineType(flow) == LengthType.AUTO && size.getPageType(flow).needsReference()) {
+			final double width = flow.isVertical() ? room : LayoutUtils.NONE;
+			final double height = flow.isVertical() ? LayoutUtils.NONE : room;
+			image.calculateSize(width, height, width, height);
+		}
+	}
+
+	/** Sets a larger page-axis size without counting it as content, which a later layout of the box measures. */
+	private void growPageAxis(final double size) {
+		super.setPageAxis(size);
 	}
 
 	public final void setPageAxis(final double newSize) {
@@ -1022,12 +1115,13 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 			if (!this.continuation && !this.specifiedPageAxis && this.params.aspectRatio > 0) {
 				// aspect-ratio: if the page-axis size (width) is auto, derive it from height and the ratio
 				// (2026-08-29; paired with the corresponding horizontal-writing code).
-				double page = this.aspectRatioPageExtent(this.height);
+				double page = this.aspectRatioPageExtent(LayoutUtils.isNone(this.restyleLineHeight) ? this.height
+						: Math.max(0, this.restyleLineHeight - marginTop - marginBottom - this.frame.getBorderHeight()));
 				page = Math.max(page, minWidth);
 				page = Math.min(page, maxWidth);
 				this.width = page;
 				minWidth = page;
-				if (this.params.overflow != net.zamasoft.foliojet.layout.box.params.OverflowMode.VISIBLE) {
+				if (this.params.overflow.isScrollContainer()) {
 					maxWidth = page;
 				}
 				this.ratioPageSize = page;
@@ -1285,15 +1379,19 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 				// aspect-ratio: if height is auto (or a percentage with an indefinite basis), derive it
 				// from width and the ratio (2026-08-29). A normal-flow block always has a definite width,
 				// so this is the main path that determines a thumbnail's 16:9 ratio. If the content
-				// exceeds the ratio-derived height, overflow:visible lets the box grow to fit it
+				// exceeds the ratio-derived height, a box that is no scroll container grows to fit it
 				// (approximates min-height:auto = content size; setPageAxis clamps to at least minPageAxis
-				// and at most maxPageAxis).
-				double page = this.aspectRatioPageExtent(this.width);
+				// and at most maxPageAxis). A flex or grid item laid out again keeps its used width, given for this
+				// layout, not what its own width comes to in the container (2026-12-25, measured round 118 of COPPER 4,
+				// autoscout24.fr: the photo frame, width: 100% and aspect-ratio: 1.15 in a column of half the card, came
+				// out twice as high when the card moved to the next page, and the photo in its middle was cut).
+				double page = this.aspectRatioPageExtent(LayoutUtils.isNone(this.restyleLineWidth) ? this.width
+						: Math.max(0, this.restyleLineWidth - marginLeft - marginRight - this.frame.getBorderWidth()));
 				page = Math.max(page, minHeight);
 				page = Math.min(page, maxHeight);
 				this.height = page;
 				minHeight = page;
-				if (this.params.overflow != net.zamasoft.foliojet.layout.box.params.OverflowMode.VISIBLE) {
+				if (this.params.overflow.isScrollContainer()) {
 					maxHeight = page;
 				}
 				this.ratioPageSize = page;
@@ -1328,6 +1426,10 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 		}
 		if (!LayoutUtils.isNone(this.restyleLineHeight)) {
 			this.height = this.restyleLineHeight - this.frame.getFrameHeight();
+		}
+		if (!LayoutUtils.isNone(this.restylePage)) {
+			this.applySpecifiedPageAxis(Math.max(0, this.restylePage
+					- (this.params.flow.isVertical() ? this.frame.getFrameWidth() : this.frame.getFrameHeight())));
 		}
 		this.clearRestyleLineExtent();
 		if (!this.continuation) {
@@ -1390,10 +1492,6 @@ public class FlowBlockBox extends AbstractStaticBlockBox implements IFlowBox {
 
 		if (this.getFlowPos().offset != null || this.params.isStackingContext()) {
 			this.frames(pageBox, drawer, clip, transform, x, y);
-		}
-		if (this.params.zIndexType == Params.Z_INDEX_SPECIFIED) {
-			// Draw children with negative z-index after this box's background/border and before other content (Appendix E ③).
-			drawer.markOwnDecorationEnd();
 		}
 		super.pushDrawSteps(pageBox, drawer, visitor, clip, transform, contextX, contextY, x, y, worklist);
 	}

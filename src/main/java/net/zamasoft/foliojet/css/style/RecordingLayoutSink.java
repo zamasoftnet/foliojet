@@ -85,8 +85,14 @@ final class RecordingLayoutSink {
 		this.assignments = assignments;
 	}
 
+	/** Holds calls back to put the items of a streamed column flex in order. Every call goes through it first. */
+	private final ColumnItemOrder itemOrder;
+
 	/** Attaches a token to the preceding character or next placed content without producing layout input. */
 	void assignment(final long order) {
+		if (this.itemOrder.holds(null, () -> this.assignment(order), 0)) {
+			return;
+		}
 		this.layoutSource.append(new LayoutSource.Assignment(order));
 		if (this.anchors.isEmpty()) {
 			this.anchors.push(new AnchorFrame(-1));
@@ -102,6 +108,20 @@ final class RecordingLayoutSink {
 	/** Attaches string-set to its source start anchor and uses the same commit path as running. */
 	void stringAssignments(final java.util.List<net.zamasoft.foliojet.ua.PendingStringSet> strings,
 			final net.zamasoft.foliojet.css.CSSStyle style, final net.zamasoft.foliojet.layout.box.IBox source) {
+		StringBuilder text = null;
+		if (source == null && strings.stream()
+				.anyMatch(value -> net.zamasoft.foliojet.ua.PendingStringSet.needsContent(value.parts))) {
+			text = new StringBuilder();
+			this.contentsSources.put(style, text);
+		}
+		this.stringAssignments(strings, source, text);
+	}
+
+	private void stringAssignments(final java.util.List<net.zamasoft.foliojet.ua.PendingStringSet> strings,
+			final net.zamasoft.foliojet.layout.box.IBox source, final StringBuilder text) {
+		if (this.itemOrder.holds(null, () -> this.stringAssignments(strings, source, text), 0)) {
+			return;
+		}
 		final long order = strings.get(0).order;
 		this.layoutSource.append(new LayoutSource.Assignment(order));
 		if (source != null) {
@@ -110,9 +130,7 @@ final class RecordingLayoutSink {
 			this.assignments.bindBox(order, source.getAssignmentAnchor());
 		} else {
 			// display:contents has no box of its own. Collect only its own input and attach it to the next placement.
-			if (strings.stream().anyMatch(value -> net.zamasoft.foliojet.ua.PendingStringSet.needsContent(value.parts))) {
-				final StringBuilder text = new StringBuilder();
-				this.contentsSources.put(style, text);
+			if (text != null) {
 				this.assignments.strings(order, strings, buffer -> {
 					buffer.append(text);
 					// Pending placement needs only the completed text. Do not retain closed styles or
@@ -294,11 +312,14 @@ final class RecordingLayoutSink {
 	 *            doc before sink, so adding a future callback that calls {@code getLayoutSource()}
 	 *            to the DocumentBuilder constructor would cause an NPE (2026-07-30: explicitly
 	 *            documented the premise)
+	 * @param wholeColumns see {@link ColumnItemOrder}
 	 */
-	RecordingLayoutSink(final DocumentBuilder doc, final long textSpillBudget) {
+	RecordingLayoutSink(final DocumentBuilder doc, final long textSpillBudget,
+			final java.util.function.BooleanSupplier wholeColumns) {
 		this.doc = doc;
 		this.layoutSource = new LayoutSource(textSpillBudget);
 		this.events = null;
+		this.itemOrder = new ColumnItemOrder(wholeColumns);
 	}
 
 	/** For repeated-content expansion only. Owns neither the main log, DocumentBuilder, nor assignment state. */
@@ -306,6 +327,7 @@ final class RecordingLayoutSink {
 		this.doc = null;
 		this.layoutSource = null;
 		this.events = events;
+		this.itemOrder = new ColumnItemOrder(() -> false);
 	}
 
 	LayoutSource source() {
@@ -375,13 +397,20 @@ final class RecordingLayoutSink {
 	 * </p>
 	 */
 	void start(final INonReplacedBox box) {
+		if (this.events == null && this.sourceBox == null && box.getParams().element == this.sourceElement) {
+			this.sourceBox = box;
+		}
+		this.pass(box);
+	}
+
+	private void pass(final INonReplacedBox box) {
+		if (this.itemOrder.holdsStart(box, () -> this.pass(box))) {
+			return;
+		}
 		if (this.events != null) {
 			final BoxRecipe recipe = this.recordRecipe(box);
 			this.events.accept(new net.zamasoft.foliojet.layout.segment.SegmentEvent.BeginBox(recipe));
 			return;
-		}
-		if (this.sourceBox == null && box.getParams().element == this.sourceElement) {
-			this.sourceBox = box;
 		}
 		// The main log and running use the same freeze contract. Fail explicitly for unknown boxes/positions.
 		final LayoutSource.Event boundary = this.preDispatch(DocumentBuilder.DispatchEvent.START_BOX, box);
@@ -416,16 +445,25 @@ final class RecordingLayoutSink {
 	 * </p>
 	 */
 	void replaced(final AbstractReplacedBox box) {
+		if (this.events == null) {
+			if (this.sourceBox == null && box.getParams().element == this.sourceElement) {
+				this.sourceBox = box;
+			}
+			for (final StringBuilder text : this.contentsSources.values()) {
+				box.getText(text);
+			}
+		}
+		this.pass(box);
+	}
+
+	private void pass(final AbstractReplacedBox box) {
+		if (this.itemOrder.holds(box, () -> this.pass(box), 0)) {
+			return;
+		}
 		if (this.events != null) {
 			this.events.accept(new net.zamasoft.foliojet.layout.segment.SegmentEvent.Replaced(
 					ReplacedRecipe.freeze(box).orElseThrow()));
 			return;
-		}
-		if (this.sourceBox == null && box.getParams().element == this.sourceElement) {
-			this.sourceBox = box;
-		}
-		for (final StringBuilder text : this.contentsSources.values()) {
-			box.getText(text);
 		}
 		final LayoutSource.Event boundary = this.preDispatch(DocumentBuilder.DispatchEvent.REPLACED, box);
 		final java.util.Optional<ReplacedRecipe> recipe = ReplacedRecipe.freeze(box);
@@ -449,6 +487,9 @@ final class RecordingLayoutSink {
 	 * Records a box end in the log before passing it to doc.
 	 */
 	void end() {
+		if (this.itemOrder.holdsEnd(this::end)) {
+			return;
+		}
 		if (this.events != null) {
 			this.events.accept(new net.zamasoft.foliojet.layout.segment.SegmentEvent.EndBox());
 			return;
@@ -479,6 +520,9 @@ final class RecordingLayoutSink {
 	 * Records {@code leader()} in the log before passing it to doc.
 	 */
 	void leader(final String pattern) {
+		if (this.itemOrder.holds(null, () -> this.leader(pattern), 0)) {
+			return;
+		}
 		if (this.events != null) {
 			this.events.accept(new net.zamasoft.foliojet.layout.segment.SegmentEvent.Leader(pattern));
 			return;
@@ -492,8 +536,20 @@ final class RecordingLayoutSink {
 	 * Records text in the log before passing it to doc.
 	 */
 	void characters(final int charOffset, final char[] ch, final int off, final int len, final boolean fixed) {
+		if (this.pseudoCapture != null) this.pseudoCapture.append(ch, off, len);
+		for (final StringBuilder text : this.contentsSources.values()) {
+			text.append(ch, off, len);
+		}
+		this.pass(charOffset, ch, off, len, fixed);
+	}
+
+	private void pass(final int charOffset, final char[] ch, final int off, final int len, final boolean fixed) {
+		if (this.itemOrder.isHolding()) {
+			final char[] held = java.util.Arrays.copyOfRange(ch, off, off + len);
+			this.itemOrder.holds(null, () -> this.pass(charOffset, held, 0, len, fixed), 2L * len);
+			return;
+		}
 		if (this.events != null) {
-			if (this.pseudoCapture != null) this.pseudoCapture.append(ch, off, len);
 			this.events.accept(new net.zamasoft.foliojet.layout.segment.SegmentEvent.Text(
 					charOffset, new String(ch, off, len), fixed));
 			return;
@@ -504,14 +560,10 @@ final class RecordingLayoutSink {
 				int size = Math.min(256, len - offset);
 				if (offset + size < len && Character.isHighSurrogate(ch[off + offset + size - 1])
 						&& Character.isLowSurrogate(ch[off + offset + size])) --size;
-				this.characters(charOffset < 0 ? charOffset : charOffset + offset, ch, off + offset, size, fixed);
+				this.pass(charOffset < 0 ? charOffset : charOffset + offset, ch, off + offset, size, fixed);
 				offset += size;
 			}
 			return;
-		}
-		if (this.pseudoCapture != null) this.pseudoCapture.append(ch, off, len);
-		for (final StringBuilder text : this.contentsSources.values()) {
-			text.append(ch, off, len);
 		}
 		if (!this.anchors.isEmpty() && charOffset < 0) {
 			final AnchorFrame frame = this.anchors.peek();

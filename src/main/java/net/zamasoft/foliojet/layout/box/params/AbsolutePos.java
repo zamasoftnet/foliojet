@@ -18,6 +18,13 @@ public class AbsolutePos implements Pos {
 	public AutoPosition autoPosition = AutoPosition.BLOCK;
 
 	/**
+	 * How much of the room left in the box that holds it goes before the box, from the side that box starts, along an
+	 * axis without insets: 0 at its start, 0.5 in the middle, 1 at its end (2026-12-25). Of a child of a flex or grid
+	 * container, which aligns it as it would its only item.
+	 */
+	public double alignX, alignY;
+
+	/**
 	 * Whether the containing block is a relatively positioned inline reached through inlines (2026-12-07), whose size
 	 * is known only when its line is finished. Only on the inline route.
 	 */

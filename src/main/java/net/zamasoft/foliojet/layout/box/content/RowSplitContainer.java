@@ -167,6 +167,9 @@ public final class RowSplitContainer extends FlowContainer {
 			final Anchor want = this.anchored.get(f.box);
 			if (want != null && f.box instanceof net.zamasoft.foliojet.layout.box.impl.FlowBlockBox item) {
 				item.prepareRestyleLineExtent(want.width(), want.height(), vertical);
+				if (want.restoreExtent() && item.isSpecifiedPageSize()) {
+					item.prepareRestylePageExtent(vertical ? want.width() : want.height());
+				}
 			}
 		}
 	}
@@ -265,6 +268,7 @@ public final class RowSplitContainer extends FlowContainer {
 			if (want.restoreExtent() && f.box instanceof net.zamasoft.foliojet.layout.box.impl.FlowBlockBox item
 					&& (item.getWidth() != want.width() || item.getHeight() != want.height())) {
 				item.restoreExtents(want.width(), want.height());
+				item.fillStretchedPercentages();
 			}
 		}
 		if (this.box instanceof GridBox grid) {
@@ -472,6 +476,7 @@ public final class RowSplitContainer extends FlowContainer {
 			final double deficit = rowEnd - (f.pageAxis + item.getPageExtent(flow));
 			if (LayoutUtils.compare(deficit, 0) > 0) {
 				item.setPageAxis(item.getInnerPageExtent(flow) + deficit);
+				item.fillStretchedPercentages();
 			}
 		}
 	}

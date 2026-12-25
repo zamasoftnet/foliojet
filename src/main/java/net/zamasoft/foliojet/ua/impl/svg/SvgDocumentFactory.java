@@ -3,9 +3,13 @@ package net.zamasoft.foliojet.ua.impl.svg;
 import org.apache.batik.anim.dom.SAXSVGDocumentFactory;
 import org.apache.batik.anim.dom.SVG12DOMImplementation;
 import org.apache.batik.anim.dom.SVGDOMImplementation;
+import org.apache.batik.css.parser.CSSLexicalUnit;
 import org.apache.batik.dom.AbstractDocument;
 import org.apache.batik.dom.GenericElementNS;
 import org.apache.batik.dom.util.DOMUtilities;
+import org.w3c.css.sac.CSSException;
+import org.w3c.css.sac.LexicalUnit;
+import org.w3c.dom.DOMException;
 import org.w3c.dom.DOMImplementation;
 import org.w3c.dom.Element;
 
@@ -23,7 +27,9 @@ import org.w3c.dom.Element;
  * Next.js chevron icon of ajaib.co.id written {@code <svg fill="inherit">}). Batik left the inherit value itself
  * there, and the first bridge to read it threw "The invoked method cannot be called for the inherit value type": the
  * whole SVG was lost, an image and an inline SVG alike, whether by an attribute, a {@code style} attribute or a
- * {@code <style>} rule (see {@link RootInheritEngine}).</li>
+ * {@code <style>} rule (see {@link Engine}).</li>
+ * <li>A declaration whose value Batik does not read is dropped alone, as CSS requires, and two values every browser
+ * reads are read (2026-12-25, see {@link Engine}).</li>
  * </ul>
  * Version 1.2 keeps Batik's SVG 1.2 DOM, as before. Not thread-safe, as Batik's factory.
  */
@@ -63,7 +69,7 @@ public class SvgDocumentFactory extends SAXSVGDocumentFactory {
 				final org.apache.batik.css.engine.value.ValueManager[] vms,
 				final org.apache.batik.css.engine.value.ShorthandManager[] sms) {
 			final org.apache.batik.util.ParsedURL durl = ((org.apache.batik.anim.dom.SVGOMDocument) doc).getParsedURL();
-			final org.apache.batik.css.engine.CSSEngine result = new RootInheritEngine(doc, durl, ep, vms, sms, ctx);
+			final org.apache.batik.css.engine.CSSEngine result = new Engine(doc, durl, ep, vms, sms, ctx);
 			final java.net.URL url = SVGDOMImplementation.class.getResource("resources/UserAgentStyleSheet.css");
 			if (url != null) {
 				final org.apache.batik.util.ParsedURL purl = new org.apache.batik.util.ParsedURL(url);
@@ -75,17 +81,63 @@ public class SvgDocumentFactory extends SAXSVGDocumentFactory {
 	}
 
 	/**
-	 * Batik's SVG CSS engine, with {@code inherit} on an element that has no parent to inherit from taken as the
-	 * property's initial value (CSS Cascading 4 section 7.3). Batik inherits only where there is a parent, and kept the
-	 * inherit value itself on the root as its computed value.
+	 * Batik's SVG CSS engine, with two differences.
+	 *
+	 * <p>
+	 * {@code inherit} on an element that has no parent to inherit from is the property's initial value (CSS Cascading 4
+	 * section 7.3). Batik inherits only where there is a parent, and kept the inherit value itself on the root as its
+	 * computed value.
+	 * </p>
+	 *
+	 * <p>
+	 * A declaration whose value cannot be read is dropped alone (CSS Syntax 3). Batik gave up the whole style sheet, or
+	 * the whole {@code style} attribute, and with it every fill of the drawing. {@code opacity: 50%} (CSS Color 4) and
+	 * {@code color: currentcolor} are read. 2026-12-25, measured rounds 116 and 117: 27 pages of 197 had a rule or a
+	 * sheet refused for one of these.
+	 * </p>
 	 */
-	private static final class RootInheritEngine extends org.apache.batik.css.engine.SVGCSSEngine {
-		RootInheritEngine(final org.w3c.dom.Document doc, final org.apache.batik.util.ParsedURL durl,
+	private static final class Engine extends org.apache.batik.css.engine.SVGCSSEngine {
+		Engine(final org.w3c.dom.Document doc, final org.apache.batik.util.ParsedURL durl,
 				final org.apache.batik.css.parser.ExtendedParser ep,
 				final org.apache.batik.css.engine.value.ValueManager[] vms,
 				final org.apache.batik.css.engine.value.ShorthandManager[] sms,
 				final org.apache.batik.css.engine.CSSContext ctx) {
 			super(doc, durl, ep, vms, sms, ctx);
+			this.styleSheetDocumentHandler = new StyleSheetDocumentHandler() {
+				@Override
+				public void property(final String name, final LexicalUnit value, final boolean important) {
+					readable(name, value, unit -> super.property(name, unit, important));
+				}
+			};
+			this.styleDeclarationDocumentHandler = new StyleDeclarationDocumentHandler() {
+				@Override
+				public void property(final String name, final LexicalUnit value, final boolean important) {
+					readable(name, value, unit -> super.property(name, unit, important));
+				}
+			};
+		}
+
+		/** Hands a declaration over with a value Batik reads, or drops it with a message. */
+		private void readable(final String name, final LexicalUnit value,
+				final java.util.function.Consumer<LexicalUnit> declaration) {
+			LexicalUnit unit = value;
+			if (value.getNextLexicalUnit() == null) {
+				if (value.getLexicalUnitType() == LexicalUnit.SAC_PERCENTAGE
+						&& (name.equals("opacity") || name.endsWith("-opacity"))) {
+					unit = CSSLexicalUnit.createFloat(LexicalUnit.SAC_REAL, value.getFloatValue() / 100, null);
+				} else if (value.getLexicalUnitType() == LexicalUnit.SAC_IDENT && name.equals("color")
+						&& value.getStringValue().equalsIgnoreCase("currentcolor")) {
+					// the inherited color, on color itself (CSS Color 4)
+					unit = CSSLexicalUnit.createSimple(LexicalUnit.SAC_INHERIT, null);
+				}
+			}
+			try {
+				declaration.accept(unit);
+			} catch (final DOMException | CSSException e) {
+				if (this.userAgent != null) {
+					this.userAgent.displayMessage("Invalid value of " + name + ": " + e.getMessage());
+				}
+			}
 		}
 
 		@Override

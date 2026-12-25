@@ -383,6 +383,52 @@ public class MyHttpSourceResolverTest extends TestCase {
 	}
 
 	/**
+	 * Next.js's image server is told that WebP is read, or it paints transparent pictures on black JPEG grounds
+	 * (2026-12-25); not for a source that is a JPEG by its name, nor when the administrator set Accept.
+	 */
+	public void testAcceptForNextImages() throws Exception {
+		final java.util.List<String> observed = new java.util.ArrayList<>();
+		final HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+		server.createContext("/", exchange -> {
+			try {
+				observed.add(String.valueOf(exchange.getRequestHeaders().getFirst("Accept")));
+				exchange.sendResponseHeaders(200, 2);
+				exchange.getResponseBody().write("ok".getBytes(StandardCharsets.UTF_8));
+			} finally {
+				exchange.close();
+			}
+		});
+		server.start();
+		final String base = "http://" + server.getAddress().getHostString() + ":" + server.getAddress().getPort();
+		try {
+			for (final String accept : new String[] { null, "text/plain" }) {
+				final MyHttpSourceResolver resolver = new MyHttpSourceResolver();
+				try {
+					if (accept != null) {
+						resolver.addHeader("Accept", accept);
+					}
+					for (final String path : new String[] { "/_next/image?url=%2Flogo.png&w=640&q=75",
+							"/x/_next/image?url=%2Flogo", "/_next/image?url=%2Fphoto.jpg&w=640&q=75",
+							"/_next/image?url=%2Fphoto.JPEG%3Fv%3D1", "/_next/image?url=%2Fa.jpgraph.png", "/_next/image",
+							"/image?url=%2Flogo.png" }) {
+						final Source source = resolver.resolve(URI.create(base + path));
+						source.getInputStream().readAllBytes();
+						resolver.release(source);
+					}
+				} finally {
+					resolver.close();
+				}
+			}
+		} finally {
+			server.stop(0);
+		}
+		final StringBuilder webp = new StringBuilder();
+		observed.forEach(accept -> webp.append(accept.startsWith("image/webp") ? '1' : '0'));
+		assertEquals(observed.toString(), "11001000000000", webp.toString());
+		assertEquals("text/plain", observed.get(7));
+	}
+
+	/**
 	 * When an administrator explicitly sets User-Agent through input.http-header*.name,
 	 * check that it is neither overwritten by the default nor added a second time.
 	 */

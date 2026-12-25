@@ -27,6 +27,9 @@ public class AbsolutePastPageEndTest extends TestCase {
 			<p>AFTERTEXT</p>
 			""";
 
+	/** Where the empty box begins: it is higher than a page, so it is cut where it stands (2026-12-25). */
+	private static final double FEEDS = 41.28;
+
 	private List<String> pages(String css, int passes) throws Exception {
 		final String name = "absolute-past-end-" + getName() + "-" + passes;
 		final Path input = Files.createDirectories(Path.of("local", "absolute-past-end-in")).resolve(name + ".html");
@@ -54,12 +57,12 @@ public class AbsolutePastPageEndTest extends TestCase {
 
 	public void testStaticPosition() throws Exception {
 		for (int passes : new int[] { 1, 2 }) {
-			checkFooter(pages("", passes), 2, 1125 - 769.89);
+			checkFooter(pages("", passes), 2, FEEDS + 1125 - 769.89);
 		}
 	}
 
 	public void testInitialContainingBlock() throws Exception {
-		checkFooter(pages(".layout{position:static}", 1), 2, 1125 - 769.89);
+		checkFooter(pages(".layout{position:static}", 1), 2, FEEDS + 1125 - 769.89);
 	}
 
 	private static void checkExplicit(List<String> pages, int page, double start) {
@@ -87,7 +90,7 @@ public class AbsolutePastPageEndTest extends TestCase {
 
 	public void testPushedWhole() throws Exception {
 		checkFooter(pages(".feeds{break-before:page}", 1), 3, 1125 - 769.89);
-		checkFooter(pages(".feeds{background:#ddd}", 1), 3, 1125 - 769.89);
+		checkFooter(pages(".feeds{background:#ddd}", 1), 2, FEEDS + 1125 - 769.89);
 	}
 
 	public void testAutoWidthFloatReplay() throws Exception {
@@ -109,12 +112,12 @@ public class AbsolutePastPageEndTest extends TestCase {
 	}
 
 	public void testMultipleEmptyFragments() throws Exception {
-		checkFooter(pages(".feeds{min-height:2150px}", 1), 2, 1612.5 - 2 * 769.89);
+		checkFooter(pages(".feeds{min-height:2150px}", 1), 2, FEEDS + 1612.5 - 2 * 769.89);
 		checkExplicit(pages(".feeds{min-height:2150px}.footer{top:2150px}", 1), 1, 1612.5);
 	}
 
 	public void testSamePage() throws Exception {
-		checkFooter(pages(".feeds{min-height:100pt}", 1), 1, 41.28 + 100);
+		checkFooter(pages(".feeds{min-height:100pt}", 1), 1, FEEDS + 100);
 	}
 
 	public void testOnlyStartChoosesPage() throws Exception {
@@ -129,7 +132,7 @@ public class AbsolutePastPageEndTest extends TestCase {
 	public void testVertical() throws Exception {
 		for (String mode : List.of("vertical-rl", "vertical-lr")) {
 			final String css = "html{writing-mode:" + mode + "}.feeds{min-height:0;min-width:800pt}.footer{width:60pt}";
-			checkVertical(mode, pages(css, 1), 2, 800 - 523.28);
+			checkVertical(mode, pages(css, 1), 2, FEEDS + 800 - 523.28);
 			final String edge = mode.equals("vertical-rl") ? "right" : "left";
 			checkVertical(mode, pages(css + ".footer{" + edge + ":800pt}", 1), 1, 800);
 		}

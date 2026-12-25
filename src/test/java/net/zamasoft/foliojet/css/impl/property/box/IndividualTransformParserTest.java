@@ -119,9 +119,9 @@ public class IndividualTransformParserTest extends TestCase {
 		// A negative z axis reverses rotation.
 		assertMatrix(parse(Rotate.INFO, "0 0 -1 45deg"), c, -s, s, c, 0, 0);
 		// The x/y axes and tilted axes cannot be projected onto the page, so use identity.
-		assertSame(TransformValue.IDENTITY_TRANSFORM_VALUE, parse(Rotate.INFO, "x 45deg"));
-		assertSame(TransformValue.IDENTITY_TRANSFORM_VALUE, parse(Rotate.INFO, "y 45deg"));
-		assertSame(TransformValue.IDENTITY_TRANSFORM_VALUE, parse(Rotate.INFO, "1 1 1 45deg"));
+		assertStill(parse(Rotate.INFO, "x 45deg"));
+		assertStill(parse(Rotate.INFO, "y 45deg"));
+		assertStill(parse(Rotate.INFO, "1 1 1 45deg"));
 		// Invalid
 		assertTrue(parse(Rotate.INFO, "z") instanceof PropertyException);
 		assertTrue(parse(Rotate.INFO, "45deg 30deg") instanceof PropertyException);
@@ -206,5 +206,11 @@ public class IndividualTransformParserTest extends TestCase {
 		assertEquals(0.0, pre.getScaleY(), 1e-9);
 		assertEquals(30.0, pre.getTranslateX(), 1e-9);
 		assertEquals(7.5, pre.getTranslateY(), 1e-9);
+	}
+
+	/** The box stays as it is, but it has a transform: unlike none, that makes a stacking context (2026-12-25). */
+	private static void assertStill(final Object value) {
+		assertTrue(((TransformValue) value).isStill());
+		assertNotSame(TransformValue.IDENTITY_TRANSFORM_VALUE, value);
 	}
 }

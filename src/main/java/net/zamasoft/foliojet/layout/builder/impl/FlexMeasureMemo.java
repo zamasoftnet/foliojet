@@ -22,23 +22,30 @@ final class FlexMeasureMemo {
 	private static final ThreadLocal<FlexMeasureMemo> CURRENT = new ThreadLocal<>();
 
 	/**
-	 * A sealed range (by identity of its source) measured at a cross size and a percentage base; a grid item's has no
-	 * percentage base ({@link #gridItem}).
+	 * A sealed range (by identity of its source) measured at a cross size, a percentage base and a height that the
+	 * percentages of its content refer to; a grid item's has no percentage base ({@link #gridItem}).
 	 */
-	record Key(LayoutSource source, long fromId, long toId, long lineSize, long insetBase, boolean grid) {
+	record Key(LayoutSource source, long fromId, long toId, long lineSize, long insetBase, long areaPage,
+			boolean grid) {
+		/**
+		 * A flex item's body. Its container may be measured before its own height is known and laid out at it later
+		 * ({@code pageBase}, NaN before): the same content then has another height (2026-12-25, real-site round 125,
+		 * geordie.ai: the bars of a chart kept the 3pt measured before the height of the grid row was known).
+		 */
 		Key(final LayoutSource source, final long fromId, final long toId, final double lineSize,
-				final double insetBase) {
-			this(source, fromId, toId, Double.doubleToLongBits(lineSize), Double.doubleToLongBits(insetBase), false);
+				final double insetBase, final double pageBase) {
+			this(source, fromId, toId, Double.doubleToLongBits(lineSize), Double.doubleToLongBits(insetBase),
+					Double.doubleToLongBits(pageBase), false);
 		}
 
 		/**
 		 * A grid item's body measured at a track width in an area of a width, the base of its percentage margins and
-		 * paddings (its outer page extent).
+		 * paddings, and of a height or NaN (its outer page extent).
 		 */
 		static Key gridItem(final LayoutSource source, final long fromId, final long toId, final double trackWidth,
-				final double areaWidth) {
+				final double areaWidth, final double areaPage) {
 			return new Key(source, fromId, toId, Double.doubleToLongBits(trackWidth), Double.doubleToLongBits(areaWidth),
-					true);
+					Double.doubleToLongBits(areaPage), true);
 		}
 	}
 

@@ -1,6 +1,7 @@
 package net.zamasoft.foliojet.css.style;
 
 import net.zamasoft.foliojet.css.CSSStyle;
+import net.zamasoft.foliojet.css.impl.property.box.AspectRatio;
 import net.zamasoft.foliojet.css.impl.property.box.CSSPosition;
 import net.zamasoft.foliojet.css.impl.property.box.Display;
 import net.zamasoft.foliojet.css.impl.property.box.Height;
@@ -30,7 +31,7 @@ import net.zamasoft.foliojet.css.value.Value;
  * text block of columns and an image needed a fixed height wherever a flex or grid container gave them theirs).
  *
  * <p>
- * Definite: an absolute length (viewport units resolve to one), a percentage (or a calc() with one, 2026-12-13) of a
+ * Definite: an absolute length (viewport units resolve to one), an auto size with an aspect-ratio, a percentage (or a calc() with one, 2026-12-13) of a
  * definite parent other than html and body (an app shell), for an absolutely positioned element a percentage of its
  * containing block or auto between two insets (2026-12-14), or a size its container gives it while its own is auto
  * ({@link #givenByContainer}): an item of a column
@@ -94,7 +95,9 @@ public final class PageDefinite {
 			return Inset.get(style, vertical ? Side.LEFT : Side.TOP) != KeywordValue.AUTO
 					&& Inset.get(style, vertical ? Side.RIGHT : Side.BOTTOM) != KeywordValue.AUTO;
 		}
-		return size == KeywordValue.AUTO && givenByContainer(style, depth);
+		// The ratio gives an auto size from the line size (2026-12-25, measured round 122, klarna.com: a column of
+		// aspect-ratio: 0.8 holds one of height: 100%, whose photo is placed absolutely: it was 0 high)
+		return size == KeywordValue.AUTO && (AspectRatio.get(style).getRatio() > 0 || givenByContainer(style, depth));
 	}
 
 	private static boolean givenByContainer(final CSSStyle style, final int depth) {
@@ -123,7 +126,7 @@ public final class PageDefinite {
 
 	/**
 	 * Whether the rows of the grid of {@code grid} are known before its items: every explicit row a fixed length, or
-	 * fr or a percentage in a grid of definite height (as {@code GridBuilder.frRowShares}). An auto row takes its
+	 * fr, minmax(length, fr) or a percentage in a grid of definite height (as {@code GridBuilder.frRowShares}). An auto row takes its
 	 * height from the items, so a stretched item there is sized by its content first (2026-12-11: a column flex in
 	 * an auto row took the 120px of its item instead of its one line, as Chrome). An item auto-placed past the
 	 * explicit rows, in an implicit row, is not told apart.
@@ -138,7 +141,8 @@ public final class PageDefinite {
 			if (track instanceof GridTrackListValue.Fixed) {
 				continue;
 			}
-			if (!(track instanceof GridTrackListValue.Fr) && !(track instanceof GridTrackListValue.Percentage)) {
+			if (!(track instanceof GridTrackListValue.Fr) && !(track instanceof GridTrackListValue.Percentage)
+					&& !shareRow(track)) {
 				return false;
 			}
 			if (gridDefinite == null) {
@@ -149,6 +153,12 @@ public final class PageDefinite {
 			}
 		}
 		return true;
+	}
+
+	/** {@code minmax(<length>, <flex>)}, which takes its share whatever its items hold ({@code GridBuilder}, 2026-12-25). */
+	private static boolean shareRow(final GridTrackListValue.TrackSize track) {
+		return track instanceof GridTrackListValue.MinMax mm && mm.max() instanceof GridTrackListValue.Fr
+				&& (mm.min() instanceof GridTrackListValue.Fixed || mm.min() instanceof GridTrackListValue.Percentage);
 	}
 
 	/** align-self normal or stretch (auto taking the container's align-items), no auto margin along the page axis. */

@@ -13,9 +13,7 @@ import net.zamasoft.foliojet.css.impl.property.box.Display;
 import net.zamasoft.foliojet.css.impl.property.box.Inset;
 import net.zamasoft.foliojet.css.impl.property.box.Margin;
 import net.zamasoft.foliojet.css.impl.property.box.MaxWidth;
-import net.zamasoft.foliojet.css.impl.property.box.LogicalSide;
 import net.zamasoft.foliojet.css.impl.property.box.MinWidth;
-import net.zamasoft.foliojet.css.impl.property.box.Overflow;
 import net.zamasoft.foliojet.css.impl.property.box.Padding;
 import net.zamasoft.foliojet.css.impl.property.box.Side;
 import net.zamasoft.foliojet.css.impl.property.box.Width;
@@ -62,10 +60,13 @@ import net.zamasoft.foliojet.layout.util.LayoutUtils;
  * What it knows: a block-level box in normal flow (block, list-item, flow-root, flex or grid container, not a flex or
  * grid item) and a flex item stretched across a single-line column of auto width fill their containing block less
  * their margins, borders and padding; a length or percentage width, min-width or max-width applies to them.
- * A row item that neither grows nor shrinks has the width of its definite flex basis if its minimum is known.
+ * Another item of a column has its own width, if set. A row item that does not grow has the width of its definite flex
+ * basis, and one that shrinks no more than the row (2026-12-25, measured rounds 123 and 125; that its siblings can take
+ * more, or its content widen it, is not known here).
  * A grid item fills its area the same way with normal or stretch justification and no auto margin. Equal fixed,
  * percentage, fr or minmax(length or percentage, fr) columns give the area from the span and gaps. For auto-fill with
- * a fixed track or a fixed minimum and 1fr maximum, count the columns that fit. Not known: named lines, an area that
+ * a fixed track or a fixed minimum and 1fr maximum, count the columns that fit. A grid without columns has one, as wide
+ * as the grid (2026-12-25). Not known: named lines, an area that
  * can reach an implicit column (lines past the explicit grid, a longer span, column-first auto-placement), several
  * columns with distributed justify-content (2026-12-20, driffle.com; codex review). Approximations, since the items
  * are not known yet: auto-fit counts its columns as auto-fill does, though layout collapses the empty ones; fr
@@ -74,22 +75,26 @@ import net.zamasoft.foliojet.layout.util.LayoutUtils;
  * </p>
  *
  * <p>
- * An absolutely positioned box in a positioned parent takes percentages against the parent's padding box (not for
- * a grid child placed by its column lines: its containing block is the grid area).
+ * An absolutely positioned box takes percentages against the padding box of its nearest positioned ancestor (not for
+ * a grid child placed by its column lines: its containing block is the grid area), or against the page area without one
+ * and for fixed positioning (2026-12-25, frontier.co.uk: the menu in the fixed header).
  * With auto width and both left and right set it fills the space between them (2026-12-20, adaptivesecurity.com).
- * With a more distant containing block or fixed positioning, only an absolute width with no percentage
- * in the padding or min/max widths is known. A float or inline-block needs an absolute width. Other flex and grid
+ * With an unknown containing block, only an absolute width with no percentage
+ * in the padding or min/max widths is known. A float or inline-block needs a set width. Other flex and grid
  * items, tables and their contents, non-replaced inlines (width does not apply), multi-column contents and vertical
  * writing are not known. The root's containing block is the page area of the configured paper (output.page-width less
  * output.page-margins), as media queries and viewport units take it; the document's {@code @page} is not consulted, and
  * floats beside a box are not taken off its width. An unknown size is NaN. A query against it does not hold, and
- * a container unit takes the page area width for it (ContainerRelativeLengthValue).
+ * a container unit takes for it the width of the nearest ancestor that is known (2026-12-25), which holds it.
  * </p>
  */
 final class ContainerSizeEstimate {
 	/** Widths for children in flow and absolutely positioned children. Only a positioned box gives the latter. */
 	private record Widths(double content, double positioned) {
-		static final Widths UNKNOWN = new Widths(Double.NaN, Double.NaN);
+		/** Those of a box of unknown width: absolutely positioned boxes look past it if it is not positioned. */
+		static Widths unknown(final CSSStyle box, final Widths cb) {
+			return new Widths(Double.NaN, CSSPosition.get(box) == PositionValue.STATIC ? cb.positioned() : Double.NaN);
+		}
 	}
 
 	/** Weak keys let the styles of closed elements go. */
@@ -102,8 +107,24 @@ final class ContainerSizeEstimate {
 	 * @param pageArea the inline size of the configured page area
 	 */
 	double contentWidth(final CSSStyle style, final double pageArea) {
+		return ownWidth(style, this.parentWidths(style, pageArea), pageArea).content();
+	}
+
+	/** The width of the nearest ancestor box whose width is known: the most a box of unknown width in flow takes. */
+	double knownWidthAround(final CSSStyle style, final double pageArea) {
+		this.parentWidths(style, pageArea);
+		for (CSSStyle s = style.getParentStyle(); s != null; s = s.getParentStyle()) {
+			final double width = this.inner.get(s).content();
+			if (!Double.isNaN(width)) {
+				return width;
+			}
+		}
+		return pageArea;
+	}
+
+	private Widths parentWidths(final CSSStyle style, final double pageArea) {
 		final ArrayDeque<CSSStyle> chain = new ArrayDeque<CSSStyle>();
-		Widths cb = new Widths(pageArea, Double.NaN);
+		Widths cb = new Widths(pageArea, pageArea);
 		for (CSSStyle s = style.getParentStyle(); s != null; s = s.getParentStyle()) {
 			final Widths known = this.inner.get(s);
 			if (known != null) {
@@ -114,10 +135,10 @@ final class ContainerSizeEstimate {
 		}
 		while (!chain.isEmpty()) {
 			final CSSStyle s = chain.pop();
-			cb = innerWidth(s, ownWidth(s, cb), cb);
+			cb = innerWidth(s, ownWidth(s, cb, pageArea), cb);
 			this.inner.put(s, cb);
 		}
-		return ownWidth(style, cb).content();
+		return cb;
 	}
 
 	/**
@@ -130,10 +151,10 @@ final class ContainerSizeEstimate {
 			return cb;
 		}
 		if (display == DisplayValue.INLINE) {
-			return new Widths(cb.content(), Double.NaN);
+			return new Widths(cb.content(), Widths.unknown(box, cb).positioned());
 		}
 		if (display >= DisplayValue.TABLE && display <= DisplayValue.TABLE_CAPTION) {
-			return Widths.UNKNOWN;
+			return Widths.unknown(box, cb);
 		}
 		if (ColumnCount.get(box) > 1 || !LayoutUtils.isNone(ColumnWidth.get(box))) {
 			return new Widths(Double.NaN, widths.positioned());
@@ -141,15 +162,15 @@ final class ContainerSizeEstimate {
 		return widths;
 	}
 
-	/** The content width and, for a positioned box, the padding-box width. */
-	private static Widths ownWidth(final CSSStyle style, final Widths cb) {
+	/** The content width and the padding-box width, that of the containing block outside for a box not positioned. */
+	private static Widths ownWidth(final CSSStyle style, final Widths cb, final double pageArea) {
 		if (BlockFlow.get(style).isVertical()) {
-			return Widths.UNKNOWN;
+			return Widths.unknown(style, cb);
 		}
 		final byte display = Display.getOuter(style);
 		if (display == DisplayValue.NONE || display == DisplayValue.CONTENTS || display == DisplayValue.INLINE
 				|| (display >= DisplayValue.TABLE && display <= DisplayValue.TABLE_CAPTION)) {
-			return Widths.UNKNOWN;
+			return Widths.unknown(style, cb);
 		}
 		final CSSStyle box = boxParent(style);
 		final byte parentDisplay = box == null ? DisplayValue.BLOCK : Display.get(box);
@@ -159,10 +180,17 @@ final class ContainerSizeEstimate {
 		final boolean flex = !absolute && parentDisplay == DisplayValue.FLEX;
 		// A flex item stretched across a single-line column fills it as a block does
 		final Value width;
+		boolean shrinks = false;
 		if (flex && !stretched(style, box)) {
-			width = fixedRowWidth(style, box);
+			if (isRow(box)) {
+				width = rowWidth(style, box);
+				shrinks = FlexFactor.get(style, FlexFactor.SHRINK) != 0
+						&& FlexWrapProperty.get(box) == FlexWrapValue.NOWRAP;
+			} else {
+				width = Width.get(style);
+			}
 			if (width == null || width == KeywordValue.AUTO) {
-				return Widths.UNKNOWN;
+				return Widths.unknown(style, cb);
 			}
 		} else {
 			width = Width.get(style);
@@ -171,24 +199,24 @@ final class ContainerSizeEstimate {
 		if (grid) {
 			base = gridAreaWidth(style, box, cb.content());
 			if (Double.isNaN(base) || (width == KeywordValue.AUTO && !gridStretched(style, box))) {
-				return Widths.UNKNOWN;
+				return Widths.unknown(style, cb);
 			}
 		} else if (absolute) {
 			// A grid child placed by its lines takes the grid area as its containing block, not estimated
 			final boolean placed = parentDisplay == DisplayValue.GRID
 					&& (!GridPlacement.get(style, GridPlacement.COLUMN_START).isAuto()
 							|| !GridPlacement.get(style, GridPlacement.COLUMN_END).isAuto());
-			base = position == PositionValue.ABSOLUTE && !placed ? cb.positioned() : Double.NaN;
+			base = position == PositionValue.FIXED ? pageArea : placed ? Double.NaN : cb.positioned();
 			if (Double.isNaN(base) && !(width instanceof AbsoluteLengthValue)) {
-				return Widths.UNKNOWN;
+				return Widths.unknown(style, cb);
 			}
 		} else {
 			// float does not apply to a flex item
 			final boolean floating = !flex && CSSFloat.get(style) != CSSFloatValue.NONE;
 			final boolean blockLevel = flex || display == DisplayValue.BLOCK || display == DisplayValue.LIST_ITEM
 					|| display == DisplayValue.FLEX || display == DisplayValue.GRID;
-			if ((!blockLevel || floating) && !(width instanceof AbsoluteLengthValue)) {
-				return Widths.UNKNOWN;
+			if ((!blockLevel || floating) && width == KeywordValue.AUTO) {
+				return Widths.unknown(style, cb);
 			}
 			base = cb.content();
 		}
@@ -209,6 +237,10 @@ final class ContainerSizeEstimate {
 			}
 		} else {
 			content = length(width, base, Double.NaN) - boxSizing;
+			if (shrinks && !Double.isNaN(base)) {
+				content = Math.min(content, base - length(Margin.get(style, Side.LEFT), base, 0)
+						- length(Margin.get(style, Side.RIGHT), base, 0) - frame);
+			}
 		}
 		final Value max = MaxWidth.get(style);
 		if (max != KeywordValue.NONE) {
@@ -220,7 +252,7 @@ final class ContainerSizeEstimate {
 		}
 		content = Math.max(0, content);
 		// Keep the padding resolved against this box's own basis, which can itself be a grid area.
-		return new Widths(content, position == PositionValue.STATIC ? Double.NaN : content + padding);
+		return new Widths(content, position == PositionValue.STATIC ? cb.positioned() : content + padding);
 	}
 
 	/** The area of an item in equal columns (2026-12-20, driffle.com). Integer repeats are already expanded. */
@@ -230,8 +262,7 @@ final class ContainerSizeEstimate {
 		}
 		final List<TrackSize> tracks = GridTemplateTracks.getColumns(grid).getTracks();
 		if (tracks.isEmpty()) {
-			// No explicit columns, or subgrid
-			return Double.NaN;
+			return implicitColumnWidth(item, grid, cb);
 		}
 		final double gap = Math.max(0, ColumnGap.getForGrid(grid) + cb * ColumnGap.getRatio(grid));
 		final TrackSize first = tracks.getFirst();
@@ -286,6 +317,19 @@ final class ContainerSizeEstimate {
 			}
 		}
 		return span * track + (span - 1) * gap;
+	}
+
+	/**
+	 * The one column of a grid that defines none (2026-12-25): an auto track stretched to the width of the grid, if its
+	 * items are placed in rows and do not name another column. Unknown for a subgrid.
+	 */
+	private static double implicitColumnWidth(final CSSStyle item, final CSSStyle grid, final double cb) {
+		final BoxAlignmentValue content = GridAlignmentProperty.get(grid, GridAlignmentProperty.JUSTIFY_CONTENT);
+		final GridLineValue start = GridPlacement.get(item, GridPlacement.COLUMN_START);
+		final GridLineValue end = GridPlacement.get(item, GridPlacement.COLUMN_END);
+		return !GridTemplateTracks.getColumns(grid).isSubgrid() && !GridAutoFlow.get(grid).isColumn()
+				&& (content == BoxAlignmentValue.NORMAL || content == BoxAlignmentValue.STRETCH)
+				&& (start.isAuto() || start.getNumber() == 1 && !start.isNamed()) && end.isAuto() ? cb : Double.NaN;
 	}
 
 	/** Flex factors that sum to less than 1 take only that part of the free space. */
@@ -350,27 +394,26 @@ final class ContainerSizeEstimate {
 		return align == BoxAlignmentValue.NORMAL || align == BoxAlignmentValue.STRETCH;
 	}
 
-	/** The basis of an inflexible row item, taking width for auto. */
-	private static Value fixedRowWidth(final CSSStyle item, final CSSStyle container) {
+	private static boolean isRow(final CSSStyle container) {
 		final FlexDirectionValue direction = FlexDirectionProperty.get(container);
-		if ((direction != FlexDirectionValue.ROW && direction != FlexDirectionValue.ROW_REVERSE)
-				|| BlockFlow.get(container).isVertical() || FlexFactor.get(item, FlexFactor.GROW) != 0
-				|| FlexFactor.get(item, FlexFactor.SHRINK) != 0) {
+		return direction == FlexDirectionValue.ROW || direction == FlexDirectionValue.ROW_REVERSE;
+	}
+
+	/**
+	 * The basis of a row item, taking width for auto (2026-12-19, real-site round 72, sensicomfort.com); null if it
+	 * grows from a basis that does not fill the row: the share it gets depends on its siblings.
+	 */
+	private static Value rowWidth(final CSSStyle item, final CSSStyle container) {
+		if (BlockFlow.get(container).isVertical()) {
 			return null;
 		}
 		final FlexBasisValue basis = FlexBasisProperty.get(item);
-		final Value width = Width.get(item);
-		// The automatic minimum of min-width: auto (omitted or not) can widen the item
-		// (2026-12-19, real-site round 72, sensicomfort.com).
-		// As in layout (FlexBuilder): a scroll container has no automatic minimum, and overflow: clip keeps it.
-		// 2026-12-24: it is at most the item's own width (css-flexbox-1 §4.5, the smaller of the content size and
-		// the specified size), so a basis that is that width stands. Without this no query of a container with
-		// flex: none; width: 300px held unless it also had min-width: 0.
-		if (LogicalSide.minSizeIsAuto(item, false) && !Overflow.get(item).isScrollContainer()
-				&& !(basis.isAuto() && width != KeywordValue.AUTO)) {
+		final Value width = basis.isAuto() ? Width.get(item) : basis.getSize();
+		if (FlexFactor.get(item, FlexFactor.GROW) != 0
+				&& !(width instanceof PercentageValue percentage && percentage.getRatio() >= 1)) {
 			return null;
 		}
-		return basis.isAuto() ? width : basis.getSize();
+		return width;
 	}
 
 	/** The style of the box an element's box is in: its parent's, past display: contents. */

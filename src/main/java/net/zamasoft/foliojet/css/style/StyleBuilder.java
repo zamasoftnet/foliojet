@@ -125,7 +125,8 @@ public class StyleBuilder implements PageGenerator, StyleBuildContext {
 		this.imposition = imposition;
 		this.doc = new DocumentBuilder(this);
 		// The sink injects the text payload spill budget (bytes)
-		this.sink = new RecordingLayoutSink(this.doc, UAProps.PROCESSING_TEXT_SPILL_BUDGET.getLong(ua));
+		this.sink = new RecordingLayoutSink(this.doc, UAProps.PROCESSING_TEXT_SPILL_BUDGET.getLong(ua),
+				ua.getUAContext()::hasNegativeOrder);
 		this.sink.setAssignments(ua.getPassContext().getRunningRegistry());
 
 		byte pageMode = 0;

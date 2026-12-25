@@ -18,17 +18,9 @@ import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
 import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
- * Verify that <b>ineffective combinations are not silently discarded</b>
- * (2823, 2026-08-29).
- *
- * <p>
- * Notification prompted by a user report: "Writing something that
- * silently has no effect wastes the most time." Floating {@code display:flex}/{@code display:grid}
- * containers are outside the permanent subset and fall back to normal blocks.
- * Previously, their items simply stacked vertically with no notification.
- * Absolutely positioned containers became supported on 2026-09-02, so no longer report them
- * ({@code AbsoluteGridTest} fixes their behavior).
- * </p>
+ * Combinations that once had no effect and were reported (2823, 2026-08-29), and work now, are not reported: absolutely
+ * positioned flex containers since 2026-09-02 ({@code AbsoluteGridTest}), floating ones since 2026-12-25
+ * ({@code FloatedContainerFallbackTest}).
  */
 public class IneffectiveCombinationWarningTest extends TestCase {
 	private static final String HEAD = "<!DOCTYPE html><html><head><meta charset=\"UTF-8\"><style>"
@@ -43,14 +35,11 @@ public class IneffectiveCombinationWarningTest extends TestCase {
 				+ describe(messages), 0, select(messages).size());
 	}
 
-	/** The same applies to floating grid containers. */
-	public void testFloatGridIsReported() throws Exception {
-		final List<String[]> messages = convert(HEAD
-				+ "<div style=\"float:left;display:grid;grid-template-columns:1fr 1fr\">"
-				+ "<span>L</span><span>R</span></div></body></html>");
-		final List<String[]> reported = select(messages);
-		assertEquals("float grid must be reported once: " + describe(messages), 1, reported.size());
-		assertEquals("display: grid", reported.get(0)[1]);
+	/** So do floating ones. */
+	public void testFloatIsSilent() throws Exception {
+		final List<String[]> messages = convert(HEAD + "<div style=\"float:left;display:flex\"><span>A</span><span>B</span>"
+				+ "</div><div style=\"float:right;display:grid\"><span>A</span><span>B</span></div></body></html>");
+		assertEquals(describe(messages), 0, select(messages).size());
 	}
 
 	/** Normal-flow flex works, so report nothing: do not cry wolf. */
@@ -60,16 +49,6 @@ public class IneffectiveCombinationWarningTest extends TestCase {
 				+ "<span>L</span><span>R</span></div></body></html>");
 		assertEquals("a flex container in normal flow works, so it must not warn: " + describe(messages), 0,
 				select(messages).size());
-	}
-
-	/** Report repeated instances of the same declaration only once: avoid flooding users with warnings. */
-	public void testReportedOnlyOnce() throws Exception {
-		final StringBuilder html = new StringBuilder(HEAD);
-		for (int i = 0; i < 5; ++i) {
-			html.append("<div style=\"float:left;clear:left;display:flex\"><span>A</span><span>B</span></div>");
-		}
-		final List<String[]> messages = convert(html.append("</body></html>").toString());
-		assertEquals("five identical fallbacks are one message: " + describe(messages), 1, select(messages).size());
 	}
 
 	private static List<String[]> select(final List<String[]> messages) {

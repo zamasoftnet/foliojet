@@ -22,11 +22,11 @@ import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
 import net.zamasoft.zstream.resolver.composite.CompositeSourceResolver;
 
 /**
- * A floated flex or grid container falls back to a block (warning 2823). With text directly inside and an auto width,
- * its shrink-to-fit measurement replayed the content in a flex (grid) container, since the block kept the container's
- * params; the text opened an anonymous item that the recording never had, and the conversion failed (TwoPass NO_RANGE,
- * 2026-10-10, A/B ff-e). Direct text is laid out as the same float written as a block, the paragraph after it beside the
- * float (as in Chrome); with an element before the text, the items are stacked, as warning 2823 says.
+ * A floated flex or grid container is a float around the container (2026-12-25; before, it fell back to a block with
+ * warning 2823). With text directly inside and an auto width, the shrink-to-fit measurement of the fallback replayed the
+ * content in a flex (grid) container; the text opened an anonymous item that the recording never had, and the conversion
+ * failed (TwoPass NO_RANGE, 2026-10-10, A/B ff-e). Direct text is laid out as the same float written as a block, the
+ * paragraph after it beside the float (as in Chrome).
  */
 public class FloatedContainerFallbackTest extends TestCase {
 	private static final long WATCHDOG_MS = 60_000L;
@@ -55,11 +55,17 @@ public class FloatedContainerFallbackTest extends TestCase {
 		}
 	}
 
-	public void testItemsStacked() throws Exception {
+	/** The items of a flex container stand side by side, those of a grid container one below the other. */
+	public void testItems() throws Exception {
 		for (final String display : new String[] { "flex", "grid" }) {
 			final String page = convert(display + "-items",
 					document("<div style=\"display: " + display + "; float: left\"><span>x</span>Open</div>"));
-			assertTrue(display + " の項目は縦に積む:\n" + page, y(page, "Open") > y(page, "x"));
+			if (display.equals("flex")) {
+				assertEquals(display + " の項目は横に並ぶ:\n" + page, y(page, "x"), y(page, "Open"), 0.01);
+				assertTrue(display + " の項目は横に並ぶ:\n" + page, x(page, "Open") > x(page, "x"));
+			} else {
+				assertTrue(display + " の項目は縦に積む:\n" + page, y(page, "Open") > y(page, "x"));
+			}
 			assertTrue(display + " の後ろの段落が float の横:\n" + page, x(page, "after") > x(page, "Open"));
 		}
 	}

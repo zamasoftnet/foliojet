@@ -476,9 +476,8 @@ final class IntrinsicMeasurer {
 			double maxLineAxis = replacedBox.getLineExtent(params.flow);
 			double minLineAxis = lineMinContribution(replacedBox, params.flow, maxLineAxis);
 			double minPageAxis = replacedBox.getPageExtent(params.flow);
-			final net.zamasoft.foliojet.layout.box.params.ReplacedParams rp = replacedBox.getReplacedParams();
-			if (rp.image != null && rp.image.getIntrinsic() == net.zamasoft.pdfg2d.gc.image.Image.Intrinsic.RATIO
-					&& rp.size.getWidthType() == LengthType.AUTO && rp.size.getHeightType() == LengthType.AUTO) {
+			if (replacedBox.isSizedByContainer()
+					&& replacedBox.getReplacedParams().size.getLineType(params.flow) == LengthType.AUTO) {
 				// An image without a natural size and with no size given shrinks with its container, as in Chrome: the
 				// size it reports (an SVG's viewBox) is no min-content (2026-12-09, real-site round 34: prusa3d.com's
 				// viewBox-only Font Awesome house of 576 inside a breadcrumb's flex item kept the item 432pt wide, and
@@ -490,7 +489,9 @@ final class IntrinsicMeasurer {
 				// that item the row's room as its base size and lets it shrink with the others, and the size it
 				// reports stands in for that room (without it the base size was 0 and the item was not drawn:
 				// tuta.com's 24px icon again, FlexRatioOnlyImageTest; a row that stretches it to a set height, one
-				// with a max-height).
+				// with a max-height). A height that is a percentage of nothing known counts as none (2026-12-25, measured
+				// round 120: patreon.com's wordmark of height: 66.67% in a grid link of height auto made the link's column
+				// as wide as the viewBox, 1370pt, and lay over the text of every page).
 				minLineAxis = shrunkLine(replacedBox, params.flow);
 				if (!(containerBox instanceof net.zamasoft.foliojet.layout.box.impl.FlexItemBox item
 						&& item.isReplacedMainFill())) {
@@ -533,9 +534,8 @@ final class IntrinsicMeasurer {
 			BlockParams params = containerBox.getBlockParams();
 			double usedLineAxis = replacedBox.getLineExtent(params.flow);
 			double minLineAxis = lineMinContribution(replacedBox, params.flow, usedLineAxis);
-			final net.zamasoft.foliojet.layout.box.params.ReplacedParams rp = replacedBox.getReplacedParams();
-			if (rp.image != null && rp.image.getIntrinsic() == net.zamasoft.pdfg2d.gc.image.Image.Intrinsic.RATIO
-					&& rp.size.getWidthType() == LengthType.AUTO && rp.size.getHeightType() == LengthType.AUTO) {
+			if (replacedBox.isSizedByContainer()
+					&& replacedBox.getReplacedParams().size.getLineType(params.flow) == LengthType.AUTO) {
 				// A floated image with only a ratio fills its container as one in the flow does (see FLOW): the
 				// viewBox's size is neither its min-content nor its max-content (2026-12-24)
 				usedLineAxis = minLineAxis = shrunkLine(replacedBox, params.flow);
@@ -635,6 +635,12 @@ final class IntrinsicMeasurer {
 	}
 
 	void table(final IntrinsicSizes tableSizes, final boolean orthogonal, final Pos pos) {
+		if (pos.getType() == net.zamasoft.foliojet.layout.box.params.PosType.ABSOLUTE) {
+			// An absolutely positioned table takes no part in the size of what holds it, as any other absolute box
+			// (2026-12-25, parus.su: the floated slides of a slider were as wide as the absolute table in each, which in
+			// Chrome leaves them 0 wide, so they went one below the other over four empty pages)
+			return;
+		}
 		if (!orthogonal) {
 			// Its page-axis extent, as a block's or a float's (2026-10-27: counted 0, a block of the other writing mode
 			// holding only a table made its cell 0 thick, fit sweep seed 44161211). An inline table counts as inline
@@ -763,26 +769,31 @@ final class IntrinsicMeasurer {
 			// Its own min and max along that axis hold, as for its page axis above (the root's are not in its intrinsic
 			// sizes, and in a table cell an orthogonal float is not laid out on trial). A min-width left out made its host
 			// narrower than the float, which ran over the next cell or was clipped away (2026-11-02).
-			final boolean vertical = floatFlow.isVertical();
-			final net.zamasoft.foliojet.layout.part.AbsoluteInsets margin = floatingBox.getFrame().margin;
-			final double outside = params.boxSizing == net.zamasoft.foliojet.layout.box.params.BoxSizingMode.CONTENT_BOX
-					? frameLine
-					: vertical ? margin.top + margin.bottom : margin.left + margin.right;
-			if (params.intrinsicMinLine == null && params.maxSize.getLineType(floatFlow) == LengthType.ABSOLUTE) {
-				final double cap = Math.max((vertical ? params.maxSize.getHeight() : params.maxSize.getWidth()) + outside,
-						frameLine);
-				minLineAxis = Math.min(minLineAxis, cap);
-				maxLineAxis = Math.min(maxLineAxis, cap);
-			}
-			if (params.minSize.getLineType(floatFlow) == LengthType.ABSOLUTE) {
-				final double floor = (vertical ? params.minSize.getHeight() : params.minSize.getWidth()) + outside;
-				minLineAxis = Math.max(minLineAxis, floor);
-				maxLineAxis = Math.max(maxLineAxis, floor);
-			}
+			minLineAxis = withinOwnLimits(floatingBox, floatFlow, minLineAxis);
+			maxLineAxis = withinOwnLimits(floatingBox, floatFlow, maxLineAxis);
 		}
 		assert !LayoutUtils.isNone(maxLineAxis);
 		this.floatMinLine(minLineAxis);
 		this.addFloatMaxLine(maxLineAxis, floatingBox.getFloatPos().floating);
+	}
+
+	/** The line extent of a shrink-to-fit box, its margins included, within its own min and max lengths. */
+	private static double withinOwnLimits(final AbstractContainerBox box, final WritingMode flow, final double extent) {
+		final BlockParams params = box.getBlockParams();
+		final boolean vertical = flow.isVertical();
+		final double frameLine = box.getFrame().getFrameLineExtent(flow);
+		final net.zamasoft.foliojet.layout.part.AbsoluteInsets margin = box.getFrame().margin;
+		final double outside = params.boxSizing == net.zamasoft.foliojet.layout.box.params.BoxSizingMode.CONTENT_BOX
+				? frameLine
+				: vertical ? margin.top + margin.bottom : margin.left + margin.right;
+		double limited = extent;
+		if (params.intrinsicMinLine == null && params.maxSize.getLineType(flow) == LengthType.ABSOLUTE) {
+			limited = Math.min(limited, Math.max(params.maxSize.getLineLength(flow) + outside, frameLine));
+		}
+		if (params.minSize.getLineType(flow) == LengthType.ABSOLUTE) {
+			limited = Math.max(limited, params.minSize.getLineLength(flow) + outside);
+		}
+		return limited;
 	}
 
 	/**
@@ -1036,6 +1047,11 @@ final class IntrinsicMeasurer {
 					minAdvance = Math.max(minAdvance, box.getLineExtent(params.flow));
 					maxAdvance = Math.max(maxAdvance, box.getLineExtent(params.flow));
 				}
+				// Its own min and max hold here too, as for a float (2026-12-25, measured round 124, artnow.ru: the
+				// titles of max-width: 250px with white-space: nowrap in a side bar, a table cell, counted at their whole
+				// length, and the bar left the main column no width).
+				minAdvance = withinOwnLimits(box, cParams.flow, minAdvance);
+				maxAdvance = withinOwnLimits(box, cParams.flow, maxAdvance);
 				pageSize = Math.max(pageSize, box.getPageExtent(params.flow));
 				if (box instanceof net.zamasoft.foliojet.layout.box.impl.OutsideMarkerBox) {
 					// An outside marker hangs in front of the line and takes no room in it (its advance is 0 when

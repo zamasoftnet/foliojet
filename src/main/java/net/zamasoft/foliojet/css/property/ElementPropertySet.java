@@ -549,6 +549,9 @@ public final class ElementPropertySet extends PropertySet {
 		alias("-webkit-mask-position", net.zamasoft.foliojet.css.impl.property.box.MaskPosition.INFO_X);
 		alias("-webkit-mask-size", net.zamasoft.foliojet.css.impl.property.box.MaskSize.INFO_WIDTH);
 		alias("-webkit-mask-repeat", net.zamasoft.foliojet.css.impl.property.box.MaskRepeat.INFO);
+		alias("-webkit-mask-clip", net.zamasoft.foliojet.css.impl.property.box.MaskClip.INFO);
+		alias("-webkit-mask-origin", net.zamasoft.foliojet.css.impl.property.box.MaskOrigin.INFO);
+		alias("-webkit-mask-composite", net.zamasoft.foliojet.css.impl.property.box.MaskComposite.INFO);
 		alias("-webkit-mask", net.zamasoft.foliojet.css.impl.property.shorthand.MaskShorthand.INFO);
 		alias("-webkit-animation", net.zamasoft.foliojet.css.impl.property.shorthand.AnimationShorthand.INFO);
 		alias("-webkit-animation-name", net.zamasoft.foliojet.css.impl.property.animation.AnimationName.INFO);

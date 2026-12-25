@@ -876,9 +876,10 @@ public class FlowContainer implements Container {
 	}
 
 	public boolean paintsAnything() {
-		if (this.absolutes != null) {
+		if (this.absolutes != null && !this.absolutes.isBackdrop()) {
 			// Absolutely positioned boxes may paint independently of their static positions. Since this is unpredictable,
-			// assume they paint (conservative).
+			// assume they paint (conservative). The copies of the layers of a cut block are its background: a section cut
+			// in its bottom padding gives no page of its own.
 			return true;
 		}
 		if (this.flows != null) {
@@ -932,6 +933,46 @@ public class FlowContainer implements Container {
 			}
 		}
 		return end;
+	}
+
+	/**
+	 * The least page-axis end of the lines, pictures and tables in this container, looking through its blocks and floats
+	 * (2026-12-25). Nothing of it fits before a cut that lies nearer. An empty block, which a cut may divide anywhere, is
+	 * taken to begin with a piece of no size. Infinite if there is none of them.
+	 */
+	public final double firstPieceEnd() {
+		double end = Double.POSITIVE_INFINITY;
+		if (this.flows != null) {
+			for (int i = 0; i < this.flows.size(); ++i) {
+				final Flow f = (Flow) this.flows.get(i);
+				end = Math.min(end, f.pageAxis + this.firstPieceEnd(f.box));
+			}
+		}
+		if (this.floatings != null) {
+			for (int i = 0; i < this.floatings.getCount(); ++i) {
+				final Floating floating = this.floatings.getFloating(i);
+				end = Math.min(end, floating.pageAxis + this.firstPieceEnd(floating.box));
+			}
+		}
+		return end;
+	}
+
+	/** Whether nothing in a block, but for its frame, stands in the way of a cut: it goes on where it is cut. */
+	private static boolean isEmptyBlock(final IBox box) {
+		return box instanceof FlowBlockBox block && Double.isInfinite(block.firstPieceEnd());
+	}
+
+	private double firstPieceEnd(final IBox box) {
+		final WritingMode flow = this.box.getBlockParams().flow;
+		if (box instanceof TextBlockBox text) {
+			return text.firstLineEnd();
+		}
+		if (box instanceof AbstractContainerBox block && block.getBlockParams().flow == flow) {
+			final double end = block.firstPieceEnd();
+			return Double.isInfinite(end) && LayoutUtils.compare(block.getPageExtent(flow), 0) > 0 ? 0 : end;
+		}
+		// A table is taken to begin with a piece of no size: its header, captions and rows are cut by rules of its own.
+		return box instanceof AbstractReplacedBox ? box.getPageExtent(flow) : 0;
 	}
 
 	/**
@@ -1297,6 +1338,16 @@ public class FlowContainer implements Container {
 		return false;
 	}
 
+	/** Where the last box of the flow starts on the page axis, 0 when the flow is empty. */
+	public final double lastFlowStart() {
+		return this.flows == null || this.flows.isEmpty() ? 0 : this.flows.get(this.flows.size() - 1).pageAxis;
+	}
+
+	/** The box that ends the flow, or null when the flow is empty. */
+	public final IFlowBox lastFlowBox() {
+		return this.flows == null || this.flows.isEmpty() ? null : this.flows.get(this.flows.size() - 1).box;
+	}
+
 	public void eachFlowBox(final java.util.function.Consumer<IFlowBox> consumer) {
 		if (this.flows != null) {
 			for (int i = 0; i < this.flows.size(); ++i) {
@@ -1414,6 +1465,13 @@ public class FlowContainer implements Container {
 	 * and other {@link Container} implementations ({@link ColumnsContainer}) are all
 	 * confirmed nonrecursive leaves, so call them directly.
 	 * </p>
+	 *
+	 * <p>
+	 * An avoided break after the last content goes out of this container only when nothing is before that content in it
+	 * (2026-12-25, measured round 120, kaktusapp.com). A heading alone in a {@code header} is the heading of what
+	 * follows the header. The heading that ends a card, its title or a person's name, is a part of the card: before a
+	 * picture that did not fit, the cut moved back by a line and the names alone of a row of cards went to the next page.
+	 * </p>
 	 */
 	private boolean walkAvoidBreak(final boolean after) {
 		if (this.flows == null || this.flows.isEmpty()) {
@@ -1441,7 +1499,7 @@ public class FlowContainer implements Container {
 				final PageBreakMode mode = after ? flowBlockBox.getFlowPos().pageBreakAfter
 						: flowBlockBox.getFlowPos().pageBreakBefore;
 				if (mode == PageBreakMode.AVOID) {
-					return true;
+					return !after || nothingBefore(stack);
 				}
 				final Container inner = flowBlockBox.getContainer();
 				if (inner instanceof FlowContainer) {
@@ -1464,7 +1522,7 @@ public class FlowContainer implements Container {
 				result = after ? box.avoidBreakAfter() : box.avoidBreakBefore();
 			}
 			if (result) {
-				return true;
+				return !after || nothingBefore(stack);
 			}
 			if (box.getHeight() > 0) {
 				frame.index = after ? -1 : frame.flows.size();
@@ -1475,11 +1533,63 @@ public class FlowContainer implements Container {
 		return false;
 	}
 
+	/** Whether no flow that takes room is before the current one of each frame. */
+	private static boolean nothingBefore(final Deque<AvoidBreakFrame> stack) {
+		for (final AvoidBreakFrame frame : stack) {
+			for (int i = 0; i < frame.index; ++i) {
+				if (frame.flows.get(i).box.getHeight() > 0) {
+					return false;
+				}
+			}
+		}
+		return true;
+	}
+
+	/** Calls {@code action} with each absolutely positioned box and its static position. */
+	final void forEachAbsolute(final java.util.function.Consumer<Absolute> action) {
+		for (int i = 0; this.absolutes != null && i < this.absolutes.getCount(); ++i) {
+			action.accept(this.absolutes.getAbsolute(i));
+		}
+	}
+
+	/** Calls {@code action} with each box in the normal flow. */
+	final void forEachInFlow(final java.util.function.Consumer<IBox> action) {
+		for (int i = 0; this.flows != null && i < this.flows.size(); ++i) {
+			action.accept(this.flows.get(i).box);
+		}
+	}
+
+	/** What a page break left of this container, until the page is finished. */
+	private FlowContainer rest;
+
+	/** Adds the copy of a layer of the block this is the rest of ({@link Backdrop}). */
+	final void addBackdrop(final Absolute layer) {
+		if (this.absolutes == null) {
+			this.absolutes = new Absolutes();
+		}
+		this.absolutes.addBackdrop(layer);
+		this.adopt(layer.box);
+	}
+
+	/** Notes what a page break left of this container for the layers of its box ({@link Backdrop}). */
+	public final void setRest(final Container rest) {
+		this.rest = rest instanceof FlowContainer flow ? flow : null;
+	}
+
+	/** What a page break left of this container, or null. */
+	final FlowContainer getRest() {
+		return this.rest;
+	}
+
 	public void pushFinishLayoutChildren(IFramedBox containerBox, final Deque<FinishLayoutStep> worklist) {
 		if (this.box.isContextBox()) {
 			containerBox = (IFramedBox) this.box;
 		}
 		final IFramedBox childContainerBox = containerBox;
+		if (this.absolutes != null) {
+			// Popped last: a layer's content is bound as the layer is finished.
+			worklist.push(w -> this.forEachAbsolute(layer -> Backdrop.continueLayer(layer, childContainerBox, this)));
+		}
 		// Popped last: floats added while the children below are finalized.
 		final int floatingCount = this.floatings == null ? 0 : this.floatings.getCount();
 		worklist.push(w -> this.pushLateFloatings(floatingCount, childContainerBox, w));
@@ -1644,15 +1754,16 @@ public class FlowContainer implements Container {
 
 	public final void pushTextShapeSteps(PageBox pageBox, TextShapeSink sink, AffineTransform transform, double x,
 			double y, Deque<TextShapeStep> worklist) {
-		if (this.flows == null) {
-			return;
-		}
 		x += this.onlyColumnStart();
+		if (this.absolutes != null && sink.containingBlock() != null) {
+			this.absolutes.pushTextShape(pageBox, sink, transform, x, y, this.staticWidth(), this.staticHeight(),
+					worklist);
+		}
 		// Centralize logical-to-physical coordinates in LayoutUtils.drawX/drawY (2026-07-25).
 		final WritingMode flow = this.box.getBlockParams().flow;
 		final double parentPageExtent = this.box.getInnerWidth();
 		// Normal flows (push onto the stack in reverse order to preserve traversal order)
-		for (int i = this.flows.size() - 1; i >= 0; --i) {
+		for (int i = this.flows == null ? -1 : this.flows.size() - 1; i >= 0; --i) {
 			final Flow c = (Flow) this.flows.get(i);
 			worklist.push(IBox.textShapeStep(c.box, pageBox, sink, transform,
 					LayoutUtils.drawX(flow, x, parentPageExtent, c.pageAxis, c.pageAxis + c.box.getWidth(), 0),
@@ -1680,13 +1791,21 @@ public class FlowContainer implements Container {
 		if (this.absolutes == null) {
 			return;
 		}
-		// The room the static positions were taken in: a column of a multi-column box along the lines, the whole box
-		// across them
-		final boolean vertical = this.box.getBlockParams().flow.isVertical();
 		this.absolutes.pushDraw(pageBox, drawer, visitor, clip, transform, contextX, contextY,
-				x + this.onlyColumnStart(), y,
-				vertical ? this.box.getInnerWidth() : this.box.getLineSize(),
-				vertical ? this.box.getLineSize() : this.box.getInnerHeight(), worklist);
+				x + this.onlyColumnStart(), y, this.staticWidth(), this.staticHeight(), worklist);
+	}
+
+	/**
+	 * The room the static positions of absolutely positioned boxes were taken in: a column of a multi-column box along
+	 * the lines, the whole box across them.
+	 */
+	private double staticWidth() {
+		return this.box.getBlockParams().flow.isVertical() ? this.box.getInnerWidth() : this.box.getLineSize();
+	}
+
+	/** See {@link #staticWidth}. */
+	private double staticHeight() {
+		return this.box.getBlockParams().flow.isVertical() ? this.box.getLineSize() : this.box.getInnerHeight();
 	}
 
 	/**
@@ -1929,19 +2048,32 @@ public class FlowContainer implements Container {
 		for (int i = lastOrphan; i < this.flows.size(); ++i) {
 			Flow prevFlow = (Flow) this.flows.get(i);
 			// Flag calculation is pure in FlowCutter (2026-08-01).
-			final FlowCutter.StepFlags step = FlowCutter.stepFlags(pageLimit, prevFlow.pageAxis, i, this.flows.size(),
+			// The space before a raised rest is not content: a box taken to be second on its page went on whole, to the
+			// same space on every page after (2026-12-25, measured round 121, strada.tech: 28 blank pages).
+			final double raised = prevFlow.box instanceof FlowBlockBox rest ? rest.getRaisedSpace() : 0;
+			final FlowCutter.StepFlags step = FlowCutter.stepFlags(pageLimit - raised, prevFlow.pageAxis - raised, i, this.flows.size(),
 					((AutoBreakMode) mode).box == this.box, innerFlags);
 			final double splitLine = step.splitLine();
 			final byte lflags = step.positionMask();
 			// With the avoids relaxed, the flows probed again break at the cut line, with the avoids inside them
 			// (FLAGS_AVOID_SPENT, 2026-10-11). Not under the probe of a parent's pushback, which asks for a break that
 			// keeps the avoids.
+			// What must be split is this container (a float, a cell). Once a flow stays before this one it is split already,
+			// and this one breaks like any other box: cut where nothing of it fits, a box of a set height left that much
+			// of its height behind and its content, whole on the next page, ran over what follows it there (2026-12-25,
+			// measured round 124, ja-town.com: the photos of the goods over their names).
+			// A box of nothing but padding goes on whole in any case: the rest of such a box has the padding all over again
+			final byte stepFlags = (step.splitFlags() & IPageBreakableBox.FLAGS_SPLIT) != 0
+					&& (i > 0 && LayoutUtils.compare(prevFlow.pageAxis, 0) > 0 && !isEmptyBlock(prevFlow.box)
+							|| prevFlow.box instanceof FlowBlockBox padded && paintsPaddingOnly(padded, params.flow))
+							? (byte) (step.splitFlags() & ~IPageBreakableBox.FLAGS_SPLIT)
+							: step.splitFlags();
 			final byte xflags = ignoreAvoid
 					? (flags & IPageBreakableBox.FLAGS_AVOID_PROBE) == 0
-							? (byte) (step.splitFlags() | IPageBreakableBox.FLAGS_AVOID_SPENT)
-							: step.splitFlags()
-					: i == probeIndex ? (byte) (step.splitFlags() | IPageBreakableBox.FLAGS_AVOID_PROBE)
-							: step.splitFlags();
+							? (byte) (stepFlags | IPageBreakableBox.FLAGS_AVOID_SPENT)
+							: stepFlags
+					: i == probeIndex ? (byte) (stepFlags | IPageBreakableBox.FLAGS_AVOID_PROBE)
+							: stepFlags;
 
 			final boolean monolithicAvoid;
 			final boolean unfulfillableAvoid;
@@ -2075,7 +2207,15 @@ public class FlowContainer implements Container {
 						break;
 					}
 					IPageBreakableBox prevFlowBox = (IPageBreakableBox) prevFlow.box;
-					switch (splitFlow(prevFlowBox, splitLine, flowMode, xflags, plan)) {
+					// An empty box higher than a page is cut where it stands: it does not fit on the next page either, and took
+					// the heading before it along (2026-12-25, measured round 116, soundimports.eu). Not a box of nothing but
+					// padding, see above.
+					final byte boxFlags = mode instanceof AutoBreakMode auto && auto.fragmentCapacity > 0
+							&& LayoutUtils.compare(prevFlow.box.getPageExtent(params.flow), auto.fragmentCapacity) > 0
+							&& isEmptyBlock(prevFlow.box) && !paintsPaddingOnly((FlowBlockBox) prevFlow.box, params.flow)
+									? (byte) (xflags | IPageBreakableBox.FLAGS_SPLIT)
+									: xflags;
+					switch (splitFlow(prevFlowBox, splitLine, flowMode, boxFlags, plan)) {
 					case SplitResult.Keep keep -> outcome = ProbeOutcome.KEEP;
 					case SplitResult.Move move -> outcome = moveOutcome;
 					case SplitResult.Split(final IPageBreakableBox remainder) -> outcome = new ProbeOutcome.Split(
@@ -2187,6 +2327,9 @@ public class FlowContainer implements Container {
 					final IFlowBox flowBox = this.flows.get(avoidsKnown).box;
 					avoidBefore[avoidsKnown] = flowBox.avoidBreakBefore();
 					avoidAfter[avoidsKnown] = flowBox.avoidBreakAfter();
+					if (flowBox instanceof FlowBlockBox block) {
+						flowPageEndFrames[avoidsKnown] = endFrames(block, params.flow);
+					}
 				}
 				// When splitting is impossible. Resolution rules are pure in FlowCutter;
 				// this code only applies the decision.
@@ -2688,6 +2831,10 @@ public class FlowContainer implements Container {
 			double lastBottom = flow.pageAxis;
 			if (flow.box.getType() == BoxType.BLOCK) {
 				final FlowBlockBox flowBlock = (FlowBlockBox) flow.box;
+				if (paintsPaddingOnly(flowBlock, params.flow)) {
+					flowBottoms[i] = lastBottom + flowBlock.getPageExtent(params.flow);
+					continue;
+				}
 				switch (params.flow) {
 				case WritingMode.TB: {
 					// Horizontal writing
@@ -2716,6 +2863,18 @@ public class FlowContainer implements Container {
 			flowBottoms[i] = lastBottom;
 		}
 		return flowBottoms;
+	}
+
+	/**
+	 * Whether this block takes its page-axis size from its frame alone and shows something (2026-12-25). The end frame of
+	 * a block is left out of where it ends, so that its last line does not move on with it; a block of nothing but
+	 * padding ended where it started then, and a cut through it left it across the page end, off the paper: the picture
+	 * laid absolutely in a box of {@code padding-bottom: 56%}, wherever its parent was closed (a flex item, a float, a
+	 * wrapper). It moves as the one piece it is. A spacer that shows nothing is still taken up by the page end.
+	 */
+	private static boolean paintsPaddingOnly(final FlowBlockBox block, final WritingMode flow) {
+		return LayoutUtils.compare(block.getInnerPageExtent(flow), 0) <= 0
+				&& LayoutUtils.compare(flowOverflowSize(block), 0) <= 0 && block.paintsAnything();
 	}
 
 	/**
@@ -2822,6 +2981,31 @@ public class FlowContainer implements Container {
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * The frames between a box's last content and its end on the page axis: its own, and those of the last boxes in it
+	 * whose ends meet (2026-12-25). A break avoided after a box moves the cut before its last line. Less the box's own
+	 * frame alone, the cut fell into the margin of a heading alone in a {@code header}, which stayed at the page end
+	 * without what it heads.
+	 */
+	private static double endFrames(final FlowBlockBox last, final WritingMode flow) {
+		double frames = last.getFrame().getFramePageEnd(flow);
+		AbstractContainerBox box = last;
+		while (box.getContainer() instanceof FlowContainer inner && inner.flows != null) {
+			Flow end = null;
+			for (int i = inner.flows.size() - 1; i >= 0 && end == null; --i) {
+				end = inner.flows.get(i).box.getHeight() > 0 ? inner.flows.get(i) : null;
+			}
+			if (end == null || !(end.box instanceof FlowBlockBox block)
+					|| block.getBlockParams().flow.isVertical() != flow.isVertical() || LayoutUtils.compare(
+							end.pageAxis + block.getPageExtent(flow), box.getInnerPageExtent(flow)) < 0) {
+				break;
+			}
+			frames += block.getFrame().getFramePageEnd(flow);
+			box = block;
+		}
+		return frames;
 	}
 
 	private FlowMeasurements measureFlows(final BlockParams params) {

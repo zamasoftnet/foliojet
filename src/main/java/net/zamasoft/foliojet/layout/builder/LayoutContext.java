@@ -120,6 +120,15 @@ public interface LayoutContext extends LayoutStack {
 		 */
 		public double collapsedThrough;
 
+		/**
+		 * How far relative offsets and translations move this box along the page axis when it is drawn: its own and
+		 * those of the open boxes around it, up to a multi-column box (2026-12-25; {@code RootBuilder.getPageLimit}).
+		 */
+		public double drawnShift;
+
+		/** Whether this box is a multi-column box or lies in one: a relative offset in a column stays in the column. */
+		public boolean columns;
+
 		public Flow(AbstractContainerBox container, double lineAxis, double pageAxis) {
 			this(container, lineAxis, pageAxis, 0);
 		}
@@ -150,6 +159,8 @@ public interface LayoutContext extends LayoutStack {
 			shifted.throughParent = this.throughParent;
 			shifted.firstOnResumedPage = this.firstOnResumedPage;
 			shifted.collapsedThrough = this.collapsedThrough;
+			shifted.drawnShift = this.drawnShift;
+			shifted.columns = this.columns;
 			return shifted;
 		}
 	}

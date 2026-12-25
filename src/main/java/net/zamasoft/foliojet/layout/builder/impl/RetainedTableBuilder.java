@@ -28,6 +28,7 @@ import net.zamasoft.foliojet.layout.box.AbstractBlockBox;
 import net.zamasoft.foliojet.layout.box.AbstractContainerBox;
 import net.zamasoft.foliojet.layout.box.AbstractInnerTableBox;
 import net.zamasoft.foliojet.layout.box.impl.AbsoluteBlockBox;
+import net.zamasoft.foliojet.layout.box.impl.FlexItemBox;
 import net.zamasoft.foliojet.layout.box.impl.FloatBlockBox;
 import net.zamasoft.foliojet.layout.box.impl.FlowBlockBox;
 import net.zamasoft.foliojet.layout.box.impl.InlineBlockBox;
@@ -963,7 +964,7 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 	 */
 	private boolean isItemTable(final AbstractContainerBox containerBox) {
 		if (containerBox instanceof net.zamasoft.foliojet.layout.box.impl.GridItemBox item && !item.isTakeover()
-				|| containerBox instanceof net.zamasoft.foliojet.layout.box.impl.FlexItemBox flexItem
+				|| containerBox instanceof FlexItemBox flexItem
 						&& flexItem.getParams().element == null) {
 			return true;
 		}
@@ -1171,6 +1172,7 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 			// A table with placement other than FLOW/INLINE/FLOAT/ABSOLUTE is a logic error.
 			throw new IllegalStateException(String.valueOf(blockBox.getPos().getType()));
 		}
+		blockBox.openTable();
 
 		final int columnCount = this.columnWidths.mins().length;
 		double[] columnSizes;
@@ -1202,6 +1204,13 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 			if (!LayoutUtils.isNone(lineMaxSize) && LayoutUtils.isNone(tableSize)
 					&& LayoutUtils.compare(lineMaxSize, available) < 0) {
 				available = lineMaxSize;
+			}
+			if (blockBox instanceof AbsoluteBlockBox && tableParams.size.getLineType(tableParams.flow) == LengthType.ABSOLUTE
+					&& LayoutUtils.compare(tableSize, available) > 0) {
+				// An absolutely positioned table keeps its width in a narrower containing block, one that holds nothing else
+				// and is 0 wide, say; the paper alone limits it (2026-12-25)
+				available = Math.min(tableSize,
+						Math.max(available, builder.getPageContext().getRootBox().getInnerLineExtent(tableParams.flow)));
 			}
 			// An auto-width table that is itself a grid item fills the item (2026-10-09, css-grid-1 §6.2 stretch;
 			// Chrome does the same). The item's width is already resolved by its alignment: stretched to its area, or
@@ -1278,7 +1287,13 @@ public class RetainedTableBuilder implements net.zamasoft.foliojet.layout.builde
 			columnSizes = sized.columnSizes();
 		}
 
-		double specifiedPageSize = this.pageAxisSize(tableParams.size, percentResolves);
+		// As an item of a column the table is as high as the column flexed it, in a measurement of its content as high as
+		// its rows (2026-12-25: a table of height: 100% beside a label covered it), else as its own size says
+		double specifiedPageSize = FlexItemBox.measuresContent(containerBox) ? LayoutUtils.NONE
+				: sameAxis && FlexItemBox.flexedWrapper(containerBox)
+						? Math.max(0, containerBox.getInnerPageExtent(tableParams.flow)
+								- this.tableBox.getFrame().getFramePageExtent(tableParams.flow))
+						: this.pageAxisSize(tableParams.size, percentResolves);
 		if (LayoutUtils.isNone(specifiedPageSize)) {
 			specifiedPageSize = 0;
 		} else {

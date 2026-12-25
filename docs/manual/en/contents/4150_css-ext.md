@@ -998,6 +998,7 @@ Set the text stroke width and color together.
 
 Set the opacity of an element. The value is a decimal number from 0 (transparent) to 1 (opaque).
 For example, a value of 0.5 gives the element 50% transparency.
+<tt>opacity: 0</tt> on html and body is taken as 1<span class="since">4.0.0</span>, so that a page that hides its text until a script runs does not come out blank.
 
 ```html
 <html>

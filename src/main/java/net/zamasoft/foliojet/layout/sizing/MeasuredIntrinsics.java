@@ -306,7 +306,10 @@ public final class MeasuredIntrinsics {
 			// A percentage (or calc() with one) is cyclic here: the block counts with its content, as auto (CSS Sizing 3
 			// §5.2, 2026-10-09); the scratch page resolved it against 10^6 or 0.
 			final boolean cyclic = block.getBlockParams().size.getLineType(flow).needsReference();
-			if (orthogonal || (!block.isAutoLineSize() && !cyclic)) {
+			// A length of the page axis gives the block its line size through aspect-ratio (2026-12-25)
+			final boolean fromRatio = block.isAutoLineSize() && block.getBlockParams().aspectRatio > 0
+					&& block.getBlockParams().size.getPageType(flow) == LengthType.ABSOLUTE;
+			if (orthogonal || fromRatio || (!block.isAutoLineSize() && !cyclic)) {
 				// For an orthogonal child, the parent's line axis is the child's page axis; use physical sizes after layout.
 				// For a block with a specified width, count the border box with the specified
 				// margins (2026-10-11): the size with its used margins counted the start margin twice, as the scratch page
@@ -356,9 +359,7 @@ public final class MeasuredIntrinsics {
 				// An image with only a ratio (an SVG with a viewBox and no size) and no size given fills its container:
 				// the viewBox's size is neither its min-content nor its max-content (2026-12-24, as IntrinsicMeasurer:
 				// a float round one and a 60px sibling came out 140px wide, Chrome 60px)
-				final boolean fills = rp.image != null
-						&& rp.image.getIntrinsic() == net.zamasoft.pdfg2d.gc.image.Image.Intrinsic.RATIO
-						&& rp.size.getWidthType() == LengthType.AUTO && rp.size.getHeightType() == LengthType.AUTO;
+				final boolean fills = replaced.isSizedByContainer() && rp.size.getLineType(flow) == LengthType.AUTO;
 				if (fills || !maxContent && (rp.size.getLineType(flow).needsReference()
 						|| rp.maxSize.getLineType(flow).needsReference())) {
 					// It shrinks with its container, down to its absolute min-width, as IntrinsicMeasurer counts it:

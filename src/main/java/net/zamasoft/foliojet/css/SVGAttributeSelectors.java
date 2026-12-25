@@ -14,6 +14,7 @@ import com.helger.css.decl.CSSSelector;
 import com.helger.css.decl.CSSSelectorAttribute;
 import com.helger.css.decl.CSSStyleRule;
 import com.helger.css.decl.CascadingStyleSheet;
+import com.helger.css.decl.ECSSSelectorCombinator;
 import com.helger.css.decl.ICSSSelectorMember;
 import com.helger.css.reader.CSSReader;
 import com.helger.css.writer.CSSWriterSettings;
@@ -26,6 +27,7 @@ import net.zamasoft.foliojet.css.token.Tokens;
  * Attribute selectors in the page's SVG paint rules (2026-12-07, round 19, WTO: an organization chart's grey
  * connector was filled as a black wedge). Batik still handles combinators and the cascade; attribute
  * conditions become presence tests of equal specificity, using the same comparison as the host cascade. No style attribute is changed.
+ * So do :not(), :is() and :where() of compounds (2026-12-25), which count as one class whatever they hold.
  */
 final class SVGAttributeSelectors {
 	private static final Pattern SIMPLE = Pattern.compile("[-_a-zA-Z0-9.#*>\\s]+");
@@ -66,13 +68,22 @@ final class SVGAttributeSelectors {
 		if (rule == null) {
 			return false;
 		}
-		for (final CSSSelector selector : rule.getAllSelectors()) {
+		return accepts(rule.getAllSelectors(), false);
+	}
+
+	private static boolean accepts(final List<CSSSelector> selectors, final boolean nested) {
+		for (final CSSSelector selector : selectors) {
 			for (final ICSSSelectorMember member : selector.getAllMembers()) {
 				if (member instanceof CSSSelectorAttribute attr) {
 					if (!NAME.matcher(attr.getAttrName()).matches() || attr.getNamespacePrefix() != null) {
 						return false;
 					}
-				} else if (!SIMPLE.matcher(member.getAsCSSString(WRITER, 0)).matches()) {
+				} else if (SVGHostSelectors.nested(member) != null) {
+					if (!accepts(SVGHostSelectors.nested(member), true)) {
+						return false;
+					}
+				} else if (nested && member instanceof ECSSSelectorCombinator
+						|| !SIMPLE.matcher(member.getAsCSSString(WRITER, 0)).matches()) {
 					return false;
 				}
 			}
@@ -86,11 +97,15 @@ final class SVGAttributeSelectors {
 				? rule : null;
 	}
 
-	String rewrite(final String text) {
-		if (text.indexOf('[') < 0) {
+	/**
+	 * @param text   a selector list
+	 * @param parsed the rules of the selector lists seen so far, which most svgs of a page share
+	 */
+	String rewrite(final String text, final Map<String, CSSStyleRule> parsed) {
+		if (text.indexOf('[') < 0 && text.indexOf(':') < 0) {
 			return text;
 		}
-		final CSSStyleRule rule = parse(text);
+		final CSSStyleRule rule = parsed.computeIfAbsent(text, SVGAttributeSelectors::parse);
 		if (rule == null) {
 			throw new IllegalArgumentException("Invalid collected SVG selector: " + text);
 		}
@@ -99,8 +114,8 @@ final class SVGAttributeSelectors {
 			final StringBuilder out = new StringBuilder();
 			for (final ICSSSelectorMember member : selector.getAllMembers()) {
 				final String part = member.getAsCSSString(WRITER, 0);
-				if (member instanceof CSSSelectorAttribute attr) {
-					out.append('[').append(this.markers.computeIfAbsent(part, key -> marker(attr))).append(']');
+				if (member instanceof CSSSelectorAttribute || SVGHostSelectors.nested(member) != null) {
+					out.append('[').append(this.markers.computeIfAbsent(part, key -> marker(member))).append(']');
 				} else {
 					out.append(part);
 				}
@@ -110,15 +125,40 @@ final class SVGAttributeSelectors {
 		return String.join(",", selectors);
 	}
 
-	private String marker(final CSSSelectorAttribute attr) {
-		final AttributeCondition condition = SelectorConverter.convertAttribute(attr);
+	private String marker(final ICSSSelectorMember member) {
+		final boolean any = member instanceof CSSSelectorAttribute attr && SVGHostSelectors.LOST.equals(attr.getAttrName());
+		final List<ICSSSelectorMember> compound = List.of(member);
 		final String name = this.prefix + this.markers.size();
 		for (final Element e : this.elements) {
-			if (e.hasAttributeNS(null, condition.getLocalName())
-					&& condition.matches(e.getAttributeNS(null, condition.getLocalName()), false)) {
+			if (any || SVGHostSelectors.matches(compound, subject(e))) {
 				e.setAttributeNS(null, name, "1");
 			}
 		}
 		return name;
+	}
+
+	private static SVGHostSelectors.Subject subject(final Element e) {
+		return new SVGHostSelectors.Subject() {
+			@Override
+			public boolean isType(final String name) {
+				return name.equalsIgnoreCase(e.getLocalName());
+			}
+
+			@Override
+			public boolean isId(final String id) {
+				return id.equals(e.getAttributeNS(null, "id"));
+			}
+
+			@Override
+			public boolean isStyleClass(final String name) {
+				return List.of(e.getAttributeNS(null, "class").trim().split("\\s+")).contains(name);
+			}
+
+			@Override
+			public boolean matches(final AttributeCondition condition) {
+				return e.hasAttributeNS(null, condition.getLocalName())
+						&& condition.matches(e.getAttributeNS(null, condition.getLocalName()), false);
+			}
+		};
 	}
 }

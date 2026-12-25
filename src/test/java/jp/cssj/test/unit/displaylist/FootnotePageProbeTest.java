@@ -487,7 +487,8 @@ public final class FootnotePageProbeTest extends TestCase {
 		try (final var fonts = new net.zamasoft.pdfg2d.pdf.font.FontManagerImpl(
 				net.zamasoft.pdfg2d.pdf.font.ConfigurablePDFFontSourceManager.getDefaultFontSourceManager())) {
 			final Class<?> type = Class.forName("net.zamasoft.foliojet.css.style.RecordingLayoutSink");
-			final var constructor = type.getDeclaredConstructor(net.zamasoft.foliojet.layout.DocumentBuilder.class, long.class);
+			final var constructor = type.getDeclaredConstructor(net.zamasoft.foliojet.layout.DocumentBuilder.class, long.class,
+					java.util.function.BooleanSupplier.class);
 			constructor.setAccessible(true);
 			final PDFUserAgent ua = new PDFUserAgent() { };
 			ua.getUAContext().setFootnoteArea(net.zamasoft.foliojet.ua.FootnoteArea.DEFAULT
@@ -502,7 +503,7 @@ public final class FootnotePageProbeTest extends TestCase {
 				@Override
 				public long getPageGeneration() { return mainGeneration.get(); }
 			};
-			final Object sink = constructor.newInstance(doc, Long.MAX_VALUE);
+			final Object sink = constructor.newInstance(doc, Long.MAX_VALUE, (java.util.function.BooleanSupplier) () -> false);
 			final var take = type.getDeclaredMethod("report", long.class);
 			take.setAccessible(true);
 			final var close = type.getDeclaredMethod("close");

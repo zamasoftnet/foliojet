@@ -25,6 +25,11 @@ public class MaskSize extends BackgroundSize {
 		return get(style, image, INFO_WIDTH, INFO_HEIGHT);
 	}
 
+	/** The size of a gradient mask, auto being the positioning area's. */
+	public static Dimension getWithoutIntrinsic(final CSSStyle style) {
+		return getWithoutIntrinsic(style, INFO_WIDTH, INFO_HEIGHT, 0);
+	}
+
 	/** Whether the value is still the default (auto auto). */
 	public static boolean isDefault(final CSSStyle style) {
 		return style.get(INFO_WIDTH) == KeywordValue.AUTO && style.get(INFO_HEIGHT) == KeywordValue.AUTO;

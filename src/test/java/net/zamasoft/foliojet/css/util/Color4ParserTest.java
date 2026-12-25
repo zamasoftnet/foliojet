@@ -105,18 +105,18 @@ public class Color4ParserTest extends TestCase {
 	 */
 	public void testColorMixCurrentColor() {
 		final ColorValue mix = color("color-mix(in srgb, currentColor 4%, transparent)");
-		assertTrue(String.valueOf(mix), mix instanceof net.zamasoft.foliojet.css.value.CurrentColorMixValue);
+		assertTrue(String.valueOf(mix), mix instanceof net.zamasoft.foliojet.css.value.CurrentColorFunctionValue);
 		// Until resolved it is the mix with black
 		assertEquals(0.04, mix.getAlpha(), 0.005);
-		final ColorValue resolved = ((net.zamasoft.foliojet.css.value.CurrentColorMixValue) mix)
+		final ColorValue resolved = ((net.zamasoft.foliojet.css.value.CurrentColorFunctionValue) mix)
 				.resolve(color("rgb(0, 0, 255)"));
-		assertFalse(resolved instanceof net.zamasoft.foliojet.css.value.CurrentColorMixValue);
+		assertFalse(resolved instanceof net.zamasoft.foliojet.css.value.CurrentColorFunctionValue);
 		assertEquals(0.04, resolved.getAlpha(), 0.005);
 		assertEquals(0, resolved.getRed(), 0.005);
 		assertEquals(1, resolved.getBlue(), 0.005);
 		final ColorValue both = color("color-mix(in srgb, currentcolor, white)");
 		assertRGB("color-mix(in srgb, red, white)", 1, 0.5, 0.5, 0.005);
-		final ColorValue redWhite = ((net.zamasoft.foliojet.css.value.CurrentColorMixValue) both)
+		final ColorValue redWhite = ((net.zamasoft.foliojet.css.value.CurrentColorFunctionValue) both)
 				.resolve(color("red"));
 		assertEquals(0.5, redWhite.getGreen(), 0.005);
 	}

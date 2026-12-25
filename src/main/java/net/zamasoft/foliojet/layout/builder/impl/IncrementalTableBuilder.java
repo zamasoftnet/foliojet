@@ -1061,6 +1061,7 @@ public class IncrementalTableBuilder implements TableBuilder {
 		final double specified = this.specifiedLineSize(lineSize);
 		flowBox.requestTableFit(LayoutUtils.isNone(specified) ? 0 : specified);
 		this.builder.startFlowBlock(flowBox);
+		flowBox.openTable();
 		this.pageSize = 0;
 	}
 

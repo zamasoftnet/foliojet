@@ -154,9 +154,13 @@ public class HTMLStyle {
 		return b.toString();
 	}
 
-	/** The input types that show a placeholder (HTML Standard), and an empty type. */
-	private static final java.util.Set<String> PLACEHOLDER_TYPES = java.util.Set.of("", "text", "search", "url", "tel",
-			"email", "password", "number");
+	/**
+	 * The input types that show no placeholder (HTML Standard). Any other shows it: an unknown type is a text field
+	 * (2026-12-25, measured round 120, syseleven.net: type="single_line_text").
+	 */
+	private static final java.util.Set<String> TYPES_WITHOUT_PLACEHOLDER = java.util.Set.of("hidden", "date", "month",
+			"week", "time", "datetime-local", "range", "color", "checkbox", "radio", "file", "submit", "image", "reset",
+			"button");
 
 	/**
 	 * The placeholder an input shows (2026-11-28): an empty field of a type that has one, its line breaks taken out.
@@ -173,7 +177,7 @@ public class HTMLStyle {
 			return null;
 		}
 		final String type = field.atts.getValue("type");
-		if (!PLACEHOLDER_TYPES.contains(type == null ? "" : type.trim().toLowerCase(java.util.Locale.ROOT))) {
+		if (type != null && TYPES_WITHOUT_PLACEHOLDER.contains(type.trim().toLowerCase(java.util.Locale.ROOT))) {
 			return null;
 		}
 		final String placeholder = stripNewlines(field.atts.getValue("placeholder"));
@@ -276,6 +280,15 @@ public class HTMLStyle {
 			break;
 		case HTMLCodes.SELECT: {
 			// <SELECT>
+			if (DropDown.is(parentCe)) {
+				final SelectImage arrow = DropDown.arrow(style);
+				if (arrow != null) {
+					CSSJInternalImage.setImage(style, arrow);
+					style.set(Content.INFO, EMPTY);
+				}
+				break;
+			}
+			// The scroll bar of a list box
 			UserAgent ua = style.getUserAgent();
 			CSSStyle parent = style.getParentStyle();
 			// **Construct arrow dimensions in pt (the type area unit)** (2026-08-02). Previously,
@@ -1392,7 +1405,11 @@ public class HTMLStyle {
 			// border/white-space defaults moved to html-ua.css (2026-08-02).
 			// size (height) and disabled colors were also moved to html-ua.css (2026-08-04).
 			// **Only padding remains**. The right padding is a device-unit value matching
-			// the actual arrow size and cannot be expressed as a CSS length.
+			// the actual arrow size and cannot be expressed as a CSS length. A drop-down has it added
+			// to the author's (DropDown.finish).
+			if (DropDown.is(ce)) {
+				break;
+			}
 			LengthValue thin = ua.getBorderWidth(BorderWidthKeyword.THIN);
 			style.set(Padding.TOP, thin, CSSStyle.MODE_IMPORTANT);
 			// **Reserve the actual rendered arrow width** (2026-08-02). SelectImage uses

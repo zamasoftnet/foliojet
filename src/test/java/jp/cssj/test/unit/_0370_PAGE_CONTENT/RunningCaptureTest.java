@@ -306,6 +306,11 @@ public final class RunningCaptureTest extends TestCase {
 		public net.zamasoft.foliojet.layout.box.params.AbsolutePos getAbsolutePos() {
 			return new net.zamasoft.foliojet.layout.box.params.AbsolutePos();
 		}
+
+		@Override
+		public net.zamasoft.foliojet.layout.box.AbstractBlockBox getTableBlock() {
+			return null;
+		}
 	}
 
 	private static void collectExpressions(final Object value, final List<StyleSnapshot.FrozenValue> result) {

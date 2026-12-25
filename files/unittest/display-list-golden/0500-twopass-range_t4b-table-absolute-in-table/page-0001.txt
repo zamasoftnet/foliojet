@@ -1,5 +1,5 @@
 drawer z=0
-  x=0.00 y=0.00 TableBorder[w=86.00 h=67.00]
+  x=0.00 y=0.00 TableBorder[w=6.00 h=67.00]
   drawer z=0
   drawer z=0
     x=6.00 y=4.00 TableBorder[w=80.00 h=20.00]

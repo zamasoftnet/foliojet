@@ -314,7 +314,9 @@ public class XHTMLPreprocessFilter extends DefaultXMLHandlerFilter {
 						}
 					}
 				}
-				if (valid) {
+				// A disabled style sheet is not read (HTML §4.2.4; 2026-12-25, measured round 118: pkg.dev offers its dark
+				// theme as <link rel="stylesheet" href="dark-theme.css" disabled>, and the page came out black on black)
+				if (valid && atts.getValue(XHTML.URI, "disabled") == null) {
 					String type = atts.getValue(XHTML.URI, "type");
 					String href = atts.getValue(XHTML.URI, "href");
 					String title = atts.getValue(XHTML.URI, "title");

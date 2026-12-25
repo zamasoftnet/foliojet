@@ -166,6 +166,25 @@ public final class SelectorConverter {
 	}
 
 	/**
+	 * The pseudo-element of a compound that already names {@code first}, if any. A pseudo-element of a pseudo-element
+	 * is invalid, as in Chrome, but for the marker of generated content and what is in {@code ::details-content}, which
+	 * match nothing here (2026-12-25, measured round 123, loretosapiain.cl: only the last one counted, and
+	 * {@code ::-webkit-input-placeholder::before} put its icon in front of every element).
+	 */
+	private static String nextPseudoElement(final String first, final String second, final List<Condition> conditions)
+			throws CSSException {
+		if (first == null) {
+			return second;
+		}
+		final boolean generated = first.equalsIgnoreCase("before") || first.equalsIgnoreCase("after");
+		if (!(generated && second.equalsIgnoreCase("marker")) && !first.equalsIgnoreCase("details-content")) {
+			throw new CSSException("a pseudo-element of a pseudo-element: ::" + first + "::" + second);
+		}
+		conditions.add(new ValueCondition(ConditionType.PSEUDO_CLASS_CONDITION, ":" + second));
+		return first;
+	}
+
+	/**
 	 * Pseudo-elements for which CSS2.1 permits single-colon notation.
 	 */
 	private static boolean isLegacyPseudoElement(String name) {
@@ -259,8 +278,9 @@ public final class SelectorConverter {
 					conditions.add(new ValueCondition(ConditionType.CLASS_CONDITION, unescapeCssIdent(value.substring(1))));
 				} else if (simple.isPseudo()) {
 					if (value.startsWith("::")) {
-						pseudoElement = unescapeCssIdent(value.substring(2));
-						requireValidPseudoElement(pseudoElement);
+						final String name = unescapeCssIdent(value.substring(2));
+						requireValidPseudoElement(name);
+						pseudoElement = nextPseudoElement(pseudoElement, name, conditions);
 					} else {
 						String name = unescapeCssIdent(value.substring(1));
 						// Static typesetting has no visited state, so fold :any-link into the same
@@ -269,7 +289,7 @@ public final class SelectorConverter {
 							name = "link";
 						}
 						if (isLegacyPseudoElement(name)) {
-							pseudoElement = name;
+							pseudoElement = nextPseudoElement(pseudoElement, name, conditions);
 						} else if (name.equalsIgnoreCase("first-of-type")) {
 							// :first-of-type is equivalent to :nth-of-type(1)
 							conditions.add(new NthCondition(ConditionType.NTH_OF_TYPE_CONDITION, 0, 1, "1"));

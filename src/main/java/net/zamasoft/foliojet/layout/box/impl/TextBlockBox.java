@@ -147,6 +147,11 @@ public class TextBlockBox extends AbstractBox implements IPageBreakableBox, IFlo
 		return descent;
 	}
 
+	/** Where the first line ends, or infinity if there is none. */
+	public final double firstLineEnd() {
+		return this.lines.isEmpty() ? Double.POSITIVE_INFINITY : this.lines.get(0).getPageEnd();
+	}
+
 	public final double getLineSize() {
 		return this.lineSize;
 	}

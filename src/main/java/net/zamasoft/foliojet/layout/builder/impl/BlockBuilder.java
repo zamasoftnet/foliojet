@@ -987,6 +987,13 @@ public class BlockBuilder implements Builder, LayoutContext {
 			this.poLastMargin = this.neLastMargin = 0;
 		}
 
+		final double drawnShift = parentFlow.drawnShift + (parentFlow.columns ? 0
+				: LayoutUtils.drawnPageShift(flowBox, cParams.flow));
+		if (flowBox.isRestOfSplit()) {
+			final double space = this.spaceForRaisedContinuation(drawnShift);
+			flowBox.setRaisedSpace(space);
+			this.pageAxis += space;
+		}
 		this.lineAxis += frameHead;
 		parentFlow.box.addFlow(flowBox, this.pageAxis - parentFlow.pageAxis);
 		this.pageAxis += frame.getFramePageStart(cParams.flow);
@@ -1008,6 +1015,8 @@ public class BlockBuilder implements Builder, LayoutContext {
 		flow.openPositiveMargin = this.poLastMargin;
 		flow.openNegativeMargin = this.neLastMargin;
 		flow.throughParent = throughParent;
+		flow.drawnShift = drawnShift;
+		flow.columns = parentFlow.columns || flowBox.getColumnCount() > 1;
 		this.flowStack.add(flow);
 		if (retainsFlowContent(flowBox)) {
 			if (this.retainedFlows == null) this.retainedFlows = new java.util.HashMap<>();
@@ -1019,7 +1028,15 @@ public class BlockBuilder implements Builder, LayoutContext {
 		this.paragraphAfterBlock = false;
 	}
 
-			/**
+	/**
+	 * The space before the rest of a box that is drawn {@code -drawnShift} higher than it is laid out, after a page
+	 * break. Only the root builder has pages.
+	 */
+	protected double spaceForRaisedContinuation(final double drawnShift) {
+		return 0;
+	}
+
+	/**
 	 * Returns a snapshot converting the current {@link #floatings} to {@link ExclusionSpace}
 	 * (added 2026-07-23; used for actual layout, and shared by {@code TextBuilder}).
 	 * {@code this.floatings} is already sorted by {@code FLOAT_COMP} (ascending pageEnd, insertion order
@@ -1798,6 +1815,13 @@ public class BlockBuilder implements Builder, LayoutContext {
 		final AbsolutePos pos = absoluteBox.getAbsolutePos();
 		final Flow flow = this.getFlow();
 		final AbstractContainerBox contextBox = flow.box;
+		if (absoluteBox.getTableBlock() != null) {
+			if (box.getType() == BoxType.REPLACED) {
+				((AbstractReplacedBox) box).calculateFrame(contextBox.getLineSize());
+			}
+			absoluteBox.getTableBlock().addTableAbsolute(absoluteBox);
+			return;
+		}
 		double staticX = this.lineAxis - flow.lineAxis;
 		double staticY = this.pageAxis - flow.pageAxis;
 		if (pos.usesStaticPageAxis(flow.box.getBlockParams().flow)) {

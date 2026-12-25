@@ -64,6 +64,15 @@ public interface LayoutStack {
 				&& net.zamasoft.foliojet.layout.util.LayoutUtils.compare(fixed, 0) > 0) {
 			return fixed;
 		}
+		// A width that is set and comes out 0, a flex item squeezed to nothing for one, is not an unknown one (2026-12-25,
+		// measured round 121, movableink.com: the logo of the menu, a width: 100% picture in an inline-block, took the
+		// width of the page there and covered the first two entries). A box being recorded has no width yet.
+		final AbstractContainerBox sized = flow.isVertical() ? this.getFixedHeightFlowBox() : this.getFixedWidthFlowBox();
+		if (sized != null && sized.getType() != net.zamasoft.foliojet.layout.box.BoxType.PAGE
+				&& sized.getBlockParams().flow.isVertical() == flow.isVertical()
+				&& !(this instanceof Builder builder && builder.isTwoPass())) {
+			return 0;
+		}
 		final RootBuilder root = this.getPageContext();
 		if (root == null) {
 			return fixed;

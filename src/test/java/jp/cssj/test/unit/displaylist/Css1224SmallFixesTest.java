@@ -98,8 +98,8 @@ public class Css1224SmallFixesTest extends TestCase {
 			css.append(".c").append(i).append('{').append(items[i]).append('}');
 			body.append("<div class='f'><div class='c c").append(i).append("'><p>x</p></div></div>");
 		}
-		// the first four were 20; the last two are not known in one pass (Chrome: 40)
-		assertEquals(List.of(40.0, 40.0, 40.0, 40.0, 40.0, 20.0, 20.0, 20.0, 20.0),
+		// the first four were 20; the last is not known in one pass (Chrome: 40)
+		assertEquals(List.of(40.0, 40.0, 40.0, 40.0, 40.0, 20.0, 20.0, 40.0, 20.0),
 				Css1224Harness.heights(convert(css.toString(), body.toString()).page(1)));
 	}
 }

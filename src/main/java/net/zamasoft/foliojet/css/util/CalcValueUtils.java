@@ -554,6 +554,17 @@ public final class CalcValueUtils {
 		if (token instanceof CssToken.Func func) {
 			return evaluateFunc(ua, func, depth + 1);
 		}
+		if (token instanceof CssToken.Ident ident) {
+			// The constants of CSS Values 4: calc(infinity * 1px), clamp(0, (0.6 - l) * infinity, 1). As in browsers,
+			// infinity is the largest number of a float
+			return switch (ident.name().toLowerCase(java.util.Locale.ROOT)) {
+			case "pi" -> Quantity.number(Math.PI);
+			case "e" -> Quantity.number(Math.E);
+			case "infinity" -> Quantity.number(Float.MAX_VALUE);
+			case "-infinity" -> Quantity.number(-Float.MAX_VALUE);
+			default -> null;
+			};
+		}
 		return null;
 	}
 

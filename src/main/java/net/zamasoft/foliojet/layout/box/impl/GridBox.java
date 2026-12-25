@@ -199,10 +199,27 @@ public class GridBox extends FlowBlockBox implements PageAtomicBox, RowSplitBox 
 			}
 			return;
 		}
-		if (!(container instanceof FlexItemBox item) || !item.isNeutralLineFill()
+		if (FlexItemBox.measuresContent(container)) {
+			final net.zamasoft.foliojet.layout.box.params.LengthType auto = net.zamasoft.foliojet.layout.box.params.LengthType.AUTO;
+			final net.zamasoft.foliojet.layout.box.params.Dimension own = this.size;
+			this.size = flow.isVertical()
+					? net.zamasoft.foliojet.layout.box.params.Dimension.create(0, 0, own.getHeight(),
+							own.getHeightRatio(), auto, own.getHeightType())
+					: net.zamasoft.foliojet.layout.box.params.Dimension.create(own.getWidth(), own.getWidthRatio(), 0,
+							0, own.getWidthType(), auto);
+			return;
+		}
+		final boolean area = GridItemBox.definiteArea(container);
+		final double areaBase = GridItemBox.pageBase(container);
+		if (!area && LayoutUtils.isNone(areaBase) && !(container instanceof FlexItemBox neutral && neutral.isNeutralLineFill())
 				|| container.getBlockParams().flow.isVertical() != flow.isVertical()) {
 			return;
 		}
+		// The height of its row in a flex container or in another grid (2026-12-25), its border box when it is auto
+		final double stretched = area ? container.getInnerPageExtent(flow)
+				: container instanceof FlexItemBox item ? item.getStretchedPage() : 0;
+		final double base = !LayoutUtils.isNone(areaBase) ? areaBase
+				: area ? stretched : ((FlexItemBox) container).getPageBase();
 		final net.zamasoft.foliojet.layout.box.params.LengthType type = this.size.getPageType(flow);
 		double page;
 		double percentBase = Double.NaN;
@@ -216,14 +233,14 @@ public class GridBox extends FlowBlockBox implements PageAtomicBox, RowSplitBox 
 			if (this.params.boxSizing != net.zamasoft.foliojet.layout.box.params.BoxSizingMode.BORDER_BOX) {
 				page -= FlexItemBox.framePage(container, this.params.frame, flow);
 			}
-		} else if (type == net.zamasoft.foliojet.layout.box.params.LengthType.AUTO && item.getStretchedPage() > 0) {
-			// Stretched in a single-line row of definite size (FlexBuilder.startElementItem, 2026-12-14), its border box
-			page = item.getStretchedPage();
+		} else if (type == net.zamasoft.foliojet.layout.box.params.LengthType.AUTO && stretched > 0) {
+			// Stretched in a single-line row of definite size (FlexBuilder.startElementItem, 2026-12-14)
+			page = stretched;
 			if (this.params.boxSizing != net.zamasoft.foliojet.layout.box.params.BoxSizingMode.BORDER_BOX) {
 				page -= FlexItemBox.framePage(container, this.params.frame, flow);
 			}
-		} else if (!LayoutUtils.isNone(item.getPageBase()) && type.needsReference()) {
-			percentBase = item.getPageBase();
+		} else if (!LayoutUtils.isNone(base) && type.needsReference()) {
+			percentBase = base;
 			page = type == net.zamasoft.foliojet.layout.box.params.LengthType.RELATIVE
 					? this.size.getPageLength(flow) * percentBase
 					: this.size.getPageLength(flow) + this.size.getPageRatio(flow) * percentBase;

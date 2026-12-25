@@ -111,6 +111,152 @@ public final class SvgCompat {
 		return fallback.isEmpty() ? "none" : fallback;
 	}
 
+	/** The keywords Batik takes for an attribute of a filter primitive, the first one its default. */
+	private static final Map<String, List<String>> FILTER_ENUMS = Map.of(
+			"feBlend mode", List.of("normal", "multiply", "screen", "darken", "lighten"),
+			"feColorMatrix type", List.of("matrix", "saturate", "hueRotate", "luminanceToAlpha"),
+			"feComposite operator", List.of("over", "in", "out", "atop", "xor", "arithmetic"),
+			"feMorphology operator", List.of("erode", "dilate"),
+			"feTurbulence type", List.of("turbulence", "fractalNoise"),
+			"feTurbulence stitchTiles", List.of("noStitch", "stitch"),
+			"feDisplacementMap xChannelSelector", List.of("A", "R", "G", "B"),
+			"feDisplacementMap yChannelSelector", List.of("A", "R", "G", "B"));
+
+	/** The number attributes of the filter primitives, those that take two numbers and no negative one marked with 2. */
+	private static final Map<String, List<String>> FILTER_NUMBERS = Map.of(
+			"feGaussianBlur", List.of("stdDeviation2"), "feDropShadow", List.of("dx", "dy", "stdDeviation2"),
+			"feOffset", List.of("dx", "dy"), "feMorphology", List.of("radius2"),
+			"feComposite", List.of("k1", "k2", "k3", "k4"), "feDisplacementMap", List.of("scale"),
+			"feTurbulence", List.of("baseFrequency2", "numOctaves", "seed"));
+
+	/**
+	 * Drops the values of filter primitives that Batik cannot read, which leaves their defaults, as an unreadable
+	 * attribute does in Chrome (2026-12-25, measured round 120 of COPPER 4: the shadow in the logo of VS Code, exported
+	 * by Figma with {@code <feBlend mode="overlay">}, which is only drawn on nothing). Batik failed the whole SVG, so a
+	 * picture was lost to the shadow under it. The blend modes of Compositing 1 it does not have become {@code normal},
+	 * {@code operator="lighter"} the sum it is, and {@code <feDropShadow>} the primitives it is short for.
+	 */
+	private static void fixFilterPrimitives(final Element filter) {
+		final List<Element> primitives = new ArrayList<>();
+		for (Node child = filter.getFirstChild(); child != null; child = child.getNextSibling()) {
+			if (child instanceof Element primitive && SVG_NS.equals(primitive.getNamespaceURI())) {
+				primitives.add(primitive);
+			}
+		}
+		Element previous = null;
+		for (int i = 0; i < primitives.size(); ++i) {
+			Element primitive = primitives.get(i);
+			final String name = localName(primitive);
+			if ("feComposite".equals(name) && "lighter".equals(primitive.getAttributeNS(null, "operator").trim())) {
+				primitive.setAttributeNS(null, "operator", "arithmetic");
+				primitive.setAttributeNS(null, "k1", "0");
+				primitive.setAttributeNS(null, "k2", "1");
+				primitive.setAttributeNS(null, "k3", "1");
+				primitive.setAttributeNS(null, "k4", "0");
+			}
+			for (final Map.Entry<String, List<String>> e : FILTER_ENUMS.entrySet()) {
+				final String[] key = e.getKey().split(" ");
+				if (key[0].equals(name) && !e.getValue().contains(primitive.getAttributeNS(null, key[1]).trim())) {
+					primitive.removeAttributeNS(null, key[1]);
+				}
+			}
+			for (final String attr : FILTER_NUMBERS.getOrDefault(name, List.of())) {
+				final boolean two = attr.endsWith("2") && attr.length() > 2;
+				keepNumbers(primitive, two ? attr.substring(0, attr.length() - 1) : attr, 1, two ? 2 : 1, !two);
+			}
+			if ("feColorMatrix".equals(name)) {
+				final String type = primitive.getAttributeNS(null, "type").trim();
+				final int count = switch (type) {
+				case "saturate", "hueRotate" -> 1;
+				case "luminanceToAlpha" -> 0;
+				default -> 20;
+				};
+				if (count > 0) {
+					keepNumbers(primitive, "values", count, count, true);
+				}
+				if (count == 1 && !primitive.hasAttributeNS(null, "values")) {
+					// The defaults, which Batik wants written
+					primitive.setAttributeNS(null, "values", type.equals("saturate") ? "1" : "0");
+				}
+			} else if ("feDropShadow".equals(name)) {
+				primitive = expandDropShadow(filter, primitive, previous, i);
+			}
+			previous = primitive;
+		}
+	}
+
+	private static final Pattern PLAIN_NUMBER = Pattern.compile("[+-]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?");
+
+	/** Removes an attribute that is not a list of {@code min} to {@code max} numbers (SVG 2, number-optional-number). */
+	private static void keepNumbers(final Element e, final String attr, final int min, final int max,
+			final boolean negative) {
+		final Attr a = plainAttr(e, attr);
+		if (a == null) {
+			return;
+		}
+		final String[] values = a.getValue().trim().split("\\s*,\\s*|\\s+");
+		boolean good = values.length >= min && values.length <= max;
+		for (int i = 0; good && i < values.length; ++i) {
+			good = PLAIN_NUMBER.matcher(values[i]).matches() && (negative || !values[i].startsWith("-"));
+		}
+		if (!good) {
+			e.removeAttributeNode(a);
+		}
+	}
+
+	/** Writes a {@code <feDropShadow>} as Filter Effects 1 defines it; returns the last primitive, its result. */
+	private static Element expandDropShadow(final Element filter, final Element shadow, final Element previous,
+			final int index) {
+		final String key = "-copper-shadow-" + index;
+		String in = shadow.getAttributeNS(null, "in").trim();
+		if (in.isEmpty()) {
+			in = previous == null ? "SourceGraphic" : previous.getAttributeNS(null, "result");
+			if (in.isEmpty()) {
+				in = key + "-in";
+				previous.setAttributeNS(null, "result", in);
+			}
+		}
+		final Element blur = primitiveBefore(filter, shadow, "feGaussianBlur", "in", in, "stdDeviation",
+				shadow.hasAttributeNS(null, "stdDeviation") ? shadow.getAttributeNS(null, "stdDeviation") : "2",
+				"result", key + "-blur");
+		final Element offset = primitiveBefore(filter, shadow, "feOffset", "in", key + "-blur", "dx",
+				shadow.hasAttributeNS(null, "dx") ? shadow.getAttributeNS(null, "dx") : "2", "dy",
+				shadow.hasAttributeNS(null, "dy") ? shadow.getAttributeNS(null, "dy") : "2", "result", key + "-offset");
+		final Element flood = primitiveBefore(filter, shadow, "feFlood", "result", key + "-flood");
+		for (final String attr : List.of("flood-color", "flood-opacity", "color", "style", "class")) {
+			if (shadow.hasAttributeNS(null, attr)) {
+				flood.setAttributeNS(null, attr, shadow.getAttributeNS(null, attr));
+			}
+		}
+		final Element shape = primitiveBefore(filter, shadow, "feComposite", "in", key + "-flood", "in2",
+				key + "-offset", "operator", "in", "result", key + "-shape");
+		final Element merge = primitiveBefore(filter, shadow, "feMerge");
+		for (final String layer : List.of(key + "-shape", in)) {
+			final Element node = filter.getOwnerDocument().createElementNS(SVG_NS, "feMergeNode");
+			node.setAttributeNS(null, "in", layer);
+			merge.appendChild(node);
+		}
+		if (shadow.hasAttributeNS(null, "result")) {
+			merge.setAttributeNS(null, "result", shadow.getAttributeNS(null, "result"));
+		}
+		for (final Element part : List.of(blur, offset, flood, shape, merge)) {
+			// The colours stay as they are: the shadow has one colour, and the picture is only drawn over it
+			part.setAttributeNS(null, "color-interpolation-filters", "sRGB");
+		}
+		filter.removeChild(shadow);
+		return merge;
+	}
+
+	private static Element primitiveBefore(final Element filter, final Element next, final String name,
+			final String... attributes) {
+		final Element primitive = filter.getOwnerDocument().createElementNS(SVG_NS, name);
+		for (int i = 0; i < attributes.length; i += 2) {
+			primitive.setAttributeNS(null, attributes[i], attributes[i + 1]);
+		}
+		filter.insertBefore(primitive, next);
+		return primitive;
+	}
+
 	private static final java.util.Set<String> FILTER_KEYWORDS = java.util.Set.of("SourceGraphic", "SourceAlpha",
 			"BackgroundImage", "BackgroundAlpha", "FillPaint", "StrokePaint");
 
@@ -388,6 +534,10 @@ public final class SvgCompat {
 		inherited.push(Inherited.NONE);
 		while (!elements.isEmpty()) {
 			final Element e = elements.pop();
+			if (e.getAttributeNS(null, "color").trim().equalsIgnoreCase("currentcolor")) {
+				// the inherited color, on color itself (CSS Color 4)
+				e.removeAttributeNS(null, "color");
+			}
 			final Inherited own = fixElement(e, inherited.pop());
 			for (Node child = e.getLastChild(); child != null; child = child.getPreviousSibling()) {
 				if (child instanceof Element c) {
@@ -617,6 +767,7 @@ public final class SvgCompat {
 			reverseStartMarker(e);
 		}
 		if ("filter".equals(name) && SVG_NS.equals(e.getNamespaceURI())) {
+			fixFilterPrimitives(e);
 			fixFilterInputs(e);
 		}
 		if ("switch".equals(name) && SVG_NS.equals(e.getNamespaceURI())) {
@@ -644,6 +795,18 @@ public final class SvgCompat {
 			}
 		}
 		final Map<String, String> styleDecls = style == null ? Map.of() : declarations(style.getValue());
+		if (SVG_NS.equals(e.getNamespaceURI()) && SvgTransform.applies(name)) {
+			final String declared = styleDecls.getOrDefault("transform", styleDecls.get("-webkit-transform"));
+			final Matcher important = declared == null ? null : IMPORTANT.matcher(declared);
+			final String transform = declared == null ? null
+					: SvgTransform.attribute(e, important.matches() ? important.group(1) : declared,
+							styleDecls.get("transform-origin"), styleDecls.get("transform-box"));
+			if (transform != null && transform.isEmpty()) {
+				e.removeAttributeNS(null, "transform");
+			} else if (transform != null) {
+				e.setAttributeNS(null, "transform", transform);
+			}
+		}
 		// the opacities as written (an attribute, or the style attribute that overrides it), before any rewrite
 		final double fillWritten = opacity(e, styleDecls, "fill-opacity"),
 				strokeWritten = opacity(e, styleDecls, "stroke-opacity");

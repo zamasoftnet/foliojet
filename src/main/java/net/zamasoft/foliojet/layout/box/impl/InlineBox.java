@@ -342,6 +342,10 @@ public class InlineBox extends AbstractTextBox implements IInlineBox, INonReplac
 			double y, java.util.Deque<TextShapeStep> worklist) {
 		x += this.offsetX;
 		y += this.offsetY;
+		if (this.getInlinePos().offset != null) {
+			sink = sink.inContainingBlock(x + this.frame.margin.left + this.frame.frame.border.getLeft().width,
+					y + this.frame.margin.top + this.frame.frame.border.getTop().width);
+		}
 		if (this.getTextParams().flow.isVertical()) {
 			y += this.frame.getFrameTop();
 		} else {

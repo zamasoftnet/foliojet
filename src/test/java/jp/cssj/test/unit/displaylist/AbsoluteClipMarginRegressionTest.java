@@ -32,7 +32,8 @@ public class AbsoluteClipMarginRegressionTest extends TestCase {
 
 	public void testPositiveMargin() throws Exception {
 		checkTop("top:210pt;margin-top:70pt", 1, 280);
-		checkTop("top:180pt;margin-top:70pt", 1, 250);
+		// Its margin starts on the first page, and its line, of which nothing fits there, goes on (2026-12-25)
+		checkTop("top:180pt;margin-top:70pt", 2, 0);
 	}
 
 	public void testExplicitBlockInsets() throws Exception {

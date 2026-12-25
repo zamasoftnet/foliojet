@@ -19,6 +19,8 @@ import net.zamasoft.foliojet.xml.XMLHandlerFilter;
 import net.zamasoft.foliojet.xml.vocab.CSSJML;
 import net.zamasoft.foliojet.xml.filter.CSSJMLHandlerFilter;
 import net.zamasoft.foliojet.xml.filter.DocumentFilters;
+import net.zamasoft.foliojet.xml.filter.DropDownFilter;
+import net.zamasoft.foliojet.xml.filter.LeadingStyleFilter;
 import net.zamasoft.foliojet.xml.filter.NestingDepthFilter;
 import net.zamasoft.foliojet.xml.util.SAXEventRecorder;
 import net.zamasoft.foliojet.xml.util.SAXEventRecorder.SAXEvent;
@@ -50,6 +52,9 @@ public class TranscoderHandler extends DefaultXMLHandlerFilter {
 
 	/** The handler of the STRUCTURE_SCAN pass (null in the LAYOUT pass). */
 	private StructureScanHandler scanHandler = null;
+
+	/** Holds elements back; null before the first one. */
+	private LeadingStyleFilter leadingStyles = null;
 
 	public TranscoderHandler(UserAgent ua) {
 		this.ua = ua;
@@ -194,6 +199,10 @@ public class TranscoderHandler extends DefaultXMLHandlerFilter {
 					String name = this.ATTS.getValue("name");
 					String value = this.ATTS.getValue("value");
 					if (name != null) {
+						if (this.leadingStyles != null) {
+							// What stands before the instruction is typeset without it
+							this.leadingStyles.release();
+						}
 						this.ua.setProperty(name, value);
 					} else {
 						this.ua.message(MessageCodes.WARN_BAD_PI_SYNTAX, UAProps.INPUT_PROPERTY_PI.name, data);
@@ -250,6 +259,14 @@ public class TranscoderHandler extends DefaultXMLHandlerFilter {
 			final XMLHandlerFilter depthLimit = new NestingDepthFilter();
 			exitPoint.setXMLHandler(depthLimit);
 			exitPoint = depthLimit;
+
+			final XMLHandlerFilter dropDowns = new DropDownFilter();
+			exitPoint.setXMLHandler(dropDowns);
+			exitPoint = dropDowns;
+
+			this.leadingStyles = new LeadingStyleFilter();
+			exitPoint.setXMLHandler(this.leadingStyles);
+			exitPoint = this.leadingStyles;
 
 			if (this.ua.isStructureScanPass()) {
 				// STRUCTURE_SCAN: A lightweight preliminary scan that performs no box construction

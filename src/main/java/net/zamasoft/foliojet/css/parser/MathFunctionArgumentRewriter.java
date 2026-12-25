@@ -14,7 +14,10 @@ import java.util.Set;
  *
  * <p>
  * An argument is a calculation when it holds, outside parentheses, a {@code *} or a {@code /}, or a {@code +} or a
- * {@code -} with white space on both sides (CSS requires the space around these two, {@code 1rem+2rem} is two values).
+ * {@code -} with white space on both sides (CSS requires the space around these two, {@code 1rem+2rem} is two values),
+ * or a parenthesis of its own, not of a function (2026-12-25, measured round 117 of COPPER 4, uberall.com:
+ * {@code clamp(5.5rem, ((5.5 - 1.3) * 1rem + 6vw), 10rem)}, the form of a fluid scale generator, was dropped with the
+ * space at the head of each section, and the first heading was under the fixed header).
  * Other arguments are copied unchanged, so single values read as before, and math functions nested in arguments or
  * in calc() are rewritten too. Comments, strings, escapes and unquoted {@code url()} are copied unchanged.
  * </p>
@@ -217,7 +220,7 @@ public final class MathFunctionArgumentRewriter {
 		return changed ? out.toString() : null;
 	}
 
-	/** Whether an argument holds an operator outside parentheses. */
+	/** Whether an argument holds an operator outside parentheses, or is in parentheses itself. */
 	private static boolean isCalculation(final String arg) {
 		final int n = arg.length();
 		int level = 0;
@@ -230,7 +233,9 @@ public final class MathFunctionArgumentRewriter {
 			}
 			final char c = arg.charAt(i);
 			if (c == '(') {
-				++level;
+				if (level++ == 0 && (i == 0 || !isNameChar(arg.charAt(i - 1)))) {
+					return true;
+				}
 			} else if (c == ')') {
 				--level;
 			} else if (level == 0) {

@@ -192,10 +192,11 @@ final class StyleEventMachine {
 		if (!ce.isPseudoElement() && ce.elementKey >= 0
 				&& net.zamasoft.foliojet.css.impl.property.container.ContainerType.get(style) //
 						== net.zamasoft.foliojet.css.value.ContainerTypeValue.INLINE_SIZE) {
+			final double pageArea = net.zamasoft.foliojet.css.util.ConfiguredPage.contentArea(this.ua)[0];
+			final double inline = this.containerSizes.contentWidth(style, pageArea);
 			ce.setQueryContainer(new CSSElement.QueryContainer(
-					net.zamasoft.foliojet.css.impl.property.container.ContainerName.get(style),
-					this.containerSizes.contentWidth(style,
-							net.zamasoft.foliojet.css.util.ConfiguredPage.contentArea(this.ua)[0]),
+					net.zamasoft.foliojet.css.impl.property.container.ContainerName.get(style), inline,
+					Double.isNaN(inline) ? this.containerSizes.knownWidthAround(style, pageArea) : inline,
 					net.zamasoft.foliojet.css.impl.property.font.FontSize.get(style),
 					net.zamasoft.foliojet.css.impl.property.font.FontSize.get(style.getRootStyle())));
 		}

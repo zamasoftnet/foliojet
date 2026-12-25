@@ -165,6 +165,11 @@ public final class BorderValueUtils {
 		if (token instanceof CssToken.Percent) {
 			return ValueUtils.toPercentage(token);
 		}
+		if (token instanceof CssToken.Func) {
+			// calc(infinity * 1px), min(24px, 2vw), calc(var(--radius) - 2px) (2026-12-25: the declaration was dropped)
+			final Value calc = CalcValueUtils.toCalc(ua, token);
+			return CalcValueUtils.isLengthPercentage(calc) ? (QuantityValue) calc : null;
+		}
 		return ValueUtils.toLength(ua, token);
 	}
 }

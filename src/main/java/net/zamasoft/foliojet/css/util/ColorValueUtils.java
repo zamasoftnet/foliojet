@@ -32,6 +32,7 @@ import net.zamasoft.foliojet.css.token.CssToken;
 import net.zamasoft.foliojet.css.token.TokenStream;
 import net.zamasoft.foliojet.css.token.Tokens;
 import net.zamasoft.foliojet.css.token.Unit;
+import net.zamasoft.foliojet.css.value.CurrentColorFunctionValue;
 
 /**
  * @author MIYABE Tatsuhiko
@@ -1329,6 +1330,10 @@ public final class ColorValueUtils {
 	 * returned as it is, for the channel to reject.
 	 */
 	private static CssToken evaluateComponent(final CssToken token) {
+		if (token instanceof CssToken.Ident ident && ident.is("none")) {
+			// A missing component is 0 when the color is painted (CSS Color 4; oklch(0.7 0 none))
+			return new CssToken.Num(0, true);
+		}
 		if (!(token instanceof CssToken.Func)) {
 			return token;
 		}
@@ -1411,6 +1416,23 @@ public final class ColorValueUtils {
 		throw new IllegalArgumentException();
 	}
 
+	/**
+	 * An {@code <alpha-value>} clamped to 0..1, {@code null} when the token is none (2026-12-25, measured round 116:
+	 * {@code opacity} read only a number from 0 to 1, and dropped {@code 50%}, {@code calc()} and {@code 1.5}).
+	 */
+	public static Double toAlphaValue(final CssToken token) {
+		final CssToken value = token instanceof CssToken.Func ? evaluateComponent(token) : token;
+		final double alpha;
+		if (value instanceof CssToken.Num num) {
+			alpha = num.value();
+		} else if (value instanceof CssToken.Percent percent) {
+			alpha = percent.value() / 100;
+		} else {
+			return null;
+		}
+		return Math.max(0, Math.min(1, alpha));
+	}
+
 	/** Reads optional "/ alpha" (1 if absent). */
 	private static float toOptionalAlpha(final TokenStream args) throws IllegalArgumentException {
 		if (args.eatSlash()) {
@@ -1426,8 +1448,8 @@ public final class ColorValueUtils {
 	private static ColorValue toHSLColorValue(final TokenStream args) {
 		try {
 			final double h = ((toHueDegrees(nextComponent(args)) % 360) + 360) % 360;
-			final float sat = toUnitNumber(nextComponent(args));
-			final float light = toUnitNumber(nextComponent(args));
+			final double sat = Math.max(0, toHundredth(nextComponent(args)));
+			final double light = toHundredth(nextComponent(args));
 			float alpha = 1;
 			if (args.eatSlash()) {
 				alpha = toUnitNumber(nextComponent(args));
@@ -1439,6 +1461,20 @@ public final class ColorValueUtils {
 		} catch (final IllegalArgumentException e) {
 			return null;
 		}
+	}
+
+	/**
+	 * A channel of hsl() or hwb(): 50 is 50%, as CSS Color 4 takes the numbers (2026-12-25: {@code hsl(120 50 50)} was
+	 * read as 5000% and came out magenta, {@code hwb(120 20 20)} was invalid).
+	 */
+	private static double toHundredth(final CssToken token) throws IllegalArgumentException {
+		if (token instanceof CssToken.Percent percent) {
+			return percent.value() / 100.0;
+		}
+		if (token instanceof CssToken.Num num) {
+			return num.value() / 100.0;
+		}
+		throw new IllegalArgumentException();
 	}
 
 	/** Converts HSL to sRGB components. hue is in degrees from 0 inclusive to 360 exclusive. */
@@ -1463,14 +1499,8 @@ public final class ColorValueUtils {
 	private static ColorValue toHWBColorValue(final TokenStream args) {
 		try {
 			final double hue = ((toHueDegrees(nextComponent(args)) % 360) + 360) % 360;
-			final CssToken whitenessToken = nextComponent(args);
-			final CssToken blacknessToken = nextComponent(args);
-			if (!(whitenessToken instanceof CssToken.Percent whitenessPercent)
-					|| !(blacknessToken instanceof CssToken.Percent blacknessPercent)) {
-				return null;
-			}
-			final double whiteness = Math.min(1, Math.max(0, whitenessPercent.value() / 100.0));
-			final double blackness = Math.min(1, Math.max(0, blacknessPercent.value() / 100.0));
+			final double whiteness = Math.min(1, Math.max(0, toHundredth(nextComponent(args))));
+			final double blackness = Math.min(1, Math.max(0, toHundredth(nextComponent(args))));
 			final float alpha = toOptionalAlpha(args);
 			if (whiteness + blackness >= 1) {
 				final float gray = (float) (whiteness / (whiteness + blackness));
@@ -1496,7 +1526,7 @@ public final class ColorValueUtils {
 			final double b1;
 			if (lch) {
 				final CssToken chromaToken = nextComponent(args);
-				final double chroma;
+				double chroma;
 				if (chromaToken instanceof CssToken.Percent percent) {
 					chroma = percent.value() / 100.0 * 0.4;
 				} else if (chromaToken instanceof CssToken.Num num) {
@@ -1505,6 +1535,7 @@ public final class ColorValueUtils {
 					return null;
 				}
 				final double hue = Math.toRadians(toHueDegrees(nextComponent(args)));
+				chroma = Math.max(0, chroma);
 				a1 = chroma * Math.cos(hue);
 				b1 = chroma * Math.sin(hue);
 			} else {
@@ -1627,16 +1658,9 @@ public final class ColorValueUtils {
 			case "srgb-linear":
 				rgb = linearSRGBToSRGB(c1, c2, c3);
 				break;
-			case "display-p3": {
-				final double r = gammaDecodeExtended(c1);
-				final double g = gammaDecodeExtended(c2);
-				final double b = gammaDecodeExtended(c3);
-				rgb = xyzD65ToSRGB(0.4865709486482162 * r + 0.26566769316909306 * g
-						+ 0.1982172852343625 * b,
-						0.2289745640697488 * r + 0.6917385218365064 * g + 0.079286914093745 * b,
-						0.04511338185890264 * g + 1.043944368900976 * b);
+			case "display-p3":
+				rgb = displayP3ToSRGB(c1, c2, c3);
 				break;
-			}
 			case "a98-rgb": {
 				final double r = a98Decode(c1);
 				final double g = a98Decode(c2);
@@ -1729,6 +1753,13 @@ public final class ColorValueUtils {
 	}
 
 	/** XYZ(D65)→sRGB. Clamps out-of-gamut components to 0..1. */
+	private static double[] displayP3ToSRGB(final double red, final double green, final double blue) {
+		final double r = gammaDecodeExtended(red), g = gammaDecodeExtended(green), b = gammaDecodeExtended(blue);
+		return xyzD65ToSRGB(0.4865709486482162 * r + 0.26566769316909306 * g + 0.1982172852343625 * b,
+				0.2289745640697488 * r + 0.6917385218365064 * g + 0.079286914093745 * b,
+				0.04511338185890264 * g + 1.043944368900976 * b);
+	}
+
 	private static double[] xyzD65ToSRGB(final double x65, final double y65, final double z65) {
 		return linearSRGBToSRGB(3.2409699419045226 * x65 - 1.537383177570094 * y65
 				- 0.4986107602930034 * z65,
@@ -1806,7 +1837,7 @@ public final class ColorValueUtils {
 					&& !args.eat("hue")) {
 				return null;
 			}
-			// currentcolor is mixed when the computed value is taken (CurrentColorMixValue, 2026-12-10)
+			// currentcolor is mixed when the computed value is taken (CurrentColorFunctionValue, 2026-12-10)
 			final CssToken token1 = nextComponent(args);
 			final boolean current1 = isCurrentColor(token1);
 			final ColorValue color1 = current1 ? null : toMixArgColor(ua, token1);
@@ -1836,14 +1867,10 @@ public final class ColorValueUtils {
 			final float w2 = sum > 1 ? p2 / sum : p2;
 			final String mixSpace = space.toLowerCase(java.util.Locale.ROOT);
 			// A color-mix() with currentcolor inside is one too (codex review: the inner mix was taken with black)
-			if (current1 || current2 || color1 instanceof net.zamasoft.foliojet.css.value.CurrentColorMixValue
-					|| color2 instanceof net.zamasoft.foliojet.css.value.CurrentColorMixValue) {
-				// Until the element's color is known, and where it is never resolved, black stands for it
-				final ColorValue placeholder = mix(mixSpace, current1 ? BLACK : color1, w1, current2 ? BLACK : color2,
-						w2);
-				return placeholder == null ? null
-						: new net.zamasoft.foliojet.css.value.CurrentColorMixValue(placeholder, mixSpace, color1, w1,
-								color2, w2);
+			if (current1 || current2 || color1 instanceof CurrentColorFunctionValue
+					|| color2 instanceof CurrentColorFunctionValue) {
+				return CurrentColorFunctionValue.of(current -> mix(mixSpace, CurrentColorFunctionValue.argument(color1, current),
+						w1, CurrentColorFunctionValue.argument(color2, current), w2));
 			}
 			return mix(mixSpace, color1, w1, color2, w2);
 		} catch (final IllegalArgumentException e) {
@@ -1888,7 +1915,7 @@ public final class ColorValueUtils {
 	 * daisyUI test {@code @supports (color: color-mix(in lab, red, red))} before their color-mix() rules: without lab the
 	 * test failed, and daisyUI's soft badges took their fallback, the text in the background's color.
 	 */
-	private static double[] toMixSpace(final String space, final ColorValue color) {
+	static double[] toMixSpace(final String space, final ColorValue color) {
 		final double r = color.getRed(), g = color.getGreen(), b = color.getBlue();
 		switch (space) {
 		case "srgb":
@@ -1901,6 +1928,13 @@ public final class ColorValueUtils {
 		case "xyz":
 		case "xyz-d65":
 			return srgbToXYZD65(r, g, b);
+		case "display-p3": {
+			final double[] xyz = srgbToXYZD65(r, g, b);
+			return new double[] {
+					gammaEncode(2.493496911941425 * xyz[0] - 0.9313836179191239 * xyz[1] - 0.40271078445071684 * xyz[2]),
+					gammaEncode(-0.8294889695615747 * xyz[0] + 1.7626640603183463 * xyz[1] + 0.023624685841943577 * xyz[2]),
+					gammaEncode(0.03584583024378447 * xyz[0] - 0.07617238926804182 * xyz[1] + 0.9568845240076872 * xyz[2]) };
+		}
 		case "xyz-d50": {
 			final double[] xyz = srgbToXYZD65(r, g, b);
 			return d65ToD50(xyz[0], xyz[1], xyz[2]);
@@ -1928,6 +1962,8 @@ public final class ColorValueUtils {
 		case "xyz":
 		case "xyz-d65":
 			return xyzD65ToSRGB(c[0], c[1], c[2]);
+		case "display-p3":
+			return displayP3ToSRGB(c[0], c[1], c[2]);
 		case "xyz-d50": {
 			final double[] xyz65 = d50ToD65(c[0], c[1], c[2]);
 			return xyzD65ToSRGB(xyz65[0], xyz65[1], xyz65[2]);
@@ -1977,6 +2013,26 @@ public final class ColorValueUtils {
 		return null;
 	}
 
+	/** Whether the function is a relative color, {@code rgb(from <color> r g b)}. */
+	public static boolean isRelativeColor(final CssToken.Func func) {
+		return RelativeColor.origin(func) != null;
+	}
+
+	/** A relative color ({@link RelativeColor}), computed with the element's color when the origin is currentcolor. */
+	private static ColorValue toRelativeColor(final UserAgent ua, final CssToken.Func func, final CssToken origin) {
+		final boolean current = isCurrentColor(origin);
+		final ColorValue color = current ? null : toMixArgColor(ua, origin);
+		if (color == null && !current) {
+			return null;
+		}
+		final java.util.function.UnaryOperator<ColorValue> relative = c -> {
+			final CssToken.Func absolute = RelativeColor.absolute(func, CurrentColorFunctionValue.argument(color, c));
+			return absolute == null ? null : toColor(ua, absolute);
+		};
+		return current || color instanceof CurrentColorFunctionValue ? CurrentColorFunctionValue.of(relative)
+				: relative.apply(color);
+	}
+
 	/**
 	 * Color argument for color-mix/light-dark (accepts transparent as rgba(0,0,0,0),
 	 * heavily used by Tailwind v4 opacity utilities). Each property's isTransparent still
@@ -2024,6 +2080,10 @@ public final class ColorValueUtils {
 			return toColorValue(ident.name());
 		}
 		if (token instanceof CssToken.Func func) {
+			final CssToken origin = RelativeColor.origin(func);
+			if (origin != null) {
+				return toRelativeColor(ua, func, origin);
+			}
 			if (func.is("rgb") || func.is("rgba")) {
 				return toRGBColorValue(func.argStream());
 			}

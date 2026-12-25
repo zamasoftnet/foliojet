@@ -1,5 +1,6 @@
 package jp.cssj.test.unit.displaylist;
 
+import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.net.URI;
@@ -29,6 +30,28 @@ public class WebPReservedBitsTest extends TestCase {
 	private static final String WEBP = "UklGRmoAAABXRUJQVlA4WAoAAAAJ4gxYDwAADwAAVlA4ICoAAACQAQCdASoQABAAAsBMJaACdLoAA5gA"
 			+ "/uwmX18AU9Uf/OJfyR+gXaAAAABFWElGGgAAAE1NACoAAAAIAAEBEAACAAAAAlQAAAAAAAAA";
 
+	/**
+	 * A plain ground of 3000 x 2000 pixels in 298 bytes, more than 2048 times what its file takes, which the reader
+	 * refuses since 3.14 (2026-12-25, measured round 123, the photos' grounds of studyfinds.com and others).
+	 */
+	private static final String PLAIN = "UklGRiIBAABXRUJQVlA4TBYBAAAvt8vzAQdQiiKXov8BBW3bMOUPvzuO6H+G//znP//5z3/+85///Oc///nPf/7zn//85z//+c9/"
+			+ "/vOf//znP//5z3/+85///Oc///nPf/7zn//85z//+c9//vOf//znP//5z3/+85///Oc///nPf/7zn//85z//+c9//vOf//znP//5"
+			+ "z3/+85///Oc///nPf/7zn//85z//+c9//vOf//znP//5z3/+85///Oc///nPf/7zn//85z//+c9//vOf//znP//5z3/+85///Oc/"
+			+ "//nPf/7zn//85z//+c9//vOf//znP//5z3/+85///Oc///nPf/7zn//85z//+c9//vOf//znP//5z3/+85///Oc///nPf/63DA==";
+
+	public void testPlainGroundIsDrawn() throws Exception {
+		final File dir = new File("local/webp-plain-in");
+		dir.mkdirs();
+		Files.write(new File(dir, "plain.webp").toPath(), java.util.Base64.getDecoder().decode(PLAIN));
+		final File input = new File(dir, "input.html");
+		Files.writeString(input.toPath(), "<!DOCTYPE html><style>@page { size: 200pt 200pt; margin: 0 } body { margin: 0 }"
+				+ "</style><img src='plain.webp' style='display: block; width: 100pt; height: 100pt'>",
+				StandardCharsets.UTF_8);
+		final BufferedImage page = convert(input);
+		assertTrue("inside", isRed(page.getRGB(50, 50)));
+		assertFalse("beside", isRed(page.getRGB(150, 50)));
+	}
+
 	public void testReservedBitsAreIgnored() throws Exception {
 		final File dir = new File("local/webp-reserved-in");
 		dir.mkdirs();
@@ -41,6 +64,14 @@ public class WebPReservedBitsTest extends TestCase {
 				+ "</style></head><body><img src='data:image/webp;base64," + WEBP
 				+ "' style='width: 100pt; height: 100pt'><img src='reserved.webp'></body></html>",
 				StandardCharsets.UTF_8);
+		final BufferedImage page = convert(input);
+		// A set size, and the intrinsic one of the file (16 px = 12 pt)
+		assertTrue("sized", isRed(page.getRGB(50, 50)));
+		assertTrue("intrinsic", isRed(page.getRGB(6, 106)));
+	}
+
+	/** The first page at 72 dpi. */
+	private static BufferedImage convert(final File input) throws Exception {
 		final ByteArrayOutputStream out = new ByteArrayOutputStream();
 		final java.util.List<String> missing = new java.util.ArrayList<>();
 		final DirectSession session = (DirectSession) new DirectDriver().getSession(URI.create("copper:direct:"),
@@ -64,10 +95,7 @@ public class WebPReservedBitsTest extends TestCase {
 		// Neither the measuring pass, which reads the file's header only, nor the drawing one misses it
 		assertEquals(missing.toString(), 0, missing.size());
 		try (PDDocument doc = Loader.loadPDF(out.toByteArray())) {
-			final java.awt.image.BufferedImage img = new PDFRenderer(doc).renderImageWithDPI(0, 72);
-			// A set size, and the intrinsic one of the file (16 px = 12 pt)
-			assertTrue("sized", isRed(img.getRGB(50, 50)));
-			assertTrue("intrinsic", isRed(img.getRGB(6, 106)));
+			return new PDFRenderer(doc).renderImageWithDPI(0, 72);
 		}
 	}
 

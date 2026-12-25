@@ -271,18 +271,18 @@ public final class GridPlacementResolver {
 
 	/**
 	 * Auto-placement in column flow ({@code grid-auto-flow: column}; 2026-08-29,
-	 * css-grid-1 §8.5 applied in the column direction). Fixes the row count at the larger of
-	 * the explicit row count and the end row of definite placements (at least 1).
+	 * css-grid-1 §8.5 applied in the column direction). Fixes the row count at the largest of
+	 * the explicit row count, the end row of definite placements, and the row spans of the items (2026-12-25, measured
+	 * round 123: in Shopify's product carousels every card spans two rows of a grid without a row template; no column had
+	 * room for them, and the cards were stacked over each other's names in the fallback).
 	 * Adds implicit columns as needed ({@code Plan.columnCount}=number of columns used).
 	 */
 	private static Result resolveColumnFlow(final int count, final AxisPlacement[] cols,
 			final AxisPlacement[] rows, final GridArea[] areas, final Map<Integer, BitSet> occupancy, final int n,
 			final int explicitRows, final boolean dense) {
 		int rowCount = Math.max(1, explicitRows);
-		for (final GridArea area : areas) {
-			if (area != null) {
-				rowCount = Math.max(rowCount, area.row() + area.rowSpan());
-			}
+		for (int i = 0; i < count; ++i) {
+			rowCount = Math.max(rowCount, areas[i] != null ? areas[i].row() + areas[i].rowSpan() : rows[i].span);
 		}
 		// (2') Column definite, row auto: cursor within the specified column (advance through rows; add implicit rows if needed).
 		final Map<Integer, Integer> colCursor = new HashMap<>();

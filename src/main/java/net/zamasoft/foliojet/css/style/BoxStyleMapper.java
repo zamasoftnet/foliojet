@@ -270,6 +270,7 @@ final class BoxStyleMapper {
 		Value bottom = Inset.get(style, Side.BOTTOM);
 		Value left = Inset.get(style, Side.LEFT);
 		pos.location = BoxValueUtils.toInsets(top, right, bottom, left);
+		final boolean item = StaticAlignment.set(pos, style);
 
 		switch (CSSPosition.get(style)) {
 		case PositionValue.FIXED:
@@ -294,7 +295,8 @@ final class BoxStyleMapper {
 			switch (Display.get(style)) {
 			case DisplayValue.INLINE_BLOCK:
 			case DisplayValue.INLINE_TABLE:
-				pos.autoPosition = AutoPosition.INLINE;
+				// (a child of a flex or grid container is a block)
+				pos.autoPosition = item ? AutoPosition.BLOCK : AutoPosition.INLINE;
 				break;
 
 			default:
@@ -351,13 +353,10 @@ final class BoxStyleMapper {
 		for (CSSStyle s = style.getParentStyle(); s != null; s = s.getParentStyle()) {
 			if (net.zamasoft.foliojet.css.impl.property.box.ClipPath
 					.get(s) instanceof net.zamasoft.foliojet.css.impl.property.box.ClipPath.ClipPathValue
-					|| s.get(Transform.INFO) != net.zamasoft.foliojet.css.value.css3.TransformValue.IDENTITY_TRANSFORM_VALUE
-					|| net.zamasoft.foliojet.css.impl.property.box.Translate
-							.get(s) != net.zamasoft.foliojet.css.value.css3.TransformValue.IDENTITY_TRANSFORM_VALUE
-					|| net.zamasoft.foliojet.css.impl.property.box.Rotate
-							.get(s) != net.zamasoft.foliojet.css.value.css3.TransformValue.IDENTITY_TRANSFORM_VALUE
-					|| net.zamasoft.foliojet.css.impl.property.box.Scale
-							.get(s) != net.zamasoft.foliojet.css.value.css3.TransformValue.IDENTITY_TRANSFORM_VALUE) {
+					|| !((net.zamasoft.foliojet.css.value.css3.TransformValue) s.get(Transform.INFO)).isStill()
+					|| !net.zamasoft.foliojet.css.impl.property.box.Translate.get(s).isStill()
+					|| !net.zamasoft.foliojet.css.impl.property.box.Rotate.get(s).isStill()
+					|| !net.zamasoft.foliojet.css.impl.property.box.Scale.get(s).isStill()) {
 				return true;
 			}
 		}
@@ -660,13 +659,33 @@ final class BoxStyleMapper {
 			// Filters and non-normal blend modes create a stacking context even on static boxes (2026-12-20).
 			params.zIndexType = Params.Z_INDEX_SPECIFIED;
 			params.zIndexValue = 0;
-		} else if (net.zamasoft.foliojet.css.impl.property.box.Isolation.isIsolate(style) && !isTablePart(style)) {
+		} else if ((net.zamasoft.foliojet.css.impl.property.box.Isolation.isIsolate(style)
+				|| !(params instanceof InlineParams) && isPaintedApart(style)) && !isTablePart(style)) {
 			// compositing-1 §3: isolation: isolate creates a stacking context (see Isolation). Not on a cell, row or
 			// row group, whose floats are drawn outside their own drawer: they went behind the cell's background
 			// (codex review, 2026-12-09)
 			params.zIndexType = Params.Z_INDEX_SPECIFIED;
 			params.zIndexValue = 0;
 		}
+	}
+
+	/**
+	 * Whether the element has a transform, an opacity or a clip-path of its own, which make a stacking context: it is
+	 * painted over the positioned boxes before it (2026-12-25, measured round 95, labusinessjournal.com: the theme puts a
+	 * white absolute layer in front of each block and raises the block's contents with {@code transform: translateZ(0)};
+	 * they were behind the layer). Inline boxes are left out: a transform does not apply to them, and their text stays
+	 * with the line.
+	 */
+	private static boolean isPaintedApart(final CSSStyle style) {
+		final net.zamasoft.foliojet.css.value.css3.TransformValue none = net.zamasoft.foliojet.css.value.css3.TransformValue.IDENTITY_TRANSFORM_VALUE;
+		final CSSStyle parent = style.getParentStyle();
+		return style.get(Transform.INFO) != none
+				|| net.zamasoft.foliojet.css.impl.property.box.Translate.get(style) != none
+				|| net.zamasoft.foliojet.css.impl.property.box.Rotate.get(style) != none
+				|| net.zamasoft.foliojet.css.impl.property.box.Scale.get(style) != none
+				|| Opacity.get(style) < (parent == null ? 1 : Opacity.get(parent))
+				|| net.zamasoft.foliojet.css.impl.property.box.ClipPath
+						.get(style) instanceof net.zamasoft.foliojet.css.impl.property.box.ClipPath.ClipPathValue;
 	}
 
 	private static boolean isTablePart(final CSSStyle style) {
@@ -700,9 +719,7 @@ final class BoxStyleMapper {
 				.get(style);
 		final net.zamasoft.foliojet.css.value.css3.TransformValue scale = net.zamasoft.foliojet.css.impl.property.box.Scale
 				.get(style);
-		if (translate == net.zamasoft.foliojet.css.value.css3.TransformValue.IDENTITY_TRANSFORM_VALUE
-				&& rotate == net.zamasoft.foliojet.css.value.css3.TransformValue.IDENTITY_TRANSFORM_VALUE
-				&& scale == net.zamasoft.foliojet.css.value.css3.TransformValue.IDENTITY_TRANSFORM_VALUE) {
+		if (translate.isStill() && rotate.isStill() && scale.isStill()) {
 			params.transform = ct;
 			params.transformTxRatio = txRatio;
 			params.transformTyRatio = tyRatio;
@@ -1193,6 +1210,10 @@ final class BoxStyleMapper {
 	 * @return
 	 */
 	static Background createBackground(CSSStyle style) {
+		return MaskImage.maskBackground(style, createUnmaskedBackground(style));
+	}
+
+	private static Background createUnmaskedBackground(CSSStyle style) {
 		Image maskImage = MaskImage.getImage(style);
 		CSSStyle maskStyle = style;
 		PaintValue backgroundPaint = BackgroundColor.get(style);

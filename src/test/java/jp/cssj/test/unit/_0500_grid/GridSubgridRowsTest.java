@@ -512,7 +512,8 @@ public class GridSubgridRowsTest extends AbstractTestCase {
 	public boolean check_edge_item(final IBox box, final int pageNumber, final double x, final double y) {
 		if (box.getType() == BoxType.BLOCK) {
 			assertEquals(this.edgeX, x, 0.1);
-			assertEquals(this.edgeY + 2.5, y, 0.1);
+			// The empty first row is as high as the frame above it, 3pt, then the gap of 2pt
+			assertEquals(this.edgeY + 5, y, 0.1);
 			return true;
 		}
 		return false;
@@ -520,7 +521,8 @@ public class GridSubgridRowsTest extends AbstractTestCase {
 
 	public boolean check_edge_after(final IBox box, final int pageNumber, final double x, final double y) {
 		if (box.getType() == BoxType.BLOCK) {
-			assertEquals(this.edgeY + 16, y, 0.1);
+			// 3 + 2 + 10 + 2 + 4 for the frame below (Chrome, 2026-12-25)
+			assertEquals(this.edgeY + 21, y, 0.1);
 			return true;
 		}
 		return false;
@@ -531,18 +533,18 @@ public class GridSubgridRowsTest extends AbstractTestCase {
 			assertEquals(14, pageNumber);
 			this.emptyX = x;
 			this.emptyY = y;
-			assertEquals(7.0, box.getHeight(), 0.1);
+			assertEquals(12.0, box.getHeight(), 0.1);
 			return true;
 		}
 		return false;
 	}
 
-	/** A completely empty subgrid contributes only its 7 pt frame, without adding the child's 5 pt gap. */
+	/** The rows of a completely empty subgrid hold its frame, 3pt and 4pt, with the gap of 5pt between them (Chrome). */
 	public boolean check_empty_frame_subgrid(final IBox box, final int pageNumber, final double x, final double y) {
 		if (box.getType() == BoxType.BLOCK) {
 			assertEquals(this.emptyX, x, 0.1);
 			assertEquals(this.emptyY, y, 0.1);
-			assertEquals(7.0, box.getHeight(), 0.1);
+			assertEquals(12.0, box.getHeight(), 0.1);
 			return true;
 		}
 		return false;
@@ -550,7 +552,7 @@ public class GridSubgridRowsTest extends AbstractTestCase {
 
 	public boolean check_empty_frame_after(final IBox box, final int pageNumber, final double x, final double y) {
 		if (box.getType() == BoxType.BLOCK) {
-			assertEquals(this.emptyY + 7, y, 0.1);
+			assertEquals(this.emptyY + 12, y, 0.1);
 			return true;
 		}
 		return false;
@@ -733,7 +735,7 @@ public class GridSubgridRowsTest extends AbstractTestCase {
 		if (box.getType() == BoxType.BLOCK) {
 			this.eqFrameSubX = x;
 			this.eqFrameSubY = y;
-			assertEquals(16.0, box.getHeight(), 0.1);
+			assertEquals(21.0, box.getHeight(), 0.1);
 			return true;
 		}
 		return false;
@@ -743,7 +745,7 @@ public class GridSubgridRowsTest extends AbstractTestCase {
 		if (box.getType() == BoxType.BLOCK) {
 			this.eqFrameFlatX = x;
 			this.eqFrameFlatY = y;
-			assertEquals(16.0, box.getHeight(), 0.1);
+			assertEquals(21.0, box.getHeight(), 0.1);
 			return true;
 		}
 		return false;

@@ -14,7 +14,7 @@ def dependencyVersions = [
     zstream          : '1.0.0-SNAPSHOT',
     batik            : '1.19',
     metadataExtractor: '2.20.0',
-    imageioJpeg      : '3.13.1',
+    imageioJpeg      : '3.15.3',
     imageioJpeg2000  : '1.4.0',
     phCss            : '8.2.1',
     htmlBalancer     : '1.1.0',

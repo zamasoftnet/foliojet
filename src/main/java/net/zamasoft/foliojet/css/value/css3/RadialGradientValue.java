@@ -8,7 +8,6 @@ import net.zamasoft.foliojet.layout.util.ApproximationGC;
 import java.awt.Shape;
 import java.awt.geom.Rectangle2D;
 
-import net.zamasoft.foliojet.css.value.PaintValue;
 import net.zamasoft.foliojet.css.value.QuantityValue;
 import net.zamasoft.pdfg2d.gc.paint.Paint;
 import net.zamasoft.pdfg2d.gc.paint.RadialGradient;
@@ -31,7 +30,7 @@ import net.zamasoft.pdfg2d.gc.paint.RadialGradient;
  *
  * @author MIYABE Tatsuhiko
  */
-public class RadialGradientValue implements PaintValue {
+public class RadialGradientValue implements GradientValue {
 	public enum Size {
 		CLOSEST_SIDE, FARTHEST_SIDE, CLOSEST_CORNER, FARTHEST_CORNER, EXPLICIT
 	}
@@ -69,8 +68,15 @@ public class RadialGradientValue implements PaintValue {
 		return this.repeating;
 	}
 
+	@Override
 	public GradientStops getStops() {
 		return this.stops;
+	}
+
+	@Override
+	public GradientValue withStops(final GradientStops stops) {
+		return new RadialGradientValue(this.circle, this.size, this.sizeX, this.sizeY, this.posX, this.posY, stops,
+				this.repeating);
 	}
 
 	public Paint getPaint(Rectangle2D box) {

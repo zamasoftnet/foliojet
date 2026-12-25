@@ -2,7 +2,6 @@ package net.zamasoft.foliojet.layout.builder.impl;
 
 import net.zamasoft.foliojet.layout.box.impl.FlexBox;
 import net.zamasoft.foliojet.layout.box.params.FlexParams;
-import net.zamasoft.foliojet.layout.box.params.FlexWrap;
 import net.zamasoft.foliojet.layout.builder.Builder;
 
 /**
@@ -39,31 +38,13 @@ public final class FlexBuilderLifecycle {
 			// streamed flow, which stacks the items in document order (fit sweep seed 163157820, triage §271).
 			// Reserve the same layout path on recording and replay, even if the line size is known only on replay
 			// (2026-12-20, real-site round 99, symbl.cc: a ratio can make the main size definite).
-			final boolean definite = flexBox.hasDefinitePageSize() || params.aspectRatio > 0;
+			// Nor does the measurement that leaves its size out change it (FlexItemBox.measuresContent, 2026-12-25)
+			final boolean definite = flexBox.hasDefinitePageSize() || params.aspectRatio > 0 || params.size
+					.getPageType(params.flow) == net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE;
 			if (!definite && !retainsIndefiniteColumn(params)) {
 				return false;
 			}
-			// A size its container gives it (pageDefiniteByStyle) counts as definite here when recording too, which does
-			// not know it yet: replaying knows it, and the two decided differently (2026-12-13, codex review: a wrapping
-			// column of height: 100% or calc(100% - 10px) and auto width in a definite block was retained when recording
-			// and refused when replaying, and the conversion failed on an anonymous item without its coordinator)
-			if (params.flexWrap != FlexWrap.NOWRAP
-					&& (definite || params.pageDefiniteByStyle || params.maxSize
-							.getPageType(params.flow) == net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE)
-					&& params.size.getLineType(params.flow) != net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE) {
-				return false;
-			}
 			return true;
-		}
-		final net.zamasoft.foliojet.layout.box.params.LengthType crossType = params.flow.isVertical()
-				? params.size.getWidthType()
-				: params.size.getHeightType();
-		if (params.flexWrap.isWrap()
-				&& crossType != net.zamasoft.foliojet.layout.box.params.LengthType.AUTO
-				&& crossType != net.zamasoft.foliojet.layout.box.params.LengthType.ABSOLUTE) {
-			// A definite cross size for wrap is allowed only for absolute lengths (% cross sizes
-			// remain outside the subset).
-			return false;
 		}
 		return true;
 	}
@@ -80,8 +61,8 @@ public final class FlexBuilderLifecycle {
 	 * text growing with pages times content (2000 paragraphs exceeded the 16 MiB limit). Streamed columns align items
 	 * with a width and images instead ({@code DocumentBuilder.alignInStreamedColumn},
 	 * {@code BlockBuilder.streamedColumnAlign}); items whose width is auto fill the column, since taking their
-	 * fit-content width would measure each one as a single box that does not break across pages. {@code order}
-	 * stays ignored there.
+	 * fit-content width would measure each one as a single box that does not break across pages. The items
+	 * arrive there in the sequence {@code order} gives ({@code css.style.ColumnItemOrder}).
 	 * </p>
 	 */
 	static boolean retainsIndefiniteColumn(final FlexParams params) {

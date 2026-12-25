@@ -263,9 +263,11 @@ public final class AnonymousItemRangeTest extends TestCase {
 				public LayoutSource getLayoutSource() { return DirectInput.this.source; }
 			});
 			this.doc.setPageMode(DocumentBuilder.PAGE_MODE_NO_BREAK);
-			final Constructor<?> constructor = this.type.getDeclaredConstructor(DocumentBuilder.class, long.class);
+			final Constructor<?> constructor = this.type.getDeclaredConstructor(DocumentBuilder.class, long.class,
+					java.util.function.BooleanSupplier.class);
 			constructor.setAccessible(true);
-			this.sink = constructor.newInstance(this.doc, Long.MAX_VALUE);
+			this.sink = constructor.newInstance(this.doc, Long.MAX_VALUE,
+					(java.util.function.BooleanSupplier) () -> false);
 			this.source = (LayoutSource) this.call("source", new Class<?>[0]);
 		}
 

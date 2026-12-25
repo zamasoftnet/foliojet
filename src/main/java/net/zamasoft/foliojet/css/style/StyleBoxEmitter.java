@@ -170,12 +170,6 @@ public final class StyleBoxEmitter {
 	private final PageSequence pageSequence;
 	private final UserAgent ua;
 	private final Imposition imposition;
-	/**
-	 * Whether a notice (2823) for an ineffective combination has been issued (2026-08-29).
-	 * Since documents commonly repeat the same pattern, report only once per kind.
-	 */
-	private boolean flexFallbackReported = false;
-	private boolean gridFallbackReported = false;
 	/** Grid column occupancy for each open table (innermost first). {@link TableSlotTracker}. */
 	private final java.util.ArrayDeque<TableSlotTracker> tableSlots = new java.util.ArrayDeque<>();
 	/** Open wrappers in normal flow whose computed position stays absolute for their descendants. */
@@ -293,7 +287,7 @@ public final class StyleBoxEmitter {
 			return false;
 		}
 		final boolean fullHeight = isFullRatio(LogicalSide.sizeWithoutMax(style, true))
-				|| isZeroLength(Inset.get(style, net.zamasoft.foliojet.css.impl.property.box.Side.TOP))
+				|| isWrapperOffset(Inset.get(style, net.zamasoft.foliojet.css.impl.property.box.Side.TOP), this.ua)
 						&& isZeroLength(Inset.get(style, net.zamasoft.foliojet.css.impl.property.box.Side.BOTTOM));
 		final Value width = LogicalSide.sizeWithoutMax(style, false);
 		final boolean fullWidth = isFullRatio(width) || width == net.zamasoft.foliojet.css.value.KeywordValue.AUTO
@@ -368,10 +362,8 @@ public final class StyleBoxEmitter {
 	}
 
 	private static boolean isUntransformed(final CSSStyle style) {
-		// TransformValue.create checks the matrix and all four percentage translation coefficients.
-		final TransformValue identity = TransformValue.IDENTITY_TRANSFORM_VALUE;
-		return style.get(Transform.INFO) == identity && Translate.get(style) == identity
-				&& Rotate.get(style) == identity && Scale.get(style) == identity;
+		return ((TransformValue) style.get(Transform.INFO)).isStill() && Translate.get(style).isStill()
+				&& Rotate.get(style).isStill() && Scale.get(style).isStill();
 	}
 
 	private static boolean isAutoOrZero(final Value value) {
@@ -441,10 +433,10 @@ public final class StyleBoxEmitter {
 	}
 
 	/**
-	 * Params of the block that replaces a floated flex or grid container (2026-10-10): the ones display: block gets, so
-	 * the element, the text settings and everything else are those of a block.
+	 * Params of the block around a floated flex or grid container: the ones display: block gets, so the element, the text
+	 * settings and everything else are those of a block (2026-10-10).
 	 */
-	private BlockParams fallbackBlockParams(final CSSStyle style) {
+	private BlockParams blockParams(final CSSStyle style) {
 		final BlockParams params = new BlockParams();
 		this.mapper.setupBlockParams(params, style, this.context.getCurrentStyle(), this.context.isInBody(),
 				this.pageSequence);
@@ -738,6 +730,13 @@ public final class StyleBoxEmitter {
 			.newSetFromMap(new java.util.IdentityHashMap<>());
 
 	/**
+	 * Whether text ran in front of each open element out of the flow: it runs on after the element, whose white space
+	 * counts as between two words (2026-12-25: {@code text<div style="float: right"></div> <b>more</b>} was set as
+	 * "textmore").
+	 */
+	private final java.util.Map<CSSStyle, Boolean> textAround = new java.util.IdentityHashMap<>();
+
+	/**
 	 * Removes the frame, background, dimensions, transform and clip handled by the outer box from the
 	 * wrapped inner anonymous container's box parameters. Leaves container-specific
 	 * values, such as tracks and item alignment, unchanged.
@@ -788,6 +787,20 @@ public final class StyleBoxEmitter {
 		}
 	}
 
+	/**
+	 * A floated flex or grid container: the float shrinks to fit around the anonymous container, as an inline-flex does
+	 * (2026-12-25, measured rounds of COPPER 4: 6% of the pages have one). It used to fall back to a block, its items
+	 * one below the other.
+	 */
+	private void startFloatContainer(final CSSStyle style, final byte position, final byte floating,
+			final byte display) {
+		final BlockParams params = this.blockParams(style);
+		params.containerWrapper = true;
+		this.requireRoot(params.direction, params.flow, params.writingModeVariant);
+		this.sink.start(this.createBlockBox(style, params, position, DisplayValue.BLOCK, floating));
+		this.startInlineContainer(style, display);
+	}
+
 	/** Captured data for one opening level (display/position/htmlRoot at correction time). */
 	private record OpenStep(CSSStyle style, boolean htmlRoot, byte display, byte position) {
 	}
@@ -802,6 +815,9 @@ public final class StyleBoxEmitter {
 		final byte position = step.position();
 		// Set up positioning
 		byte floating = CSSFloat.get(style);
+		if (position == PositionValue.ABSOLUTE || position == PositionValue.FIXED || floating != CSSFloatValue.NONE) {
+			this.textAround.put(style, this.context.isInTextBlock());
+		}
 
 		// Process each box type
 		switch (display) {
@@ -878,7 +894,6 @@ public final class StyleBoxEmitter {
 					style = this.startColumns(style, blockBox);
 				}
 			}
-			this.context.setInTextBlock(false);
 		}
 			break;
 
@@ -931,8 +946,7 @@ public final class StyleBoxEmitter {
 					pos.align = CSSJHtmlAlign.get(parentStyle);
 				}
 				blockBox = new net.zamasoft.foliojet.layout.box.impl.FlexBox(params, pos);
-			} else if ((position == PositionValue.ABSOLUTE || position == PositionValue.FIXED)
-					&& floating == CSSFloatValue.NONE) {
+			} else if (position == PositionValue.ABSOLUTE || position == PositionValue.FIXED) {
 				// Wrap absolutely positioned Flex containers the same way as Grid (2026-09-02)
 				final net.zamasoft.foliojet.layout.box.params.FlexParams inner = new net.zamasoft.foliojet.layout.box.params.FlexParams();
 				this.mapper.setupFlexParams(inner, style, this.context.getCurrentStyle(), this.context.isInBody(),
@@ -946,20 +960,8 @@ public final class StyleBoxEmitter {
 				this.wrappedContainers.add(style);
 				blockBox = new net.zamasoft.foliojet.layout.box.impl.FlexBox(inner, new FlowPos());
 			} else {
-				// Do not silently discard (user report, 2026-08-29): report with 2823 that the
-				// declaration was parsed but its context prevents it from taking effect.
-				if (!this.flexFallbackReported) {
-					this.flexFallbackReported = true;
-					this.ua.message(net.zamasoft.foliojet.message.MessageCodes.WARN_INEFFECTIVE_CSS_COMBINATION,
-							"display: flex",
-							net.zamasoft.foliojet.message.MessageCodeUtils.detail("2823.flex-not-in-flow"));
-				}
-				// The block that replaces the container is set up as display: block sets it up (2026-10-10). With the
-				// flex params kept, the shrink-to-fit measurement of a float replayed its content in a flex container
-				// (the measure wrapper follows the params), where text directly inside opened an anonymous item that
-				// the recording never had, and the conversion failed (TwoPass NO_RANGE, A/B ff-e).
-				blockBox = this.createBlockBox(style, this.fallbackBlockParams(style), position, DisplayValue.BLOCK,
-						floating);
+				this.startFloatContainer(style, position, floating, DisplayValue.FLEX);
+				break;
 			}
 			this.requireRoot(params.direction, params.flow, params.writingModeVariant);
 			this.sink.start(blockBox);
@@ -982,8 +984,7 @@ public final class StyleBoxEmitter {
 					pos.align = CSSJHtmlAlign.get(parentStyle);
 				}
 				blockBox = new net.zamasoft.foliojet.layout.box.impl.GridBox(params, pos);
-			} else if ((position == PositionValue.ABSOLUTE || position == PositionValue.FIXED)
-					&& floating == CSSFloatValue.NONE) {
+			} else if (position == PositionValue.ABSOLUTE || position == PositionValue.FIXED) {
 				// Absolutely positioned Grid containers (2026-09-02). Absolute positioning of a
 				// type area within a sheet is a standard print pattern, so cannot be excluded.
 				// Wrap one **anonymous static Grid box** inside an absolutely positioned box
@@ -1001,15 +1002,8 @@ public final class StyleBoxEmitter {
 				this.wrappedContainers.add(style);
 				blockBox = new net.zamasoft.foliojet.layout.box.impl.GridBox(inner, new FlowPos());
 			} else {
-				if (!this.gridFallbackReported) {
-					this.gridFallbackReported = true;
-					this.ua.message(net.zamasoft.foliojet.message.MessageCodes.WARN_INEFFECTIVE_CSS_COMBINATION,
-							"display: grid",
-							net.zamasoft.foliojet.message.MessageCodeUtils.detail("2823.grid-not-in-flow"));
-				}
-				// Block params, as for a flex container that falls back (2026-10-10).
-				blockBox = this.createBlockBox(style, this.fallbackBlockParams(style), position, DisplayValue.BLOCK,
-						floating);
+				this.startFloatContainer(style, position, floating, DisplayValue.GRID);
+				break;
 			}
 			this.requireRoot(params.direction, params.flow, params.writingModeVariant);
 			this.sink.start(blockBox);
@@ -1030,7 +1024,6 @@ public final class StyleBoxEmitter {
 			TableBox table = new TableBox(params, blockBox);
 			this.requireRoot(AbstractTextParams.DIRECTION_LTR, WritingMode.TB, WritingModeVariant.NORMAL);
 			this.sink.start(table);
-			this.context.setInTextBlock(false);
 			this.tableSlots.push(new TableSlotTracker(style));
 		}
 			break;
@@ -1055,7 +1048,6 @@ public final class StyleBoxEmitter {
 			final FlowBlockBox caption = new FlowBlockBox(params, pos);
 			this.requireRoot(params.direction, params.flow, params.writingModeVariant);
 			this.sink.start(caption);
-			this.context.setInTextBlock(false);
 		}
 			break;
 
@@ -1066,7 +1058,6 @@ public final class StyleBoxEmitter {
 			this.mapper.setupTableColumn(params, pos, style);
 			final TableColumnGroupBox columnGroup = new TableColumnGroupBox(params, pos);
 			this.sink.start(columnGroup);
-			this.context.setInTextBlock(false);
 		}
 			break;
 
@@ -1077,7 +1068,6 @@ public final class StyleBoxEmitter {
 			this.mapper.setupTableColumn(params, pos, style);
 			TableColumnBox column = new TableColumnBox(params, pos);
 			this.sink.start(column);
-			this.context.setInTextBlock(false);
 		}
 			break;
 
@@ -1088,7 +1078,6 @@ public final class StyleBoxEmitter {
 			this.mapper.setupTableRowGroup(params, pos, style, RowGroupType.HEADER, this.context.isRightSide());
 			TableRowGroupBox rowGroup = new TableRowGroupBox(params, pos);
 			this.sink.start(rowGroup);
-			this.context.setInTextBlock(false);
 			this.beginSlotRowGroup();
 		}
 			break;
@@ -1100,7 +1089,6 @@ public final class StyleBoxEmitter {
 			this.mapper.setupTableRowGroup(params, pos, style, RowGroupType.BODY, this.context.isRightSide());
 			TableRowGroupBox rowGroup = new TableRowGroupBox(params, pos);
 			this.sink.start(rowGroup);
-			this.context.setInTextBlock(false);
 			this.beginSlotRowGroup();
 		}
 			break;
@@ -1112,7 +1100,6 @@ public final class StyleBoxEmitter {
 			this.mapper.setupTableRowGroup(params, pos, style, RowGroupType.FOOTER, this.context.isRightSide());
 			TableRowGroupBox rowGroup = new TableRowGroupBox(params, pos);
 			this.sink.start(rowGroup);
-			this.context.setInTextBlock(false);
 			this.beginSlotRowGroup();
 		}
 			break;
@@ -1124,7 +1111,6 @@ public final class StyleBoxEmitter {
 			this.mapper.setupTableRow(params, pos, style, this.context.isRightSide());
 			TableRowBox row = new TableRowBox(params, pos);
 			this.sink.start(row);
-			this.context.setInTextBlock(false);
 			final TableSlotTracker slots = this.tableSlots.peek();
 			if (slots != null) {
 				slots.beginRow();
@@ -1140,7 +1126,6 @@ public final class StyleBoxEmitter {
 			this.mapper.setupBlockParams(params, style, this.context.getCurrentStyle(), this.context.isInBody(), this.pageSequence);
 			final TableCellBox cell = new TableCellBox(params, pos, new FlowContainer());
 			this.sink.start(cell);
-			this.context.setInTextBlock(false);
 			final TableSlotTracker slots = this.tableSlots.peek();
 			if (slots != null) {
 				slots.placeCell(pos.colspan, pos.rowspan);
@@ -1163,6 +1148,11 @@ public final class StyleBoxEmitter {
 			throw new IllegalStateException();
 		}
 
+		if (display != DisplayValue.INLINE && display != DisplayValue.CONTENTS) {
+			// The text inside starts afresh (2026-12-25, measured round 123, nrich.ai: not said for flex, grid and list
+			// items, the white space at the start of a grid made an empty item after text in front of the grid)
+			this.context.setInTextBlock(false);
+		}
 		this.context.setCurrentStyle(style);
 	}
 
@@ -1190,34 +1180,13 @@ public final class StyleBoxEmitter {
 				this.sink.end();
 			}
 		}
-		switch (endDisplay) {
-		case DisplayValue.TABLE:
-		case DisplayValue.INLINE_TABLE:
-		case DisplayValue.BLOCK:
-		case DisplayValue.GRID:
-		case DisplayValue.FLEX:
-		case DisplayValue.LIST_ITEM:
-		case DisplayValue.TABLE_CAPTION:
-		case DisplayValue.TABLE_COLUMN_GROUP:
-		case DisplayValue.TABLE_COLUMN:
-		case DisplayValue.TABLE_HEADER_GROUP:
-		case DisplayValue.TABLE_ROW_GROUP:
-		case DisplayValue.TABLE_FOOTER_GROUP:
-		case DisplayValue.TABLE_ROW:
-		case DisplayValue.TABLE_CELL:
-			this.context.setInTextBlock(false);
-			break;
-
-		case DisplayValue.INLINE_BLOCK:
+		final Boolean textAround = this.textAround.remove(style);
+		if (textAround != null) {
+			this.context.setInTextBlock(textAround);
+		} else if (endDisplay == DisplayValue.INLINE_BLOCK) {
 			this.context.setInTextBlock(true);
-			break;
-
-		case DisplayValue.INLINE:
-		case DisplayValue.CONTENTS:
-			break;
-
-		default:
-			throw new IllegalStateException();
+		} else if (endDisplay != DisplayValue.INLINE && endDisplay != DisplayValue.CONTENTS) {
+			this.context.setInTextBlock(false);
 		}
 
 		this.convertedWrappers.remove(style);

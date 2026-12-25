@@ -204,6 +204,12 @@ public class FlexBox extends FlowBlockBox implements PageAtomicBox, net.zamasoft
 		if (container == null || container.getBlockParams().flow.isVertical() != flow.isVertical()) {
 			return;
 		}
+		if (FlexItemBox.measuresContent(container)) {
+			this.size = withPage(this.size, flow.isVertical(), 0,
+					net.zamasoft.foliojet.layout.box.params.LengthType.AUTO);
+			this.flexedPage = true;
+			return;
+		}
 		// The size the flex algorithm gave the wrapper of an item of a column of definite size (FlexItemContent.bind).
 		// It is the item's used size whatever the item declares, an absolute length too (2026-12-13, measured round 1:
 		// height: 150pt with overflow: hidden in a column of 100pt shrank its wrapper to 90pt, but kept 150pt itself and
@@ -213,7 +219,11 @@ public class FlexBox extends FlowBlockBox implements PageAtomicBox, net.zamasoft
 				? FlexItemBox.flexedBorderPage(container, params.frame.margin, flow)
 				: Double.NaN;
 		final boolean flexed = !Double.isNaN(flexedPage);
-		if (type == absolute ? !flexed : !params.pageDefiniteByStyle) {
+		// A row in a grid area of definite height (2026-12-25): the grid knows the height of the area when it lays the
+		// item out, although the styles do not tell which of its rows holds it. Not a column, which is retained or
+		// streamed by what recording knows too (FlexBuilderLifecycle)
+		final boolean area = params.flexDirection.isRow() && GridItemBox.definiteArea(container);
+		if (type == absolute ? !flexed : !params.pageDefiniteByStyle && !area) {
 			return;
 		}
 		final boolean vertical = flow.isVertical();
@@ -243,10 +253,13 @@ public class FlexBox extends FlowBlockBox implements PageAtomicBox, net.zamasoft
 				return;
 			}
 		} else if (container.isSpecifiedPageSize() || container instanceof FlexItemBox item
-				&& item.isNeutralLineFill() && !net.zamasoft.foliojet.layout.util.LayoutUtils.isNone(item.getPageBase())) {
-			// In a neutral wrapper, a percentage of the row's definite size (FlexItemBox.pageBase, 2026-12-13)
-			percentBase = container.isSpecifiedPageSize() ? container.getInnerPageExtent(flow)
-					: ((FlexItemBox) container).getPageBase();
+				&& item.isNeutralLineFill() && !net.zamasoft.foliojet.layout.util.LayoutUtils.isNone(item.getPageBase())
+				|| !LayoutUtils.isNone(GridItemBox.pageBase(container))) {
+			// In a neutral wrapper, a percentage of the row's definite size (FlexItemBox.pageBase, 2026-12-13), and of
+			// a grid area's (GridItemBox.pageBase, 2026-12-25)
+			percentBase = !LayoutUtils.isNone(GridItemBox.pageBase(container)) ? GridItemBox.pageBase(container)
+					: container.isSpecifiedPageSize() ? container.getInnerPageExtent(flow)
+							: ((FlexItemBox) container).getPageBase();
 			page = type == net.zamasoft.foliojet.layout.box.params.LengthType.RELATIVE
 					? this.size.getPageLength(flow) * percentBase
 					: this.size.getPageLength(flow) + this.size.getPageRatio(flow) * percentBase;
@@ -272,7 +285,7 @@ public class FlexBox extends FlowBlockBox implements PageAtomicBox, net.zamasoft
 
 	/**
 	 * Whether this box took its wrapper's flexed page size, including when that replaced an absolute length
-	 * ({@code FlexBuilder.definiteInnerPage}).
+	 * ({@code FlexBuilder.definiteInnerPage}), or leaves its own out ({@link FlexItemBox#measuresContent}).
 	 */
 	public final boolean hasFlexedPage() {
 		return this.flexedPage;

@@ -930,11 +930,14 @@ public class CSSProcessor implements XMLHandler {
 			// icons with fill="currentColor" lose their inherited color and turn black.
 			// An inherit on the root, in an attribute or in the style attribute, is the HTML ancestors' value too, as in
 			// Chrome (2026-12-14, the family of real-site round 55's <svg fill="inherit"> of ajaib.co.id: the SVG's own
-			// document has no parent, and its root took the initial value, black)
+			// document has no parent, and its root took the initial value, black). So is currentColor on color itself (CSS
+			// Color 4; 2026-12-25, measured round 124 of COPPER 4, linear.app: <svg color="currentColor"
+			// fill="currentColor">, white in the page, was drawn black on its black header)
 			final String colorInStyle = "svg".equalsIgnoreCase(lName) ? inheritInStyle(atts.getValue("style"), "color")
 					: null;
 			if ("svg".equalsIgnoreCase(lName)
-					&& (atts.getValue("color") == null || inherits(atts.getValue("color")) || colorInStyle != null)) {
+					&& (atts.getValue("color") == null || inherits(atts.getValue("color"))
+							|| atts.getValue("color").trim().equalsIgnoreCase("currentcolor") || colorInStyle != null)) {
 				if (atts != this.attsi) {
 					this.attsi.clear();
 					this.attsi.setAttributes(atts);
@@ -1073,11 +1076,16 @@ public class CSSProcessor implements XMLHandler {
 	}
 
 	/**
-	 * Whether the last declaration of a property in a style attribute is {@code inherit}: null if not, else the
-	 * priority to repeat ({@code ""} or {@code " !important"}).
+	 * Whether the last declaration of a property in a style attribute is {@code inherit}, or {@code currentcolor} for
+	 * {@code color}: null if not, else the priority to repeat ({@code ""} or {@code " !important"}).
 	 */
 	private static String inheritInStyle(final String styleAttribute, final String property) {
-		if (styleAttribute == null || styleAttribute.toLowerCase(java.util.Locale.ROOT).indexOf("inherit") == -1) {
+		if (styleAttribute == null) {
+			return null;
+		}
+		final String lower = styleAttribute.toLowerCase(java.util.Locale.ROOT);
+		final boolean current = property.equals("color") && lower.contains("currentcolor");
+		if (!current && !lower.contains("inherit")) {
 			return null;
 		}
 		final java.util.regex.Matcher m = java.util.regex.Pattern
@@ -1091,7 +1099,8 @@ public class CSSProcessor implements XMLHandler {
 			return null;
 		}
 		final java.util.regex.Matcher value = java.util.regex.Pattern
-				.compile("\\s*inherit\\s*(!\\s*important\\s*)?", java.util.regex.Pattern.CASE_INSENSITIVE)
+				.compile("\\s*(?:inherit" + (current ? "|currentcolor" : "") + ")\\s*(!\\s*important\\s*)?",
+						java.util.regex.Pattern.CASE_INSENSITIVE)
 				.matcher(last);
 		return value.matches() ? (value.group(1) == null ? "" : " !important") : null;
 	}

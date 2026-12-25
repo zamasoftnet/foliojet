@@ -435,6 +435,20 @@ button, select, textarea {
 button, input, textarea {
 	line-height: normal;
 }
+/* What the text around them sets does not reach the text of a control, as in Chrome's UA sheet and the HTML Standard's
+   (2026-12-25, measured round 122, undrtone.com: the MENU and SEARCH buttons, white in a body of color: #fff, had white
+   text; Chrome black). The font family is still the page's */
+button, input, select, textarea {
+	color: black;
+	font-style: normal;
+	font-weight: normal;
+	letter-spacing: normal;
+	word-spacing: normal;
+	text-align: start;
+	text-indent: 0;
+	text-shadow: none;
+	text-transform: none;
+}
 
 /*
  * 第4弾(2026-08-02): フォームコントロール・ルビの静的既定値。
@@ -460,7 +474,7 @@ input[type=button i], input[type=reset i], input[type=submit i] {
 	background-color: lightgray;
 	/* Chrome's padding and border (2026-10-11): with 1pt and thin a button was narrower and lower than in Chrome
 	   ("Go": 16.22pt wide, Chrome 25.35pt) */
-	border: 2px outset;
+	border: 2px outset black;
 	padding: 1px 6px;
 	/* The border box, as in Chrome's UA (2026-10-09): a width: 100% button overflowed its box by its frame */
 	box-sizing: border-box;
@@ -525,7 +539,7 @@ textarea {
 	-cssj-auto-width: 12.125em;
 	-cssj-internal-auto-block-size: 2lh;
 	background-color: white;
-	border: thin inset;
+	border: thin inset black;
 	/* The HTML Standard's and Chrome's (2026-10-09; nowrap put the text on one line, beyond the box). The text beyond
 	   the rows is cut off and the bottom of the box sits on the baseline, as Chrome's (overflow: auto) */
 	white-space: pre-wrap;
@@ -539,7 +553,7 @@ select {
 	overflow: hidden;
 	line-height: 1;
 	background-color: white;
-	border: thin inset;
+	border: thin inset black;
 	white-space: nowrap;
 	/* The border box, as in Chrome's UA (2026-10-09) */
 	box-sizing: border-box;
@@ -670,7 +684,7 @@ input:not([type=button i]):not([type=submit i]):not([type=reset i]):not([type=ch
 	display: inline-block;
 	height: auto;
 	background-color: white;
-	border: thin inset;
+	border: thin inset black;
 	padding: 1pt;
 	/* The value keeps its spaces, as in Chrome's field (2026-10-09; its line breaks are taken out, as the HTML
 	   Standard's value sanitization does) */
@@ -849,45 +863,49 @@ table[border]:not([border="0"])[rules=groups i] tfoot {
 }
 
 /* SELECT: size は行数(em)。既定は1行 */
-/* A drop-down shows one row (2026-10-09): the options after the first take no height and are not shown, but still
-   count for the width; the height is left auto, so the author's border adds to it as in Chrome (a height of 1em
-   clipped the other options until then; with the border box it would have taken the frame out of the row) */
-select:not([size]):not([multiple]) option ~ option, select:not([size]):not([multiple]) optgroup ~ optgroup,
-select:not([size]):not([multiple]) option ~ optgroup, select:not([size]):not([multiple]) optgroup ~ option {
-	height: 0;
-	visibility: hidden;
+/* A closed drop-down shows one row (DropDownFilter marks it and its option, 2026-12-25): the other options take no
+   height and are not shown, but still count for the width. The row is set with the text styles of the select, not with
+   those of the option, which are for the open list (Chrome): "select option { color: #000 }" on a dark select made the
+   row unreadable. The height is left auto, so the author's border adds to it (2026-10-09) */
+select[-cssj-drop-down] { min-height: calc(1em + 4pt); }
+select[-cssj-drop-down] optgroup, select[-cssj-drop-down] option {
+	display: block !important;
+	position: static !important;
+	float: none !important;
+	width: auto !important;
+	min-width: 0 !important;
+	max-width: none !important;
+	height: 0 !important;
+	min-height: 0 !important;
+	max-height: none !important;
+	margin: 0 !important;
+	border: 0 !important;
+	padding: 0 !important;
+	background: none !important;
+	color: inherit !important;
+	font: inherit !important;
+	letter-spacing: inherit !important;
+	word-spacing: inherit !important;
+	text-align: inherit !important;
+	text-indent: inherit !important;
+	text-transform: inherit !important;
+	white-space: inherit !important;
+	opacity: 1 !important;
+	transform: none !important;
 }
-/* The selected option shows in the row, over the first one, with the select's background (Chrome). Placed in the
-   content box (the select's padding: thin, 16 on the right for the arrow, HTMLStyle); out of the flow, it does not
-   count for the width */
-select:not([size]):not([multiple]) optgroup { background-color: inherit; }
-select:not([size]):not([multiple]) option ~ option[selected],
-select:not([size]):not([multiple]) optgroup ~ option[selected],
-select:not([size]):not([multiple]) optgroup ~ optgroup option[selected],
-select:not([size]):not([multiple]) option ~ optgroup option[selected] {
-	visibility: visible;
-	position: absolute;
-	top: 1pt;
-	left: 1pt;
-	right: 16pt;
-	/* The first option's line, which a line-height the author gives the select makes taller than 1em (2026-12-06:
-	   Bootstrap's "select { line-height: inherit }" left the descenders of the first option below the cover) */
-	height: 1lh;
-	background-color: inherit;
-}
-/* A drop-down without options (filled by a script) keeps its row: 1em and the frame (thin border and thin padding,
-   HTMLStyle) */
-select:not([size]):not([multiple]) { min-height: calc(1em + 4pt); }
+select[-cssj-drop-down] optgroup { height: auto !important; }
+select[-cssj-drop-down] option { visibility: hidden !important; }
+select[-cssj-drop-down] option[-cssj-drop-down-row] { height: 1lh !important; visibility: inherit !important; }
 /* A list box shows its rows: the size attribute, or 4 for multiple (Chrome). It keeps the content box, as attr() does
    not go into calc() (2026-10-09; a multiple select without size showed one row until then). The rows are its natural
    height, which height: auto computes to, as a textarea's (2026-12-14, real-site round 55: Bootstrap's
    "select[multiple], select[size] { height: auto }" took the rows away, and lookmovie's list of 114 years ran over a
    page and a half; Chrome's list box keeps its 4 rows) */
-select[size] { -cssj-internal-auto-block-size: attr(size lh, 1lh); box-sizing: content-box; }
+select[size]:not([-cssj-drop-down]) { -cssj-internal-auto-block-size: attr(size lh, 1lh); box-sizing: content-box; }
 select[multiple]:not([size]) { -cssj-internal-auto-block-size: 4lh; box-sizing: content-box; }
 /* Its rows are a line of the normal height, whatever line-height the author gives the list or its options, as in
    Chrome (2026-10-10: rows of 1em made 4 rows 44pt with the 13.333px control font, Chrome 52.5pt; with the author's
    line-height: 100px they would have been 304pt) */
-select:is([size], [multiple]) { line-height: normal !important; }
-select:is([size], [multiple]) option { height: 1lh; line-height: normal !important; }
+select:is([size], [multiple]):not([-cssj-drop-down]) { line-height: normal !important; }
+select:is([size], [multiple]):not([-cssj-drop-down]) option { height: 1lh; line-height: normal !important; }
 select[disabled] { color: dimgray; background-color: lightgray; }

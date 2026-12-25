@@ -24,6 +24,7 @@ import net.zamasoft.foliojet.layout.box.IBox;
 import net.zamasoft.foliojet.layout.box.IFramedBox;
 import net.zamasoft.foliojet.layout.box.INonReplacedBox;
 import net.zamasoft.foliojet.layout.box.impl.AbsoluteBlockBox;
+import net.zamasoft.foliojet.layout.box.impl.AbsoluteReplacedBox;
 import net.zamasoft.foliojet.layout.box.impl.FloatBlockBox;
 import net.zamasoft.foliojet.layout.box.impl.FlowBlockBox;
 import net.zamasoft.foliojet.layout.box.impl.FlowReplacedBox;
@@ -322,6 +323,24 @@ public class DocumentBuilder implements TableBuilderHost {
 		return (ContainerBuilderEntry) o;
 	}
 
+	/**
+	 * The box of the table around an absolutely positioned box outside its cells, when that box is its containing block
+	 * (2026-12-25). Null in a cell, in a table that is not positioned, and for a fixed box.
+	 */
+	private AbstractBlockBox positionedTable(final AbsolutePos pos) {
+		if (pos.fiducial == Fiducial.CONTEXT && !this.builderStack.isEmpty()
+				&& this.builderStack.get(this.builderStack.size() - 1) instanceof TableBuilder table) {
+			final AbstractBlockBox block = table.getTableBox().getBlockBox();
+			return block.isContextBox() ? block : null;
+		}
+		return null;
+	}
+
+	/** Outside the cells of a table there is no line for an inline to stand in. */
+	private static AutoPosition autoPosition(final IAbsoluteBox box) {
+		return box.getTableBlock() != null ? AutoPosition.BLOCK : box.getAbsolutePos().autoPosition;
+	}
+
 	private ContainerBuilderEntry contextBuilder() {
 		for (int i = this.builderStack.size() - 1; i >= 0; --i) {
 			Object entry = this.builderStack.get(i);
@@ -568,10 +587,13 @@ public class DocumentBuilder implements TableBuilderHost {
 		}
 		final boolean closes = switch (event) {
 		case START_BOX -> switch (box.getPos().getType()) {
-			case FLOW, TABLE -> true;
+			case FLOW, TABLE, ABSOLUTE -> true;
 			default -> false;
 		};
-		case REPLACED -> box.getPos().getType() == net.zamasoft.foliojet.layout.box.params.PosType.FLOW;
+		case REPLACED -> switch (box.getPos().getType()) {
+			case FLOW, ABSOLUTE -> true;
+			default -> false;
+		};
 		case END_BOX -> c.getItemHostBox() == this.boxStack.get(this.boxStack.size() - 1);
 		case TEXT, LEADER -> false;
 		};
@@ -612,6 +634,17 @@ public class DocumentBuilder implements TableBuilderHost {
 	private void closeAnonymousItem(final net.zamasoft.foliojet.layout.builder.ItemCoordinator c) {
 		if (c.hasOpenItem() && !c.hasOpenElementItem()) {
 			this.closeItem(c, false);
+		}
+	}
+
+	/**
+	 * An absolutely positioned child of a flex or grid container ends the anonymous item of the text before it
+	 * (2026-12-25), as in Chrome: the container places it ({@code AbsolutePos.alignX}), not that item.
+	 */
+	private void closeAnonymousItemBeforeAbsolute() {
+		final net.zamasoft.foliojet.layout.builder.ItemCoordinator c = this.coordinatorAwaitingDirectChild();
+		if (c != null) {
+			this.closeAnonymousItem(c);
 		}
 	}
 
@@ -1015,6 +1048,9 @@ public class DocumentBuilder implements TableBuilderHost {
 			// Anonymous items for direct inlines are shared by Grid/Flex (coordinator generalization).
 			this.requireCoordinatorAnonymousItem();
 			break;
+		case ABSOLUTE:
+			this.closeAnonymousItemBeforeAbsolute();
+			break;
 		default:
 			break;
 		}
@@ -1046,9 +1082,12 @@ public class DocumentBuilder implements TableBuilderHost {
 			case TABLE: {
 				// Resolve semtech.com's percentage table width before the flex row decides where to wrap (2026-12-20).
 				final TableParams table = ((TableBox) box).getTableParams();
+				// In a column its height takes part in the flexing as well (2026-12-25).
 				final var flex = flexHost.getFlexBox().getFlexParams();
-				final boolean transfer = flex.flexDirection.isRow() && table.flow.isVertical() == flex.flow.isVertical()
-						&& table.size.getLineType(flex.flow).needsReference();
+				final boolean transfer = table.flow.isVertical() == flex.flow.isVertical()
+						&& (flex.flexDirection.isRow() ? table.size.getLineType(flex.flow).needsReference()
+								: table.size.getPageType(
+										flex.flow) != net.zamasoft.foliojet.layout.box.params.LengthType.AUTO);
 				this.startFlexNeutralElementItem(flexItemSpecOf(box),
 						transfer ? FlexBuilder.NeutralTransfer.of(table) : null, box.getSourceAnchor());
 				break;
@@ -1164,7 +1203,9 @@ public class DocumentBuilder implements TableBuilderHost {
 			final Builder builder = this.containerBuilder().builder;
 			alignInStreamedColumn(builder, blockBox);
 			if (params.inlineContainer) {
-				if (!builder.isTwoPass() && builder.getFlowBox() instanceof InlineBlockBox wrapper) {
+				if (!builder.isTwoPass()
+						&& builder.getFlowBox() instanceof net.zamasoft.foliojet.layout.box.AbstractStaticBlockBox wrapper
+						&& wrapper.getBlockParams().containerWrapper) {
 					blockBox.takeInlineSize(wrapper);
 				}
 			} else if (blockBox instanceof net.zamasoft.foliojet.layout.box.impl.FlexBox flex) {
@@ -1225,6 +1266,7 @@ public class DocumentBuilder implements TableBuilderHost {
 			final Builder builder = this.contextBuilder().builder;
 			if (box.getPos().getType() == PosType.ABSOLUTE) {
 				final AbsolutePos pos = (AbsolutePos) stfBox.getPos();
+				((AbsoluteBlockBox) stfBox).setTableBlock(this.positionedTable(pos));
 				if (pos.autoPosition == AutoPosition.INLINE) {
 					this.containerBuilder().getStyledTextUnitizer().flushText();
 					this.containerBuilder().getStyledTextUnitizer().requireTextShaper();
@@ -1533,7 +1575,7 @@ public class DocumentBuilder implements TableBuilderHost {
 							absoluteBox.prepareBind(contentBuilder);
 						}
 					}
-					switch (absoluteBox.getAbsolutePos().autoPosition) {
+					switch (autoPosition(absoluteBox)) {
 					case AutoPosition.BLOCK:
 						boundBuilder.addBound(absoluteBox);
 						break;
@@ -1797,6 +1839,9 @@ public class DocumentBuilder implements TableBuilderHost {
 		case INLINE:
 			this.requireCoordinatorAnonymousItem();
 			break;
+		case ABSOLUTE:
+			this.closeAnonymousItemBeforeAbsolute();
+			break;
 		default:
 			break;
 		}
@@ -1848,7 +1893,10 @@ public class DocumentBuilder implements TableBuilderHost {
 			// Absolute positioning.
 			final Builder context = this.containerBuilder().builder;
 			final IAbsoluteBox absoluteBox = (IAbsoluteBox) replacedBox;
-			switch (absoluteBox.getAbsolutePos().autoPosition) {
+			if (absoluteBox instanceof AbsoluteReplacedBox image) {
+				image.setTableBlock(this.positionedTable(image.getAbsolutePos()));
+			}
+			switch (autoPosition(absoluteBox)) {
 			case AutoPosition.BLOCK:
 				context.addBound(replacedBox);
 				break;

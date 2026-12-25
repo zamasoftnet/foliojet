@@ -78,14 +78,15 @@ public class ContainerSizeEstimateTest extends TestCase {
 		assertEquals("no", slide("flex: 1; min-width: 0", "(width >= 0pt)"));
 	}
 
-	public void testAutoMinimumRowSlideNotKnown() throws Exception {
-		assertEquals("no", slide("flex: 0 0 100%; min-width: auto; overflow-x: visible", "(width >= 0pt)"));
-		assertEquals("no", slide("flex: 0 0 100%", "(width >= 0pt)"));
+	public void testAutoMinimumRowSlide() throws Exception {
+		// All of these are as wide as the row in Chrome, whose content is narrower (known since 2026-12-25)
+		assertEquals("yes", slide("flex: 0 0 100%; min-width: auto; overflow-x: visible", "(width >= 0pt)"));
+		assertEquals("yes", slide("flex: 0 0 100%", "(width >= 0pt)"));
 		// overflow: clip is not a scroll container and keeps the automatic minimum (codex review, 2026-12-19)
-		assertEquals("no", slide("flex: 0 0 100%; overflow: clip", "(width >= 0pt)"));
+		assertEquals("yes", slide("flex: 0 0 100%; overflow: clip", "(width >= 0pt)"));
 		// initial and unset are auto (2026-12-24: they counted as a declared 0)
-		assertEquals("no", slide("flex: 0 0 100%; min-width: 0; min-width: initial", "(width >= 0pt)"));
-		assertEquals("no", slide("flex: 0 0 100%; min-width: 0; min-inline-size: unset", "(width >= 0pt)"));
+		assertEquals("yes", slide("flex: 0 0 100%; min-width: 0; min-width: initial", "(width >= 0pt)"));
+		assertEquals("yes", slide("flex: 0 0 100%; min-width: 0; min-inline-size: unset", "(width >= 0pt)"));
 	}
 
 	public void testOtherAxisScrollContainerRowSlide() throws Exception {
@@ -193,10 +194,11 @@ public class ContainerSizeEstimateTest extends TestCase {
 	}
 
 	public void testAlgorithmSizedNotKnown() throws Exception {
-		// A 200pt flex item shrinks in a row (Chrome 150pt), a column that wraps splits its width, a block in a table
-		// sits in an anonymous cell: not estimated, the query does not hold
-		assertEquals("no", text("<div style=\"display: flex\"><div class=\"c\" style=\"width: 200pt; min-width: 0\">"
+		// A 200pt flex item is taken at its width, though this row shrinks it (Chrome 150pt)
+		assertEquals("yes", text("<div style=\"display: flex\"><div class=\"c\" style=\"width: 200pt; min-width: 0\">"
 				+ "<div class=\"t\"></div></div><div style=\"width: 200pt; min-width: 0\"></div></div>", "1", "0"));
+		// A column that wraps splits its width, a block in a table sits in an anonymous cell: not estimated, the query
+		// does not hold
 		assertEquals("no", text("<div style=\"display: flex; flex-flow: column wrap; height: 20pt; padding: 0 50pt\">"
 				+ "<div class=\"c\" style=\"flex: none; height: 20pt\"><div class=\"t\"></div></div>"
 				+ "<div style=\"flex: none; height: 20pt\"></div></div>", "1", "0"));

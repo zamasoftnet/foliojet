@@ -93,6 +93,27 @@ public final class GradientStops {
 		return this.colors.length;
 	}
 
+	/** Whether no stop lets anything through. */
+	public boolean isOpaque() {
+		for (final Color color : this.colors) {
+			if (color.getAlpha() < 1) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/** The stops of a mask in one color: at each place the color, as opaque as the mask is there. */
+	public GradientStops tint(final Color color) {
+		final Color[] tinted = new Color[this.colors.length];
+		for (int i = 0; i < tinted.length; ++i) {
+			final float alpha = this.colors[i].getAlpha();
+			tinted[i] = alpha >= 1 ? color
+					: RGBAColor.create(color.getRed(), color.getGreen(), color.getBlue(), color.getAlpha() * alpha);
+		}
+		return new GradientStops(tinted, this.ratio, this.abs, this.auto);
+	}
+
 	public Color lastColor() {
 		return this.colors[this.colors.length - 1];
 	}

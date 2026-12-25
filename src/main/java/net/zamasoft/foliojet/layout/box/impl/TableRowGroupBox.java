@@ -19,6 +19,8 @@ import net.zamasoft.foliojet.layout.box.GetTextStep;
 import net.zamasoft.foliojet.layout.box.IBox;
 import net.zamasoft.foliojet.layout.box.IFramedBox;
 import net.zamasoft.foliojet.layout.box.IPageBreakableBox;
+import net.zamasoft.foliojet.layout.box.TextShapeSink;
+import net.zamasoft.foliojet.layout.box.TextShapeStep;
 import net.zamasoft.foliojet.layout.box.content.BreakMode;
 import net.zamasoft.foliojet.layout.box.content.BreakMode.TableForceBreakMode;
 import net.zamasoft.foliojet.layout.box.impl.TableRowBox.Cell;
@@ -143,27 +145,49 @@ public class TableRowGroupBox extends AbstractInnerTableBox implements IPageBrea
 					this.params.background, this.params.border, null, this.getWidth(), this.getHeight()).withBlendMode(this.params.blendMode).withFilter(this.params.filter);
 			drawer.visitDrawable(drawable, x, y);
 		}
+		if (this.params.isStackingContext()) {
+			// Children of a negative z-index go above the background and below the rows (2026-12-25).
+			drawer.markOwnDecorationEnd();
+		}
 		if (this.rows == null) {
 			return;
 		}
-		// First calculate row drawing coordinates without side effects, then push
-		// in **reverse order** to preserve the original traversal order.
+		final List<PlacedRow> rows = this.placeRows(x, y);
+		for (int i = rows.size() - 1; i >= 0; --i) {
+			final PlacedRow placed = rows.get(i);
+			worklist.push(AbstractInnerTableBox.framesStep(placed.row, pageBox, drawer, clip, transform, placed.x, placed.y));
+		}
+	}
+
+	/** A row and where it is drawn. */
+	private record PlacedRow(TableRowBox row, double x, double y) {
+	}
+
+	/** The rows, one after another in the page direction, where they are drawn with this group at the place. */
+	private List<PlacedRow> placeRows(final double x, final double y) {
+		if (this.rows == null) {
+			return List.of();
+		}
 		// Centralized logical-position → physical-coordinate conversion in LayoutUtils.drawX/drawY
 		// (2026-07-25, vertical-lr support; previously used handwritten RL-only formulas here).
-		final int n = this.rows.size();
-		final double[] xs = new double[n];
-		final double[] ys = new double[n];
-		double framePageStart = 0;
-		for (int i = 0; i < n; ++i) {
-			final TableRowBox row = (TableRowBox) this.rows.get(i);
-			final double framePageEnd = framePageStart + row.getPageSize();
-			xs[i] = LayoutUtils.drawX(this.tableParams.flow, x, this.pageSize, framePageStart, framePageEnd, 0);
-			ys[i] = LayoutUtils.drawY(this.tableParams.flow, y, framePageStart, 0);
-			framePageStart = framePageEnd;
+		final List<PlacedRow> placed = new ArrayList<>(this.rows.size());
+		double pageStart = 0;
+		for (final TableRowBox row : this.rows) {
+			final double pageEnd = pageStart + row.getPageSize();
+			placed.add(new PlacedRow(row, LayoutUtils.drawX(this.tableParams.flow, x, this.pageSize, pageStart, pageEnd, 0),
+					LayoutUtils.drawY(this.tableParams.flow, y, pageStart, 0)));
+			pageStart = pageEnd;
 		}
-		for (int i = n - 1; i >= 0; --i) {
-			TableRowBox row = (TableRowBox) this.rows.get(i);
-			worklist.push(AbstractInnerTableBox.framesStep(row, pageBox, drawer, clip, transform, xs[i], ys[i]));
+		return placed;
+	}
+
+	@Override
+	public void pushTextShapeSteps(final PageBox pageBox, final TextShapeSink sink, final AffineTransform transform,
+			final double x, final double y, final Deque<TextShapeStep> worklist) {
+		final List<PlacedRow> rows = this.placeRows(x, y);
+		for (int i = rows.size() - 1; i >= 0; --i) {
+			final PlacedRow placed = rows.get(i);
+			worklist.push(IBox.textShapeStep(placed.row, pageBox, sink, transform, placed.x, placed.y));
 		}
 	}
 
@@ -175,17 +199,8 @@ public class TableRowGroupBox extends AbstractInnerTableBox implements IPageBrea
 		if (this.params.opacity == 0) {
 			return;
 		}
-		if (this.rows == null) {
-			return;
-		}
-		double pageStart = 0;
-		for (int i = 0; i < this.rows.size(); ++i) {
-			final TableRowBox row = (TableRowBox) this.rows.get(i);
-			final double pageEnd = pageStart + row.getPageSize();
-			row.floats(pageBox, drawer, visitor, clip, transform, contextX, contextY,
-					LayoutUtils.drawX(this.tableParams.flow, x, this.pageSize, pageStart, pageEnd, 0),
-					LayoutUtils.drawY(this.tableParams.flow, y, pageStart, 0));
-			pageStart = pageEnd;
+		for (final PlacedRow placed : this.placeRows(x, y)) {
+			placed.row.floats(pageBox, drawer, visitor, clip, transform, contextX, contextY, placed.x, placed.y);
 		}
 	}
 
@@ -218,23 +233,13 @@ public class TableRowGroupBox extends AbstractInnerTableBox implements IPageBrea
 		final int structCount = pageBox.beginStruct(drawer, this.params.element, x, y);
 		// First calculate row drawing coordinates without side effects, then push
 		// in **reverse order** to preserve the original traversal order.
-		final int n = this.rows.size();
-		final double[] drawXs = new double[n];
-		final double[] drawYs = new double[n];
-		double pageStart = 0;
-		for (int i = 0; i < n; ++i) {
-			final TableRowBox row = (TableRowBox) this.rows.get(i);
-			final double pageEnd = pageStart + row.getPageSize();
-			drawXs[i] = LayoutUtils.drawX(this.tableParams.flow, x, this.pageSize, pageStart, pageEnd, 0);
-			drawYs[i] = LayoutUtils.drawY(this.tableParams.flow, y, pageStart, 0);
-			pageStart = pageEnd;
-		}
+		final List<PlacedRow> rows = this.placeRows(x, y);
 		final Drawer fdrawer = drawer;
 		worklist.push(w -> pageBox.endStruct(fdrawer, this.params.element, structCount, x, y));
-		for (int i = n - 1; i >= 0; --i) {
-			final TableRowBox row = (TableRowBox) this.rows.get(i);
-			worklist.push(
-					IBox.drawStep(row, pageBox, drawer, visitor, clip, transform, contextX, contextY, drawXs[i], drawYs[i]));
+		for (int i = rows.size() - 1; i >= 0; --i) {
+			final PlacedRow placed = rows.get(i);
+			worklist.push(IBox.drawStep(placed.row, pageBox, drawer, visitor, clip, transform, contextX, contextY,
+					placed.x, placed.y));
 		}
 	}
 

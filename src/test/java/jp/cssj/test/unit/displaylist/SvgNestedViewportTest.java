@@ -31,7 +31,7 @@ public class SvgNestedViewportTest extends TestCase {
 	public void testSvgInASymbol() throws Exception {
 		final String path = "<path d=\"M4 6h16 M4 12h16 M4 18h16\" fill=\"none\" stroke=\"black\" stroke-width=\"2\"/>";
 		final double plain = pos(page("", icon(path)), "T2")[1];
-		assertTrue("the text after a 400 x 400 svg: " + plain, plain > 290);
+		assertEquals("the text after a 300 x 150 svg (px)", 114.94, plain, 0.01);
 		assertEquals(plain, pos(page("", icon("<svg viewBox=\"0 0 24 24\">" + path + "</svg>")), "T2")[1], 0.01);
 	}
 

@@ -11,7 +11,6 @@ import net.zamasoft.foliojet.layout.sizing.SizingMode;
 import net.zamasoft.foliojet.layout.box.params.BoxSizingMode;
 
 import net.zamasoft.foliojet.layout.box.content.Container;
-import net.zamasoft.foliojet.layout.box.impl.InlineBlockBox;
 import net.zamasoft.foliojet.layout.box.params.LengthType;
 import net.zamasoft.foliojet.layout.box.params.PosType;
 import net.zamasoft.foliojet.layout.box.params.AbstractStaticPos;
@@ -46,6 +45,36 @@ public abstract class AbstractStaticBlockBox extends AbstractBlockBox {
 	}
 
 	public abstract AbstractStaticPos getStaticPos();
+
+	private Dimension contentMin = Dimension.ZERO_DIMENSION;
+	private Dimension contentMax = Dimension.AUTO_DIMENSION;
+
+	/** Resolved by shrinkToFit against the wrapper's containing block (2026-12-20). */
+	public final void setContentLimits(final double minLine, final double maxLine, final double minPage,
+			final double maxPage) {
+		this.contentMin = this.contentDimension(LayoutUtils.isNone(minLine) ? 0 : minLine, minPage);
+		this.contentMax = this.contentDimension(maxLine, maxPage == Double.MAX_VALUE ? LayoutUtils.NONE : maxPage);
+	}
+
+	private Dimension contentDimension(final double line, final double page) {
+		final LengthType lineType = LayoutUtils.isNone(line) ? LengthType.AUTO : LengthType.ABSOLUTE;
+		final LengthType pageType = LayoutUtils.isNone(page) ? LengthType.AUTO : LengthType.ABSOLUTE;
+		final double l = lineType == LengthType.AUTO ? 0 : line;
+		final double p = pageType == LengthType.AUTO ? 0 : page;
+		return this.params.flow.isVertical() ? Dimension.create(p, l, pageType, lineType)
+				: Dimension.create(l, p, lineType, pageType);
+	}
+
+	/**
+	 * 2026-12-20: The anonymous flex/grid fills the used line size. Keep an auto page size indefinite
+	 * even if its minimum is positive. A ratio-derived size is already definite here.
+	 */
+	public final void sizeContainer(final BlockParams inner) {
+		inner.size = this.contentDimension(this.getInnerLineExtent(this.params.flow),
+				this.isSpecifiedPageSize() ? this.getInnerPageExtent(this.params.flow) : LayoutUtils.NONE);
+		inner.minSize = this.contentMin;
+		inner.maxSize = this.contentMax;
+	}
 
 	/**
 	 * The horizontal compression factor for tate-chu-yoko ({@code text-combine-upright: all}).
@@ -510,9 +539,9 @@ public abstract class AbstractStaticBlockBox extends AbstractBlockBox {
 		}
 		// A max below the min rises to it: the min wins (CSS 2.1 §10.7, as Chrome; see FlowBlockBox.calculateSize)
 		maxPage = Math.max(maxPage, minPage);
-		if (this instanceof InlineBlockBox wrapper) {
+		if (this.params.containerWrapper) {
 			// 2026-12-20: Save both axes in content-box units before a definite size fixes the page limits.
-			wrapper.setContentLimits(minLine, maxLine, minPage, maxPage);
+			this.setContentLimits(minLine, maxLine, minPage, maxPage);
 		}
 		double pageExtent = flow.isVertical() ? this.width : this.height;
 		switch (this.size.getPageType(flow)) {
@@ -562,15 +591,16 @@ public abstract class AbstractStaticBlockBox extends AbstractBlockBox {
 		}
 		if (this.params.aspectRatio > 0 && !this.specifiedPageAxis) {
 			// aspect-ratio: If the page-axis size is auto, derive it from the line axis and the ratio
-			// (2026-08-29). With overflow:visible, grow to fit content taller than the ratio-derived height
-			// (an approximation of the specified min-height:auto = content size).
-			// Set minPage to the ratio-derived height, leaving maxPage unbounded when overflow is visible.
+			// (2026-08-29). Unless it is a scroll container, the box grows to fit content taller than the ratio-derived
+			// height (an approximation of the specified min-height:auto = content size): set minPage to the
+			// ratio-derived height, leaving maxPage unbounded. overflow:clip is no scroll container (2026-12-25,
+			// measured round 116, uoregon.edu: the text of the 3/4 cards was cut).
 			double page = this.aspectRatioPageExtent(lineExtent);
 			page = Math.max(page, minPage);
 			page = Math.min(page, maxPage);
 			pageExtent = page;
 			minPage = page;
-			if (this.params.overflow != net.zamasoft.foliojet.layout.box.params.OverflowMode.VISIBLE) {
+			if (this.params.overflow.isScrollContainer()) {
 				maxPage = page;
 			}
 			this.specifiedPageAxis = true;
@@ -712,12 +742,14 @@ public abstract class AbstractStaticBlockBox extends AbstractBlockBox {
 		// and ran over the next column (2026-11-02).
 		final boolean inColumn = containerBox.getColumnCount() > 1 && !orthogonalTo(containerBox)
 				&& this.getPos().getType() == PosType.FLOAT;
+		final boolean sizedRoot = !table && sizedShrinkToFitRoot(layoutStack, containerBox, flow);
 		double cLine = inColumn ? containerBox.getLineSize()
-				: table || sizedShrinkToFitRoot(layoutStack, containerBox, flow)
+				: table || sizedRoot
 						? containerBox.getInnerLineExtent(flow)
 						// Same as above (0 in orthogonal flow makes fit-content produce zero width)
 						: layoutStack.getOrthogonalLineBasis(flow);
-		if (LayoutUtils.isNone(cLine) || LayoutUtils.compare(cLine, 0) <= 0) {
+		// (The width of a root sized already is known, 0 too: LayoutStack.getOrthogonalLineBasis)
+		if (LayoutUtils.isNone(cLine) || LayoutUtils.compare(cLine, 0) <= 0 && !sizedRoot) {
 			// Even in a table context, the containing block's inner line-axis size cannot be the basis in orthogonal
 			// flow (the "width" of a body in vertical writing is passed as 0). Using 0 as the line-axis percentage
 			// basis makes `max-width: 90%` zero, causing content to overflow from a zero-width table

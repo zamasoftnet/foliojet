@@ -14,6 +14,7 @@ import net.zamasoft.foliojet.layout.box.params.PosType;
 import net.zamasoft.foliojet.layout.box.params.AbstractTextParams;
 import net.zamasoft.foliojet.layout.box.params.AbstractStaticPos;
 import net.zamasoft.foliojet.layout.box.params.BlockParams;
+import net.zamasoft.foliojet.layout.box.params.Params;
 import net.zamasoft.foliojet.layout.box.params.BoxSizingMode;
 import net.zamasoft.foliojet.layout.box.params.Dimension;
 import net.zamasoft.foliojet.layout.box.params.Insets;
@@ -174,7 +175,9 @@ public final class LayoutUtils {
 		if (blockBox.getPos().getType() == PosType.ABSOLUTE) {
 			return lineType != LengthType.ABSOLUTE
 					|| blockBox instanceof net.zamasoft.foliojet.layout.box.impl.AbsoluteBlockBox absolute
-							&& (absolute.isPageAxisFromContainer() || absolute.isLineAxisFromInline());
+							&& (absolute.isPageAxisFromContainer() || absolute.isLineAxisFromInline()
+									// the table's width is not known while its rows are read (2026-12-25)
+									|| absolute.getTableBlock() != null);
 		}
 		if (net.zamasoft.foliojet.layout.sizing.CyclicPercent.active()
 				&& (lineType == LengthType.RELATIVE || lineType == LengthType.MIXED)) {
@@ -572,6 +575,24 @@ public final class LayoutUtils {
 				relative ? pos.relativeOffsetBase.getHeight() : 0, 0);
 	}
 
+	/**
+	 * How far a relative offset and a transform move the box along the page axis of a writing mode when it is drawn,
+	 * towards the page's end. A transform counts when it only moves the box, by a length.
+	 */
+	public static double drawnPageShift(final IBox box, final WritingMode flow) {
+		final boolean vertical = flow.isVertical();
+		double shift = 0;
+		if (box.getPos() instanceof AbstractStaticPos pos && pos.offset != null) {
+			shift = vertical ? computeOffsetX(pos) : computeOffsetY(pos);
+		}
+		final Params params = box.getParams();
+		if (params.transform.getType() == AffineTransform.TYPE_TRANSLATION && params.transformTxRatio == 0
+				&& params.transformTyRatio == 0 && params.transformTxRatioH == 0 && params.transformTyRatioW == 0) {
+			shift += vertical ? params.transform.getTranslateX() : params.transform.getTranslateY();
+		}
+		return flow == WritingMode.RL ? -shift : shift;
+	}
+
 	public static void calculateReplacedSize(Builder builder, AbstractReplacedBox replacedBox) {
 		if (!builder.isTwoPass()) {
 			recordRelativeOffsetBase(replacedBox, builder.getFlowBox());
@@ -690,7 +711,16 @@ public final class LayoutUtils {
 		// size it counts as auto, the natural size or the ratio (2026-11-26). The nearest ancestor of a specified size
 		// stood in: an icon's svg of height: 100% in an auto-high block took the height of a box of height: 100vh far
 		// above it (BBC Sport's search box, 540pt high, its table pushed off the page).
-		if (containerBox instanceof net.zamasoft.foliojet.layout.box.impl.GridItemBox
+		if (builder instanceof net.zamasoft.foliojet.layout.builder.impl.TwoPassBlockBuilder measuring
+				&& !isRelativeOffsetWrapper(containerBox)) {
+			// Nothing measured has its page-axis size yet (2026-12-25, measured rounds 120 and 124 of COPPER 4)
+			final double page = measuring.getDefinitePage();
+			if (params.flow.isVertical()) {
+				refMaxWidth = refWidth = page;
+			} else {
+				refMaxHeight = refHeight = page;
+			}
+		} else if (containerBox instanceof net.zamasoft.foliojet.layout.box.impl.GridItemBox
 				|| containerBox instanceof net.zamasoft.foliojet.layout.box.impl.FlexItemBox) {
 			// The item itself (or the area/container behind a neutral wrapper) is the containing block.
 			// Never skip it for a taller ancestor while its size is still auto
@@ -698,6 +728,13 @@ public final class LayoutUtils {
 			final Dimension base = offsetBase(containerBox);
 			final double page = base.getPageType(params.flow) == LengthType.ABSOLUTE
 					? base.getPageLength(params.flow) : NONE;
+			if (params.flow.isVertical()) {
+				refMaxWidth = refWidth = page;
+			} else {
+				refMaxHeight = refHeight = page;
+			}
+		} else if (containerBox instanceof net.zamasoft.foliojet.layout.box.impl.TableCellBox cell) {
+			final double page = cellPageBase(cell);
 			if (params.flow.isVertical()) {
 				refMaxWidth = refWidth = page;
 			} else {
@@ -721,6 +758,14 @@ public final class LayoutUtils {
 		final net.zamasoft.foliojet.layout.box.impl.FlexItemBox wrapper = containerBox
 				instanceof net.zamasoft.foliojet.layout.box.impl.FlexItemBox item && item.isNeutralLineFill() ? item : null;
 		double definiteWidth = LayoutUtils.NONE, definiteHeight = LayoutUtils.NONE;
+		final double itemLimit = wrapper != null ? LayoutUtils.NONE : stretchedItemLimit(containerBox);
+		if (!LayoutUtils.isNone(itemLimit)) {
+			if (params.flow.isVertical()) {
+				refMaxWidth = LayoutUtils.isNone(refMaxWidth) ? itemLimit : refMaxWidth;
+			} else {
+				refMaxHeight = LayoutUtils.isNone(refMaxHeight) ? itemLimit : refMaxHeight;
+			}
+		}
 		if (wrapper != null) {
 			wrapper.setReplacedChild(replacedBox);
 			final net.zamasoft.foliojet.layout.part.AbsoluteRectFrame frame = replacedBox.getFrame();
@@ -769,6 +814,13 @@ public final class LayoutUtils {
 			}
 		}
 		replacedBox.calculateSize(refWidth, refHeight, refMaxWidth, refMaxHeight, definiteWidth, definiteHeight);
+		if (!LayoutUtils.isNone(itemLimit) && LayoutUtils.isNone(params.flow.isVertical() ? refWidth : refHeight)
+				&& replacedBox.getReplacedParams().size.getPageType(params.flow).needsReference()
+				&& replacedBox.getPageExtent(params.flow) > itemLimit) {
+			// Higher than the item can be, which then is as high as its maximum and the basis of the percentage
+			replacedBox.calculateSize(params.flow.isVertical() ? itemLimit : refWidth,
+					params.flow.isVertical() ? refHeight : itemLimit, refMaxWidth, refMaxHeight);
+		}
 		if (wrapper != null && !builder.isTwoPass()
 				&& (wrapper.isReplacedMainFill() || wrapper.isReplacedCrossFill())) {
 			// In a row the flex algorithm sized the wrapper, its constraints included: the element fills it along the
@@ -787,6 +839,99 @@ public final class LayoutUtils {
 						vertical ? refWidth : refHeight, vertical ? refMaxWidth : refMaxHeight);
 			}
 		}
+	}
+
+	/**
+	 * The page-axis size a replaced element in a table cell takes its percentages of: the cell's own specified length,
+	 * else NONE, as auto (2026-12-25, measured round 122 of COPPER 4). The row is as high as its content, so the size
+	 * of the cell is known only after it. The height the cell or the table had so far, 0, made every picture of
+	 * {@code height: 100%} or {@code max-height: 100%} vanish where one of them has a height
+	 * (kusurinomadoguchi.com: the logo in a {@code display: table} circle).
+	 */
+	private static double cellPageBase(final net.zamasoft.foliojet.layout.box.impl.TableCellBox cell) {
+		final BlockParams params = cell.getBlockParams();
+		if (params.size.getPageType(params.flow) != LengthType.ABSOLUTE) {
+			return NONE;
+		}
+		return Math.max(0, params.size.getPageLength(params.flow) - (params.boxSizing == BoxSizingMode.BORDER_BOX
+				? cell.getFrame().getBorderPageExtent(params.flow)
+				: 0));
+	}
+
+	/**
+	 * The inner page-axis size of the flow a builder is in, when it is definite, else NONE: of a laid out box its own,
+	 * of a measured one ({@code TwoPassBlockBuilder}) what the styles say.
+	 */
+	public static double definitePage(final Builder builder) {
+		if (builder instanceof net.zamasoft.foliojet.layout.builder.impl.TwoPassBlockBuilder measuring) {
+			return measuring.getDefinitePage();
+		}
+		final AbstractContainerBox box = builder.getFlowBox();
+		final Dimension base = offsetBase(box);
+		final WritingMode flow = box.getBlockParams().flow;
+		return base.getPageType(flow) == LengthType.ABSOLUTE ? base.getPageLength(flow) : NONE;
+	}
+
+	/**
+	 * The inner page-axis size a box being measured will have, when it is definite, by its style and that of its
+	 * containing block; else NONE (2026-12-25, measured rounds 120 and 124 of COPPER 4). Measuring sets the line axis of
+	 * boxes only, and the 0 of the other one stood for it: a logo of height: 100% or max-height: 100% in a link of
+	 * height: 48px, or a block of height: 100%, in a flex item, a grid column or a float had no width, and was not drawn
+	 * (egger.com, msg.group).
+	 *
+	 * @param container the box that holds it, or null
+	 * @param base      the definite inner page-axis size of {@code container}, or NONE
+	 */
+	public static double definitePage(final AbstractContainerBox box, final AbstractContainerBox container, final double base) {
+		if (isRelativeOffsetWrapper(box)) {
+			return base;
+		}
+		final BlockParams params = box.getBlockParams();
+		final WritingMode flow = params.flow;
+		final double percent = container == null || container.getBlockParams().flow.isVertical() != flow.isVertical()
+				|| box instanceof net.zamasoft.foliojet.layout.box.impl.GridItemBox
+				|| box instanceof net.zamasoft.foliojet.layout.box.impl.TableCellBox ? NONE : base;
+		final double frame = container == null ? box.getFrame().getBorderPageExtent(flow)
+				: net.zamasoft.foliojet.layout.box.impl.FlexItemBox.framePage(container, params.frame, flow);
+		final double outside = params.boxSizing == BoxSizingMode.BORDER_BOX ? frame : 0;
+		final LengthType type = params.size.getPageType(flow);
+		double page;
+		if (type == LengthType.ABSOLUTE || type.needsReference() && !isNone(percent)
+				&& !(box instanceof net.zamasoft.foliojet.layout.box.impl.AbsoluteBlockBox)) {
+			page = pageLimit(params.size, flow, percent, 0) - outside;
+		} else if (box instanceof net.zamasoft.foliojet.layout.box.impl.AbsoluteBlockBox absolute) {
+			return absolute.getDefinitePageAxis();
+		} else if (type == LengthType.AUTO && box instanceof net.zamasoft.foliojet.layout.box.impl.FlexItemBox item
+				&& item.getStretchedPage() > 0) {
+			// (the border box)
+			return Math.max(0, item.getStretchedPage() - frame);
+		} else {
+			return NONE;
+		}
+		page = Math.min(page, pageLimit(params.maxSize, flow, percent, Double.POSITIVE_INFINITY) - outside);
+		page = Math.max(page, pageLimit(params.minSize, flow, percent, 0) - outside);
+		return Math.max(0, page);
+	}
+
+	/**
+	 * The inner page-axis size a flex or grid item stretched in its row can have at most, by a maximum of its own that
+	 * is a length; NONE for any other box. The stretched size is definite for the percentages in the item (Flexbox
+	 * §9.8, CSS Grid §6.2), but it is known only after them: a picture of {@code max-height: 100%} in an item of
+	 * {@code max-height: 485px; overflow: hidden} was laid out at its full size and lost its lower third (2026-12-25,
+	 * measured round 120 of COPPER 4). A picture that reaches the maximum makes the item as high as that.
+	 */
+	private static double stretchedItemLimit(final AbstractContainerBox container) {
+		final boolean stretched = container instanceof net.zamasoft.foliojet.layout.box.impl.GridItemBox grid
+				? grid.isStretchedPage()
+				: container instanceof net.zamasoft.foliojet.layout.box.impl.FlexItemBox flex && flex.isStretchedCross();
+		final BlockParams params = container.getBlockParams();
+		if (!stretched || container.isSpecifiedPageSize()
+				|| params.maxSize.getPageType(params.flow) != LengthType.ABSOLUTE) {
+			return NONE;
+		}
+		return Math.max(0, params.maxSize.getPageLength(params.flow) - (params.boxSizing == BoxSizingMode.BORDER_BOX
+				? container.getFrame().getBorderPageExtent(params.flow)
+				: 0));
 	}
 
 	/** The inner size of a flex item's wrapper less its replaced child's border and padding; NONE stays NONE. */

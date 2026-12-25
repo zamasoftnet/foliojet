@@ -915,7 +915,8 @@ public final class TwoPassDigestParityTest extends TestCase {
 					palette.getRGBs(colors);
 					value(path + ".palette", colors);
 				}
-			} else if (Set.of(PDF + "svg.SVGImage", PDF + "gc.RecorderGC$RecorderImage",
+			} else if (Set.of(PDF + "svg.SVGImage", PDF + "svg.SVGBridgeGraphics2D$Tile",
+					"net.zamasoft.foliojet.ua.impl.svg.FluidSVGImage", PDF + "gc.RecorderGC$RecorderImage",
 					BOX + "impl.FootnoteLabelImage", "net.zamasoft.foliojet.objects.mathml.MathMLImage",
 					"net.zamasoft.foliojet.objects.barcode.BarcodeImage",
 					"net.zamasoft.foliojet.css.impl.part.AltTextImage",

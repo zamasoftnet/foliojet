@@ -2,6 +2,7 @@ package net.zamasoft.foliojet.layout.box.params;
 
 import java.awt.Shape;
 import java.awt.geom.AffineTransform;
+import java.awt.geom.Path2D;
 import java.awt.geom.Rectangle2D;
 
 
@@ -52,6 +53,11 @@ public class Background {
 					&& areaLength(this.size.getHeightType(), this.size.getHeight());
 			return areaSize && (this.position.getXType() == LengthType.RELATIVE || this.position.getX() == 0)
 					&& (this.position.getYType() == LengthType.RELATIVE || this.position.getY() == 0);
+		}
+
+		/** Whether its image, wherever repeated or not, leaves no part of the positioning area. */
+		public boolean coversArea() {
+			return this.fillsArea();
 		}
 
 		private static boolean areaLength(final LengthType type, final double value) {
@@ -120,6 +126,18 @@ public class Background {
 	/** Positioning reference for background images. Cycles the values if there are fewer than the layers. */
 	private final byte[] backgroundOrigins;
 
+	/**
+	 * What {@link #maskRegion} is made of: the parts of the box between the edges of its nested boxes, so that masks of
+	 * the border, padding and content box combine as sets of them.
+	 */
+	public static final byte BORDER_PART = 1, PADDING_PART = 2, CONTENT_PART = 4;
+
+	/** The {@link #maskRegion} of a box that is not masked. */
+	public static final byte WHOLE_BOX = BORDER_PART | PADDING_PART | CONTENT_PART;
+
+	/** The parts of the box a mask leaves of the background (2026-12-25, {@code MaskImage.Gradients}). */
+	private final byte maskRegion;
+
 	/** Background-layer blend modes. Cycles the values if there are fewer than the layers. */
 	private final BlendMode[] backgroundBlendModes;
 
@@ -127,7 +145,7 @@ public class Background {
 	 * Plain background.
 	 */
 	public static final Background NULL_BACKGROUND = new Background(null, null, BORDER_BOX,
-			new byte[] { PADDING_BOX }, new BlendMode[] { BlendMode.NORMAL });
+			new byte[] { PADDING_BOX }, new BlendMode[] { BlendMode.NORMAL }, WHOLE_BOX);
 
 	public static Background create(PaintValue backgroundPaint, BackgroundImage backgroundImage, byte backgroundClip) {
 		return create(backgroundPaint, backgroundImage == null ? null : new Layer[] { backgroundImage },
@@ -158,11 +176,23 @@ public class Background {
 		if (backgroundPaint == null && layers == null) {
 			return NULL_BACKGROUND;
 		}
-		return new Background(backgroundPaint, layers, backgroundClip, backgroundOrigins, backgroundBlendModes);
+		return new Background(backgroundPaint, layers, backgroundClip, backgroundOrigins, backgroundBlendModes,
+				WHOLE_BOX);
+	}
+
+	/** This background in the given parts of the box only. */
+	public Background masked(final byte region) {
+		if (this == NULL_BACKGROUND || region == this.maskRegion) {
+			return this;
+		}
+		return region == 0 ? NULL_BACKGROUND
+				: new Background(this.backgroundPaint, this.layers, this.backgroundClip, this.backgroundOrigins,
+						this.backgroundBlendModes, region);
 	}
 
 	private Background(PaintValue backgroundPaint, Layer[] layers, byte backgroundClip, byte[] backgroundOrigins,
-			BlendMode[] backgroundBlendModes) {
+			BlendMode[] backgroundBlendModes, byte maskRegion) {
+		this.maskRegion = maskRegion;
 		this.backgroundPaint = backgroundPaint;
 		this.layers = layers;
 		this.backgroundClip = backgroundClip;
@@ -185,19 +215,27 @@ public class Background {
 		return this.backgroundPaint;
 	}
 
+	/** Whether there is anything over the background color. */
+	public boolean hasLayers() {
+		return this.layers != null;
+	}
+
 	/**
 	 * Summarizes gradient layers for display-list dumps.
 	 * An empty string if there are no gradients (preserves existing golden data).
 	 */
 	public String describeGradients() {
-		if (this.layers == null) {
+		if (this.layers == null && this.maskRegion == WHOLE_BOX) {
 			return "";
 		}
 		final StringBuilder s = new StringBuilder();
-		for (final Layer layer : this.layers) {
+		for (final Layer layer : this.layers == null ? new Layer[0] : this.layers) {
 			if (layer instanceof PaintLayer paint) {
 				s.append(" bg=").append(paint.paint());
 			}
+		}
+		if (this.maskRegion != WHOLE_BOX) {
+			s.append(" mask=").append(this.maskRegion);
 		}
 		return s.toString();
 	}
@@ -249,25 +287,53 @@ public class Background {
 		double ppRight = padding == null ? 0 : padding.getRight();
 		double ppBottom = padding == null ? 0 : padding.getBottom();
 
-		final Shape shape = this.clipShape(x, y, width, height, border, pbLeft, pbTop, pbRight, pbBottom,
+		final Shape clip = clipShape(this.backgroundClip, x, y, width, height, border, pbLeft, pbTop, pbRight, pbBottom,
 				ppLeft, ppTop, ppRight, ppBottom);
+		final Rectangle2D box = clip.getBounds2D();
+		final Shape shape;
+		if (this.maskRegion == WHOLE_BOX) {
+			shape = clip;
+		} else {
+			// The outlines of the boxes at whose edge the background starts or ends, filled by the even-odd rule
+			final Path2D parts = new Path2D.Double(Path2D.WIND_EVEN_ODD);
+			final int region = this.maskRegion & partsOf(this.backgroundClip);
+			boolean inside = false;
+			for (byte edge = BORDER_BOX; edge <= CONTENT_BOX; ++edge) {
+				final boolean painted = (region & 1 << edge - BORDER_BOX) != 0;
+				if (painted != inside) {
+					parts.append(clipShape(edge, x, y, width, height, border, pbLeft, pbTop, pbRight, pbBottom, ppLeft,
+							ppTop, ppRight, ppBottom), false);
+					inside = painted;
+				}
+			}
+			shape = parts;
+		}
 		if (this.backgroundClip == TEXT && textClip != null) {
-			gc.clipToText(textClip, g -> this.paint(g, shape, x, y, width, height, pbLeft, pbTop, pbRight, pbBottom,
+			gc.clipToText(textClip, g -> this.paint(g, shape, box, x, y, width, height, pbLeft, pbTop, pbRight, pbBottom,
 					ppLeft, ppTop, ppRight, ppBottom, slice));
 		} else {
-			this.paint(gc, shape, x, y, width, height, pbLeft, pbTop, pbRight, pbBottom, ppLeft, ppTop, ppRight,
+			this.paint(gc, shape, box, x, y, width, height, pbLeft, pbTop, pbRight, pbBottom, ppLeft, ppTop, ppRight,
 					ppBottom, slice);
 		}
 	}
 
-	private Shape clipShape(final double x, final double y, final double width, final double height,
-			final RectBorder border, final double pbLeft, final double pbTop, final double pbRight,
+	/** The parts of the box within {@code BORDER_BOX}, {@code PADDING_BOX} or {@code CONTENT_BOX}. */
+	public static byte partsOf(final byte box) {
+		return switch (box) {
+		case PADDING_BOX -> PADDING_PART | CONTENT_PART;
+		case CONTENT_BOX -> CONTENT_PART;
+		default -> WHOLE_BOX;
+		};
+	}
+
+	private static Shape clipShape(final byte box, final double x, final double y, final double width,
+			final double height, final RectBorder border, final double pbLeft, final double pbTop, final double pbRight,
 			final double pbBottom, final double ppLeft, final double ppTop, final double ppRight,
 			final double ppBottom) {
 		// background-clip: text paints the border box (whose bounds also size the gradients) inside the text
 		final Shape shape;
 		if (border == null) {
-			switch (this.backgroundClip) {
+			switch (box) {
 			case TEXT:
 			case BORDER_BOX:
 			case PADDING_BOX:
@@ -278,10 +344,10 @@ public class Background {
 						height - ppTop - ppBottom);
 				break;
 			default:
-				throw new IllegalStateException(Byte.toString(this.backgroundClip));
+				throw new IllegalStateException(Byte.toString(box));
 			}
 		} else {
-			switch (this.backgroundClip) {
+			switch (box) {
 			case TEXT:
 			case BORDER_BOX:
 				shape = BorderRenderer.INSTANCE.getBorderShape(border, x, y, width, height);
@@ -301,7 +367,7 @@ public class Background {
 						pbTop + ppTop, pbRight + ppRight, pbBottom + ppBottom, pbLeft + ppLeft);
 				break;
 			default:
-				throw new IllegalStateException(Byte.toString(this.backgroundClip));
+				throw new IllegalStateException(Byte.toString(box));
 			}
 		}
 		/* NoAndroid end */
@@ -315,7 +381,8 @@ public class Background {
 		return shape;
 	}
 
-	private void paint(final GC gc, final Shape shape, final double x, final double y, final double width,
+	private void paint(final GC gc, final Shape shape, final Rectangle2D box, final double x, final double y,
+			final double width,
 			final double height, final double pbLeft, final double pbTop, final double pbRight, final double pbBottom,
 			final double ppLeft, final double ppTop, final double ppRight, final double ppBottom, final Slice slice)
 			throws GraphicsException {
@@ -326,7 +393,7 @@ public class Background {
 				// to use that alpha (α=0 made the entire image invisible in asahi.com video
 				// thumbnails, 2026-08-27).
 				try (final var colorState = gc.begin()) {
-					this.backgroundPaint.fill(gc, shape, shape.getBounds2D());
+					this.backgroundPaint.fill(gc, shape, box);
 				}
 			}
 			if (this.layers != null) {
@@ -342,7 +409,7 @@ public class Background {
 						}
 						try {
 							if (layer instanceof PaintLayer paint && paint.fillsArea()) {
-								paint.paint().fill(gc, shape, shape.getBounds2D());
+								paint.paint().fill(gc, shape, box);
 							} else if (layer instanceof PaintLayer paint) {
 								drawPaintLayer(gc, paint, shape, x, y, width, height, pbLeft, pbTop, pbRight, pbBottom,
 										ppLeft, ppTop, ppRight, ppBottom, this.getBackgroundOrigin(i));
@@ -420,10 +487,17 @@ public class Background {
 		final double offX = placement.x, offY = placement.y;
 		final double imageWidth = placement.width, imageHeight = placement.height;
 
-		final double sx = imageWidth / backgroundImage.image.getWidth();
+		double sx = imageWidth / backgroundImage.image.getWidth();
 		double sy = imageHeight / backgroundImage.image.getHeight();
 		Image image = backgroundImage.image;
-		if (Math.abs(sx - sy) > 1e-6 * Math.max(sx, sy)) {
+		if (image.getIntrinsic() == Image.Intrinsic.NONE) {
+			// The positioning area is the viewport of an SVG of no size (FluidSVGImage, 2026-12-25)
+			final Image fitted = image.viewport(imageWidth, imageHeight);
+			if (fitted != null) {
+				image = fitted;
+				sx = sy = 1;
+			}
+		} else if (Math.abs(sx - sy) > 1e-6 * Math.max(sx, sy)) {
 			// A background-size of another ratio: an SVG with a viewBox is laid out anew by its preserveAspectRatio
 			// instead of stretched, as browsers do (2026-11-26, Image.viewport)
 			final Image fitted = image.viewport(image.getWidth(), imageHeight / sx);
@@ -648,7 +722,7 @@ public class Background {
 		final ImageArea fragment = new ImageArea(0, 0, width, height,
 				border.getLeft().width, border.getTop().width, border.getRight().width, border.getBottom().width,
 				padding.getLeft(), padding.getTop(), padding.getRight(), padding.getBottom());
-		final Rectangle2D clip = this.clipShape(0, 0, width, height, border,
+		final Rectangle2D clip = clipShape(this.backgroundClip, 0, 0, width, height, border,
 				fragment.pbLeft, fragment.pbTop, fragment.pbRight, fragment.pbBottom,
 				fragment.ppLeft, fragment.ppTop, fragment.ppRight, fragment.ppBottom).getBounds2D();
 		double end = 0;

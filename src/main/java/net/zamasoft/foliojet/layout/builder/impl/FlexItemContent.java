@@ -140,12 +140,15 @@ final class FlexItemContent {
 		}
 		final boolean percentItem = pageType.needsReference() && !this.itemBox.isNeutralLineFill();
 		if (usedPageSize >= 0 && this.itemBox.isContentPageDefinite()
-				&& (pageType == net.zamasoft.foliojet.layout.box.params.LengthType.AUTO || percentItem)) {
+				&& (pageType == net.zamasoft.foliojet.layout.box.params.LengthType.AUTO || pageType.needsReference())) {
 			// The main size the flex algorithm gave an item of a column of definite main size is definite (CSS Flexbox
 			// §9.8 3), before its content as for a specified one (2026-12-11, a signature sheet: the columns of a text
 			// block of flex: 1 had no height to fill; StyleBoxEmitter.startColumns makes their box fill it)
 			// A percentage height needs the same basis before the children bind (2026-12-20, round 95, boligportal.dk).
 			// setColumnMainSize comes too late for them. The used size already includes any flexing.
+			// So does the wrapper of an item that is a flex or grid container itself (2026-12-25, real-site round 125,
+			// geordie.ai: a chart's row of bars, height: 100% above a label, shrank by the label's height, but its bars
+			// took their percentages of the size before that and stood over the labels).
 			this.itemBox.applySpecifiedPageAxis(usedPageSize);
 			if (percentItem) {
 				// Taller content overflows it without enlarging it, so the percentages of the children after a 160px one
@@ -251,7 +254,7 @@ final class FlexItemContent {
 	 * @return the content's page-axis size, or NaN if the item cannot be replicated (multi-column item)
 	 */
 	double measureMain(final BlockBuilder host, final double lineSize, final double insetBase,
-			final net.zamasoft.foliojet.layout.box.params.WritingMode flow) {
+			final net.zamasoft.foliojet.layout.box.params.WritingMode flow, final boolean contentOnly) {
 		final FlexItemBox replica = this.itemBox.newMeasureReplica();
 		if (replica == null) {
 			return Double.NaN;
@@ -259,12 +262,16 @@ final class FlexItemContent {
 		// Nested retained columns measure the same ranges on every replay of their ancestors (FlexMeasureMemo)
 		final FlexMeasureMemo memo = this.body == null ? null : FlexMeasureMemo.current();
 		final FlexMeasureMemo.Key key = memo == null ? null
-				: new FlexMeasureMemo.Key(this.body.source(), this.body.fromId(), this.body.toId(), lineSize, insetBase);
+				: new FlexMeasureMemo.Key(this.body.source(), this.body.fromId(), this.body.toId(), lineSize, insetBase,
+						contentOnly ? Double.NaN : replica.getPageBase());
 		if (key != null) {
 			final Double known = memo.get(key);
 			if (known != null) {
 				return known;
 			}
+		}
+		if (contentOnly) {
+			replica.markMeasuringContent();
 		}
 		final net.zamasoft.foliojet.layout.part.AbsoluteRectFrame frame = replica.getFrame();
 		net.zamasoft.foliojet.layout.util.LayoutUtils.computePaddings(frame.padding, frame.frame.padding,

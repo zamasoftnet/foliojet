@@ -209,14 +209,15 @@ public class CSSElement implements StructureElement {
 	 * with the element, so they are dropped when it can no longer be matched. Passes that carry them over keep them
 	 * in {@code SelectorFacts} by element key.
 	 */
-	private Condition[] hasMatches;
+	Condition[] hasMatches;
 
 	/**
 	 * A {@code container-type: inline-size} query container: its {@code container-name} and the sizes its queries
-	 * and container units read (pt, {@code NaN} if not known): its inline size estimated from the styles
-	 * ({@code ContainerSizeEstimate}) and the font sizes em and rem stand for, its own and the root's, as in Chrome.
+	 * and container units read (pt): its inline size estimated from the styles ({@code ContainerSizeEstimate},
+	 * {@code NaN} if not known), the one its units stand for (that of an ancestor if its own is not known), and the font
+	 * sizes em and rem stand for, its own and the root's, as in Chrome.
 	 */
-	public record QueryContainer(String[] names, double inline, double em, double rem) {
+	public record QueryContainer(String[] names, double inline, double unitInline, double em, double rem) {
 	}
 
 	/**

@@ -37,6 +37,7 @@ public class MyBridgeContext extends BridgeContext {
 		this.putBridge(new MySVGImageElementBridge(this.ua));
 		this.putBridge(new MySVGAElementBridge(this.ua));
 		this.putBridge(new MySVGStopElementBridge());
+		this.putBridge(new MySVGPatternElementBridge());
 	}
 
 	public URIResolver createURIResolver(SVGDocument doc, DocumentLoader dl) {

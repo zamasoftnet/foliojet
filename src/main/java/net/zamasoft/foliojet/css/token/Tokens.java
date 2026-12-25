@@ -198,7 +198,10 @@ public final class Tokens {
 	/** Converts a calc() expression-tree leaf (numeric term or function-call term) to {@link CssToken}. */
 	private static CssToken convertMathLeaf(ICSSExpressionMathMember member, int depth) {
 		if (member instanceof CSSExpressionMemberMathUnitSimple simple) {
-			return parseNumber(simple.getText().trim());
+			final String text = simple.getText().trim();
+			final CssToken number = parseNumber(text);
+			// A name: a channel of a relative color (calc(l * 0.9)); any other name does not evaluate
+			return number != null || text.isEmpty() ? number : new CssToken.Ident(text);
 		}
 		if (member instanceof CSSExpressionMemberFunction function) {
 			return new CssToken.Func(function.getFunctionName(), fromExpression(function.getExpression(), depth + 1));

@@ -488,6 +488,10 @@ public class TableBox extends AbstractBox implements IPageBreakableBox, IFlowBox
 			// of the border spacing and the ground of a dashed border unpainted.
 			drawer.visitDrawable(drawable, x + this.frame.margin.left, y + this.frame.margin.top);
 		}
+		if (this.params.isStackingContext()) {
+			// Children of a negative z-index go above the background and below the rows (2026-12-25).
+			drawer.markOwnDecorationEnd();
+		}
 
 		// The frames/floats passes still use recursion (a separate task; see RELIABILITY-PLAN.md).
 		// Table nesting depth is bounded independently of the row/cell count, so synchronous
@@ -498,40 +502,10 @@ public class TableBox extends AbstractBox implements IPageBreakableBox, IFlowBox
 		final List<Double> contentXs = new ArrayList<>();
 		final List<Double> contentYs = new ArrayList<>();
 
-		// Merged the two structurally identical vertical/horizontal branches (2026-07-25, vertical-lr support).
-		// Track only logical positions (start/end in the page direction), and delegate physical-coordinate
-		// conversion to LayoutUtils.drawX/drawY. Previously, vertical writing used handwritten
-		// RL-only formulas (subtracting the cursor from the right edge); this duplication
-		// caused vertical-lr cases to be missed.
+		final List<PlacedGroup> groups = this.placeGroups(xx, yy);
+		// Column groups span the entire table, so their page-direction interval is [0, tableExtent].
 		final WritingMode flow = this.params.flow;
 		final double tableExtent = flow.isVertical() ? this.width : this.height;
-		// Arrange groups that consume space in the page direction in document order (header → body → footer).
-		final List<TableRowGroupBox> groups = new ArrayList<>();
-		if (this.headerGroupBox != null) {
-			groups.add(this.headerGroupBox);
-		}
-		if (this.bodyGroups != null) {
-			for (int i = 0; i < this.bodyGroups.size(); ++i) {
-				groups.add((TableRowGroupBox) this.bodyGroups.get(i));
-			}
-		}
-		if (this.footerGroupBox != null) {
-			groups.add(this.footerGroupBox);
-		}
-		final int groupCount = groups.size();
-		final double[] groupXs = new double[groupCount];
-		final double[] groupYs = new double[groupCount];
-		{
-			double pageStart = 0;
-			for (int i = 0; i < groupCount; ++i) {
-				final TableRowGroupBox group = groups.get(i);
-				final double pageEnd = pageStart + (flow.isVertical() ? group.getWidth() : group.getHeight());
-				groupXs[i] = LayoutUtils.drawX(flow, xx, tableExtent, pageStart, pageEnd, 0);
-				groupYs[i] = LayoutUtils.drawY(flow, yy, pageStart, 0);
-				pageStart = pageEnd;
-			}
-		}
-		// Column groups span the entire table, so their page-direction interval is [0, tableExtent].
 		final double columnGroupX = LayoutUtils.drawX(flow, xx, tableExtent, 0, tableExtent, 0);
 		final double columnGroupY = LayoutUtils.drawY(flow, yy, 0, 0);
 
@@ -539,20 +513,19 @@ public class TableBox extends AbstractBox implements IPageBreakableBox, IFlowBox
 		if (this.columnGroupBox != null) {
 			this.columnGroupBox.frames(pageBox, drawer, clip, transform, columnGroupX, columnGroupY);
 		}
-		for (int i = 0; i < groupCount; ++i) {
-			groups.get(i).frames(pageBox, drawer, clip, transform, groupXs[i], groupYs[i]);
+		for (final PlacedGroup placed : groups) {
+			placed.group.frames(pageBox, drawer, clip, transform, placed.x, placed.y);
 		}
 
 		this.drawBorders(pageBox, drawer, clip, transform, x, y, xx, yy);
 
 		// Floating boxes (excluding column groups)
-		for (int i = 0; i < groupCount; ++i) {
-			final TableRowGroupBox group = groups.get(i);
-			final boolean repetition = this.isRepeatedGroup(group);
+		for (final PlacedGroup placed : groups) {
+			final boolean repetition = this.isRepeatedGroup(placed.group);
 			if (repetition) {
 				pageBox.pushStructRepetition();
 			}
-			group.floats(pageBox, drawer, visitor, clip, transform, contextX, contextY, groupXs[i], groupYs[i]);
+			placed.group.floats(pageBox, drawer, visitor, clip, transform, contextX, contextY, placed.x, placed.y);
 			if (repetition) {
 				pageBox.popStructRepetition();
 			}
@@ -564,10 +537,10 @@ public class TableBox extends AbstractBox implements IPageBreakableBox, IFlowBox
 			contentXs.add(columnGroupX);
 			contentYs.add(columnGroupY);
 		}
-		for (int i = 0; i < groupCount; ++i) {
-			contentBoxes.add(groups.get(i));
-			contentXs.add(groupXs[i]);
-			contentYs.add(groupYs[i]);
+		for (final PlacedGroup placed : groups) {
+			contentBoxes.add(placed.group);
+			contentXs.add(placed.x);
+			contentYs.add(placed.y);
 		}
 		final Drawer fdrawer = drawer;
 		final double fx = x, fy = y;
@@ -616,9 +589,54 @@ public class TableBox extends AbstractBox implements IPageBreakableBox, IFlowBox
 		}
 	}
 	
-	public void pushTextShapeSteps(PageBox pageBox, TextShapeSink sink, AffineTransform transform, double x, double d,
+	public void pushTextShapeSteps(PageBox pageBox, TextShapeSink sink, AffineTransform transform, double x, double y,
 			Deque<TextShapeStep> worklist) {
-		// TODO
+		x += this.offsetX + this.frame.getFrameLeft();
+		y += this.offsetY + this.frame.getFrameTop();
+		final List<PlacedGroup> groups = this.placeGroups(x, y);
+		for (int i = groups.size() - 1; i >= 0; --i) {
+			final PlacedGroup placed = groups.get(i);
+			worklist.push(IBox.textShapeStep(placed.group, pageBox, sink, transform, placed.x, placed.y));
+		}
+	}
+
+	/** A row group and where it is drawn. */
+	private record PlacedGroup(TableRowGroupBox group, double x, double y) {
+	}
+
+	/**
+	 * The header, the bodies and the footer, one after another in the page direction, where they are drawn.
+	 *
+	 * @param x where the rows start, the inner edge of the frame
+	 * @param y see {@code x}
+	 */
+	private List<PlacedGroup> placeGroups(final double x, final double y) {
+		// Merged the two structurally identical vertical/horizontal branches (2026-07-25, vertical-lr support).
+		// Track only logical positions (start/end in the page direction), and delegate physical-coordinate
+		// conversion to LayoutUtils.drawX/drawY. Previously, vertical writing used handwritten
+		// RL-only formulas (subtracting the cursor from the right edge); this duplication
+		// caused vertical-lr cases to be missed.
+		final WritingMode flow = this.params.flow;
+		final double tableExtent = flow.isVertical() ? this.width : this.height;
+		final List<TableRowGroupBox> groups = new ArrayList<>();
+		if (this.headerGroupBox != null) {
+			groups.add(this.headerGroupBox);
+		}
+		if (this.bodyGroups != null) {
+			groups.addAll(this.bodyGroups);
+		}
+		if (this.footerGroupBox != null) {
+			groups.add(this.footerGroupBox);
+		}
+		final List<PlacedGroup> placed = new ArrayList<>(groups.size());
+		double pageStart = 0;
+		for (final TableRowGroupBox group : groups) {
+			final double pageEnd = pageStart + (flow.isVertical() ? group.getWidth() : group.getHeight());
+			placed.add(new PlacedGroup(group, LayoutUtils.drawX(flow, x, tableExtent, pageStart, pageEnd, 0),
+					LayoutUtils.drawY(flow, y, pageStart, 0)));
+			pageStart = pageEnd;
+		}
+		return placed;
 	}
 
 	protected static class BorderDrawable extends AbstractDrawable {

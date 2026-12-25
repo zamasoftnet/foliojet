@@ -256,7 +256,8 @@ public class SVGImageLoader implements ImageLoader {
 		return doc;
 	}
 
-	private static final Dimension2D VIEWPORT = new Dimension2DImpl(400, 400);
+	/** The default size of a replaced element (CSS 2.1 §10.3.2). */
+	private static final Dimension2D VIEWPORT = new Dimension2DImpl(300, 150);
 
 	/** Whether a width or height attribute of the root is missing or a percentage, the viewport's. */
 	private static boolean relativeLength(final String value) {
@@ -367,14 +368,15 @@ public class SVGImageLoader implements ImageLoader {
 			// Percentages do not define intrinsic dimensions (SVG2/CSS).
 			final boolean attrWidthFixed = width != null && width.length() > 0 && !width.trim().endsWith("%");
 			final boolean attrHeightFixed = height != null && height.length() > 0 && !height.trim().endsWith("%");
-			// One attribute without a viewBox stands for both (a square); with a viewBox the other comes from its ratio
+			// With one attribute and a viewBox the other comes from its ratio
 			// below (2026-10-11: width="160" and a viewBox of 160 x 80 made a square, Chrome 2:1)
 			// (and a font-relative one is copied as before)
 			final boolean viewBoxRatio = vbWidth > 0 && vbHeight > 0;
-			if ((!viewBoxRatio || Double.isNaN(absolutePx(height))) && (width == null || width.length() == 0)
+			// (without a viewBox it is the default one, 300 x 150, 2026-12-25)
+			if (viewBoxRatio && Double.isNaN(absolutePx(height)) && (width == null || width.length() == 0)
 					&& (height != null && height.length() > 0)) {
 				root.setAttribute("width", height);
-			} else if ((!viewBoxRatio || Double.isNaN(absolutePx(width))) && (height == null || height.length() == 0)
+			} else if (viewBoxRatio && Double.isNaN(absolutePx(width)) && (height == null || height.length() == 0)
 					&& (width != null && width.length() > 0)) {
 				root.setAttribute("height", width);
 			}
@@ -422,7 +424,7 @@ public class SVGImageLoader implements ImageLoader {
 						? net.zamasoft.pdfg2d.gc.image.Image.Intrinsic.SIZE
 						: net.zamasoft.pdfg2d.gc.image.Image.Intrinsic.RATIO;
 			} else if (attrWidthFixed || attrHeightFixed) {
-				// Only one dimension (no viewBox): attribute completion above treats it as a square.
+				// Only one dimension (no viewBox): the other is the default.
 				intrinsic = net.zamasoft.pdfg2d.gc.image.Image.Intrinsic.SIZE;
 			} else {
 				intrinsic = net.zamasoft.pdfg2d.gc.image.Image.Intrinsic.NONE;
@@ -466,6 +468,20 @@ public class SVGImageLoader implements ImageLoader {
 						par.getMeetOrSlice() != org.w3c.dom.svg.SVGPreserveAspectRatio.SVG_MEETORSLICE_SLICE);
 			}
 			Image image = new SVGImage(gvtRoot, w, h, intrinsic, viewBox);
+			if (intrinsic == net.zamasoft.pdfg2d.gc.image.Image.Intrinsic.NONE) {
+				image = new FluidSVGImage(image, (boxWidth, boxHeight) -> {
+					root.setAttribute("width", String.valueOf(boxWidth));
+					root.setAttribute("height", String.valueOf(boxHeight));
+					try {
+						final Image laidOut = this.getImage(docURI, doc, ua);
+						ua.getUAContext().getImageMaps().remove(laidOut);
+						return laidOut;
+					} catch (final IOException e) {
+						// drawn as it is, scaled
+						return null;
+					}
+				});
+			}
 			ua.getUAContext().getImageMaps().put(image, imageMap);
 			return image;
 		} catch (BridgeException e) {

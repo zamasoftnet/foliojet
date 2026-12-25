@@ -312,6 +312,10 @@ public class TableCellBox extends AbstractContainerBox {
 					this.getWidth(), this.getHeight()).withBlendMode(this.params.blendMode).withFilter(this.params.filter);
 			drawer.visitDrawable(drawable, x, y);
 		}
+		if (this.params.isStackingContext()) {
+			// Children of a negative z-index go above the background and below the blocks in the cell (2026-12-25).
+			drawer.markOwnDecorationEnd();
+		}
 
 		clip = this.clip(clip, transform, x, y);
 

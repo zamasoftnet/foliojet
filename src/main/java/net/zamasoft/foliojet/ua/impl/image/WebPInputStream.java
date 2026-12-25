@@ -6,14 +6,20 @@ import javax.imageio.stream.ImageInputStream;
 import javax.imageio.stream.ImageInputStreamImpl;
 
 /**
- * Reads the reserved bits of a WebP file's {@code VP8X} chunk as 0 (2026-12-14, measured round 4,
- * walkwheelcycletrust.org.uk: all 7 photos of the page were missing, "Cannot read image data ... (decode)"). The WebP
- * container (RFC 9649 §2.7) says these bits MUST be 0 and readers MUST ignore them; the files of an encoder that leaves
- * garbage there (the {@code format=webp} images of an image server: {@code e2 0c 58} after the flags) show in browsers,
- * while the TwelveMonkeys reader throws "Unexpected 'VP8X' chunk reserved value". The bits are the lowest and the two
- * highest of the flags byte (offset 20) and the three bytes after it.
+ * A WebP file as the TwelveMonkeys reader is to see it.
+ * <ul>
+ * <li>The reserved bits of its {@code VP8X} chunk are 0 (2026-12-14, measured round 4, walkwheelcycletrust.org.uk: all
+ * 7 photos of the page were missing, "Cannot read image data ... (decode)"). The WebP container (RFC 9649 §2.7) says
+ * these bits MUST be 0 and readers MUST ignore them; the files of an encoder that leaves garbage there (the
+ * {@code format=webp} images of an image server: {@code e2 0c 58} after the flags) show in browsers, while the reader
+ * throws "Unexpected 'VP8X' chunk reserved value". The bits are the lowest and the two highest of the flags byte
+ * (offset 20) and the three bytes after it.</li>
+ * <li>Its length is not known (2026-12-25). Since 3.14 the reader refuses an image of more than 2048 times the bytes of
+ * its file, which plain grounds are: 3000 x 3000 pixels of one color take 16 kB. The size of an image is limited by
+ * {@code input.image-pixel-limit}, and by the reader at 512 MB or half of the heap for a stream of unknown length.</li>
+ * </ul>
  */
-final class WebPReservedBits extends ImageInputStreamImpl {
+final class WebPInputStream extends ImageInputStreamImpl {
 	/** Offset of the flags byte of a {@code VP8X} chunk that follows the RIFF header. */
 	private static final int FLAGS = 20;
 	/** The reserved bits of the flags byte: Rsv (2 bits) and R (1 bit) around I, L, E, X and A. */
@@ -21,19 +27,20 @@ final class WebPReservedBits extends ImageInputStreamImpl {
 
 	private final ImageInputStream in;
 
-	private WebPReservedBits(final ImageInputStream in) {
+	/** Whether the file has a {@code VP8X} chunk. */
+	private final boolean extended;
+
+	private WebPInputStream(final ImageInputStream in, final boolean extended) {
 		this.in = in;
+		this.extended = extended;
 	}
 
-	/**
-	 * The stream itself, or one that reads the reserved bits as 0 if it is a WebP file with a {@code VP8X} chunk whose
-	 * reserved bits are set.
-	 */
+	/** The stream itself, or the wrapped one if it is a WebP file. */
 	static ImageInputStream of(final ImageInputStream in) throws IOException {
 		if (in == null) {
 			return null;
 		}
-		final byte[] head = new byte[FLAGS + 4];
+		final byte[] head = new byte[16];
 		in.mark();
 		int n = 0;
 		try {
@@ -47,14 +54,10 @@ final class WebPReservedBits extends ImageInputStreamImpl {
 		} finally {
 			in.reset();
 		}
-		if (n < head.length || !tag(head, 0, "RIFF") || !tag(head, 8, "WEBP") || !tag(head, 12, "VP8X")) {
+		if (n < head.length || !tag(head, 0, "RIFF") || !tag(head, 8, "WEBP")) {
 			return in;
 		}
-		if ((head[FLAGS] & FLAGS_RESERVED) == 0 && head[FLAGS + 1] == 0 && head[FLAGS + 2] == 0
-				&& head[FLAGS + 3] == 0) {
-			return in;
-		}
-		return new WebPReservedBits(in);
+		return new WebPInputStream(in, tag(head, 12, "VP8X"));
 	}
 
 	private static boolean tag(final byte[] b, final int off, final String tag) {
@@ -66,7 +69,10 @@ final class WebPReservedBits extends ImageInputStreamImpl {
 		return true;
 	}
 
-	private static int fix(final long pos, final int b) {
+	private int fix(final long pos, final int b) {
+		if (!this.extended) {
+			return b;
+		}
 		if (pos == FLAGS) {
 			return b & ~FLAGS_RESERVED;
 		}
@@ -81,7 +87,7 @@ final class WebPReservedBits extends ImageInputStreamImpl {
 		if (b < 0) {
 			return -1;
 		}
-		return fix(this.streamPos++, b) & 0xFF;
+		return this.fix(this.streamPos++, b) & 0xFF;
 	}
 
 	@Override
@@ -95,20 +101,11 @@ final class WebPReservedBits extends ImageInputStreamImpl {
 		for (int i = 0; i < n; ++i) {
 			final long pos = this.streamPos + i;
 			if (pos >= FLAGS && pos <= FLAGS + 3) {
-				b[off + i] = (byte) fix(pos, b[off + i] & 0xFF);
+				b[off + i] = (byte) this.fix(pos, b[off + i] & 0xFF);
 			}
 		}
 		this.streamPos += n;
 		return n;
-	}
-
-	@Override
-	public long length() {
-		try {
-			return this.in.length();
-		} catch (final IOException e) {
-			return -1L;
-		}
 	}
 
 	/** Left to the stream read, which the loader keeps rewindable. */

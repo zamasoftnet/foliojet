@@ -51,6 +51,12 @@ public final class MaskComposite extends AbstractPrimitivePropertyInfo {
 		super("mask-composite");
 	}
 
+	/** Returns values for all layers (frontmost first). */
+	public static CompositeValue[] getLayers(final CSSStyle style) {
+		final Value value = style.get(INFO);
+		return value instanceof LayersValue layers ? layers.layers() : new CompositeValue[] { (CompositeValue) value };
+	}
+
 	/** Returns a keyword value for a single layer, or bundles multiple layers into a layer value. */
 	public static Value toValue(List<CompositeValue> values) {
 		return values.size() == 1 ? values.get(0)
@@ -63,10 +69,11 @@ public final class MaskComposite extends AbstractPrimitivePropertyInfo {
 			return null;
 		}
 		return switch (ident.lower()) {
-		case "add" -> CompositeValue.ADD;
-		case "subtract" -> CompositeValue.SUBTRACT;
-		case "intersect" -> CompositeValue.INTERSECT;
-		case "exclude" -> CompositeValue.EXCLUDE;
+		// The other names are those of -webkit-mask-composite (compat §3.6)
+		case "add", "source-over" -> CompositeValue.ADD;
+		case "subtract", "source-out" -> CompositeValue.SUBTRACT;
+		case "intersect", "source-in" -> CompositeValue.INTERSECT;
+		case "exclude", "xor" -> CompositeValue.EXCLUDE;
 		default -> null;
 		};
 	}

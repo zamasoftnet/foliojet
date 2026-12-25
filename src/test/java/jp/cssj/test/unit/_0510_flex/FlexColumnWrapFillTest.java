@@ -27,9 +27,9 @@ import net.zamasoft.zstream.io.impl.StreamFragmentedOutput;
 public class FlexColumnWrapFillTest extends TestCase {
 	private static final Pattern ITEM = Pattern.compile("x=([\\d.]+) y=([\\d.]+) AbsoluteRectFrame\\[w=60.00 h=15.00\\]");
 
-	public void testOneColumnInAFilledBlock() throws Exception {
-		// Two 15pt items with a 3.75pt gap in an 18.75pt-high column 135pt wide: one column, the second item under the
-		// first (Chrome makes two columns, the second at 69.375pt)
+	public void testTwoColumnsInAFilledBlock() throws Exception {
+		// Two 15pt items with a 3.75pt gap in an 18.75pt-high column 135pt wide: two columns, the second at 69.375pt (as
+		// Chrome, 2026-12-25)
 		final Matcher m = Pattern.compile("x=([\\d.]+) y=([\\d.]+) AbsoluteRectFrame\\[w=[\\d.]+ h=15.00\\]")
 				.matcher(convert("<div style=\"display: flex; flex-flow: column wrap; height: 18.75pt; gap: 3.75pt; "
 						+ "align-items: flex-start\"><div></div><div></div></div>"));
@@ -38,25 +38,23 @@ public class FlexColumnWrapFillTest extends TestCase {
 			xy.add(Double.parseDouble(m.group(1)));
 			xy.add(Double.parseDouble(m.group(2)));
 		}
-		assertEquals(List.of(0.0, 0.0, 0.0, 18.75), xy);
+		assertEquals(List.of(0.0, 0.0, 69.38, 0.0), xy);
 	}
 
-	public void testShrinkToFitHostKeepsOneColumn() throws Exception {
-		// In an inline-block of auto width, the column's width follows its content, measured as one column: it stays one
-		// column, the box after the inline-block at 60pt, not over a second column (Chrome makes two columns, the box at
-		// 120pt; not yet)
+	public void testColumnsWidenAShrinkToFitHost() throws Exception {
+		// The inline-block of auto width is as wide as the two columns, and the box after it stands behind them (as Chrome,
+		// 2026-12-25)
 		final Matcher m = Pattern.compile("x=([\\d.]+) y=([\\d.]+) AbsoluteRectFrame\\[w=7.50 h=7.50\\]")
 				.matcher(convert("<span style=\"display: inline-block; vertical-align: top\"><div style=\"display: flex; "
 						+ "flex-flow: column wrap; height: 15pt; align-items: flex-start\"><div></div><div></div></div></span>"
 						+ "<i style=\"display: inline-block; vertical-align: top; width: 7.5pt; height: 7.5pt; "
 						+ "background: #000\"></i>"));
 		assertTrue(m.find());
-		assertEquals(60, Double.parseDouble(m.group(1)), 0.01);
+		assertEquals(120, Double.parseDouble(m.group(1)), 0.01);
 	}
 
-	public void testIntrinsicWidthHostKeepsOneColumn() throws Exception {
-		// In a block of width: max-content, the column's width follows its content, measured as one column: it stays one
-		// column, not a second column outside the block (Chrome makes two columns in a 120pt block; not yet)
+	public void testColumnsInAnIntrinsicWidthHost() throws Exception {
+		// A block of width: max-content is as wide as the two columns (as Chrome, 2026-12-25)
 		final Matcher m = ITEM.matcher(convert("<span style=\"display: block; width: max-content\"><div style=\"display: "
 				+ "flex; flex-flow: column wrap; height: 15pt; align-items: flex-start\"><div></div><div></div></div></span>"));
 		final List<Double> xy = new ArrayList<>();
@@ -64,7 +62,7 @@ public class FlexColumnWrapFillTest extends TestCase {
 			xy.add(Double.parseDouble(m.group(1)));
 			xy.add(Double.parseDouble(m.group(2)));
 		}
-		assertEquals(List.of(0.0, 0.0, 0.0, 15.0), xy);
+		assertEquals(List.of(0.0, 0.0, 60.0, 0.0), xy);
 	}
 
 	private static String convert(final String body) throws Exception {

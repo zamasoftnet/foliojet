@@ -1,5 +1,6 @@
 package net.zamasoft.foliojet.layout.box.impl;
 
+import net.zamasoft.foliojet.layout.box.AbstractBlockBox;
 import net.zamasoft.foliojet.layout.box.AbstractReplacedBox;
 import net.zamasoft.foliojet.layout.box.IAbsoluteBox;
 import net.zamasoft.foliojet.layout.box.IFramedBox;
@@ -33,6 +34,16 @@ public class AbsoluteReplacedBox extends AbstractReplacedBox implements IAbsolut
 
 	public final AbsolutePos getAbsolutePos() {
 		return this.pos;
+	}
+
+	private AbstractBlockBox tableBlock;
+
+	public final AbstractBlockBox getTableBlock() {
+		return this.tableBlock;
+	}
+
+	public final void setTableBlock(final AbstractBlockBox tableBlock) {
+		this.tableBlock = tableBlock;
 	}
 
 	public final void finishLayoutSelf(IFramedBox containerBox) {

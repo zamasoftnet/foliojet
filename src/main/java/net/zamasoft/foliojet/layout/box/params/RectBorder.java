@@ -32,10 +32,11 @@ public class RectBorder {
 		public final double hrRatio, vrRatio;
 
 		public static Radius create(double hr, double vr) {
-			if (hr == 0 && vr == 0) {
+			// a calc() below zero is zero
+			if (hr <= 0 && vr <= 0) {
 				return ZERO_RADIUS;
 			}
-			return new Radius(hr, vr);
+			return new Radius(Math.max(0, hr), Math.max(0, vr));
 		}
 
 		public static Radius create(double hr, double vr, double hrRatio, double vrRatio) {

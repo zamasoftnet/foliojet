@@ -853,9 +853,12 @@ public abstract class AbstractTextBox extends AbstractBox {
 		// Push onto the stack in reverse order (from the end) to preserve the original traversal order (from the start).
 		for (int i = this.contents.size() - 1; i >= 0; --i) {
 			switch (this.contents.get(i)) {
-			case IAbsoluteBox absoluteBox ->
+			case IAbsoluteBox absoluteBox -> {
 				// Absolute positioning
+				worklist.push(w -> net.zamasoft.foliojet.layout.box.content.Backdrop.continueLayer(absoluteBox,
+						childContainerBox));
 				worklist.push(IBox.step(absoluteBox, childContainerBox));
+			}
 
 			case Inline inline ->
 				// Inline

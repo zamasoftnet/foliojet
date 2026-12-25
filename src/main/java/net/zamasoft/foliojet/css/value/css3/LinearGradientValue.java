@@ -8,7 +8,6 @@ import net.zamasoft.foliojet.layout.util.ApproximationGC;
 import java.awt.Shape;
 import java.awt.geom.Rectangle2D;
 
-import net.zamasoft.foliojet.css.value.PaintValue;
 import net.zamasoft.pdfg2d.gc.paint.Color;
 import net.zamasoft.pdfg2d.gc.paint.LinearGradient;
 import net.zamasoft.pdfg2d.gc.paint.Paint;
@@ -26,7 +25,7 @@ import net.zamasoft.pdfg2d.gc.paint.Paint;
  *
  * @author MIYABE Tatsuhiko
  */
-public class LinearGradientValue implements PaintValue {
+public class LinearGradientValue implements GradientValue {
 	protected final double angle;
 	protected final GradientStops stops;
 	protected final boolean repeating;
@@ -45,8 +44,14 @@ public class LinearGradientValue implements PaintValue {
 		return this.repeating;
 	}
 
+	@Override
 	public GradientStops getStops() {
 		return this.stops;
+	}
+
+	@Override
+	public GradientValue withStops(final GradientStops stops) {
+		return new LinearGradientValue(this.angle, stops, this.repeating);
 	}
 
 	public Paint getPaint(Rectangle2D box) {

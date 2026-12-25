@@ -199,7 +199,10 @@ public class PagedLayoutRegressionTest extends TestCase {
 
 	public void testStaticStartEdges() throws Exception {
 		stays(staticBox(210, "", "margin-top:-70pt", ""), 140);
-		stays(staticBox(180, "", "margin-top:70pt", ""), 250);
+		// Its margin starts on the first page, and its line, of which nothing fits there, goes on (2026-12-25)
+		final var pages = staticBox(180, "", "margin-top:70pt", "");
+		assertEquals(pages.toString(), 2, pages.size());
+		assertEquals(0, y(pages, "LABEL", 2), 0.1);
 	}
 
 	private static final String FIXED = "<div style='position:fixed;top:0'>H</div>";

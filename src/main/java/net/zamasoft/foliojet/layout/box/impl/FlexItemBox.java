@@ -77,6 +77,23 @@ public class FlexItemBox extends FlowBlockBox {
 	private boolean contentPageDefinite;
 
 	/**
+	 * Whether the item, of auto size along the page axis, is stretched to its line in a row (2026-12-25), as
+	 * {@code GridItemBox.stretchedPage}: its own maximum then bounds what percentages in it come to
+	 * ({@code LayoutUtils.stretchedItemLimit}).
+	 */
+	private boolean stretchedCross;
+
+	/** See {@link #stretchedCross}. */
+	public void markStretchedCross() {
+		this.stretchedCross = true;
+	}
+
+	/** See {@link #stretchedCross}. */
+	public boolean isStretchedCross() {
+		return this.stretchedCross;
+	}
+
+	/**
 	 * Whether the item is laid out in the normal flow of its container's host, breaking across pages as a block does
 	 * (2026-10-09, {@code FlexBuilder} for a single item that fills its line). It still seals its margins and floats.
 	 */
@@ -282,6 +299,23 @@ public class FlexItemBox extends FlowBlockBox {
 				: frame.border.getFrameHeight() + padding.top + padding.bottom;
 	}
 
+	/**
+	 * Whether this is a copy measuring what the content of the element in this neutral wrapper needs along the page
+	 * axis, its own size of that axis left out: the content size suggestion of its automatic minimum (CSS Flexbox §4.5,
+	 * 2026-12-25), below which a column does not shrink it.
+	 */
+	private boolean measuringContent;
+
+	/** See {@link #measuringContent}. */
+	public void markMeasuringContent() {
+		this.measuringContent = true;
+	}
+
+	/** Whether the element in {@code container} is laid out as if its page-axis size were auto. */
+	public static boolean measuresContent(final net.zamasoft.foliojet.layout.box.AbstractContainerBox container) {
+		return container instanceof FlexItemBox item && item.measuringContent;
+	}
+
 	/** See {@link #pageBase}. */
 	public void setPageBase(final double pageBase) {
 		this.pageBase = pageBase;
@@ -426,6 +460,7 @@ public class FlexItemBox extends FlowBlockBox {
 		replica.insetBase = this.insetBase;
 		replica.pageBase = this.pageBase;
 		replica.contentPageDefinite = this.contentPageDefinite;
+		replica.stretchedCross = this.stretchedCross;
 		return replica;
 	}
 
@@ -475,6 +510,7 @@ public class FlexItemBox extends FlowBlockBox {
 		final double base = this.insetBase;
 		final double pageBase = this.pageBase;
 		final boolean contentPageDefinite = this.contentPageDefinite;
+		final boolean stretchedCross = this.stretchedCross;
 		final boolean streamed = this.streamedInFlow;
 		return (state, container) -> {
 			final net.zamasoft.foliojet.layout.box.params.Dimension ns = state.nextSize();
@@ -498,6 +534,7 @@ public class FlexItemBox extends FlowBlockBox {
 			next.insetBase = base;
 			next.pageBase = pageBase;
 			next.contentPageDefinite = contentPageDefinite;
+			next.stretchedCross = stretchedCross;
 			if (streamed) {
 				next.markStreamedInFlow();
 			}

@@ -303,6 +303,10 @@ public class Transform extends AbstractPrimitivePropertyInfo {
 				while (params.hasNext()) {
 					params.next();
 				}
+				if (at == null) {
+					// Not none: the box makes a stacking context (2026-12-25)
+					at = new AffineTransform();
+				}
 			} else {
 				throw new PropertyException();
 			}

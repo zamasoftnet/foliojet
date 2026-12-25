@@ -27,6 +27,39 @@ public interface TextShapeSink {
 	public void text(Text text, AffineTransform transform);
 
 	/**
+	 * Receives one replaced box, a picture for instance, that is not transparent.
+	 *
+	 * @param x         where it is drawn in its container's space
+	 * @param y         see {@code x}
+	 * @param width     its width
+	 * @param height    its height
+	 * @param transform the transform from that space to the space of the walk
+	 */
+	public default void replaced(final double x, final double y, final double width, final double height,
+			final AffineTransform transform) {
+	}
+
+	/**
+	 * This sink for what stands in the containing block of absolutely positioned boxes whose padding box starts at the
+	 * place. Only a sink that takes such boxes ({@link #containingBlock}) keeps it (2026-12-25).
+	 *
+	 * @param x where the padding box starts in the space of the walk
+	 * @param y see {@code x}
+	 * @return the sink for the contents
+	 */
+	public default TextShapeSink inContainingBlock(final double x, final double y) {
+		return this;
+	}
+
+	/**
+	 * Where the containing block of absolutely positioned boxes starts, {@code null} for a sink that leaves such boxes
+	 * out, as {@code background-clip: text} does.
+	 */
+	public default java.awt.geom.Point2D containingBlock() {
+		return null;
+	}
+
+	/**
 	 * A sink that adds the glyph outlines of fonts that have them to {@code path} and leaves out the rest.
 	 *
 	 * @param path the path to add to

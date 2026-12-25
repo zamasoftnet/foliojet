@@ -222,11 +222,12 @@ public class InlineFlexTest extends TestCase {
 		assertBeside(t, "A", "B", 35);
 	}
 
-	public void testFloatKeepsBlockFallback() throws Exception {
+	public void testFloatedContainer() throws Exception {
 		final var t = texts("float", ITEMS + ".row{float:left;width:100pt}",
 				"<span class='row'>" + PAIR + "</span>Tail");
-		assertEquals(at(t, "A")[0], at(t, "B")[0], 0.5);
-		assertTrue(at(t, "B")[1] > at(t, "A")[1]);
+		// A floated flex container, its items side by side (2026-12-25)
+		assertEquals(30, at(t, "B")[0] - at(t, "A")[0], 0.5);
+		assertEquals(at(t, "A")[1], at(t, "B")[1], 0.01);
 		assertEquals(100, at(t, "Tail")[0] - at(t, "A")[0], 0.5);
 	}
 

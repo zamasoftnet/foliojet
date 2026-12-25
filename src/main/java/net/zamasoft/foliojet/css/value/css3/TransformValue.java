@@ -9,7 +9,10 @@ import net.zamasoft.foliojet.css.value.Value;
  * @author MIYABE Tatsuhiko
  */
 public class TransformValue implements Value {
+	/** {@code none}. */
 	public static final TransformValue IDENTITY_TRANSFORM_VALUE = new TransformValue(new AffineTransform());
+	/** A transform that moves nothing, such as {@code translateZ(0)}: it still makes a stacking context. */
+	private static final TransformValue STILL_TRANSFORM_VALUE = new TransformValue(new AffineTransform());
 
 	private final AffineTransform transform;
 
@@ -66,7 +69,7 @@ public class TransformValue implements Value {
 	public static TransformValue create(AffineTransform transform, double txRatio, double tyRatio,
 			double txRatioH, double tyRatioW) {
 		if (transform.isIdentity() && txRatio == 0 && tyRatio == 0 && txRatioH == 0 && tyRatioW == 0) {
-			return IDENTITY_TRANSFORM_VALUE;
+			return STILL_TRANSFORM_VALUE;
 		}
 		return new TransformValue(transform, txRatio, tyRatio, txRatioH, tyRatioW);
 	}
@@ -86,6 +89,11 @@ public class TransformValue implements Value {
 		this.tyRatio = tyRatio;
 		this.txRatioH = txRatioH;
 		this.tyRatioW = tyRatioW;
+	}
+
+	/** Whether the box stays as it is. */
+	public boolean isStill() {
+		return this == IDENTITY_TRANSFORM_VALUE || this == STILL_TRANSFORM_VALUE;
 	}
 
 	/** The coefficient multiplied by the box height and added to x translation (cross component). */

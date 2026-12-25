@@ -11,6 +11,7 @@ import net.zamasoft.foliojet.css.token.TokenStream;
 import net.zamasoft.foliojet.css.util.BorderValueUtils;
 import net.zamasoft.foliojet.css.util.ValueUtils;
 import net.zamasoft.foliojet.css.value.AbsoluteLengthValue;
+import net.zamasoft.foliojet.css.value.CalcLengthValue;
 import net.zamasoft.foliojet.css.value.PercentageValue;
 import net.zamasoft.foliojet.css.value.QuantityValue;
 import net.zamasoft.foliojet.css.value.Value;
@@ -87,23 +88,27 @@ public final class BorderRadius extends AbstractPrimitivePropertyInfo {
 			}
 		}
 		final BorderRadiusValue r = (BorderRadiusValue) style.get(info);
+		if (r == BorderRadiusValue.ZERO_RADIUS) {
+			return Radius.ZERO_RADIUS;
+		}
 		// Keep percentage components as ratios; resolve them during rendering once dimensions are known.
-		final double hr, hrRatio, vr, vrRatio;
-		if (r.hr instanceof PercentageValue percent) {
-			hr = 0;
-			hrRatio = percent.getRatio();
-		} else {
-			hr = ((AbsoluteLengthValue) r.hr).getLength();
-			hrRatio = 0;
-		}
-		if (r.vr instanceof PercentageValue percent) {
-			vr = 0;
-			vrRatio = percent.getRatio();
-		} else {
-			vr = ((AbsoluteLengthValue) r.vr).getLength();
-			vrRatio = 0;
-		}
-		return Radius.create(hr, vr, hrRatio, vrRatio);
+		return Radius.create(absolute(r.hr), absolute(r.vr), ratio(r.hr), ratio(r.vr));
+	}
+
+	private static double absolute(final QuantityValue value) {
+		return switch (value) {
+		case AbsoluteLengthValue length -> length.getLength();
+		case CalcLengthValue calc -> calc.getAbsolute();
+		default -> 0;
+		};
+	}
+
+	private static double ratio(final QuantityValue value) {
+		return switch (value) {
+		case PercentageValue percent -> percent.getRatio();
+		case CalcLengthValue calc -> calc.getRatio();
+		default -> 0;
+		};
 	}
 
 	public Value getDefault(CSSStyle style) {

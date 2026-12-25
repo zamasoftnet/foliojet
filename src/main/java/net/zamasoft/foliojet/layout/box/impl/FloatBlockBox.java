@@ -159,10 +159,6 @@ public class FloatBlockBox extends AbstractStaticBlockBox implements IFloatBox {
 		}
 
 		this.frames(pageBox, drawer, clip, transform, x, y);
-		if (this.params.zIndexType == Params.Z_INDEX_SPECIFIED) {
-			// Draw children with negative z-index after this box's background/border and before other content (Appendix E ③).
-			drawer.markOwnDecorationEnd();
-		}
 		super.pushDrawSteps(pageBox, drawer, visitor, clip, transform, contextX, contextY, x, y, worklist);
 	}
 

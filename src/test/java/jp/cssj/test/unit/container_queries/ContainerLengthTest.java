@@ -68,7 +68,7 @@ public class ContainerLengthTest extends TestCase {
 	private CSSStyle container(CSSStyle parent, double widthPx, String size) {
 		final CSSStyle style = style(parent, "container-type:inline-size; font-size:" + size);
 		style.getCSSElement().setQueryContainer(new CSSElement.QueryContainer(new String[0],
-				widthPx * PT_PER_PX, 12, 12));
+				widthPx * PT_PER_PX, (Double.isNaN(widthPx) ? 250 : widthPx) * PT_PER_PX, 12, 12));
 		return style;
 	}
 
@@ -121,12 +121,16 @@ public class ContainerLengthTest extends TestCase {
 		assertPx(80, child.get(Width.INFO));
 	}
 
+	/**
+	 * The units of a container of unknown size are of the space around it as far as its styles tell (2026-12-25), not of
+	 * the outer container.
+	 */
 	public void testUnknownEstimateDoesNotSkipToOuterContainer() {
 		final CSSStyle outer = container(null, 400, "16px");
 		final CSSStyle unknown = container(outer, Double.NaN, "16px");
 		final CSSStyle child = style(unknown, "width:10cqw; height:calc(10cqi + 1px)");
-		assertPx(80, child.get(Width.INFO));
-		assertPx(81, child.get(Height.INFO));
+		assertPx(25, child.get(Width.INFO));
+		assertPx(26, child.get(Height.INFO));
 	}
 
 	public void testBlockAxisAndExtrema() {

@@ -44,6 +44,8 @@ public abstract class AbstractReplacedBox extends AbstractBox {
 
 	protected double height = 0;
 
+	private boolean sizedByContainer;
+
 	protected double offsetX = 0;
 
 	protected double offsetY = 0;
@@ -84,6 +86,15 @@ public abstract class AbstractReplacedBox extends AbstractBox {
 
 	public final double getInnerWidth() {
 		return this.width;
+	}
+
+	/**
+	 * Whether {@link #calculateSize} found no size on either axis for an image that has only a ratio (an SVG with a
+	 * viewBox and no width or height), a percentage of an unknown basis included: it takes its container's line, and
+	 * the size its image reports is neither its min-content nor its max-content (2026-12-25).
+	 */
+	public final boolean isSizedByContainer() {
+		return this.sizedByContainer;
 	}
 
 	public final double getInnerHeight() {
@@ -153,6 +164,7 @@ public abstract class AbstractReplacedBox extends AbstractBox {
 	 */
 	public final void calculateSize(final double refWidth, final double refHeight, final double refMaxWidth,
 			final double refMaxHeight, final double definiteWidth, final double definiteHeight) {
+		this.sizedByContainer = false;
 		double width = LayoutUtils.computeDimensionWidth(this.params.size, refWidth);
 		double height = LayoutUtils.computeDimensionHeight(this.params.size, refHeight);
 		if (LayoutUtils.isNone(width)) {
@@ -224,6 +236,7 @@ public abstract class AbstractReplacedBox extends AbstractBox {
 				// block's inline size and derive the other from the ratio, as CSS 2.1 §10.3.2 suggests and Chrome
 				// does, block-level or inline. The viewBox size used to stand in as the natural size (an SVG logo
 				// of viewBox 213x52 came out 160pt wide in a 366pt column).
+				this.sizedByContainer = true;
 				final double fill = this.params.flow.isVertical()
 						? (LayoutUtils.isNone(refHeight) ? LayoutUtils.NONE : refHeight - this.frame.getFrameHeight())
 						: (LayoutUtils.isNone(refWidth) ? LayoutUtils.NONE : refWidth - this.frame.getFrameWidth());
@@ -260,6 +273,9 @@ public abstract class AbstractReplacedBox extends AbstractBox {
 			} else if (this.params.image instanceof BoxTextImage text) {
 				// The alt string of a failed image on one line, not the square of its 40pt box (BoxTextImage.textSize)
 				width = text.textSize(LayoutUtils.NONE, this.params.fontStyle.getSize())[0];
+			} else if (this.params.image.getIntrinsic() == Image.Intrinsic.NONE) {
+				// Neither a size nor a ratio (an SVG without a viewBox, 2026-12-25): the default width
+				width = this.params.image.getWidth();
 			} else {
 				final double intrinsicHeight = this.params.image.getHeight();
 				width = intrinsicHeight == 0 ? 0 : this.params.image.getWidth() * height / intrinsicHeight;
@@ -277,6 +293,8 @@ public abstract class AbstractReplacedBox extends AbstractBox {
 			} else if (this.params.image instanceof BoxTextImage text) {
 				// The alt string of a failed image set in that width (BoxTextImage.textSize)
 				height = text.textSize(width, this.params.fontStyle.getSize())[1];
+			} else if (this.params.image.getIntrinsic() == Image.Intrinsic.NONE) {
+				height = this.params.image.getHeight();
 			} else {
 				final double intrinsicWidth = this.params.image.getWidth();
 				height = intrinsicWidth == 0 ? 0 : this.params.image.getHeight() * width / intrinsicWidth;
@@ -642,13 +660,20 @@ public abstract class AbstractReplacedBox extends AbstractBox {
 				}
 				final AffineTransform at = AffineTransform.getTranslateInstance(x + dx, y + dy);
 				Image image = this.image;
-				final double sx = drawWidth / image.getWidth();
+				double sx = drawWidth / image.getWidth();
 				double sy = drawHeight / image.getHeight();
 				if (!(sx >= 1e-6 && sy >= 1e-6)) {
 					// A scale that prints as 0 in the content stream (review, 2026-12-09)
 					return;
 				}
-				if (Math.abs(sx - sy) > 1e-6 * Math.max(sx, sy)) {
+				if (image.getIntrinsic() == Image.Intrinsic.NONE) {
+					// The box is the viewport of an SVG of no size (FluidSVGImage)
+					final Image fitted = image.viewport(drawWidth, drawHeight);
+					if (fitted != null) {
+						image = fitted;
+						sx = sy = 1;
+					}
+				} else if (Math.abs(sx - sy) > 1e-6 * Math.max(sx, sy)) {
 					// In a box of another ratio (object-fit: fill), an SVG with a viewBox is laid out anew by its
 					// preserveAspectRatio instead of stretched (2026-11-26, Image.viewport): an icon's circle in a tall
 					// box was drawn as a tall ellipse
@@ -769,9 +794,11 @@ public abstract class AbstractReplacedBox extends AbstractBox {
 		}
 	}
 	
-	public void pushTextShapeSteps(PageBox pageBox, TextShapeSink sink, AffineTransform transform, double x, double d,
+	public void pushTextShapeSteps(PageBox pageBox, TextShapeSink sink, AffineTransform transform, double x, double y,
 			java.util.Deque<TextShapeStep> worklist) {
-		// ignore
+		if (this.params.opacity != 0) {
+			sink.replaced(x, y, this.getWidth(), this.getHeight(), transform);
+		}
 	}
 
 	public final void pushDrawSteps(PageBox pageBox, Drawer drawer, Visitor visitor, Shape clip,

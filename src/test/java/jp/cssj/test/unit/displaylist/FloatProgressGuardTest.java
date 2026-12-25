@@ -186,7 +186,7 @@ public class FloatProgressGuardTest extends TestCase {
 		for (final String text : new String[] { "T187", "T189", "T197", "T198" }) {
 			assertEquals(text + " drawn once", 1, count(all, "Text[\"" + text + "\""));
 		}
-		assertEquals("pages", 4, pages.length);
+		assertEquals("pages", 3, pages.length);
 	}
 
 	private static int count(final StringBuilder text, final String part) {

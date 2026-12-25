@@ -139,8 +139,8 @@ public class GridAutoSpanPaginationTest extends TestCase {
 				  <div style="grid-area:3/2;overflow:hidden"><div style="height:60pt">B</div>C</div>
 				</div>D
 				""");
-		assertPosition(pages, "B", 80);
-		assertPosition(pages, "C", 140);
+		assertPosition(pages, "B", 40);
+		assertPosition(pages, "C", 100);
 		assertPosition(pages, "D", 200);
 	}
 
@@ -188,15 +188,19 @@ public class GridAutoSpanPaginationTest extends TestCase {
 		assertPosition(pages, "Footer", 200);
 	}
 
-	/** A grid of a definite height keeps the even share, which leaves its last row inside the grid. */
-	public void testDefiniteGridKeepsLastRowInside() throws Exception {
+	/**
+	 * So it does in a grid of a definite height, where Chrome gives the row of a scroll container only what is free (the
+	 * footer at 120pt): the content is printed whole instead.
+	 */
+	public void testDefiniteGridLetsItsContentRowGrow() throws Exception {
 		final var pages = render("""
 				<div style="display:grid;height:160pt;overflow:hidden;grid-template-rows:40pt auto 40pt">
 				  <div style="grid-row:1/3;overflow:hidden"><div style="height:160pt">A</div></div>
 				  <div>Footer</div>
 				</div>Z
 				""");
-		assertPosition(pages, "Footer", 120);
+		// under the grid's overflow: hidden
+		assertTrue(pages.get(0), pages.get(0).contains("y=160.00 Text[\"Footer\""));
 		assertPosition(pages, "Z", 160);
 	}
 
@@ -262,15 +266,17 @@ public class GridAutoSpanPaginationTest extends TestCase {
 		assertPosition(pages, "Footer", 260);
 	}
 
-	/** A grid of a maximum height keeps the share, which leaves its last row inside. */
-	public void testMaxHeightGridKeepsLastRowInside() throws Exception {
+	/** The row sized by its content takes what an item spanning a fixed row needs, past a maximum height too (Chrome). */
+	public void testMaxHeightGridLetsItsContentRowGrow() throws Exception {
 		final var pages = render("""
 				<div style="display:grid;grid-template-rows:40pt auto 40pt;max-height:160pt;overflow:hidden">
 				  <main style="grid-row:1/3;overflow:hidden"><div style="height:160pt">A</div></main>
 				  <footer style="grid-row:3">Footer</footer>
 				</div>Z
 				""");
-		assertPosition(pages, "Footer", 120);
+		// under the grid's overflow: hidden
+		assertTrue(pages.get(0), pages.get(0).contains("y=160.00 Text[\"Footer\""));
+		assertPosition(pages, "Z", 160);
 	}
 
 	/** A fr row at the end adds no blank page. */

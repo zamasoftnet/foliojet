@@ -6,7 +6,6 @@ import java.awt.geom.Path2D;
 import java.awt.geom.Rectangle2D;
 import java.util.TreeSet;
 
-import net.zamasoft.foliojet.css.value.PaintValue;
 import net.zamasoft.foliojet.css.value.QuantityValue;
 import net.zamasoft.foliojet.layout.util.ApproximationGC;
 import net.zamasoft.pdfg2d.gc.GC;
@@ -37,7 +36,7 @@ import net.zamasoft.pdfg2d.gc.paint.SpreadMethod;
  *
  * @author MIYABE Tatsuhiko
  */
-public class ConicGradientValue implements PaintValue {
+public class ConicGradientValue implements GradientValue {
 	/** Maximum wedge angle (in radians, 2°). */
 	private static final double MAX_WEDGE = Math.PI / 90;
 	private static final double OVERLAP = 0.0005;
@@ -60,8 +59,14 @@ public class ConicGradientValue implements PaintValue {
 		return this.repeating;
 	}
 
+	@Override
 	public GradientStops getStops() {
 		return this.stops;
+	}
+
+	@Override
+	public GradientValue withStops(final GradientStops stops) {
+		return new ConicGradientValue(this.fromAngle, this.posX, this.posY, stops, this.repeating);
 	}
 
 	public double getFromAngle() {

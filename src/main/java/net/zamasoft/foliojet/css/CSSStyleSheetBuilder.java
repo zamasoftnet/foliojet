@@ -1056,11 +1056,10 @@ public class CSSStyleSheetBuilder {
 	 *
 	 * <p>
 	 * Pass simple selectors and unqualified attribute selectors. SVGAttributeSelectors resolves
-	 * attribute conditions on the completed DOM before injection. Batik reads the remaining selectors.
-	 * Pseudo-classes and escaped class names remain excluded. HTML ancestors do not exist inside the SVG document,
-	 * so selectors requiring that context cannot be evaluated correctly anyway.
-	 * For the same reason, descendant selectors including HTML ancestors fail to match
-	 * (avoiding over-application). Resolve var() at injection in the host element context.
+	 * attribute conditions, :not(), :is() and :where() on the completed DOM before injection. Batik reads the remaining
+	 * selectors. Other pseudo-classes and escaped class names remain excluded. HTML ancestors do not exist inside the SVG
+	 * document: SVGHostSelectors adds the selectors without them where they match.
+	 * Resolve var() at injection in the host element context.
 	 * </p>
 	 */
 	private void collectSVGStyleRule(final List<String> selectorTexts,

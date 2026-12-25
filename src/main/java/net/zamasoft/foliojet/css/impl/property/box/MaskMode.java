@@ -51,6 +51,13 @@ public final class MaskMode extends AbstractPrimitivePropertyInfo {
 		super("mask-mode");
 	}
 
+	/** Whether a layer masks by its luminance, which is not painted. */
+	public static boolean hasLuminance(final CSSStyle style) {
+		final Value value = style.get(INFO);
+		return value == ModeValue.LUMINANCE
+				|| value instanceof LayersValue layers && List.of(layers.layers()).contains(ModeValue.LUMINANCE);
+	}
+
 	/** Returns a keyword value for a single layer, or bundles multiple layers into a layer value. */
 	public static Value toValue(List<ModeValue> values) {
 		return values.size() == 1 ? values.get(0)

@@ -277,7 +277,14 @@ public abstract class AbstractContainerBox extends AbstractBox
 	public final void frames(PageBox pageBox, Drawer drawer, Shape clip, AffineTransform transform, double x,
 			double y) {
 		final java.util.Deque<FramesStep> worklist = new java.util.ArrayDeque<>();
-		worklist.push(AbstractContainerBox.framesStep(this, pageBox, drawer, clip, transform, x, y));
+		this.pushFramesSteps(pageBox, drawer, clip, transform, x, y, worklist);
+		if (this.getBlockParams().zIndexType == net.zamasoft.foliojet.layout.box.params.Params.Z_INDEX_SPECIFIED) {
+			// The root of a stacking context: children of a negative z-index go above its background and border and below
+			// everything in it, the backgrounds of its blocks too (CSS 2.1 Appendix E, 3). Marked after those, a dark
+			// ::before of z-index: -1 covered the white cards of its section (2026-12-25, measured round 122, cty-net.ne.jp;
+			// PageBox had the same on 2026-12-07).
+			drawer.markOwnDecorationEnd();
+		}
 		while (!worklist.isEmpty()) {
 			worklist.pop().run(worklist);
 		}
@@ -388,6 +395,16 @@ public abstract class AbstractContainerBox extends AbstractBox
 	public final void resetContentForRelayout() {
 		this.container = new FlowContainer();
 		this.container.setBox(this);
+	}
+
+	/**
+	 * Where the first line, picture or other piece that no page break divides ends, from this box's margin edge along
+	 * its own page axis ({@link FlowContainer#firstPieceEnd}).
+	 */
+	public final double firstPieceEnd() {
+		return this.container instanceof FlowContainer flows && this.getColumnCount() <= 1
+				? this.frame.getFramePageStart(this.getBlockParams().flow) + flows.firstPieceEnd()
+				: 0;
 	}
 
 	/** The inline extent of orthogonal descendants in laid-out contents ({@link FlowContainer#orthogonalLineExtent}). */
@@ -1121,6 +1138,9 @@ public abstract class AbstractContainerBox extends AbstractBox
 		transform = this.transform(transform, x, y);
 		x += this.frame.getFrameLeft();
 		y += this.frame.getFrameTop();
+		if (this.isContextBox()) {
+			sink = sink.inContainingBlock(x - this.frame.padding.left, y - this.frame.padding.top);
+		}
 		x = this.blockAlignedX(x);
 		y = this.blockAlignedY(y);
 		this.container.pushTextShapeSteps(pageBox, sink, transform, x, y, worklist);

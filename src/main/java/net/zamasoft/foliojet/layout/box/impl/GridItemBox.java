@@ -201,6 +201,32 @@ public class GridItemBox extends FlowBlockBox {
 		this.subgridTracks = tracks;
 	}
 
+	/**
+	 * Whether {@code container} is the wrapper of a flex, grid or table box stretched in a grid area whose height was
+	 * known before its content (2026-12-25), which the box in it takes as its own.
+	 */
+	static boolean definiteArea(final net.zamasoft.foliojet.layout.box.AbstractContainerBox container) {
+		return container instanceof GridItemBox item && !item.isTakeover() && item.isSpecifiedPageSize();
+	}
+
+	/**
+	 * The height of the grid area, when known before the content, for a percentage height of the flex, grid or table box
+	 * in this wrapper (2026-12-25, as {@code FlexItemBox.pageBase}): the wrapper itself is not stretched to the area
+	 * under {@code align-items: end}. {@link LayoutUtils#NONE} otherwise.
+	 */
+	private double pageBase = net.zamasoft.foliojet.layout.util.LayoutUtils.NONE;
+
+	/** See {@link #pageBase}. */
+	public void setPageBase(final double pageBase) {
+		this.pageBase = pageBase;
+	}
+
+	/** The {@link #pageBase} of {@code container} if it is such a wrapper, or {@link LayoutUtils#NONE}. */
+	static double pageBase(final net.zamasoft.foliojet.layout.box.AbstractContainerBox container) {
+		return container instanceof GridItemBox item && !item.isTakeover() ? item.pageBase
+				: net.zamasoft.foliojet.layout.util.LayoutUtils.NONE;
+	}
+
 	/** The spanned parent tracks (null before parent track placement or for a degraded parent). */
 	public SubgridTracks getSubgridTracks() {
 		return this.subgridTracks;

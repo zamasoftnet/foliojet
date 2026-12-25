@@ -35,6 +35,17 @@ public class UAContext {
 
 	private final Map<java.net.URI, FontPaletteValues> fontPaletteValues = new HashMap<>();
 
+	/** Whether a negative {@code order} has been declared, see {@code ColumnItemOrder}. */
+	private boolean negativeOrder = false;
+
+	public boolean hasNegativeOrder() {
+		return this.negativeOrder;
+	}
+
+	public void noteNegativeOrder() {
+		this.negativeOrder = true;
+	}
+
 	public void setCurrentDocument(final java.net.URI document) {
 		this.currentDocument = document;
 	}

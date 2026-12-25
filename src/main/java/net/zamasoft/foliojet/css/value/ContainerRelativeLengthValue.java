@@ -17,8 +17,8 @@ import net.zamasoft.foliojet.ua.UserAgent;
  *
  * <p>CSS Containment 3 uses the small viewport for an axis without a container.
  * In paged media this is the configured page area. If the nearest container's
- * inline size estimate is unknown, we approximate it with the page area width
- * instead of searching past that container.
+ * inline size estimate is unknown, we approximate it with the width of the nearest
+ * ancestor box whose width is known (2026-12-25), at most the page area width.
  *
  * @author MIYABE Tatsuhiko
  */
@@ -58,11 +58,7 @@ public final class ContainerRelativeLengthValue implements LengthValue {
 			if (ce == null || ce.getQueryContainer() == null || ContainerType.get(s) != ContainerTypeValue.INLINE_SIZE) {
 				continue;
 			}
-			final double inline = ce.getQueryContainer().inline();
-			if (Double.isNaN(inline)) {
-				break;
-			}
-			return inline / 100;
+			return ce.getQueryContainer().unitInline() / 100;
 		}
 		return ViewportUnits.resolve(ua, Unit.VW, 1).getLength();
 	}

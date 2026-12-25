@@ -802,6 +802,13 @@ class MyHttpSourceResolver implements SourceResolver {
 		if (!this.hasCustomHeader("User-Agent")) {
 			builder.header("User-Agent", DEFAULT_USER_AGENT);
 		}
+		// Next.js's image server turns a picture of WebP or AVIF into JPEG for a client that does not name a newer format,
+		// and what was transparent in it turns black (2026-12-25, etc-solutions.de's customer logos). Named only there, and
+		// not for a source that is a JPEG by its name: a server that chooses by it sends WebP for a photo then, while a JPEG
+		// goes into the PDF as it is (the PDF of that page grew from 33 MB to 64 MB).
+		if (isNextImage(uri) && !this.hasCustomHeader("Accept")) {
+			builder.header("Accept", "image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8");
+		}
 		if (this.requestTimeout > 0) {
 			builder.timeout(Duration.ofMillis(this.requestTimeout));
 		}
@@ -828,6 +835,16 @@ class MyHttpSourceResolver implements SourceResolver {
 		}
 		return builder.build();
 	}
+
+	/** A picture through Next.js's image server ({@code /_next/image?url=...}) whose source may be transparent. */
+	private static boolean isNextImage(final URI uri) {
+		return uri.getPath() != null && uri.getPath().endsWith("/_next/image") && uri.getRawQuery() != null
+				&& !JPEG_NAME.matcher(uri.getRawQuery()).find();
+	}
+
+	/** A file name of a JPEG within a query, percent-encoded or not. */
+	private static final java.util.regex.Pattern JPEG_NAME = java.util.regex.Pattern
+			.compile("\\.jpe?g(?![0-9a-z_-])", java.util.regex.Pattern.CASE_INSENSITIVE);
 
 	private HttpCredential findCredential(String host, int port) {
 		for (HttpCredential credential : this.credentials) {

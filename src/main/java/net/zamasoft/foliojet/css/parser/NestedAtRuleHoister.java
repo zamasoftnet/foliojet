@@ -56,13 +56,22 @@ public final class NestedAtRuleHoister {
 		final String prelude;
 		final List<Object> items;
 
+		/** The name of the at-rule, {@code null} for a style rule. */
+		final String keyword;
+
 		Block(final String prelude, final List<Object> items) {
 			this.prelude = prelude;
 			this.items = items;
+			this.keyword = keyword(prelude);
 		}
 
-		String keyword() {
-			final String p = this.prelude.trim();
+		/**
+		 * The comments before an at-rule are part of the prelude (2026-12-25: joined stylesheets have a
+		 * {@code sourceMappingURL} comment before each {@code @layer}, which was taken for a style rule, and ph-css
+		 * lost the rules after an {@code @starting-style} in the layer: the closed menu of uoregon.edu on every page).
+		 */
+		private static String keyword(final String prelude) {
+			final String p = AtRulePreludeRewriter.withoutComments(prelude);
 			if (!p.startsWith("@")) {
 				return null;
 			}
@@ -74,18 +83,16 @@ public final class NestedAtRuleHoister {
 		}
 
 		boolean isStyleRule() {
-			return this.keyword() == null;
+			return this.keyword == null;
 		}
 
 		boolean isLifted() {
-			final String k = this.keyword();
-			return k != null && LIFTED.contains(k);
+			return this.keyword != null && LIFTED.contains(this.keyword);
 		}
 
 		/** An at-rule block ph-css loses inside a {@code @layer} block. */
 		boolean isForeignInLayer() {
-			final String k = this.keyword();
-			return k != null && !KEPT_IN_LAYER.contains(k);
+			return this.keyword != null && !KEPT_IN_LAYER.contains(this.keyword);
 		}
 	}
 
@@ -192,7 +199,7 @@ public final class NestedAtRuleHoister {
 	/** What a block becomes in its parent's items. */
 	private static List<Object> transform(final Block block, final State changed) {
 		final List<Object> items = flatten(block.items, changed);
-		if ("layer".equals(block.keyword())) {
+		if ("layer".equals(block.keyword)) {
 			return splitLayer(block, items, changed);
 		}
 		if (!block.isStyleRule()) {
@@ -237,9 +244,9 @@ public final class NestedAtRuleHoister {
 			return List.of(new Block(block.prelude, items));
 		}
 		changed.changed = true;
-		String prelude = block.prelude;
-		if (prelude.trim().length() == "@layer".length()) {
-			prelude = prelude.trim() + " " + ANONYMOUS + ++changed.anonymous + " ";
+		String prelude = AtRulePreludeRewriter.withoutComments(block.prelude);
+		if (prelude.length() == "@layer".length()) {
+			prelude += " " + ANONYMOUS + ++changed.anonymous;
 		}
 		final List<Object> result = new ArrayList<>();
 		List<Object> current = new ArrayList<>();
@@ -249,7 +256,7 @@ public final class NestedAtRuleHoister {
 					result.add(new Block(prelude, current));
 				}
 				current = new ArrayList<>();
-				if ("container".equals(b.keyword())) {
+				if ("container".equals(b.keyword)) {
 					// the query's rules stay in the layer
 					result.add(new Block(b.prelude, List.of(new Block(prelude, b.items))));
 				} else {

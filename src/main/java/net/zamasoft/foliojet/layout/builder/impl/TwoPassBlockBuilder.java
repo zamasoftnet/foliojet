@@ -575,6 +575,24 @@ public class TwoPassBlockBuilder implements Builder, LayoutStack, TwoPass {
 		return true;
 	}
 
+	/**
+	 * The page-axis size percentages in the flow being measured resolve against, when it is definite, else NONE
+	 * ({@link net.zamasoft.foliojet.layout.util.LayoutUtils#definitePage}).
+	 */
+	public double getDefinitePage() {
+		AbstractContainerBox container = null;
+		double page = net.zamasoft.foliojet.layout.util.LayoutUtils.NONE;
+		if (this.layoutStack instanceof Builder parent) {
+			container = parent.getFlowBox();
+			page = net.zamasoft.foliojet.layout.util.LayoutUtils.definitePage(parent);
+		}
+		for (final AbstractContainerBox box : this.flowStack) {
+			page = net.zamasoft.foliojet.layout.util.LayoutUtils.definitePage(box, container, page);
+			container = box;
+		}
+		return page;
+	}
+
 	public AbstractContainerBox getContextBox() {
 		if (this.flowStack != null) {
 			for (int i = this.flowStack.size() - 1; i >= 1; --i) {

@@ -33,7 +33,7 @@ public class BlockParams extends AbstractLineParams {
 	/** The anonymous flex or grid inside its element's shrink-to-fit inline-block (2026-12-20). */
 	public boolean inlineContainer;
 
-	/** The shrink-to-fit inline-block around an inline-flex or inline-grid (2026-12-21). */
+	/** The shrink-to-fit inline-block or float around an inline-flex or inline-grid (2026-12-21, floats 2026-12-25). */
 	public boolean containerWrapper;
 
 	/**

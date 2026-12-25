@@ -181,21 +181,27 @@ public final class GridBuilder
 
 	/**
 	 * The line-axis sizes of the element in a neutral item (2026-12-15): its size, minimum and maximum, box-sizing and
-	 * frame, and whether its writing mode is vertical (null: the grid's, for a replaced element).
+	 * frame, whether its writing mode is vertical (null: the grid's, for a replaced element), and whether it is an image
+	 * that takes its area's line as it has only a ratio and no length on either axis (2026-12-25).
 	 */
 	public record NeutralLine(net.zamasoft.foliojet.layout.box.params.Dimension size,
 			net.zamasoft.foliojet.layout.box.params.Dimension minSize,
 			net.zamasoft.foliojet.layout.box.params.Dimension maxSize,
 			net.zamasoft.foliojet.layout.box.params.BoxSizingMode boxSizing,
-			net.zamasoft.foliojet.layout.box.params.RectFrame frame, Boolean vertical) {
+			net.zamasoft.foliojet.layout.box.params.RectFrame frame, Boolean vertical, boolean ratioOnly,
+			boolean rowsSubgrid) {
 		/** Of a block: a flex, grid or table box. */
 		public static NeutralLine of(final BlockParams p) {
-			return new NeutralLine(p.size, p.minSize, p.maxSize, p.boxSizing, p.frame, p.flow.isVertical());
+			return new NeutralLine(p.size, p.minSize, p.maxSize, p.boxSizing, p.frame, p.flow.isVertical(), false,
+					p instanceof GridParams grid && grid.rowsSubgrid);
 		}
 
 		/** Of a replaced element, which follows the grid's writing mode. */
 		public static NeutralLine of(final net.zamasoft.foliojet.layout.box.params.ReplacedParams p) {
-			return new NeutralLine(p.size, p.minSize, p.maxSize, p.boxSizing, p.frame, null);
+			return new NeutralLine(p.size, p.minSize, p.maxSize, p.boxSizing, p.frame, null, p.image != null
+					&& p.image.getIntrinsic() == net.zamasoft.pdfg2d.gc.image.Image.Intrinsic.RATIO
+					&& p.size.getWidthType() != LengthType.ABSOLUTE && p.size.getHeightType() != LengthType.ABSOLUTE,
+					false);
 		}
 	}
 
@@ -382,7 +388,13 @@ public final class GridBuilder
 				: takeover
 					? net.zamasoft.foliojet.layout.fragment.RangeHandle.ReplayMode.CHILDREN_ONLY
 					: net.zamasoft.foliojet.layout.fragment.RangeHandle.ReplayMode.ROOTED_SUBTREE);
-		this.items.add(new GridItemContent(itemBox, builder, builder.getIntrinsicSizes(), anonymous, spec,
+		// The element in a wrapper has its width from its ratio already as it is measured
+		final BlockParams params = itemBox.getBlockParams();
+		IntrinsicSizes sizes = builder.getIntrinsicSizes().ofItem(params);
+		if (params.flow.isVertical() == this.gridBox.getBlockParams().flow.isVertical()) {
+			sizes = sizes.throughRatio(params, Double.NaN, Double.NaN, true, false);
+		}
+		this.items.add(new GridItemContent(itemBox, builder, sizes, anonymous, spec,
 				this.openItemMinCap, this.openItemPageMin, takeover, this.openItemAuthored));
 		this.openItemAuthored = null;
 	}
@@ -574,7 +586,11 @@ public final class GridBuilder
 			}
 			if (t instanceof GridTrackListValue.AutoRepeat repeat) {
 				final int unitSize = repeat.unit().size();
-				final double unitMin = repeat.unitMin(available);
+				// A track with a minimum of 0 counts as 1px (css-grid-1 §7.2.3.2, 2026-12-25, real-site round 119,
+				// capitecbank.co.za: the four links of a bar fixed to the bottom, in repeat(auto-fit, minmax(0, 1fr)),
+				// stood one above another over the text). Not for auto-fill, which keeps the empty tracks: its items
+				// would be 1px wide, as they are in Chrome
+				final double unitMin = Math.max(repeat.unitMin(available), repeat.fit() ? 0.75 : 0);
 				int reps = 1;
 				if (available > 0 && unitMin > 0) {
 					final double room = available - fixedSum - gap * fixedCount;
@@ -874,6 +890,26 @@ public final class GridBuilder
 		return true;
 	}
 
+	/** Whether {@link IntrinsicSizes#throughRatio} gives the item its line size. */
+	private static boolean widthFromRatio(final GridItemContent item,
+			final net.zamasoft.foliojet.layout.box.params.WritingMode flow) {
+		final BlockParams p = item.itemBox.getBlockParams();
+		return p.aspectRatio > 0 && p.flow.isVertical() == flow.isVertical() && p.intrinsicLine == null
+				&& p.size.getLineType(flow) == LengthType.AUTO && p.size.getPageType(flow) == LengthType.ABSOLUTE;
+	}
+
+	/** The line offset, by justify-self, of an image that has only a ratio from the size its layout gave it. */
+	private static double ratioOnlyOffset(final GridItemBox itemBox, final BoxAlignment justify,
+			final net.zamasoft.foliojet.layout.box.params.WritingMode flow, final double area) {
+		if (justify != BoxAlignment.CENTER && justify != BoxAlignment.END
+				|| !(itemBox.getContainer() instanceof net.zamasoft.foliojet.layout.box.content.FlowContainer content)
+				|| !(content.lastFlowBox() instanceof net.zamasoft.foliojet.layout.box.AbstractReplacedBox image)) {
+			return 0;
+		}
+		final double free = Math.max(0, area - image.getLineExtent(flow));
+		return justify == BoxAlignment.CENTER ? free / 2 : free;
+	}
+
 	/**
 	 * The content-box line size of a taken-over item clamped by its {@code max-width} and {@code min-width}, of the grid
 	 * area, the minimum winning (2026-12-15). Only the auto margins applied them: an item stretched over its area, of
@@ -976,22 +1012,43 @@ public final class GridBuilder
 	}
 
 	/**
-	 * A row whose maximum is content-sized (auto, min-content, max-content, or a percentage without a basis), which a
-	 * spanning item may grow. Fixed rows, fr rows and limits (lengths, fit-content) do not grow.
+	 * How each row is sized. {@code fixed} holds the heights resolved before the items were bound, NONE for the others. The
+	 * minimum that {@code minmax()} gives as a length is the base size of the row, to which its items add only what they
+	 * need beyond it (css-grid-1 §12.4; 2026-12-25). Until then a row took its maximum alone, and
+	 * {@code grid-auto-rows: minmax(170px, auto)} was as high as the items' content: 0 for tiles of absolute content.
 	 */
-	private boolean contentSizedRow(final int r, final boolean fixed) {
-		if (fixed) {
-			return false;
+	private GridRowSizing.Track[] rowSizing(final double[] fixed) {
+		final GridRowSizing.Track[] tracks = new GridRowSizing.Track[fixed.length];
+		for (int r = 0; r < tracks.length; ++r) {
+			if (!net.zamasoft.foliojet.layout.util.LayoutUtils.isNone(fixed[r])) {
+				tracks[r] = new GridRowSizing.Track(fixed[r], GridRowSizing.Growth.FIXED, 0);
+				continue;
+			}
+			double base = 0;
+			GridTrackListValue.TrackSize max = this.rowTrack(r);
+			if (max instanceof GridTrackListValue.MinMax mm) {
+				if (mm.min() instanceof GridTrackListValue.Fixed length) {
+					base = length.length();
+				} else if (mm.min() instanceof GridTrackListValue.Percentage p && this.gridBox.isSpecifiedPageSize()) {
+					base = p.resolve(this.gridBox.getInnerPageExtent(this.gridBox.getGridParams().flow));
+				}
+				max = mm.max();
+			}
+			if (max instanceof GridTrackListValue.Fr fr) {
+				tracks[r] = new GridRowSizing.Track(base, GridRowSizing.Growth.FLEXIBLE, fr.weight());
+			} else {
+				tracks[r] = new GridRowSizing.Track(base, max instanceof GridTrackListValue.Fixed
+						? GridRowSizing.Growth.LENGTH : GridRowSizing.Growth.CONTENT, 0);
+			}
 		}
-		GridTrackListValue.TrackSize track = this.rowTrack(r);
-		if (track instanceof GridTrackListValue.MinMax mm) {
-			track = mm.max();
-		}
-		return track == null || track instanceof GridTrackListValue.Auto || track instanceof GridTrackListValue.MinContent
-				|| track instanceof GridTrackListValue.MaxContent || track instanceof GridTrackListValue.Percentage;
+		return tracks;
 	}
 
-	/** Fixed height of row r (fixed, or % with a resolved basis; otherwise NONE for content height). */
+	/**
+	 * Fixed height of row r (fixed, or % with a resolved basis; otherwise NONE for content height). Between two lengths a
+	 * row takes the greater one, whatever its items hold, where the grid sets no limit to its rows (css-grid-1 §12.6,
+	 * 2026-12-25).
+	 */
 	private double fixedRowHeight(final int r) {
 		final GridTrackListValue.TrackSize track = this.rowTrack(r);
 		if (track instanceof GridTrackListValue.Fixed f) {
@@ -1000,7 +1057,48 @@ public final class GridBuilder
 		if (track instanceof GridTrackListValue.Percentage p && this.gridBox.isSpecifiedPageSize()) {
 			return p.resolve(this.gridBox.getInnerPageExtent(this.gridBox.getGridParams().flow));
 		}
+		final var params = this.gridBox.getGridParams();
+		if (track instanceof GridTrackListValue.MinMax mm && mm.min() instanceof GridTrackListValue.Fixed min
+				&& mm.max() instanceof GridTrackListValue.Fixed max && !this.gridBox.isSpecifiedPageSize()
+				&& params.maxSize.getPageType(params.flow) == LengthType.AUTO) {
+			return Math.max(min.length(), max.length());
+		}
 		return net.zamasoft.foliojet.layout.util.LayoutUtils.NONE;
+	}
+
+	/**
+	 * Gives the fr rows that the items leave without a height, but that hold a box to paint, their share of the others
+	 * (2026-12-25): a tile of nothing but an absolutely positioned photo in a grid of automatic height, whose fr rows are
+	 * otherwise as high as their own content. As high as nothing, the photo is lost, and its text lies over the next row.
+	 */
+	private void openEmptyFrRows(final GridPlacementResolver.Plan plan, final double[] rowHeights,
+			final boolean[] fixedRow) {
+		double size = 0;
+		for (int r = 0; r < rowHeights.length; ++r) {
+			if (!fixedRow[r]) {
+				final double weight = this.frWeight(r);
+				size = weight > 0 ? Math.max(size, rowHeights[r] / Math.max(1, weight)) : size;
+			}
+		}
+		if (!(size > 0)) {
+			return;
+		}
+		for (int i = 0; i < this.items.size(); ++i) {
+			final GridPlacementResolver.GridArea area = plan.areas().get(i);
+			final int r = area.row();
+			if (area.rowSpan() == 1 && !fixedRow[r] && this.frWeight(r) > 0 && LayoutUtils.compare(rowHeights[r], 0) <= 0
+					&& this.items.get(i).itemBox.paintsAnything()) {
+				rowHeights[r] = size * this.frWeight(r);
+			}
+		}
+	}
+
+	/** The flex factor of a row, 0 when it is none of fr. */
+	private double frWeight(final int r) {
+		final GridTrackListValue.TrackSize track = this.rowTrack(r);
+		return (track instanceof GridTrackListValue.MinMax mm ? mm.max() : track) instanceof GridTrackListValue.Fr fr
+				? fr.weight()
+				: 0;
 	}
 
 	/**
@@ -1139,6 +1237,70 @@ public final class GridBuilder
 				return true;
 			}
 		}
+	}
+
+	/**
+	 * Whether the area's rows are {@code minmax(<length>, <flex>)} or of a height known before the items: an item asks
+	 * nothing of the former (css-grid-1 §12.4), so they take their share of a definite height whatever it holds
+	 * (2026-12-25, real-site round 125, velez.com.co: photographs of height: 100% in
+	 * {@code minmax(0, 457fr) minmax(0, 340fr)} counted at their natural size and left the banner above them a strip).
+	 */
+	private boolean isShareArea(final GridPlacementResolver.GridArea area, final double[] resolved) {
+		for (int r = area.row(); r < area.row() + area.rowSpan(); ++r) {
+			if (LayoutUtils.isNone(resolved[r]) && !(this.rowTrack(r) instanceof GridTrackListValue.MinMax mm
+					&& mm.max() instanceof GridTrackListValue.Fr fr && fr.weight() > 0
+					&& (mm.min() instanceof GridTrackListValue.Fixed
+							|| mm.min() instanceof GridTrackListValue.Percentage))) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Takes the content of a contained item for its row again where the row's height would lose it (2026-12-25): text that
+	 * runs out of the item over what follows, or is cut by its overflow although it is longer than a page. The latter is
+	 * the document in the scrolled part of an application shell ({@code height: 100vh; grid-template-rows: auto 1fr}),
+	 * of which Chrome prints all, too, for a row of {@code 1fr}.
+	 *
+	 * @return whether there is such an item, whose content {@code extents} then holds, and the rows are to be sized again
+	 */
+	private boolean releaseOverflowing(final BlockBuilder target, final GridPlacementResolver.Plan plan,
+			final boolean[] contained, final boolean[] released, final double[] extents, final double[] itemWidths,
+			final Dimension[] areaBases, final double[] rowHeights) {
+		final net.zamasoft.foliojet.layout.box.params.WritingMode flow = this.gridBox.getGridParams().flow;
+		boolean any = false;
+		for (int i = 0; i < contained.length; ++i) {
+			if (!contained[i]) {
+				continue;
+			}
+			final GridItemContent item = this.items.get(i);
+			final GridPlacementResolver.GridArea area = plan.areas().get(i);
+			double row = this.rowGap * (area.rowSpan() - 1);
+			for (int r = area.row(); r < area.row() + area.rowSpan(); ++r) {
+				row += rowHeights[r];
+			}
+			final double line = areaBases[i].getLineLength(flow);
+			final double content = item.measurePage(target, itemWidths[i], line);
+			if (LayoutUtils.compare(content, row) <= 0) {
+				continue;
+			}
+			final RootBuilder page = target.getPageContext();
+			final boolean document = page != null && content > page.getPageLimit();
+			// Not the space below the baseline that a picture of height: 100% stands on
+			final double tolerance = item.itemBox.getBlockParams().fontStyle.getSize() / 2;
+			final boolean fits = LayoutUtils.compare(item.measurePage(target, itemWidths[i], line, row),
+					row + tolerance) <= 0;
+			if (fits ? !document || item.takeover
+					: !document && item.itemBox.getBlockParams().overflowClipsPageAxis()) {
+				continue;
+			}
+			contained[i] = false;
+			released[i] = true;
+			extents[i] = content;
+			any = true;
+		}
+		return any;
 	}
 
 	/** Whether every item has rowSpan=1 (row splitting eligibility). */
@@ -1614,8 +1776,7 @@ public final class GridBuilder
 
 	/**
 	 * Passes descendant contributions of this row subgrid up one level. Add frame/gap
-	 * exactly once at this boundary. For empty edge rows, duplicate the nearest occupied
-	 * row's contribution with an expanded span.
+	 * exactly once at this boundary.
 	 */
 	private void forwardRowSubgridContributions(final List<GridRowSizing.Contribution> local) {
 		final RowSubgridLink link = this.rowSubgridLink;
@@ -1623,37 +1784,23 @@ public final class GridBuilder
 		final net.zamasoft.foliojet.layout.part.AbsoluteRectFrame frame = this.gridBox.getFrame();
 		final double startFrame = frame.getFramePageStart(this.gridBox.getGridParams().flow);
 		final double endFrame = frame.getFramePageEnd(this.gridBox.getGridParams().flow);
-		if (local.isEmpty()) {
-			// If completely empty, use only the frame. Do not create child gaps or hypothetical items.
-			link.sink().contribute(0, rowCount, Math.max(0, startFrame + endFrame));
-			return;
-		}
-
-		final List<GridRowSizing.Contribution> expanded = new ArrayList<>(local);
-		int firstOccupied = rowCount, lastOccupied = -1;
+		// An edge row that holds no item is as high as the frame on that side (css-grid-2 §9; 2026-12-25, as Chrome: the
+		// items next to it were taken to reach over it, so they lay on the padding of the subgrid)
+		final boolean[] held = new boolean[rowCount];
 		for (final GridRowSizing.Contribution contribution : local) {
-			firstOccupied = Math.min(firstOccupied, contribution.row());
-			lastOccupied = Math.max(lastOccupied, contribution.row() + contribution.span() - 1);
+			java.util.Arrays.fill(held, contribution.row(), contribution.row() + contribution.span(), true);
 		}
-		if (firstOccupied > 0) {
-			for (final GridRowSizing.Contribution contribution : local) {
-				if (contribution.row() <= firstOccupied
-						&& contribution.row() + contribution.span() > firstOccupied) {
-					expanded.add(new GridRowSizing.Contribution(0,
-							contribution.row() + contribution.span(), contribution.extent()));
-				}
+		if (rowCount == 1 && !held[0]) {
+			link.sink().contribute(0, 1, Math.max(0, startFrame + endFrame));
+		} else {
+			if (!held[0]) {
+				link.sink().contribute(0, 1, Math.max(0, startFrame));
+			}
+			if (!held[rowCount - 1]) {
+				link.sink().contribute(rowCount - 1, 1, Math.max(0, endFrame));
 			}
 		}
-		if (lastOccupied < rowCount - 1) {
-			for (final GridRowSizing.Contribution contribution : local) {
-				if (contribution.row() <= lastOccupied
-						&& contribution.row() + contribution.span() > lastOccupied) {
-					expanded.add(new GridRowSizing.Contribution(contribution.row(),
-							rowCount - contribution.row(), contribution.extent()));
-				}
-			}
-		}
-		for (final GridRowSizing.Contribution contribution : expanded) {
+		for (final GridRowSizing.Contribution contribution : local) {
 			double extent = contribution.extent();
 			if (contribution.row() == 0) {
 				extent += startFrame;
@@ -1728,6 +1875,7 @@ public final class GridBuilder
 					&& itemBox.getBlockParams().size.getPageType(params.flow) == LengthType.AUTO) {
 				final double deficit = areaHeight - itemBox.getPageExtent(params.flow);
 				itemBox.setPageAxis(itemBox.getInnerPageExtent(params.flow) + deficit);
+				itemBox.fillStretchedPercentages();
 			}
 			final double free = Math.max(0, areaHeight - itemBox.getPageExtent(params.flow));
 			final double yOffset = startShim + (aligns[i] == BoxAlignment.CENTER ? free / 2
@@ -1873,7 +2021,11 @@ public final class GridBuilder
 			areaBases[i] = params.flow.isVertical()
 					? Dimension.create(areaHeight, areaWidth, pageType, LengthType.ABSOLUTE)
 					: Dimension.create(areaWidth, areaHeight, LengthType.ABSOLUTE, pageType);
-			final BoxAlignment justify = BoxAlignment.resolve(item.spec.justifySelf(), params.justifyItems);
+			final BoxAlignment ownJustify = item.spec.justifySelf() == BoxAlignment.AUTO ? params.justifyItems
+					: item.spec.justifySelf();
+			// Normal keeps the width that a length of the other axis gives through the ratio (2026-12-25)
+			final BoxAlignment justify = ownJustify == BoxAlignment.NORMAL && widthFromRatio(item, params.flow)
+					? BoxAlignment.START : BoxAlignment.resolve(item.spec.justifySelf(), params.justifyItems);
 			// Normal preserves a preferred aspect ratio. Only explicit stretch overrides it.
 			final BoxAlignment self = item.spec.alignSelf();
 			final BoxAlignment align = self == BoxAlignment.AUTO ? params.alignItems : self;
@@ -1921,6 +2073,11 @@ public final class GridBuilder
 						areaWidth) != LayoutUtils.NONE;
 				itemWidths[i] = ofWidth ? innerArea : neutralOuter;
 				usedOuter = neutralOuter;
+			} else if (item.authored != null && item.authored.ratioOnly()) {
+				// It has no width of its own to fit, and fills the area within its limits, as in Chrome (2026-12-25: an
+				// svg of a viewBox alone in a grid of place-items: center was not drawn). Its place in the area
+				// follows from the size it gets (ratioOnlyOffset)
+				itemWidths[i] = innerArea;
 			} else {
 				itemWidths[i] = Sizing.fitContent(item.sizes.minContent(), item.sizes.maxContent(), innerArea);
 			}
@@ -1939,6 +2096,9 @@ public final class GridBuilder
 		final double[] extents = new double[count];
 		final boolean definiteGrid = this.rowSubgridLink == null && this.gridBox.isSpecifiedPageSize();
 		final boolean[] deferred = new boolean[count];
+		// The items laid out in the height that their row has without them, and those whose text needs more
+		final boolean[] contained = new boolean[count];
+		final boolean[] released = new boolean[count];
 		final boolean[] rowSubgridItems = new boolean[count];
 		final List<GridRowSizing.Contribution> rowContributions = new ArrayList<>();
 		final List<PendingRowFinalizer> rowFinalizers = new ArrayList<>();
@@ -1958,6 +2118,11 @@ public final class GridBuilder
 				final boolean useMinimum = definiteGrid && area.rowSpan() == 1 && item.pageMinContribution >= 0
 						&& this.rowTrack(area.row()) instanceof GridTrackListValue.Fr
 						&& size.getPageType(params.flow) != LengthType.ABSOLUTE;
+				// The row's minimum, not the item's content, then gives the row its height, which the item is laid out in
+				contained[i] = (useMinimum || definiteGrid && this.isShareArea(area, preResolvedRowHeights)
+						&& size.getPageType(params.flow) != LengthType.ABSOLUTE)
+						&& areaBases[i].getPageType(params.flow) == LengthType.AUTO
+						&& (item.authored == null || !item.authored.rowsSubgrid());
 				// Defer only the item's own percentage. A stretched auto item does not pass the final
 				// row height to its children. Known limit (2026-12-21): height:100% photo links in
 				// 1fr tiles on meteomedia.com can shrink to 1pt.
@@ -1968,12 +2133,20 @@ public final class GridBuilder
 				// and the footer after the grid was printed over the last table; Chrome puts the footer a page early
 				// the same way). So beside a taller item, an item of height: 100% stays as high as its content there.
 				if (definiteGrid && areaBases[i].getPageType(params.flow) == LengthType.AUTO
-						&& size.getPageType(params.flow).needsReference()
-						&& (item.takeover || item.authored != null && item.authored.vertical() == null)) {
+						&& (contained[i] || size.getPageType(params.flow).needsReference()
+								&& (item.takeover || item.authored != null && !item.authored.rowsSubgrid()))) {
 					deferred[i] = true;
+					if (contained[i] || !item.takeover) {
+						// The rows of a subgrid in it are not the grid's (a row subgrid is not contained)
+						item.itemBox.setSubgridTracks(new GridItemBox.SubgridTracks(
+								java.util.Arrays.copyOfRange(widths, area.column(), area.column() + area.columnSpan()),
+								this.usedColumnGap(),
+								this.columnLines.subList(area.column(), area.column() + area.columnSpan() + 1),
+								this.rowGap));
+					}
 					// The area's width resolved the item's percentage frame (codex's second review: the memo returned
 					// a height measured with the padding of another width)
-					extents[i] = useMinimum ? item.pageMinContribution
+					extents[i] = useMinimum ? item.pageMinContribution : contained[i] ? 0
 							: item.measurePage(target, itemWidths[i], areaBases[i].getLineLength(params.flow));
 					continue;
 				}
@@ -2054,129 +2227,92 @@ public final class GridBuilder
 			assert active.box == this.gridBox : "Grid bindでactive flowがGridではない: " + active.box;
 			return;
 		}
-		// Row height resolution (includes rowSpan deficit distribution via GridRowSizing).
+		// Row height resolution (includes rowSpan deficit distribution via GridRowSizing). Fixed-height rows (absolute
+		// lengths or % with a resolved basis in grid-template-rows/grid-auto-rows) stay at that height (2026-08-29; taller
+		// content overflows, as specified). auto/min-content, etc. have content height, and in an auto-height Grid so have
+		// fr rows, which take what an item spanning them needs beyond its other rows by their factors.
 		// Empty rows have height 0 but retain adjacent rowGap, as required by the spec for gutters.
-		List<GridPlacementResolver.GridArea> sizingAreas = plan.areas();
-		double[] sizingExtents = extents;
-		int ordinaryCount = 0;
-		for (final boolean rowSubgrid : rowSubgridItems) {
-			if (!rowSubgrid) {
-				++ordinaryCount;
-			}
-		}
-		if (ordinaryCount != count) {
-			final List<GridPlacementResolver.GridArea> ordinaryAreas = new ArrayList<>(ordinaryCount);
-			final double[] ordinaryExtents = new double[ordinaryCount];
-			int ordinary = 0;
-			for (int i = 0; i < count; ++i) {
-				if (!rowSubgridItems[i]) {
-					ordinaryAreas.add(plan.areas().get(i));
-					ordinaryExtents[ordinary++] = extents[i];
+		double[] rowHeights;
+		double[] rowStarts;
+		double cursor;
+		double contentY;
+		do {
+			List<GridPlacementResolver.GridArea> sizingAreas = plan.areas();
+			double[] sizingExtents = extents;
+			int ordinaryCount = 0;
+			for (final boolean rowSubgrid : rowSubgridItems) {
+				if (!rowSubgrid) {
+					++ordinaryCount;
 				}
 			}
-			sizingAreas = ordinaryAreas;
-			sizingExtents = ordinaryExtents;
-		}
-		final double[] rowHeights = GridRowSizing.resolve(sizingAreas, sizingExtents, plan.rowCount(), this.rowGap,
-				rowContributions);
-		// Fixed-height rows (absolute lengths or % with a resolved basis in grid-template-rows/grid-auto-rows)
-		// stay at that height (2026-08-29; taller content overflows the item,
-		// as specified). auto/fr/min-content, etc. keep content height;
-		// in an auto-height Grid, fr rows are equivalent to auto.
-		final boolean[] fixedRow = new boolean[rowHeights.length];
-		for (int r = 0; r < rowHeights.length; ++r) {
-			final double fixed = preResolvedRowHeights[r];
-			if (!net.zamasoft.foliojet.layout.util.LayoutUtils.isNone(fixed)) {
-				rowHeights[r] = fixed;
-				fixedRow[r] = true;
-			}
-		}
-		// A spanning item taller than the rows it spans grows its content-sized rows by the rest (2026-12-21, A/B,
-		// tigerdata.com: the even share gave half of main's height to a calc(100dvh - nav) row, which keeps its fixed
-		// height, so the auto row was short and main was cut after page 4; css-grid-1 §11.5.3 gives the extra space to
-		// the intrinsic rows). Only spans with a fixed row, whose share is lost, are repaired; rows that already hold their
-		// items stay as they are. Only grids whose items overlap, which are cut page by page at their own height, lose
-		// the rest; others run past their rows and are left to the share (review rv23: in them the repair stacked on
-		// another item's share), as are grids of a set height or maximum height and subgrids.
-		if (this.rowSubgridLink == null && !this.gridBox.isSpecifiedPageSize()
-				&& params.maxSize.getPageType(params.flow) == LengthType.AUTO && hasOverlap(plan, count)) {
-			// Shorter spans first, as the share does, so that a longer span counts what they added
-			int maxSpan = 1;
-			for (final GridPlacementResolver.GridArea area : sizingAreas) {
-				maxSpan = Math.max(maxSpan, area.rowSpan());
-			}
-			for (int span = 2; span <= maxSpan; ++span) {
-				for (int i = 0; i < sizingAreas.size(); ++i) {
-					final GridPlacementResolver.GridArea area = sizingAreas.get(i);
-					if (area.rowSpan() != span) {
-						continue;
+			if (ordinaryCount != count) {
+				final List<GridPlacementResolver.GridArea> ordinaryAreas = new ArrayList<>(ordinaryCount);
+				final double[] ordinaryExtents = new double[ordinaryCount];
+				int ordinary = 0;
+				for (int i = 0; i < count; ++i) {
+					if (!rowSubgridItems[i]) {
+						ordinaryAreas.add(plan.areas().get(i));
+						ordinaryExtents[ordinary++] = extents[i];
 					}
-					double sum = this.rowGap * (area.rowSpan() - 1);
-					int growable = 0;
-					boolean fixedInSpan = false;
-					for (int r = area.row(); r < area.row() + area.rowSpan(); ++r) {
-						sum += rowHeights[r];
-						fixedInSpan |= fixedRow[r];
-						if (this.contentSizedRow(r, fixedRow[r])) {
-							++growable;
+				}
+				sizingAreas = ordinaryAreas;
+				sizingExtents = ordinaryExtents;
+			}
+			rowHeights = GridRowSizing.resolve(sizingAreas, sizingExtents, this.rowGap, rowContributions,
+					this.rowSizing(preResolvedRowHeights));
+			final boolean[] fixedRow = new boolean[rowHeights.length];
+			for (int r = 0; r < rowHeights.length; ++r) {
+				fixedRow[r] = !net.zamasoft.foliojet.layout.util.LayoutUtils.isNone(preResolvedRowHeights[r]);
+			}
+			if (!this.gridBox.isSpecifiedPageSize()) {
+				this.openEmptyFrRows(plan, rowHeights, fixedRow);
+			}
+			// align-content, free space in a Grid with explicit height. Distribute content first,
+			// then apply item self alignment (using adjusted row heights).
+			double trackPageExtent = plan.rowCount() > 1 ? this.rowGap * (plan.rowCount() - 1) : 0;
+			for (final double h : rowHeights) {
+				trackPageExtent += h;
+			}
+			contentY = 0;
+			if (!this.items.isEmpty()) {
+				this.gridBox.setPageAxis(trackPageExtent);
+				final double freePage = Math.max(0,
+						this.gridBox.getInnerPageExtent(params.flow) - trackPageExtent);
+				// The fr rows take the free space first (2026-12-11)
+				final double rest = freePage > 0 && this.expandFrRows(rowHeights, fixedRow, freePage) ? 0 : freePage;
+				if (rest > 0) {
+					final BoxAlignment alignContent = BoxAlignment.resolve(BoxAlignment.AUTO, params.alignContent);
+					int stretchable = 0;
+					for (final boolean fixed : fixedRow) {
+						if (!fixed) {
+							++stretchable;
 						}
 					}
-					final double shortfall = sizingExtents[i] - sum;
-					if (!fixedInSpan || shortfall <= 0.01 || growable == 0) {
-						continue;
-					}
-					for (int r = area.row(); r < area.row() + area.rowSpan(); ++r) {
-						if (this.contentSizedRow(r, fixedRow[r])) {
-							rowHeights[r] += shortfall / growable;
+					if (alignContent == BoxAlignment.STRETCH && stretchable > 0) {
+						// Distribute equally to auto rows (including empty rows; do not stretch fixed-height rows — 2026-08-29).
+						final double share = rest / stretchable;
+						for (int r = 0; r < rowHeights.length; ++r) {
+							if (!fixedRow[r]) {
+								rowHeights[r] += share;
+							}
 						}
+					} else if (alignContent != BoxAlignment.STRETCH) {
+						contentY = alignContent == BoxAlignment.CENTER ? rest / 2
+								: alignContent == BoxAlignment.END ? rest : 0;
 					}
 				}
 			}
-		}
-		// align-content, free space in a Grid with explicit height. Distribute content first,
-		// then apply item self alignment (using adjusted row heights).
-		double trackPageExtent = plan.rowCount() > 1 ? this.rowGap * (plan.rowCount() - 1) : 0;
-		for (final double h : rowHeights) {
-			trackPageExtent += h;
-		}
-		double contentY = 0;
-		if (!this.items.isEmpty()) {
-			this.gridBox.setPageAxis(trackPageExtent);
-			final double freePage = Math.max(0,
-					this.gridBox.getInnerPageExtent(params.flow) - trackPageExtent);
-			// The fr rows take the free space first (2026-12-11)
-			final double rest = freePage > 0 && this.expandFrRows(rowHeights, fixedRow, freePage) ? 0 : freePage;
-			if (rest > 0) {
-				final BoxAlignment alignContent = BoxAlignment.resolve(BoxAlignment.AUTO, params.alignContent);
-				int stretchable = 0;
-				for (final boolean fixed : fixedRow) {
-					if (!fixed) {
-						++stretchable;
-					}
-				}
-				if (alignContent == BoxAlignment.STRETCH && stretchable > 0) {
-					// Distribute equally to auto rows (including empty rows; do not stretch fixed-height rows — 2026-08-29).
-					final double share = rest / stretchable;
-					for (int r = 0; r < rowHeights.length; ++r) {
-						if (!fixedRow[r]) {
-							rowHeights[r] += share;
-						}
-					}
-				} else if (alignContent != BoxAlignment.STRETCH) {
-					contentY = alignContent == BoxAlignment.CENTER ? rest / 2
-							: alignContent == BoxAlignment.END ? rest : 0;
+			rowStarts = new double[rowHeights.length];
+			cursor = contentY;
+			for (int r = 0; r < rowHeights.length; ++r) {
+				rowStarts[r] = cursor;
+				cursor += rowHeights[r];
+				if (r < rowHeights.length - 1) {
+					cursor += this.rowGap;
 				}
 			}
-		}
-		final double[] rowStarts = new double[rowHeights.length];
-		double cursor = contentY;
-		for (int r = 0; r < rowHeights.length; ++r) {
-			rowStarts[r] = cursor;
-			cursor += rowHeights[r];
-			if (r < rowHeights.length - 1) {
-				cursor += this.rowGap;
-			}
-		}
+		} while (this.releaseOverflowing(target, plan, contained, released, extents, itemWidths, areaBases,
+				rowHeights));
 		// After parent rows resolve, finalize child subgrids before placing direct items.
 		runRowFinalizers(rowFinalizers, rowHeights, rowStarts, this.rowGap, 0);
 		for (int i = 0; i < count; ++i) {
@@ -2187,10 +2323,20 @@ public final class GridBuilder
 				final Dimension base = params.flow.isVertical()
 						? Dimension.create(page, line, LengthType.ABSOLUTE, LengthType.ABSOLUTE)
 						: Dimension.create(line, page, LengthType.ABSOLUTE, LengthType.ABSOLUTE);
-				item.bind(target, itemWidths[i], base, aligns[i] == BoxAlignment.STRETCH);
+				// A released item is as high as its content, to which a page break adds what it leaves empty. So is a flex or
+				// grid container of height: 100% longer than a page (the document in an application shell)
+				final boolean free = released[i] || !contained[i] && item.authored != null
+						&& item.authored.vertical() != null && pageContext != null
+						&& LayoutUtils.compare(page, pageContext.getPageLimit()) > 0;
+				item.bind(target, itemWidths[i], free ? areaBases[i] : base, aligns[i] == BoxAlignment.STRETCH);
 				GRID_ITEM_BINDS.incrementAndGet();
 			}
 			extents[i] = item.itemBox.getPageExtent(params.flow);
+			if (item.authored != null && item.authored.ratioOnly()) {
+				itemXOffsets[i] = ratioOnlyOffset(item.itemBox,
+						BoxAlignment.resolve(item.spec.justifySelf(), params.justifyItems), params.flow,
+						areaBases[i].getLineLength(params.flow));
+			}
 		}
 		// Page-axis offset from the align used value (area = spanned rows + inner gaps).
 		// stretch uses a top-aligned approximation compatible with current behavior;
@@ -2245,7 +2391,7 @@ public final class GridBuilder
 				final double deficit = areaHeight - itemBox.getPageExtent(params.flow);
 				itemBox.setPageAxis(itemBox.getInnerPageExtent(params.flow) + deficit);
 			} else if (aligns[i] == BoxAlignment.STRETCH && areaHeight < extents[i] && this.items.get(i).takeover
-					&& this.items.get(i).pageMinContribution >= 0
+					&& (contained[i] || this.items.get(i).pageMinContribution >= 0)
 					&& itemBox.getBlockParams().size.getPageType(params.flow) == LengthType.AUTO) {
 				// In a row of fixed height or of 0fr (collapsedRowHeight) shorter than its content, an item whose styles
 				// give its minimum (an absolute min-height, or a scroll container) is stretched down to the row, not
@@ -2256,6 +2402,10 @@ public final class GridBuilder
 				final double collapsed = Math.max(areaHeight, this.items.get(i).pageMinContribution);
 				itemBox.setExactUsedPageSize(Math.max(0,
 						itemBox.getInnerPageExtent(params.flow) + collapsed - itemBox.getPageExtent(params.flow)));
+			}
+			if (aligns[i] == BoxAlignment.STRETCH
+					&& itemBox.getBlockParams().size.getPageType(params.flow) == LengthType.AUTO) {
+				itemBox.fillStretchedPercentages();
 			}
 			final double free = Math.max(0, areaHeight - extents[i]);
 			final double yOffset = aligns[i] == BoxAlignment.CENTER ? free / 2

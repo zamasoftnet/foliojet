@@ -58,7 +58,7 @@ public class TextShadow extends AbstractPrimitivePropertyInfo {
 				color = CSSColor.get(style);
 			} else {
 				// A color-mix() with currentcolor too (codex review, 2026-12-10)
-				color = net.zamasoft.foliojet.css.value.CurrentColorMixValue.colorOf(src[i].color,
+				color = net.zamasoft.foliojet.css.value.CurrentColorFunctionValue.colorOf(src[i].color,
 						CSSColor.get(style));
 			}
 			// Blur radius (2026-08-29). Previously parsed and discarded.

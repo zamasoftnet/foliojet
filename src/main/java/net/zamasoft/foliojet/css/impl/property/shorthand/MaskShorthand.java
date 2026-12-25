@@ -144,7 +144,25 @@ public class MaskShorthand extends AbstractShorthandPropertyInfo {
 		primitives.set(MaskClip.INFO, MaskClip.toValue(clips));
 		primitives.set(MaskMode.INFO, MaskMode.toValue(modes));
 		primitives.set(MaskComposite.INFO, MaskComposite.toValue(composites));
-		// Use only the first of multiple layers (the same approximation as MaskImage).
+		// Use only the first of multiple layers (the same approximation as MaskImage), except for gradients, whose
+		// layers MaskImage combines.
+		final List<CssToken> images = new ArrayList<>();
+		for (final TokenStream valueLayer : layers) {
+			CssToken found = null;
+			while (valueLayer.hasNext()) {
+				final CssToken token = valueLayer.next();
+				if (found == null && token instanceof CssToken.Func && !BackgroundShorthand.isPositionToken(ua, token)) {
+					found = token;
+				}
+			}
+			valueLayer.rewind(0);
+			if (found != null) {
+				if (!images.isEmpty()) {
+					images.add(CssToken.Op.COMMA);
+				}
+				images.add(found);
+			}
+		}
 		final TokenStream layer = layers.get(0);
 		boolean image = false, position = false;
 		while (layer.hasNext()) {
@@ -153,8 +171,10 @@ public class MaskShorthand extends AbstractShorthandPropertyInfo {
 				continue;
 			}
 			if (!image && (ValueUtils.isNone(lu) || lu instanceof CssToken.Uri || lu instanceof CssToken.Func)) {
-				final List<CssToken> one = new ArrayList<>();
-				one.add(lu);
+				List<CssToken> one = List.of(lu);
+				if (layers.size() > 1 && images.size() == 2 * layers.size() - 1 && images.get(0) == lu) {
+					one = images;
+				}
 				final Value value = ((MaskImage) MaskImage.INFO).parseValue(new TokenStream(one), ua, uri);
 				primitives.set(MaskImage.INFO, value);
 				image = true;

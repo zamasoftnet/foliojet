@@ -46,6 +46,9 @@ public class Absolutes {
 		 */
 		public final boolean fromRight, fromBottom;
 
+		/** Whether the box is the copy of a layer for the rest of its block ({@link Backdrop}): no content of a page. */
+		boolean backdrop;
+
 		public Absolute(IAbsoluteBox box, double x, double y) {
 			this(box, x, y, false, false);
 		}
@@ -56,6 +59,32 @@ public class Absolutes {
 			this.y = y;
 			this.fromRight = fromRight;
 			this.fromBottom = fromBottom;
+		}
+
+		/**
+		 * Where the box is drawn, before its own offsets. A static position kept from the right or the bottom: the final
+		 * sizes of the owner and of the box give the origin. A flex or grid container aligns the box in the room those
+		 * sizes leave (2026-12-25).
+		 *
+		 * @param context    the start of the containing block
+		 * @param owner      the start of the owner, for a static position
+		 * @param ownerWidth the owner's inner width
+		 */
+		double drawX(final double context, final double owner, final double ownerWidth) {
+			if (LayoutUtils.isNone(this.x)) {
+				return context;
+			}
+			final double room = ownerWidth - this.box.getWidth(), at = this.x + room * this.box.getAbsolutePos().alignX;
+			return owner + (this.fromRight ? room - at : at);
+		}
+
+		/** See {@link #drawX}. */
+		double drawY(final double context, final double owner, final double ownerHeight) {
+			if (LayoutUtils.isNone(this.y)) {
+				return context;
+			}
+			final double room = ownerHeight - this.box.getHeight(), at = this.y + room * this.box.getAbsolutePos().alignY;
+			return owner + (this.fromBottom ? room - at : at);
 		}
 	}
 
@@ -102,6 +131,17 @@ public class Absolutes {
 		this.absolutes.add(absolute);
 	}
 
+	/** Adds the copy of a layer ({@link Absolute#backdrop}). */
+	final void addBackdrop(final Absolute layer) {
+		this.addAbsolute(layer.box, layer.x, layer.y, layer.fromRight, layer.fromBottom);
+		this.absolutes.get(this.absolutes.size() - 1).backdrop = true;
+	}
+
+	/** Whether every box is the copy of a layer. */
+	final boolean isBackdrop() {
+		return this.absolutes == null || this.absolutes.stream().allMatch(absolute -> absolute.backdrop);
+	}
+
 	/**
 	 * Iterative drawing (2026-07-20, for the same reason as IBox.draw). Registering fixed-position
 	 * boxes (pageBox.addFixed) adds no drawing to the current Drawer sequence; a separate page
@@ -123,12 +163,7 @@ public class Absolutes {
 		}
 		for (int i = this.absolutes.size() - 1; i >= 0; --i) {
 			final Absolute c = (Absolute) this.absolutes.get(i);
-			// A static position kept from the right or the bottom: the final sizes of the owner and of the box give
-			// the origin.
-			final double xx = LayoutUtils.isNone(c.x) ? contextX
-					: x + (c.fromRight ? ownerWidth - c.x - c.box.getWidth() : c.x);
-			final double yy = LayoutUtils.isNone(c.y) ? contextY
-					: y + (c.fromBottom ? ownerHeight - c.y - c.box.getHeight() : c.y);
+			final double xx = c.drawX(contextX, x, ownerWidth), yy = c.drawY(contextY, y, ownerHeight);
 			if (c.box.getAbsolutePos().fiducial != Fiducial.CONTEXT) {
 				// Fixed positioning. To preserve the order of registration and initial drawing (pageBox.addFixed)
 				// relative to other items, only remove the item from the list immediately;
@@ -141,6 +176,20 @@ public class Absolutes {
 				// (No containing block on this piece: a continuation of a sliced box, drawn with the first piece)
 				worklist.push(IBox.drawStep(c.box, pageBox, drawer, visitor, clip, transform, contextX, contextY, xx,
 						yy));
+			}
+		}
+	}
+
+	/** Walks the text of the boxes in the containing block of the sink, at the places {@link #pushDraw} draws them at. */
+	void pushTextShape(final PageBox pageBox, final net.zamasoft.foliojet.layout.box.TextShapeSink sink,
+			final AffineTransform transform, final double x, final double y, final double ownerWidth,
+			final double ownerHeight, final Deque<net.zamasoft.foliojet.layout.box.TextShapeStep> worklist) {
+		final java.awt.geom.Point2D context = sink.containingBlock();
+		for (int i = this.absolutes == null ? -1 : this.absolutes.size() - 1; i >= 0; --i) {
+			final Absolute c = this.absolutes.get(i);
+			if (c.box.getAbsolutePos().fiducial == Fiducial.CONTEXT && c.box.getParams().opacity != 0) {
+				worklist.push(IBox.textShapeStep(c.box, pageBox, sink, transform,
+						c.drawX(context.getX(), x, ownerWidth), c.drawY(context.getY(), y, ownerHeight)));
 			}
 		}
 	}

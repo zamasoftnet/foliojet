@@ -102,13 +102,22 @@ final class GridItemContent {
 
 	/** Measure a cyclic percentage as auto, keeping the body for its one bind at the final area size. */
 	double measurePage(final BlockBuilder host, final double trackWidth, final double areaWidth) {
+		return this.measurePage(host, trackWidth, areaWidth, Double.NaN);
+	}
+
+	/**
+	 * Measures the item laid out in an area of a height (2026-12-25), which the percentages in it resolve against: its
+	 * outer page extent, more than {@code areaPage} where its content does not fit. NaN measures it as auto.
+	 */
+	double measurePage(final BlockBuilder host, final double trackWidth, final double areaWidth,
+			final double areaPage) {
 		// A grid nested in the item measures and binds its own items on each replay of this one: without sharing the
 		// work doubled at every level (2026-12-20, codex review of the round 99 fix: 20 nested grids of height: 100%
 		// items took 10 seconds, 22 exceeded the retained text limit)
 		final FlexMeasureMemo memo = this.body == null ? null : FlexMeasureMemo.current();
 		final FlexMeasureMemo.Key key = memo == null ? null
 				: FlexMeasureMemo.Key.gridItem(this.body.source(), this.body.fromId(), this.body.toId(), trackWidth,
-						areaWidth);
+						areaWidth, areaPage);
 		if (key != null) {
 			final Double known = memo.get(key);
 			if (known != null) {
@@ -121,7 +130,14 @@ final class GridItemContent {
 		replica.getFrame().margin.set(this.itemBox.getFrame().margin);
 		replica.getFrame().padding.set(this.itemBox.getFrame().padding);
 		replica.applyAspectRatio(trackWidth);
+		if (!Double.isNaN(areaPage)) {
+			replica.markStretchedPage();
+		}
 		replica.applyItemPageLimits();
+		if (!Double.isNaN(areaPage)) {
+			replica.applySpecifiedPageAxis(Math.max(0, areaPage - replica.getPageExtent(params.flow)
+					+ replica.getInnerPageExtent(params.flow)));
+		}
 		// The disposable copy is counted apart from the live scope, as FlexItemContent.measureMainSize
 		final RetainedTextLimit limit = RetainedTextLimit.get(host);
 		final double measured;
@@ -161,6 +177,11 @@ final class GridItemContent {
 			// the grid item in 3080-MODERN-CSS/aspect-ratio collapses to its content height.
 			this.itemBox.applyAspectRatio(trackWidth);
 		}
+		if (stretch && pageType == LengthType.AUTO) {
+			this.itemBox.markStretchedPage();
+		}
+		this.itemBox.setPageBase(areaBase.getPageType(params.flow) == LengthType.ABSOLUTE
+				? areaBase.getPageLength(params.flow) : LayoutUtils.NONE);
 		this.itemBox.applyItemPageLimits();
 		// A takeover item (a root box that inherits authored params) applies its specified height
 		// to itself (2026-08-29: like FlexItemContent.bind).

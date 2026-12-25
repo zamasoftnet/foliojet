@@ -173,13 +173,17 @@ public class StyleContext {
 			recordHasFacts(this.styleSheet.getHasConditions(), this.elementStack, this.selectorFacts);
 		}
 
+		final boolean stackByGuess = this.selectorFacts != null && !this.selectorFacts.isAcrossPasses()
+				&& this.elementStack.stream().anyMatch(e -> ((CSSElement) e).hasMatches != null);
+
 		final List<List<Rule>> buckets = this.styleSheet.candidateBuckets(top);
 
 		// Results that are final
 		List<Rule> result = null;
 		for (List<Rule> bucket : buckets) {
 		for (Rule rule : bucket) {
-			if (matchesFromPath(rule.getSelector(), this.elementStack, this.selectorFacts)
+			if ((matchesFromPath(rule.getSelector(), this.elementStack, this.selectorFacts)
+					|| stackByGuess && this.raisesByGuess(rule))
 					&& containerQueryMatches(rule.getContainerQuery(), this.elementStack)) {
 				if (result == null) {
 					result = new ArrayList<Rule>();
@@ -246,6 +250,48 @@ public class StyleContext {
 	}
 
 	/**
+	 * Whether a rule that gives a positive z-index would match had the open elements met no :has() yet (one pass,
+	 * 2026-12-25). A :not(:has(...)) of an open element held for the first boxes in it, which have their z-index by such
+	 * rules already, and boxes are stacked by comparing theirs. The cover block of WordPress 7.2 gives a z-index of 1 to
+	 * its background and to its contents by .wp-block-cover:not(.wp-block-cover:has(background + contents)): the
+	 * contents met the :has(), got none, and lay under the background (tireguru.net).
+	 */
+	private boolean raisesByGuess(final Rule rule) {
+		if (!raises(rule.getDeclaration())) {
+			return false;
+		}
+		final Condition[][] found = new Condition[this.elementStack.size()][];
+		for (int i = 0; i < found.length; ++i) {
+			final CSSElement open = (CSSElement) this.elementStack.get(i);
+			found[i] = open.hasMatches;
+			open.hasMatches = null;
+		}
+		try {
+			return matchesFromPath(rule.getSelector(), this.elementStack, this.selectorFacts);
+		} finally {
+			for (int i = 0; i < found.length; ++i) {
+				((CSSElement) this.elementStack.get(i)).hasMatches = found[i];
+			}
+		}
+	}
+
+	/** Whether the declaration sets a positive z-index. */
+	private static boolean raises(final Declaration declaration) {
+		for (int i = 0; i < declaration.getLength(); ++i) {
+			if (declaration.get(i) instanceof net.zamasoft.foliojet.css.property.CompositeProperty composite) {
+				for (final net.zamasoft.foliojet.css.property.CompositeProperty.Entry entry : composite.getEntries()) {
+					if (entry.getPrimitivePropertyInfo() == net.zamasoft.foliojet.css.impl.property.box.ZIndex.INFO
+							&& entry.getValue() instanceof net.zamasoft.foliojet.css.value.IntegerValue z
+							&& z.getInteger() > 0) {
+						return true;
+					}
+				}
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * Whether a rule that matched an element still open (one pass) hides it, with a :not() of the element that has a
 	 * :has() in it (2026-12-05); such a rule is not applied. The element's own style is built at its start, before its
 	 * children, so a :has() of its own is not known yet and counts as false: :not(:has(...)) holds, as it does for most
@@ -299,7 +345,8 @@ public class StyleContext {
 		List<Rule> shown = null;
 		for (final List<Rule> bucket : buckets) {
 			for (final Rule rule : bucket) {
-				final List<Condition> has = hasOnSubject(rule.getSelector().getSimpleSelector());
+				final SimpleSelector subject = rule.getSelector().getSimpleSelector();
+				final List<Condition> has = namesElement(subject) ? hasOnSubject(subject) : null;
 				if (has == null || display(rule.getDeclaration()) <= 0 || invisible(rule.getDeclaration())
 						|| result.contains(rule) || shown != null && shown.contains(rule)) {
 					continue;
@@ -319,6 +366,29 @@ public class StyleContext {
 		}
 		Collections.sort(shown, RuleComparator.INSTANCE);
 		return shown;
+	}
+
+	/**
+	 * Whether the compound asks for an id, a class or an attribute of the element, so that the rule was written for it
+	 * (2026-12-25, measured round 117: adventhealth.com's closed menu, nav.hidden{display:none}, was shown by
+	 * :has(>[type=checkbox]:not([data-fs-field-id])){display:grid}, a rule for the labels of check boxes that any
+	 * element may meet).
+	 */
+	private static boolean namesElement(final SimpleSelector subject) {
+		if (subject.getSelectorType() != SelectorType.ELEMENT_NODE_SELECTOR) {
+			return false;
+		}
+		for (final Condition condition : ((ElementSelector) subject).getConditions()) {
+			switch (condition.getConditionType()) {
+			case ID_CONDITION, CLASS_CONDITION, ATTRIBUTE_CONDITION, ONE_OF_ATTRIBUTE_CONDITION,
+					BEGIN_HYPHEN_ATTRIBUTE_CONDITION, PREFIX_ATTRIBUTE_CONDITION, SUFFIX_ATTRIBUTE_CONDITION,
+					SUBSTRING_ATTRIBUTE_CONDITION, IS_CONDITION, WHERE_CONDITION:
+				return true;
+			default:
+				break;
+			}
+		}
+		return false;
 	}
 
 	/**

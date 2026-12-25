@@ -14,6 +14,7 @@ import net.zamasoft.foliojet.css.property.PropertyException;
 import net.zamasoft.foliojet.css.token.CssToken;
 import net.zamasoft.foliojet.css.token.TokenStream;
 import net.zamasoft.foliojet.css.token.Unit;
+import net.zamasoft.foliojet.css.util.ColorValueUtils;
 import net.zamasoft.foliojet.css.util.LengthUtils;
 import net.zamasoft.foliojet.css.util.ValueUtils;
 import net.zamasoft.foliojet.css.value.ColorValue;
@@ -21,6 +22,8 @@ import net.zamasoft.foliojet.css.value.KeywordValue;
 import net.zamasoft.foliojet.css.value.PaintValue;
 import net.zamasoft.foliojet.css.value.URIValue;
 import net.zamasoft.foliojet.css.value.Value;
+import net.zamasoft.foliojet.css.value.css3.GradientValue;
+import net.zamasoft.foliojet.layout.box.params.Background;
 import net.zamasoft.foliojet.layout.util.FilterOps;
 import net.zamasoft.foliojet.message.MessageCodes;
 import net.zamasoft.foliojet.ua.ImageLoadDiagnostics;
@@ -57,13 +60,106 @@ import net.zamasoft.pdfg2d.gc.paint.Color;
  * Drawing inside the box remains unfaded. This compromise prioritizes hiding overflow
  * over fading for print.
  * </p>
+ *
+ * <p>
+ * The background is masked as well when it can be ({@link #maskBackground}, 2026-12-25): a layer of one color over a
+ * photograph, faded out by a mask, covered it (stripe.com's customer cards), and a frame drawn as a background with its
+ * middle cut out by {@code mask-composite: exclude} covered the text it frames. The contents of the box stay as they are.
+ * </p>
  */
 public class MaskImage extends AbstractPrimitivePropertyInfo {
 	public static final PrimitivePropertyInfo INFO = new MaskImage();
 
+	/** The layers of a mask of gradients only (frontmost first). */
+	public record Gradients(GradientValue[] layers) implements Value {
+		private boolean opaque() {
+			for (final GradientValue layer : this.layers) {
+				if (!layer.getStops().isOpaque()) {
+					return false;
+				}
+			}
+			return true;
+		}
+
+		@Override
+		public String toString() {
+			return java.util.Arrays.toString(this.layers);
+		}
+	}
+
 	/** Whether to clip painting to the box as an approximation of a gradient mask. */
 	public static boolean isClip(CSSStyle style) {
-		return style.get(INFO) == KeywordValue.CLIP;
+		return style.get(INFO) == KeywordValue.CLIP || style.get(INFO) instanceof Gradients;
+	}
+
+	/**
+	 * The background of an element under its gradient mask.
+	 * <ul>
+	 * <li>Layers that are opaque all over leave whole boxes: {@code mask-composite} makes a set of the parts of the box
+	 * of them, usually its border or padding, a frame.</li>
+	 * <li>Otherwise a background of one color becomes the mask's gradient in that color. Layers added to each other are
+	 * painted over each other, which is the same; of layers that cut each other the first one is taken, which leaves at
+	 * least what the mask leaves.</li>
+	 * </ul>
+	 * Any other background is returned as it is: a gradient or an image under a gradient mask, layers of a size or a
+	 * place of their own (the longhands keep the first layer's), and masks by luminance.
+	 */
+	public static Background maskBackground(final CSSStyle style, final Background background) {
+		if (!(style.get(INFO) instanceof Gradients mask) || background == Background.NULL_BACKGROUND
+				|| MaskMode.hasLuminance(style)) {
+			return background;
+		}
+		final Background.PaintLayer first = new Background.PaintLayer(mask.layers()[0], MaskRepeat.get(style),
+				MaskPosition.get(style), MaskSize.getWithoutIntrinsic(style));
+		final MaskComposite.CompositeValue[] composites = MaskComposite.getLayers(style);
+		final int count = mask.layers().length;
+		if (mask.opaque() && first.coversArea()) {
+			int region = parts(style, count - 1);
+			for (int i = count - 2; i >= 0; --i) {
+				final int layer = parts(style, i);
+				region = switch (composites[i % composites.length]) {
+				case ADD -> layer | region;
+				case SUBTRACT -> layer & ~region;
+				case INTERSECT -> layer & region;
+				case EXCLUDE -> layer ^ region;
+				};
+			}
+			return background.masked((byte) region);
+		}
+		if (!(background.getBackgroundPaint() instanceof ColorValue color) || background.hasLayers()) {
+			return background;
+		}
+		int used = 1;
+		if (count > 1) {
+			final MaskComposite.CompositeValue composite = composites[0];
+			boolean same = true;
+			for (int i = 1; i < count - 1; ++i) {
+				same &= composites[i % composites.length] == composite;
+			}
+			if (!same || composite == MaskComposite.CompositeValue.EXCLUDE || !first.coversArea()) {
+				return background;
+			}
+			used = composite == MaskComposite.CompositeValue.ADD ? count : 1;
+		}
+		final Background.Layer[] layers = new Background.Layer[used];
+		int region = 0;
+		for (int i = 0; i < used; ++i) {
+			final GradientValue gradient = mask.layers()[i];
+			layers[i] = new Background.PaintLayer(gradient.withStops(gradient.getStops().tint(color.getColor())),
+					first.repeat(), first.position(), first.size());
+			region |= parts(style, i);
+		}
+		final MaskOrigin.OriginValue origin = MaskOrigin.get(style);
+		return Background.create(null, layers, background.getBackgroundClip(),
+				new byte[] { origin.isPaintSupported() ? origin.getBackgroundOrigin() : Background.BORDER_BOX })
+				.masked((byte) region);
+	}
+
+	/** The parts of the box a layer of the mask is clipped to. */
+	private static byte parts(final CSSStyle style, final int layer) {
+		final MaskClip.ClipValue[] clips = MaskClip.getLayers(style);
+		final MaskClip.ClipValue clip = clips[layer % clips.length];
+		return clip.isPaintSupported() ? Background.partsOf(clip.getBackgroundClip()) : Background.WHOLE_BOX;
 	}
 
 	/**
@@ -187,6 +283,16 @@ public class MaskImage extends AbstractPrimitivePropertyInfo {
 
 		// Read all tokens, including multiple comma-separated layers. If any gradient
 		// function is present, apply the clipping approximation.
+		final java.util.List<GradientValue> gradients = new java.util.ArrayList<>();
+		tokens.rewind(0);
+		for (final TokenStream layer : tokens.splitComma()) {
+			gradients.add(ColorValueUtils.toGradient(ua, layer.next()) instanceof GradientValue gradient
+					&& !layer.hasNext() ? gradient : null);
+		}
+		if (!gradients.contains(null)) {
+			return new Gradients(gradients.toArray(new GradientValue[gradients.size()]));
+		}
+		tokens.rewind(1);
 		boolean clip = false;
 		if (first instanceof CssToken.Func func
 				&& func.name().toLowerCase(Locale.ROOT).endsWith("gradient")) {

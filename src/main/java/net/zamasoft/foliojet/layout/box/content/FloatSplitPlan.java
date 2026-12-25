@@ -177,6 +177,15 @@ public record FloatSplitPlan(
 		if (!m.monolithic() && !(first && m.notShrunk())
 				&& !FloatMeasurement.isUnsplittable(m.boxType(), m.sameWritingAxis(),
 						FloatMeasurement.clipsPageExtent(m.box()), m.pageBreakInside(), first)) {
+			if (!first && m.box() instanceof net.zamasoft.foliojet.layout.box.AbstractContainerBox block
+					&& !Double.isInfinite(block.firstPieceEnd())
+					&& LayoutUtils.compare(m.pageStart() + block.firstPieceEnd(), pageLimit) > 0) {
+				// Not one line or picture of it fits before the cut: it moves whole, as a block of the flow and a
+				// float in Chrome do (2026-12-25, real-site round 124, ja-town.com: of a product card, a float, only
+				// the empty frame of its picture stayed at the page end; the picture on the next page stood in the
+				// rest of the frame, 40px of the 155px, and over the product's name).
+				return new FloatItemPlan.Move(m);
+			}
 			// Branch table 3: Mark for a single split at commit time (do not predict the result)
 			final byte splitFlags = first ? IPageBreakableBox.FLAGS_FIRST : IPageBreakableBox.FLAGS_SPLIT;
 			return new FloatItemPlan.SplitOnCommit(m, pageLimit - m.pageStart(), splitFlags);

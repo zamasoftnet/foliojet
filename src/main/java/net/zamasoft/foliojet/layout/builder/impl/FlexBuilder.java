@@ -428,16 +428,20 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 	 * NaN otherwise, and for percentage margins.
 	 */
 	private double stretchedReplacedPage(final FlexItemSpec spec, final NeutralTransfer authored, final double page) {
+		return this.stretchedPage(spec, authored.size(), authored.margin(), page);
+	}
+
+	/** {@link #stretchedReplacedPage} of an element of {@code size} and {@code margin}; NaN too without {@code page}. */
+	private double stretchedPage(final FlexItemSpec spec, final Dimension size, final Insets margin, final double page) {
 		final FlexParams params = this.flexBox.getFlexParams();
 		if (!params.flexDirection.isRow() || params.flexWrap.isWrap()
 				|| BoxAlignment.resolve(spec.alignSelf(), params.alignItems) != BoxAlignment.STRETCH) {
 			return Double.NaN;
 		}
 		final WritingMode flow = this.flow();
-		if (authored.size().getPageType(flow) != LengthType.AUTO) {
+		if (size.getPageType(flow) != LengthType.AUTO) {
 			return Double.NaN;
 		}
-		final Insets margin = authored.margin();
 		final boolean vertical = flow.isVertical();
 		final LengthType startType = vertical ? margin.getLeftType() : margin.getTopType();
 		final LengthType endType = vertical ? margin.getRightType() : margin.getBottomType();
@@ -747,7 +751,20 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 				: takeover
 					? net.zamasoft.foliojet.layout.fragment.RangeHandle.ReplayMode.CHILDREN_ONLY
 					: net.zamasoft.foliojet.layout.fragment.RangeHandle.ReplayMode.ROOTED_SUBTREE);
-		this.items.add(new FlexItemContent(itemBox, builder, builder.getIntrinsicSizes(), anonymous, spec));
+		this.items.add(new FlexItemContent(itemBox, builder, this.itemSizes(builder, itemBox, spec), anonymous, spec));
+	}
+
+	/** The intrinsic sizes of an item: its content's, or what its aspect-ratio makes of a definite page-axis size. */
+	private IntrinsicSizes itemSizes(final TwoPassBlockBuilder builder, final FlexItemBox itemBox, final FlexItemSpec spec) {
+		final IntrinsicSizes sizes = builder.getIntrinsicSizes().ofItem(itemBox.getBlockParams());
+		final BlockParams element = this.neutralBlocks.get(itemBox);
+		final BlockParams params = element == null ? itemBox.getBlockParams() : element;
+		if (!(params.aspectRatio > 0) || params.flow.isVertical() != this.flow().isVertical()) {
+			return sizes;
+		}
+		final double stretched = this.stretchedPage(spec, params.size, params.frame.margin, this.definiteInnerPage());
+		return sizes.throughRatio(params, this.percentPageBase(), stretched,
+				params.flow.isVertical() ? spec.minHeightAuto() : spec.minWidthAuto(), element != null);
 	}
 
 	/**
@@ -1047,7 +1064,7 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 			crossWidthByOriginal[oi] = crossWidth;
 			itemCrossExtras[oi] = lineExtras;
 			final double content = this.measuresContent(item, indefiniteMain) || this.measuresAutomaticMinimum(item)
-					? item.measureMain(target, crossWidth, innerLine, params.flow)
+					? item.measureMain(target, crossWidth, innerLine, params.flow, this.hasOwnPage(item))
 					: Double.NaN;
 			measured[oi] = Double.isNaN(content) ? item.sizes.minPage() : content;
 		}
@@ -1176,10 +1193,13 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 					minContent = suggestion;
 				}
 			}
-			// In a row, the item of a neutral wrapper is the element it holds (2026-10-11): its sizes, in its own
+			// The item of a neutral wrapper is the element it holds (2026-10-11 in a row): its sizes, in its own
 			// box-sizing, its padding and border as the frame, its margins as the item's (a replaced element's are the
-			// wrapper's own); the wrapper's measured content, the element's margin or border box, less them
-			final WrappedFrame wrapped = axis.mainIsLine ? this.wrappedFrameOf(item, axis.marginBase) : null;
+			// wrapper's own); the wrapper's measured content, the element's margin or border box, less them. In a column
+			// too for a flex or grid container and a table (2026-12-25: one of height: 100% above a label did not shrink
+			// by the label's height, which was printed over what followed the column; nor did its min-height hold)
+			final WrappedFrame wrapped = axis.mainIsLine ? this.wrappedFrameOf(item, axis.marginBase)
+					: this.wrappedPageFrameOf(item, axis.marginBase);
 			final Dimension size, minSize, maxSize;
 			final double mainFrame, mainMargin;
 			final boolean borderBox;
@@ -1200,8 +1220,8 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 				// The measured content counted no percentage of the frame, its basis unknown then (cy2). A replaced
 				// element sized by its content keeps the size it measured, its ratio taken through its padding
 				// unresolved (q2): its percentage padding comes out of its content
-				final double measuredExtra = this.wrappedFrameOf(item, 0).extra()
-						+ (image != null && this.contentSized(item, image)
+				final double measuredExtra = !axis.mainIsLine ? wrapped.extra()
+						: this.wrappedFrameOf(item, 0).extra() + (image != null && this.contentSized(item, image)
 								? this.wrappedPercentFrame(item, axis.marginBase)
 								: 0);
 				minContent = Math.max(0, minContent - measuredExtra);
@@ -1231,10 +1251,15 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 			final net.zamasoft.foliojet.layout.box.params.IntrinsicSize max = axis.mainIsLine
 					? this.ownLine(p, p.intrinsicMaxLine)
 					: null;
+			double preferred = width != null ? this.intrinsicMain(p, width, minContent, maxContent, axis, keywordFrame)
+					: axis.mainValue(size);
+			if (!axis.mainIsLine && wrapped != null
+					&& this.neutralBlocks.get(item.itemBox) instanceof net.zamasoft.foliojet.layout.box.params.TableParams) {
+				// A table is never lower than its rows, whatever its height says (CSS 2.1 §17.5.3)
+				preferred = Math.max(preferred, minContent + keywordFrame);
+			}
 			metrics.add(FlexItemMetricsResolver.resolve(new FlexItemMetricsResolver.Input(oi,
-					item.spec.grow(), item.spec.shrink(), item.spec.basis(),
-					width != null ? this.intrinsicMain(p, width, minContent, maxContent, axis, keywordFrame)
-							: axis.mainValue(size),
+					item.spec.grow(), item.spec.shrink(), item.spec.basis(), preferred,
 					minMain,
 					max != null ? this.intrinsicMain(p, max, minContent, maxContent, axis, keywordFrame)
 							: axis.mainMaxValue(maxSize),
@@ -1332,9 +1357,29 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 		return null;
 	}
 
+	/**
+	 * What the flex algorithm sizes for a neutral wrapper in a column (2026-12-25), as {@link #wrappedFrameOf} along the
+	 * page axis; null for another item and for a replaced element, whose wrapper took these sizes
+	 * ({@link #startNeutralElementItem}).
+	 */
+	private WrappedFrame wrappedPageFrameOf(final FlexItemContent item, final double base) {
+		final BlockParams element = this.neutralBlocks.get(item.itemBox);
+		return element == null || element.flow.isVertical() != this.flow().isVertical() ? null
+				: new WrappedFrame(element.size, element.minSize, element.maxSize,
+						element.boxSizing == BoxSizingMode.BORDER_BOX,
+						paddingPage(element.frame, base) + borderPage(element.frame), marginPage(element.frame, base));
+	}
+
+	/** Whether the item is a neutral wrapper of an element with a page-axis size of its own. */
+	private boolean hasOwnPage(final FlexItemContent item) {
+		final WrappedFrame wrapped = this.wrappedPageFrameOf(item, 0);
+		return wrapped != null && wrapped.size().getPageType(this.flow()) != LengthType.AUTO;
+	}
+
 	/** The wrapper's main size for the element's: its content box plus what the wrapper's content adds (2026-10-11). */
 	private double wrapperMain(final FlexItemContent item, final double mainSize, final double base) {
-		final WrappedFrame wrapped = this.wrappedFrameOf(item, base);
+		final WrappedFrame wrapped = this.flexBox.getFlexParams().flexDirection.isRow()
+				? this.wrappedFrameOf(item, base) : this.wrappedPageFrameOf(item, base);
 		return wrapped == null ? mainSize : mainSize + wrapped.extra();
 	}
 
@@ -1494,6 +1539,10 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 			if (item.itemBox.getBlockParams().flow.isVertical() == params.flow.isVertical()) {
 				item.percentPageBase(percentPageBase);
 			}
+			if (this.resolveAlign(item, false) == BoxAlignment.STRETCH && !this.crossAutoMargin(item)
+					&& item.itemBox.getBlockParams().size.getPageType(params.flow) == LengthType.AUTO) {
+				item.itemBox.markStretchedCross();
+			}
 			item.bind(target, this.wrapperMain(item, mainSizeByOriginal[i], axis.marginBase), axis.marginBase);
 			FLEX_ITEM_BINDS.incrementAndGet();
 		}
@@ -1591,6 +1640,7 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 							item.itemBox.setPageAxis(item.itemBox.getInnerPageExtent(params.flow) + deficit);
 							item.itemBox.passPageSizeToReplaced(false);
 						}
+						item.itemBox.fillStretchedPercentages();
 					}
 				} else {
 					final double freeCross = lineExtent - item.itemBox.getPageExtent(params.flow);
@@ -1680,17 +1730,18 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 			// In a definite column the post-flexing size is definite even with a content basis (Flexbox §9.8).
 			final boolean contentOnly = item.spec.basis().isContent() && !this.flexBox.hasDefinitePageSize();
 			item.bind(target, crossWidthByOriginal[i], axis.marginBase,
-					contentOnly ? FlexItemContent.NO_PAGE_SIZE : mainSizeByOriginal[i]);
+					contentOnly ? FlexItemContent.NO_PAGE_SIZE
+							: this.wrapperMain(item, mainSizeByOriginal[i], axis.marginBase));
 			FLEX_ITEM_BINDS.incrementAndGet();
 		}
 		// Place in visual order. Stack columns along the cross axis (wrap-reverse reverses column order).
 		final boolean crossReversed = params.flexWrap == FlexWrap.WRAP_REVERSE;
 		double crossCursor = dist.leading();
 		double lastMainEnd = 0;
-		// Item start offsets in a single column (nowrap), for synthesizing the page-axis ledger (below)
-		final double[] singleColStarts = cols.size() == 1 ? new double[count] : null;
+		// Item starts along the page axis, for synthesizing the page-axis ledger (below)
+		final double[] starts = new double[count];
 		double singleColLeading = 0;
-		final List<FlexItemBox> singleColItems = cols.size() == 1 ? new ArrayList<>(count) : null;
+		final List<FlexItemBox> placed = new ArrayList<>(count);
 		for (int v = 0; v < cols.size(); ++v) {
 			final int ci = crossReversed ? cols.size() - 1 - v : v;
 			final FlexLineBreaker.Line col = cols.get(ci);
@@ -1714,7 +1765,7 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 					mainCursor += main.autoShare();
 				}
 				// Resolve the main (page) size (the §9.7 result takes precedence over specified height).
-				item.itemBox.setColumnMainSize(mainSizeByOriginal[seq[k]]);
+				item.itemBox.setColumnMainSize(this.wrapperMain(item, mainSizeByOriginal[seq[k]], axis.marginBase));
 				item.itemBox.passPageSizeToReplaced(true);
 				// Cross alignment (line axis): remaining space in the column + column start position.
 				// wrap-reverse swaps start/end symmetrically with row (2026-08-02: removed
@@ -1734,10 +1785,8 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 						logicalLine + item.itemBox.getLineExtent(params.flow));
 				item.itemBox.setFlexLineOffset(physicalLine, params.flow.isVertical());
 				this.flexBox.getContainer().addFlow(item.itemBox, mainCursor);
-				if (singleColStarts != null) {
-					singleColStarts[singleColItems.size()] = mainCursor;
-					singleColItems.add(item.itemBox);
-				}
+				starts[placed.size()] = mainCursor;
+				placed.add(item.itemBox);
 				mainCursor += mainSizeByOriginal[seq[k]] + metrics.get(k).outerMainExtra()
 						+ (this.crossMarginAuto(item, true) ? main.autoShare() : 0)
 						+ (k < col.to() - 1 ? main.between() : 0);
@@ -1752,14 +1801,19 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 		// and fell back to rescue splitting (band clipping), slicing lines at band boundaries
 		// in 37% of real documents (app-shell body flex). Storing line starts in the ledger
 		// also handles main-axis alignment with leading>0 (center, etc.) directly (2026-08-19).
-		if (singleColItems != null && !singleColItems.isEmpty()) {
-			final List<FlexBox.Line> flexLines = new ArrayList<>(singleColItems.size());
-			for (int k = 0; k < singleColItems.size(); ++k) {
-				final double end = k + 1 < singleColItems.size() ? singleColStarts[k + 1]
-						: singleColStarts[k] + singleColItems.get(k).getPageExtent(params.flow);
-				flexLines.add(new FlexBox.Line(k, 1, singleColStarts[k], end - singleColStarts[k]));
+		if (cols.size() == 1 && !placed.isEmpty()) {
+			final List<FlexBox.Line> flexLines = new ArrayList<>(placed.size());
+			for (int k = 0; k < placed.size(); ++k) {
+				final double end = k + 1 < placed.size() ? starts[k + 1]
+						: starts[k] + placed.get(k).getPageExtent(params.flow);
+				flexLines.add(new FlexBox.Line(k, 1, starts[k], end - starts[k]));
 			}
-			this.flexBox.setFlexLines(flexLines, singleColItems);
+			this.flexBox.setFlexLines(flexLines, placed);
+		} else if (!placed.isEmpty()) {
+			// Columns side by side are one line whose items lie at their own offsets in it, as align-self puts them in a
+			// row (2026-12-25): cut there, every column goes on. Without a ledger an item longer than a low container ran
+			// off the paper.
+			this.flexBox.setFlexLines(List.of(new FlexBox.Line(0, placed.size(), 0, lastMainEnd)), placed, starts);
 		}
 	}
 
@@ -1854,9 +1908,9 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 	}
 
 	/**
-	 * Intrinsic sizes of a column: the line axis is the cross axis, so the widest item decides min and max (§9.9.1;
-	 * with wrap too, as Chrome sizes a column-wrap container by its largest item), counting the item's own width but
-	 * not its flex-basis (a main-axis length). The page-axis min stacks the items and the gaps. Until 2026-10-08 the
+	 * Intrinsic sizes of a column: the line axis is the cross axis, so the widest item decides min and max (§9.9.1),
+	 * counting the item's own width but not its flex-basis (a main-axis length). One that wraps is as wide as its
+	 * columns side by side at max-content ({@link #wrappedColumnsLine}). The page-axis min stacks the items and the gaps. Until 2026-10-08 the
 	 * row sum applied: a column holding an image and a few lines measured as wide as all of them side by side, and a
 	 * grid track sized by it pushed the card past the paper (frontiers-art, once a column with an indefinite main
 	 * size was retained).
@@ -1878,7 +1932,45 @@ public final class FlexBuilder implements RetainedFlex, net.zamasoft.foliojet.la
 			minPage += this.flexBox.getFlexParams().rowGap * (this.items.size() - 1);
 			maxPage += this.flexBox.getFlexParams().rowGap * (this.items.size() - 1);
 		}
+		if (this.flexBox.getFlexParams().flexWrap.isWrap()) {
+			max = Math.max(max, this.wrappedColumnsLine());
+		}
 		return new IntrinsicSizes(min, Math.max(min, max), minPage, columnInflated, Math.max(minPage, maxPage));
+	}
+
+	/**
+	 * The line extent of a wrapping column at max-content: its columns, broken at its definite or maximum main size with
+	 * every item laid out at its max-content, and the gaps between them (2026-12-25, as Chrome sizes it; the box beside
+	 * a shrink-to-fit one was drawn over the second column). 0 for a column that grows with its items.
+	 */
+	private double wrappedColumnsLine() {
+		final FlexParams params = this.flexBox.getFlexParams();
+		double main = this.definiteInnerPage();
+		if (Double.isNaN(main)) {
+			if (params.maxSize.getPageType(params.flow) != LengthType.ABSOLUTE) {
+				return 0;
+			}
+			main = Math.max(0, params.maxSize.getPageLength(params.flow) - pageFrameAdjust(params));
+		}
+		final MainAxis axis = new MainAxis(false, main, 0);
+		final int[] seq = this.visualOrder();
+		final double[] measured = new double[this.items.size()];
+		for (int i = 0; i < measured.length; ++i) {
+			measured[i] = this.items.get(i).sizes.maxContentPage();
+		}
+		double line = 0;
+		final List<FlexLineBreaker.Line> columns = this.breakMainLines(this.buildMetrics(seq, axis, measured), axis);
+		for (final FlexLineBreaker.Line column : columns) {
+			double widest = 0;
+			for (int k = column.from(); k < column.to(); ++k) {
+				final FlexItemContent item = this.items.get(seq[k]);
+				final RectFrame frame = item.itemBox.getBlockParams().frame;
+				widest = Math.max(widest, this.lineContributions(item, false)[1] + marginLine(frame, 0)
+						+ paddingLine(frame, 0) + borderLine(frame));
+			}
+			line += widest;
+		}
+		return line + Math.max(0, params.columnGap) * Math.max(0, columns.size() - 1);
 	}
 
 	/**

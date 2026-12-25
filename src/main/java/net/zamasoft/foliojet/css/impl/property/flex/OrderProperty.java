@@ -46,11 +46,13 @@ public class OrderProperty extends AbstractPrimitivePropertyInfo {
 	public Value parseValue(TokenStream tokens, UserAgent ua, URI uri) throws PropertyException {
 		final CssToken token = tokens.next();
 		if (!tokens.hasNext()) {
-			if (token instanceof CssToken.Num num && num.integer()) {
-				return IntegerValue.create(num.intValue());
-			}
-			if (CalcValueUtils.toInteger(token) instanceof Integer calc) {
-				return IntegerValue.create(calc);
+			final Integer order = token instanceof CssToken.Num num && num.integer() ? Integer.valueOf(num.intValue())
+					: CalcValueUtils.toInteger(token);
+			if (order != null) {
+				if (order < 0 && ua != null) {
+					ua.getUAContext().noteNegativeOrder();
+				}
+				return IntegerValue.create(order);
 			}
 		}
 		throw new PropertyException();

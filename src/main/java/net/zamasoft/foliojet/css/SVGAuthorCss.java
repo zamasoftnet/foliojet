@@ -50,6 +50,9 @@ public final class SVGAuthorCss {
 	/** The complex selectors of each rule's selector list, parsed once ({@link SVGHostSelectors#split}). */
 	private final Map<String, List<SVGHostSelectors.Complex>> hostSplits = new java.util.HashMap<String, List<SVGHostSelectors.Complex>>();
 
+	/** The selector lists passed to {@link SVGAttributeSelectors#rewrite}, parsed once. */
+	private final Map<String, com.helger.css.decl.CSSStyleRule> parsedSelectors = new java.util.HashMap<String, com.helger.css.decl.CSSStyleRule>();
+
 	public synchronized void addRule(Rule rule) {
 		final StringBuilder key = new StringBuilder(rule.selectors());
 		for (final Decl d : rule.declarations()) {
@@ -130,12 +133,12 @@ public final class SVGAuthorCss {
 					selectors = host.expand(selectors,
 							this.hostSplits.computeIfAbsent(selectors, SVGHostSelectors::split));
 				}
-				if (selectors.indexOf('[') >= 0) {
+				if (selectors.indexOf('[') >= 0 || selectors.indexOf(':') >= 0) {
 					if (attributes == null) {
 						attributes = new SVGAttributeSelectors(document,
 								String.join("\n", this.rules.values().stream().map(Rule::selectors).toList()));
 					}
-					selectors = attributes.rewrite(selectors);
+					selectors = attributes.rewrite(selectors, this.parsedSelectors);
 				}
 				buff.append(selectors).append('{').append(decls).append("}\n");
 			}
@@ -212,7 +215,8 @@ public final class SVGAuthorCss {
 			// as comma-separated rgb(r,g,b). Drop rgba() alpha because Batik
 			// (SVG 1.1 colors) cannot represent it (approximation). Batik cannot interpret
 			// other functions (calc, etc.), so discard their entire declarations.
-			if (func.is("rgb") || func.is("rgba")) {
+			if ((func.is("rgb") || func.is("rgba"))
+					&& !net.zamasoft.foliojet.css.util.ColorValueUtils.isRelativeColor(func)) {
 				final List<Integer> components = new ArrayList<Integer>(4);
 				for (final CssToken arg : func.args()) {
 					if (arg instanceof CssToken.Num num) {
@@ -245,7 +249,7 @@ public final class SVGAuthorCss {
 	 * hsl(120,100%,90%), lost the declaration and were filled black over their labels).
 	 */
 	private static net.zamasoft.foliojet.css.value.ColorValue otherColor(final CssToken.Func func) {
-		if (!(func.is("hsl") || func.is("hsla") || func.is("hwb") || func.is("lab") || func.is("lch")
+		if (!(func.is("rgb") || func.is("rgba") || func.is("hsl") || func.is("hsla") || func.is("hwb") || func.is("lab") || func.is("lch")
 				|| func.is("oklab") || func.is("oklch") || func.is("color") || func.is("color-mix")
 				|| func.is("light-dark"))) {
 			return null;
@@ -253,7 +257,7 @@ public final class SVGAuthorCss {
 		final net.zamasoft.foliojet.css.value.ColorValue color = net.zamasoft.foliojet.css.util.ColorValueUtils
 				.toColor(null, func);
 		// currentcolor in a color-mix() is not known here
-		return color instanceof net.zamasoft.foliojet.css.value.CurrentColorMixValue ? null : color;
+		return color instanceof net.zamasoft.foliojet.css.value.CurrentColorFunctionValue ? null : color;
 	}
 
 	private static int clamp255(int v) {

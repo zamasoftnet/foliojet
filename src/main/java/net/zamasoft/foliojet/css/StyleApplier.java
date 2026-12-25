@@ -164,33 +164,8 @@ public class StyleApplier {
 			}
 		}
 
-		// The selected option of a drop-down is drawn over its first option (html-ua.css) and must hide it (2026-12-06,
-		// round 17): a print sheet's "*, :after, :before { background: transparent !important }" (HTML5 Boilerplate)
-		// took its background, and the two options were printed one over the other. A transparent one takes the nearest
-		// opaque background of its ancestors, else the paper's white. Not over a background image or gradient, whose
-		// look no color matches: a white cover hid the white label of a select on a dark gradient (2026-12-07).
-		if (net.zamasoft.foliojet.css.html.HTMLCodes.code(ce) == net.zamasoft.foliojet.css.html.HTMLCodes.OPTION
-				&& ce.atts != null && ce.atts.getValue("selected") != null
-				&& net.zamasoft.foliojet.css.impl.property.box.CSSPosition
-						.get(style) == net.zamasoft.foliojet.css.value.PositionValue.ABSOLUTE
-				&& !opaque(net.zamasoft.foliojet.css.impl.property.background.BackgroundColor.get(style))) {
-			net.zamasoft.foliojet.css.value.PaintValue cover = net.zamasoft.foliojet.css.util.ColorValueUtils.WHITE;
-			for (CSSStyle s = style.getParentStyle(); s != null; s = s.getParentStyle()) {
-				if (hasBackgroundImage(s)) {
-					cover = null;
-					break;
-				}
-				final net.zamasoft.foliojet.css.value.PaintValue paint = net.zamasoft.foliojet.css.impl.property.background.BackgroundColor
-						.get(s);
-				if (opaque(paint)) {
-					cover = paint;
-					break;
-				}
-			}
-			if (cover != null) {
-				style.set(net.zamasoft.foliojet.css.impl.property.background.BackgroundColor.INFO, cover,
-						CSSStyle.MODE_IMPORTANT);
-			}
+		if (net.zamasoft.foliojet.css.html.DropDown.is(ce)) {
+			net.zamasoft.foliojet.css.html.DropDown.finish(style);
 		}
 
 		short display = Display.get(style);
@@ -206,21 +181,5 @@ public class StyleApplier {
 
 	public void endStyle() {
 		this.styleContext.endElement();
-	}
-
-	/** Whether a box has a background image or gradient in any layer. */
-	private static boolean hasBackgroundImage(final CSSStyle style) {
-		for (final net.zamasoft.foliojet.css.value.Value layer : net.zamasoft.foliojet.css.impl.property.background.BackgroundImage
-				.getLayers(style)) {
-			if (layer != null && layer != net.zamasoft.foliojet.css.value.KeywordValue.NONE) {
-				return true;
-			}
-		}
-		return false;
-	}
-
-	/** Whether a background color hides what is under it. */
-	private static boolean opaque(final net.zamasoft.foliojet.css.value.PaintValue paint) {
-		return paint instanceof net.zamasoft.foliojet.css.value.ColorValue color && color.getAlpha() >= 1;
 	}
 }
